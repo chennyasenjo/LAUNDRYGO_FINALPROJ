@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-/* ╔═══════════════════════════════════════════════════╗
-   ║  PART 1 — JSX  (what you see on the screen)       ║
-   ╚═══════════════════════════════════════════════════╝ */
-
 export default function LoginPage({ onLogin }) {
   const navigate = useNavigate();
   const [mode, setMode] = useState("login"); // "login" | "signup"
