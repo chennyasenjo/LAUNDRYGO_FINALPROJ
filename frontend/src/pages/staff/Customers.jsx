@@ -1,0 +1,7 @@
+import React from 'react';
+import { Metric, PageHeading, PanelHeading, SearchBox, StatusPill } from './StaffUi';
+
+export default function Customers({ orders, query, setQuery }) {
+  const people = [...new Map(orders.map(o => [o.name, o])).values()].filter(o => o.name.toLowerCase().includes(query.toLowerCase()));
+  return <><PageHeading eyebrow="RELATIONSHIPS" title="Customers" subtitle="Get to know the people who keep your shop moving." /><div className="metric-grid customer-metrics"><Metric icon="♙" tone="blue" label="Total Customers" value="248" note="↑ 18 new this month" /><Metric icon="↻" tone="purple" label="Repeat Customers" value="72%" note="↑ 4% from last month" /><Metric icon="₱" tone="green" label="Average Spend" value="₱485" note="Per customer" /><Metric icon="★" tone="orange" label="Top Customers" value="12" note="Visited 5+ times" /></div><section className="panel table-panel"><PanelHeading title="Customer directory" subtitle="Customer activity from your latest orders" /><SearchBox value={query} onChange={setQuery} placeholder="Search customers..." /><div className="customer-list">{people.map((p, i) => <div className="customer-row" key={p.name}><span className={`customer-avatar avatar-${i % 5}`}>{p.name.split(' ').map(n => n[0]).slice(0,2).join('')}</span><span><b>{p.name}</b><small>{p.id} · Recent order</small></span><span><small>Orders</small><b>{i + 2}</b></span><span><small>Total spent</small><b>₱{p.total * (i + 2)}</b></span><StatusPill status={i ? 'Completed' : 'Active'} /></div>)}</div></section></>;
+}
