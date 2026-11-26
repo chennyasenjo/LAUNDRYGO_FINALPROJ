@@ -4,9 +4,6 @@ import LoginPage from "./pages/customer/LoginPage.jsx";
 import RegisterPage from "./pages/customer/RegisterPage.jsx";
 import CustomerDashboard from "./pages/customer/CustomerDashboard.jsx";
 
-import React from 'react';
-import StaffLayout from './pages/staff/StaffLayout';
- 
 function LoginRoute() {
   const navigate = useNavigate();
   // After a good login, go to the dashboard
