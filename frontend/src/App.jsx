@@ -1,3 +1,4 @@
+
 import { Routes, Route, useNavigate } from "react-router-dom";
 import LaundryGo from "./pages/LaundryGo.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
@@ -9,6 +10,10 @@ function LoginRoute() {
   // After a good login, go to the dashboard
   return <LoginPage onLogin={() => navigate("/dashboard")} />;
 }
+
+import React from 'react';
+import StaffLayout from './pages/staff/StaffLayout';
+
 
 export default function App() {
   return (
