@@ -1,6 +1,8 @@
+
 import { Routes, Route, useNavigate } from "react-router-dom";
 import LaundryGo from "./pages/LaundryGo.jsx";
-import LoginPage from "./pages/LoginPage";
+import LoginPage from "./pages/LoginPage.jsx";
+import RegisterPage from "./pages/RegisterPage.jsx";
 
 function LoginRoute() {
   const navigate = useNavigate();
@@ -14,6 +16,11 @@ export default function App() {
       <Route path="/" element={<LaundryGo />} />
       <Route path="/login" element={<LoginRoute />} />
       <Route path="/dashboard" element={<div>Dashboard coming soon</div>} />
+      <Route path="/register" element={<RegisterPage />} />
     </Routes>
   );
 }
+
+
+
+
