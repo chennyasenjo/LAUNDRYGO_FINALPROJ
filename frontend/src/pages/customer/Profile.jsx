@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { logoutCustomer } from "../../services/authService.js";
 
 /* =====================================================================
    Profile.jsx  –  LaundryGo profile, edit profile, payment history
                    and payment detail (all inside one page)
    JSX is on top, CSS is at the bottom (injected via <style>).
-   Responsive: phone (<640px), tablet (640–1023px), desktop (1024px+)
+   Responsive: phone (<640px), desktop (1024px+)
 
    Route:  <Route path="/profile" element={<Profile />} />
 
@@ -154,9 +155,13 @@ export default function Profile() {
 
   const soon = (label) => setToast(`${label} is coming soon`);
 
-  const logout = () => {
-    // TODO: clear your auth/session here (token, context, etc.)
-    navigate("/login");
+  const logout = async () => {
+    try {
+      await logoutCustomer();
+      navigate("/login");
+    } catch (error) {
+      setToast(error.message);
+    }
   };
 
   const openPayment = (id) => { setSelectedId(id); setView("payment"); };
@@ -181,7 +186,7 @@ export default function Profile() {
       <style>{css}</style>
 
       <div className="pf-app">
-        {/* Navigation: bottom bar on phone/tablet, left sidebar on desktop */}
+        {/* Navigation: bottom bar on phone, left sidebar on desktop */}
         <nav className="pf-nav" aria-label="Main navigation">
           <div className="pf-nav-brand">
             <div className="pf-logo"><Logo /></div>
@@ -684,36 +689,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid #1c7d90; outline-
   cursor: pointer; min-width: 56px; padding: 6px 4px; border-radius: 10px;
 }
 .pf-nav-item.active { color: #1c8ea4; font-weight: 700; }
-
-/* ================= TABLET (640px – 1023px) ================= */
-@media (min-width: 640px) {
-  .pf-app { padding-bottom: 104px; }
-  .pf-header { padding: 30px 32px 30px; border-radius: 0 0 36px 36px; }
-  .pf-brand-name { font-size: 16px; }
-  .pf-tagline { font-size: 12px; }
-  .pf-avatar-lg { width: 76px; height: 76px; font-size: 26px; }
-  .pf-name { font-size: 24px; }
-  .pf-user-line { font-size: 13px; }
-  .pf-edit-btn { height: 36px; font-size: 12px; padding: 0 18px; }
-  .pf-title { font-size: 28px; }
-  .pf-sub { font-size: 14px; }
-
-  .pf-content { padding: 24px 32px 0; }
-  .pf-card { padding: 20px; }
-  .pf-stats b { font-size: 24px; }
-  .pf-stats span { font-size: 12px; }
-  .pf-menu-title { font-size: 15px; }
-  .pf-menu-desc { font-size: 12.5px; }
-  .pf-tx { padding: 16px 20px; }
-  .pf-toast { bottom: 108px; }
-
-  .pf-nav {
-    left: 50%; right: auto; transform: translateX(-50%);
-    width: min(560px, calc(100% - 48px)); bottom: 16px; height: 70px;
-    border: 1px solid #eef1f4; border-radius: 22px; box-shadow: 0 8px 28px rgba(20, 50, 70, 0.14);
-  }
-  .pf-nav-item { font-size: 11px; min-width: 72px; }
-}
 
 /* ================= DESKTOP (1024px+) ================= */
 @media (min-width: 1024px) {

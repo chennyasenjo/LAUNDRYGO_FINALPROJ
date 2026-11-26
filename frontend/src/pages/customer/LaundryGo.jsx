@@ -252,52 +252,6 @@ h1 .accent {
   color: var(--navy);
 }
 
-/* ================= TABLET (600px and up) ================= */
-@media (min-width: 600px) {
-  .header {
-    padding: 24px 40px 0;
-  }
-  .hero-image {
-    margin: 28px 40px 0;
-    height: 380px;
-  }
-  .hero-text {
-    padding: 36px 40px 0;
-  }
-  h1 {
-    font-size: 46px;
-  }
-  .lead {
-    font-size: 17px;
-    max-width: 540px;
-  }
-  .cta {
-    width: auto;
-    padding: 0 44px;
-    height: 56px;
-    font-size: 16px;
-  }
-  .why {
-    margin-top: 48px;
-    padding: 48px 40px 56px;
-  }
-  .features {
-    gap: 18px;
-  }
-  .feature {
-    padding: 26px 12px 22px;
-    border-radius: 20px;
-  }
-  .feature .icon {
-    width: 46px;
-    height: 46px;
-    border-radius: 13px;
-  }
-  .feature p {
-    font-size: 14px;
-  }
-}
-
 /* ================= DESKTOP (960px and up) ================= */
 @media (min-width: 960px) {
   .header {

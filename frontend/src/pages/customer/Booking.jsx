@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 /* =====================================================================
    Booking.jsx  –  LaundryGo "Book Laundry" (5 steps in one component)
    JSX is on top, CSS is at the bottom (injected via <style>).
-   Responsive: phone (<640px), tablet (640–1023px), desktop (1024px+)
+   Responsive: phone (<640px), desktop (1024px+)
 
    Route:  <Route path="/book" element={<Booking />} />
    On submit it goes to /orders and passes the new booking in router
@@ -675,27 +675,6 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid #1c7d90; outli
 .bk-next:hover:not(:disabled) { box-shadow: 0 8px 20px rgba(42, 159, 181, 0.45); }
 .bk-next:active:not(:disabled) { transform: scale(0.98); }
 .bk-next:disabled { background: #b9c7cf; box-shadow: none; cursor: not-allowed; }
-
-/* ================= TABLET (640px – 1023px) ================= */
-@media (min-width: 640px) {
-  .bk-header { padding: 28px 32px 28px; border-radius: 0 0 36px 36px; }
-  .bk-title { font-size: 28px; }
-  .bk-sub { font-size: 14px; }
-
-  .bk-content { padding: 26px 32px 56px; }
-  .bk-stepper-label { font-size: 12px; }
-  .bk-heading { font-size: 20px; }
-  .bk-lead { font-size: 14px; }
-
-  .bk-svc-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
-  .bk-svc-photo { width: 38%; }
-  .bk-times { grid-template-columns: repeat(3, 1fr); }
-  .bk-date { width: 62px; }
-
-  .bk-card { padding: 20px; }
-  .bk-pay { padding: 18px; }
-  .bk-row dt, .bk-row dd { font-size: 14px; }
-}
 
 /* ================= DESKTOP (1024px+) ================= */
 @media (min-width: 1024px) {

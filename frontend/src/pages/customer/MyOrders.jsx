@@ -429,29 +429,6 @@ button:focus-visible { outline: 2px solid #1c7d90; outline-offset: 2px; }
 }
 .lg-nav-item.active { color: #1c8ea4; font-weight: 700; }
 
-/* ================= TABLET (640px – 1023px) ================= */
-@media (min-width: 640px) {
-  .lg-app { padding-bottom: 100px; }
-  .lg-header { padding: 32px 32px 28px; border-radius: 0 0 36px 36px; }
-  .lg-title { font-size: 28px; }
-  .lg-sub { font-size: 13px; }
-  .lg-content { padding: 28px 32px 0; }
-  .lg-section-title { font-size: 16px; margin-bottom: 18px; }
-  .lg-grid { grid-template-columns: repeat(2, 1fr); gap: 18px; align-items: start; }
-  .lg-card { padding: 20px; }
-  .lg-order-id { font-size: 15px; }
-  .lg-price { font-size: 17px; }
-  .lg-details, .lg-ready-text { font-size: 13px; }
-  .lg-info div { font-size: 13px; }
-
-  .lg-nav {
-    left: 50%; right: auto; transform: translateX(-50%);
-    width: min(560px, calc(100% - 48px)); bottom: 16px; height: 70px;
-    border: 1px solid #eef1f4; border-radius: 22px; box-shadow: 0 8px 28px rgba(20, 50, 70, 0.14);
-  }
-  .lg-nav-item { font-size: 11px; min-width: 72px; }
-}
-
 /* ================= DESKTOP (1024px+) ================= */
 @media (min-width: 1024px) {
   .lg-app { display: grid; grid-template-columns: 240px 1fr; padding-bottom: 0; }

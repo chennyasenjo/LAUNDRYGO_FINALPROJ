@@ -106,7 +106,7 @@ export default function Notifications() {
       <style>{css}</style>
 
       <div className="nf-app">
-        {/* Navigation: bottom bar on phone/tablet, left sidebar on desktop */}
+        {/* Navigation: bottom bar on phone, left sidebar on desktop */}
         <nav className="nf-nav" aria-label="Main navigation">
           <div className="nf-nav-brand">
             <div className="nf-logo"><Logo /></div>
@@ -332,31 +332,6 @@ button:focus-visible { outline: 2px solid #1c7d90; outline-offset: 2px; }
 .nf-nav-dot {
   position: absolute; top: 0; right: 1px; width: 8px; height: 8px;
   background: #ff5a5f; border-radius: 50%; border: 1.5px solid #fff;
-}
-
-/* ================= TABLET (640px – 1023px) ================= */
-@media (min-width: 640px) {
-  .nf-app { padding-bottom: 100px; }
-  .nf-header { padding: 28px 32px; border-radius: 0 0 36px 36px; }
-  .nf-title { font-size: 28px; }
-  .nf-sub { font-size: 14px; }
-  .nf-markall { font-size: 12px; padding: 8px 14px; }
-
-  .nf-content { padding: 24px 32px 0; }
-  .nf-list { gap: 14px; }
-  .nf-card { padding: 18px 20px 18px 16px; gap: 14px; }
-  .nf-icon { width: 44px; height: 44px; font-size: 20px; }
-  .nf-card-title { font-size: 15px; }
-  .nf-text { font-size: 13.5px; }
-  .nf-time { font-size: 11.5px; }
-  .nf-action { height: 36px; font-size: 12px; }
-
-  .nf-nav {
-    left: 50%; right: auto; transform: translateX(-50%);
-    width: min(560px, calc(100% - 48px)); bottom: 16px; height: 70px;
-    border: 1px solid #eef1f4; border-radius: 22px; box-shadow: 0 8px 28px rgba(20, 50, 70, 0.14);
-  }
-  .nf-nav-item { font-size: 11px; min-width: 72px; }
 }
 
 /* ================= DESKTOP (1024px+) ================= */

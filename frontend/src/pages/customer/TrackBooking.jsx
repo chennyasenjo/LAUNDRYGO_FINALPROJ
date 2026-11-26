@@ -4,7 +4,7 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 /* =====================================================================
    TrackBooking.jsx  –  LaundryGo "Booking Details" screen
    JSX is on top, CSS is at the bottom (injected via <style>).
-   Responsive: phone (<640px), tablet (640–1023px), desktop (1024px+)
+   Responsive: phone (<640px), desktop (1024px+)
 
    Route:  <Route path="/orders/:id" element={<TrackBooking />} />
    ===================================================================== */
@@ -156,7 +156,7 @@ export default function TrackBooking() {
       <style>{css}</style>
 
       <div className="tb-app">
-        {/* Navigation: bottom bar on phone/tablet, left sidebar on desktop */}
+        {/* Navigation: bottom bar on phone, left sidebar on desktop */}
         <nav className="tb-nav" aria-label="Main navigation">
           <div className="tb-nav-brand">
             <div className="tb-logo">
@@ -522,38 +522,6 @@ button:focus-visible { outline: 2px solid #1c7d90; outline-offset: 2px; }
   cursor: pointer; min-width: 56px; padding: 6px 4px; border-radius: 10px;
 }
 .tb-nav-item.active { color: #1c8ea4; font-weight: 700; }
-
-/* ================= TABLET (640px – 1023px) ================= */
-@media (min-width: 640px) {
-  .tb-app { padding-bottom: 96px; }
-  .tb-header { padding: 28px 32px 28px; border-radius: 0 0 36px 36px; }
-  .tb-title { font-size: 28px; }
-  .tb-sub { font-size: 14px; }
-
-  .tb-content { padding: 24px 32px 0; }
-  .tb-banner { padding: 18px; }
-  .tb-banner-title { font-size: 15px; }
-  .tb-banner-text { font-size: 13px; }
-
-  .tb-stepper { min-width: 0; }
-  .tb-stepper-label { font-size: 11px; }
-
-  .tb-card { padding: 22px; }
-  .tb-info-row dt, .tb-info-row dd { font-size: 14px; }
-  .tb-selected-title { font-size: 15px; }
-  .tb-selected-text { font-size: 12px; }
-  .tb-tl-title { font-size: 14px; }
-  .tb-tl-text { font-size: 12px; }
-
-  .tb-nav {
-    left: 50%; right: auto; transform: translateX(-50%);
-    width: min(560px, calc(100% - 48px));
-    bottom: 16px; height: 70px;
-    border: 1px solid #eef1f4; border-radius: 22px;
-    box-shadow: 0 8px 28px rgba(20, 50, 70, 0.14);
-  }
-  .tb-nav-item { font-size: 11px; min-width: 72px; }
-}
 
 /* ================= DESKTOP (1024px+) ================= */
 @media (min-width: 1024px) {

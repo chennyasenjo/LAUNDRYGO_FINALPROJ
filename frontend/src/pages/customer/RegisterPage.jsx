@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { registerCustomer } from "../../services/authService.js";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -51,47 +52,19 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      const email = normalizeEmail(form.email);
-      const phone = normalizePhone(form.phone);
-      const password = form.password;
-      const users = loadUsers();
-
-      // The email and the phone number must not be registered yet
-      const found = {};
-      if (users.some((u) => u.id === email || u.email === email))
-        found.email = "This email is already registered.";
-      if (users.some((u) => u.id === phone || u.phone === phone))
-        found.phone = "This mobile number is already registered.";
-      if (Object.keys(found).length > 0) {
-        setServerErrors(found);
-        return;
-      }
-
-      // Hash the password. Only the salt and the hash are saved.
-      const { salt, hash } = await hashPassword(password);
-      saveUsers([
-        ...users,
-        {
-          id: email,
-          email,
-          phone,
-          name: form.name.trim(),
-          address: form.address.trim(),
-          salt,
-          hash,
-          iterations: HASH_ITERATIONS,
-          createdAt: new Date().toISOString(),
-        },
-      ]);
+      await registerCustomer({
+        name: form.name.trim(),
+        email: normalizeEmail(form.email),
+        phone: normalizePhone(form.phone),
+        password: form.password,
+        address: form.address.trim(),
+      });
 
       setForm((f) => ({ ...f, password: "", confirm: "" })); // clear the passwords
       setNotice({ type: "success", text: "Account created! Taking you to the login page..." });
       setDone(true);
-    } catch {
-      setNotice({
-        type: "error",
-        text: "Something went wrong. Please use https or localhost and try again.",
-      });
+    } catch (error) {
+      setNotice({ type: "error", text: error.message });
     } finally {
       setLoading(false);
     }
@@ -345,10 +318,6 @@ const LogoIcon = () => (
    ║  Uses the same storage as LoginPage.jsx           ║
    ╚═══════════════════════════════════════════════════╝ */
 
-/* ---------- Settings (must match LoginPage.jsx) ---------- */
-const USERS_KEY = "laundrygo_users";
-const HASH_ITERATIONS = 150000;
-
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^09\d{9}$/;
 
@@ -399,49 +368,6 @@ function validate(f) {
   if (!f.agree) e.agree = "You must agree to the Terms and Privacy Policy.";
 
   return e;
-}
-
-/* ---------- Password hashing (PBKDF2 + random salt) ----------
-   The plain password is never saved. Only the salt and the
-   hash are saved. */
-
-const toHex = (buf) =>
-  Array.from(new Uint8Array(buf))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-
-async function hashPassword(password) {
-  if (!window.crypto || !window.crypto.subtle) throw new Error("no-crypto");
-
-  const salt = window.crypto.getRandomValues(new Uint8Array(16));
-  const key = await window.crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"]
-  );
-  const bits = await window.crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt, iterations: HASH_ITERATIONS, hash: "SHA-256" },
-    key,
-    256
-  );
-
-  return { salt: toHex(salt), hash: toHex(bits) };
-}
-
-/* ---------- Storage ---------- */
-
-function loadUsers() {
-  try {
-    return JSON.parse(localStorage.getItem(USERS_KEY)) || [];
-  } catch {
-    return [];
-  }
-}
-
-function saveUsers(users) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
 }
 
 /* ╔═══════════════════════════════════════════════════╗

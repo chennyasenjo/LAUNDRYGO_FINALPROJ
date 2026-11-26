@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  completePasswordReset,
+  getCurrentCustomer,
+  loginCustomer,
+  logoutCustomer,
+  requestPasswordReset,
+} from "../../services/authService.js";
 
 export default function LoginPage({ onLogin }) {
   const navigate = useNavigate();
@@ -13,12 +20,28 @@ export default function LoginPage({ onLogin }) {
   const [loading, setLoading] = useState(false);
   const [heroFailed, setHeroFailed] = useState(false);
   const [user, setUser] = useState(null);
-  const [attempts, setAttempts] = useState(0);
-  const [lockedUntil, setLockedUntil] = useState(0);
+  const [forgotStep, setForgotStep] = useState(null);
+  const [resetForm, setResetForm] = useState({
+    identifier: "",
+    channel: "email",
+    code: "",
+    password: "",
+    confirm: "",
+  });
+  const [resetErrors, setResetErrors] = useState({});
 
-  // Keep the person logged in if a session exists
   useEffect(() => {
-    setUser(readSession());
+    let active = true;
+    getCurrentCustomer()
+      .then((account) => {
+        if (active) setUser(account);
+      })
+      .catch((error) => {
+        if (active) setNotice({ type: "error", text: error.message });
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const errors = useMemo(() => validate(mode, form), [mode, form]);
@@ -39,68 +62,13 @@ export default function LoginPage({ onLogin }) {
     setShowPassword(false);
   }
 
-  /* ---------- Sign up: save a new account (password hashed) ---------- */
-  async function register() {
-    const id = normalizeId(form.identifier);
-    const name = form.name.trim();
-    const password = form.password;
-    const users = loadUsers();
-
-    if (users.some((u) => u.id === id)) {
-      setNotice({ type: "error", text: "This email or phone number is already registered. Please log in." });
-      return;
-    }
-
-    const { salt, hash } = await hashPassword(password);
-    saveUsers([
-      ...users,
-      { id, name, salt, hash, iterations: HASH_ITERATIONS, createdAt: new Date().toISOString() },
-    ]);
-
-    // Clear the password and go to the login view
-    setMode("login");
-    setForm({ name: "", identifier: form.identifier, password: "", confirm: "" });
-    setTouched({});
-    setSubmitted(false);
-    setNotice({ type: "success", text: "Account created! You can log in now." });
-  }
-
-  /* ---------- Log in: account must be registered ---------- */
+  /* ---------- Authenticate against the customer API ---------- */
   async function login() {
     const id = normalizeId(form.identifier);
-    const password = form.password;
-    // An account can be found by its email or by its mobile number
-    const account = loadUsers().find(
-      (u) => u.id === id || u.email === id || u.phone === id
-    );
-
-    if (!account) {
-      setNotice({ type: "error", text: "No account found. Please sign up first." });
-      return;
-    }
-
-    const { hash } = await hashPassword(password, account.salt, account.iterations);
-    setForm((f) => ({ ...f, password: "" })); // clear the typed password
-
-    if (!safeEqual(hash, account.hash)) {
-      const next = attempts + 1;
-      if (next >= MAX_ATTEMPTS) {
-        setAttempts(0);
-        setLockedUntil(Date.now() + LOCK_SECONDS * 1000);
-        setNotice({ type: "error", text: "Too many wrong tries. Please wait " + LOCK_SECONDS + " seconds." });
-      } else {
-        setAttempts(next);
-        setNotice({ type: "error", text: "Wrong password. " + (MAX_ATTEMPTS - next) + " tries left." });
-      }
-      return;
-    }
-
-    const session = { id: account.id, name: account.name, at: Date.now() };
-    clearSession();
-    (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(session));
-    setAttempts(0);
-    setUser(session);
-    if (onLogin) onLogin(session);
+    const account = await loginCustomer(id, form.password, remember);
+    const customer = { ...account, id: String(account.id) };
+    setUser(customer);
+    if (onLogin) onLogin(customer);
   }
 
   async function handleSubmit(e) {
@@ -108,31 +76,112 @@ export default function LoginPage({ onLogin }) {
     setSubmitted(true);
     setNotice(null);
 
-    const waitSeconds = Math.ceil((lockedUntil - Date.now()) / 1000);
-    if (waitSeconds > 0) {
-      setNotice({ type: "error", text: "Too many wrong tries. Please wait " + waitSeconds + " seconds." });
-      return;
-    }
     if (Object.keys(errors).length > 0) return;
 
     setLoading(true);
     try {
-      if (mode === "signup") await register();
-      else await login();
-    } catch {
-      setNotice({
-        type: "error",
-        text: "Something went wrong. Please use https or localhost and try again.",
-      });
+      await login();
+    } catch (error) {
+      setNotice({ type: "error", text: error.message });
     } finally {
       setLoading(false);
     }
   }
 
-  function logout() {
-    clearSession();
-    setUser(null);
-    switchMode("login");
+  function startPasswordReset() {
+    setResetForm({
+      identifier: form.identifier,
+      channel: "email",
+      code: "",
+      password: "",
+      confirm: "",
+    });
+    setResetErrors({});
+    setForgotStep("request");
+    setNotice(null);
+  }
+
+  const updateReset = (field) => (event) => {
+    setResetForm((current) => ({ ...current, [field]: event.target.value }));
+    setResetErrors((current) => ({ ...current, [field]: "" }));
+    setNotice(null);
+  };
+
+  async function sendResetCode(event) {
+    event.preventDefault();
+    const identifier = normalizeId(resetForm.identifier);
+    const isEmail = EMAIL_RE.test(identifier);
+    const isPhone = PHONE_RE.test(identifier);
+    const errors = {};
+    if (!isEmail && !isPhone) errors.identifier = "Enter a valid email address or Philippine mobile number.";
+    else if (resetForm.channel === "email" && !isEmail) errors.identifier = "Enter the email address on your account.";
+    else if (resetForm.channel === "sms" && !isPhone) errors.identifier = "Enter the mobile number on your account.";
+    if (Object.keys(errors).length) {
+      setResetErrors(errors);
+      return;
+    }
+
+    setLoading(true);
+    setNotice(null);
+    try {
+      const result = await requestPasswordReset(identifier, resetForm.channel);
+      setForgotStep("verify");
+      setNotice({ type: "success", text: result.message });
+    } catch (error) {
+      setNotice({ type: "error", text: error.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function resetPassword(event) {
+    event.preventDefault();
+    const errors = {};
+    if (!/^\d{6}$/.test(resetForm.code)) errors.code = "Enter the 6-digit code.";
+    if (resetForm.password.length < 8
+      || !/[a-z]/.test(resetForm.password)
+      || !/[A-Z]/.test(resetForm.password)
+      || !/\d/.test(resetForm.password)) {
+      errors.password = "Use at least 8 characters with upper case, lower case and a number.";
+    }
+    if (resetForm.confirm !== resetForm.password) errors.confirm = "Passwords do not match.";
+    if (Object.keys(errors).length) {
+      setResetErrors(errors);
+      return;
+    }
+
+    setLoading(true);
+    setNotice(null);
+    try {
+      const result = await completePasswordReset(
+        normalizeId(resetForm.identifier),
+        resetForm.channel,
+        resetForm.code,
+        resetForm.password,
+      );
+      setForgotStep(null);
+      setForm({ name: "", identifier: resetForm.identifier, password: "", confirm: "" });
+      setResetForm({ identifier: "", channel: "email", code: "", password: "", confirm: "" });
+      setNotice({ type: "success", text: result.message });
+    } catch (error) {
+      setNotice({ type: "error", text: error.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function logout() {
+    setLoading(true);
+    try {
+      await logoutCustomer();
+      setUser(null);
+      setForgotStep(null);
+      switchMode("login");
+    } catch (error) {
+      setNotice({ type: "error", text: error.message });
+    } finally {
+      setLoading(false);
+    }
   }
 
   const isSignup = mode === "signup";
@@ -182,27 +231,124 @@ export default function LoginPage({ onLogin }) {
           <div className="welcome">
             <h2>Welcome back, {user.name.split(" ")[0]}!</h2>
             <p>You are logged in as {user.id}.</p>
+            {notice && <div className={"notice " + notice.type} role="alert">{notice.text}</div>}
             <button type="button" className="btn" style={{ width: "100%", margin: "20px 0 0" }} onClick={logout}>
               Log out
             </button>
           </div>
         ) : (
           <>
-            <h2 className="lg-title">{isSignup ? "Create your account" : "Welcome to LaundryGo"}</h2>
+            <h2 className="lg-title">
+              {forgotStep ? "Reset your password" : isSignup ? "Create your account" : "Welcome to LaundryGo"}
+            </h2>
             <p className="lg-subtitle">
-              {isSignup
+              {forgotStep === "request"
+                ? "Choose where to receive your verification code."
+                : forgotStep === "verify"
+                  ? `Enter the code sent by ${resetForm.channel === "email" ? "email" : "SMS"} and choose a new password.`
+                  : isSignup
                 ? "Sign up to start booking your laundry."
                 : "Sign in to manage your laundry with ease."}
             </p>
 
-            {/* ---------- Form ---------- */}
-            <form onSubmit={handleSubmit} noValidate>
-              <div className="lg-card">
-                {notice && (
-                  <div className={"notice " + notice.type} role="alert">
-                    {notice.text}
-                  </div>
-                )}
+            {forgotStep ? (
+              <form onSubmit={forgotStep === "request" ? sendResetCode : resetPassword} noValidate>
+                <div className="lg-card">
+                  {notice && <div className={"notice " + notice.type} role="alert">{notice.text}</div>}
+                  {forgotStep === "request" ? (
+                    <>
+                      <Field
+                        id="reset-identifier"
+                        icon={<MailIcon />}
+                        error={resetErrors.identifier}
+                        type="text"
+                        placeholder="Email or phone number"
+                        aria-label="Email or phone number"
+                        autoComplete="username"
+                        value={resetForm.identifier}
+                        onChange={updateReset("identifier")}
+                      />
+                      <fieldset className="reset-channel">
+                        <legend>Send verification code by</legend>
+                        <label className="reset-option">
+                          <input
+                            type="radio"
+                            name="reset-channel"
+                            value="email"
+                            checked={resetForm.channel === "email"}
+                            onChange={updateReset("channel")}
+                          />
+                          Email
+                        </label>
+                        <label className="reset-option">
+                          <input
+                            type="radio"
+                            name="reset-channel"
+                            value="sms"
+                            checked={resetForm.channel === "sms"}
+                            onChange={updateReset("channel")}
+                          />
+                          SMS
+                        </label>
+                      </fieldset>
+                    </>
+                  ) : (
+                    <>
+                      <p className="reset-destination">
+                        Verification method: {resetForm.channel === "email" ? "Email" : "SMS"}
+                      </p>
+                      <Field
+                        id="reset-code"
+                        icon={<LockIcon />}
+                        error={resetErrors.code}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        placeholder="6-digit verification code"
+                        aria-label="6-digit verification code"
+                        maxLength={6}
+                        value={resetForm.code}
+                        onChange={updateReset("code")}
+                      />
+                      <Field
+                        id="reset-password"
+                        icon={<LockIcon />}
+                        error={resetErrors.password}
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="New password"
+                        aria-label="New password"
+                        maxLength={64}
+                        value={resetForm.password}
+                        onChange={updateReset("password")}
+                      />
+                      <Field
+                        id="reset-confirm"
+                        icon={<LockIcon />}
+                        error={resetErrors.confirm}
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="Confirm new password"
+                        aria-label="Confirm new password"
+                        maxLength={64}
+                        value={resetForm.confirm}
+                        onChange={updateReset("confirm")}
+                      />
+                    </>
+                  )}
+                </div>
+                <button className="btn" type="submit" disabled={loading}>
+                  {loading ? "Please wait..." : forgotStep === "request" ? "Send verification code" : "Reset password"}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleSubmit} noValidate>
+                <div className="lg-card">
+                  {notice && (
+                    <div className={"notice " + notice.type} role="alert">
+                      {notice.text}
+                    </div>
+                  )}
 
                 {isSignup && (
                   <Field
@@ -294,12 +440,7 @@ export default function LoginPage({ onLogin }) {
                     <button
                       type="button"
                       className="link"
-                      onClick={() =>
-                        setNotice({
-                          type: "info",
-                          text: "Password reset is not available yet. Please ask the shop admin for help.",
-                        })
-                      }
+                      onClick={startPasswordReset}
                     >
                       Forgot password?
                     </button>
@@ -310,10 +451,11 @@ export default function LoginPage({ onLogin }) {
               <button className="btn" type="submit" disabled={loading}>
                 {loading ? "Please wait..." : isSignup ? "Sign up" : "Log in"}
               </button>
-            </form>
+              </form>
+            )}
 
             {/* ---------- Social buttons ---------- */}
-            {!isSignup && (
+            {!isSignup && !forgotStep && (
               <>
                 <div className="or">OR</div>
                 <div className="social">
@@ -339,13 +481,20 @@ export default function LoginPage({ onLogin }) {
 
             {/* ---------- Switch between log in and sign up ---------- */}
             <p className="switch">
-              {isSignup ? "Already have an account?" : "Don't have an account?"}
+              {forgotStep ? "Remembered your password?" : isSignup ? "Already have an account?" : "Don't have an account?"}
               <button
                 type="button"
                 className="link"
-                onClick={() => (isSignup ? switchMode("login") : navigate("/register"))}
+                onClick={() => {
+                  if (forgotStep) {
+                    setForgotStep(null);
+                    setNotice(null);
+                  } else {
+                    isSignup ? switchMode("login") : navigate("/register");
+                  }
+                }}
               >
-                {isSignup ? "Log in" : "Sign up"}
+                {forgotStep ? "Back to sign in" : isSignup ? "Log in" : "Sign up"}
               </button>
             </p>
           </>
@@ -471,11 +620,6 @@ const LogoIcon = () => (
    ╚═══════════════════════════════════════════════════╝ */
 
 /* ---------- Settings ---------- */
-const USERS_KEY = "laundrygo_users";
-const SESSION_KEY = "laundrygo_session";
-const HASH_ITERATIONS = 150000;
-const MAX_ATTEMPTS = 5;
-const LOCK_SECONDS = 30;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^09\d{9}$/;
@@ -530,78 +674,6 @@ function validate(mode, f) {
 /* ---------- Password hashing (PBKDF2 + random salt) ----------
    The plain password is never saved. Only the salt and the
    hash are saved. */
-
-const toHex = (buf) =>
-  Array.from(new Uint8Array(buf))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-
-const fromHex = (hex) =>
-  new Uint8Array(hex.match(/.{2}/g).map((h) => parseInt(h, 16)));
-
-async function hashPassword(password, saltHex, iterations = HASH_ITERATIONS) {
-  if (!window.crypto || !window.crypto.subtle) throw new Error("no-crypto");
-
-  const salt = saltHex
-    ? fromHex(saltHex)
-    : window.crypto.getRandomValues(new Uint8Array(16));
-
-  const key = await window.crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"]
-  );
-
-  const bits = await window.crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
-    key,
-    256
-  );
-
-  return { salt: toHex(salt), hash: toHex(bits) };
-}
-
-function safeEqual(a, b) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
-/* ---------- Storage (registered accounts + session) ---------- */
-
-function loadUsers() {
-  try {
-    return JSON.parse(localStorage.getItem(USERS_KEY)) || [];
-  } catch {
-    return [];
-  }
-}
-
-function saveUsers(users) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
-
-function readSession() {
-  try {
-    const raw =
-      localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function clearSession() {
-  try {
-    localStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem(SESSION_KEY);
-  } catch {
-    /* ignore */
-  }
-}
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 3 — CSS  (how it looks)                     ║
@@ -753,6 +825,17 @@ const css = `
 .notice.error { background: #fdecee; color: #b3283a; }
 .notice.success { background: #e3f7ee; color: #1b7a50; }
 .notice.info { background: #e8f4fb; color: #1d5f86; }
+.reset-channel {
+  display: flex;
+  gap: 18px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+.reset-channel legend { margin-bottom: 8px; font-size: 12px; font-weight: 700; color: #52627f; }
+.reset-option { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #52627f; cursor: pointer; }
+.reset-option input { accent-color: var(--teal-dark); }
+.reset-destination { margin: 0 2px 14px !important; color: var(--muted); font-size: 13px; }
 
 .row { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #52627f; cursor: pointer; }

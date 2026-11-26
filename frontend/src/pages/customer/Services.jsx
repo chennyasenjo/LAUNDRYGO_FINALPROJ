@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 /* =====================================================================
    Services.jsx  –  LaundryGo "Our Services" screen
    JSX is on top, CSS is at the bottom (injected via <style>).
-   Responsive: phone (<640px), tablet (640–1023px), desktop (1024px+)
+   Responsive: phone (<640px), desktop (1024px+)
 
    Route:  <Route path="/services" element={<Services />} />
 
@@ -138,7 +138,7 @@ export default function Services() {
       <style>{css}</style>
 
       <div className="sv-app">
-        {/* Navigation: bottom bar on phone/tablet, left sidebar on desktop */}
+        {/* Navigation: bottom bar on phone, left sidebar on desktop */}
         <nav className="sv-nav" aria-label="Main navigation">
           <div className="sv-nav-brand">
             <div className="sv-logo"><Logo /></div>
@@ -395,34 +395,6 @@ button:focus-visible { outline: 2px solid #1c7d90; outline-offset: 2px; }
   cursor: pointer; min-width: 56px; padding: 6px 4px; border-radius: 10px;
 }
 .sv-nav-item.active { color: #1c8ea4; font-weight: 700; }
-
-/* ================= TABLET (640px – 1023px) ================= */
-@media (min-width: 640px) {
-  .sv-app { padding-bottom: 100px; }
-  .sv-header { padding: 28px 32px; border-radius: 0 0 36px 36px; }
-  .sv-title { font-size: 28px; }
-  .sv-sub { font-size: 14px; }
-
-  .sv-content { padding: 24px 32px 0; }
-  .sv-info { padding: 20px; }
-  .sv-info-title { font-size: 16px; }
-  .sv-info-text { font-size: 14px; }
-  .sv-section { font-size: 12px; }
-
-  .sv-grid { grid-template-columns: repeat(2, 1fr); gap: 18px; }
-  .sv-card { min-height: 150px; }
-  .sv-body { padding: 16px; }
-  .sv-name { font-size: 16px; }
-
-  .sv-nav {
-    left: 50%; right: auto; transform: translateX(-50%);
-    width: min(560px, calc(100% - 48px));
-    bottom: 16px; height: 70px;
-    border: 1px solid #eef1f4; border-radius: 22px;
-    box-shadow: 0 8px 28px rgba(20, 50, 70, 0.14);
-  }
-  .sv-nav-item { font-size: 11px; min-width: 72px; }
-}
 
 /* ================= DESKTOP (1024px+) ================= */
 @media (min-width: 1024px) {

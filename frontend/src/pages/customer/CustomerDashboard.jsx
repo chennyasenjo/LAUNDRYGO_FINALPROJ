@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { getCurrentCustomer, logoutCustomer } from "../../services/authService.js";
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — JSX  (what you see on the screen)       ║
@@ -8,9 +9,11 @@ import { Navigate, useNavigate } from "react-router-dom";
 export default function CustomerDashboard() {
   const navigate = useNavigate();
 
-  const [user] = useState(getCurrentUser); // the person who is logged in
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
   const [slide, setSlide] = useState(0); // which promo is showing
-  const [tab, setTab] = useState("home");
+  const tab = "home";
   const [menuOpen, setMenuOpen] = useState(false);
   const [qrOrder, setQrOrder] = useState(null); // order whose QR is open
   const [toast, setToast] = useState("");
@@ -19,6 +22,35 @@ export default function CustomerDashboard() {
   const touchX = useRef(null);
   const ordersRef = useRef(null);
   const servicesRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    getCurrentCustomer()
+      .then((account) => {
+        if (!active) return;
+        if (account) {
+          const name = account.name || "Customer";
+          const words = name.trim().split(/\s+/);
+          setUser({
+            id: String(account.id),
+            name,
+            firstName: words[0],
+            initials: (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase(),
+            address: account.address || "Cebu City, Cebu",
+          });
+        }
+        setAuthLoading(false);
+      })
+      .catch((error) => {
+        if (active) {
+          setAuthError(error.message);
+          setAuthLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Change the promo every 5 seconds (the timer restarts when you tap a dot)
   useEffect(() => {
@@ -34,6 +66,8 @@ export default function CustomerDashboard() {
   }, [toast]);
 
   // If nobody is logged in, send the person to the login page
+  if (authLoading) return <p role="status">Loading customer account…</p>;
+  if (authError) return <p role="alert">{authError}</p>;
   if (!user) return <Navigate to="/login" replace />;
 
   const promo = PROMOS[slide];
@@ -58,9 +92,13 @@ export default function CustomerDashboard() {
     }
   }
 
-  function logout() {
-    clearSession();
-    navigate("/login");
+  async function logout() {
+    try {
+      await logoutCustomer();
+      navigate("/login");
+    } catch (error) {
+      setToast(error.message);
+    }
   }
 
   // Swipe the promo left or right
@@ -565,9 +603,6 @@ const READY_ROUTES = [
   "/profile",
 ];
 
-const USERS_KEY = "laundrygo_users";
-const SESSION_KEY = "laundrygo_session";
-
 /* ---------- The four quick buttons ---------- */
 const QUICK = [
   { key: "book", label: "Book Now", path: "/book", Icon: PlusIcon },
@@ -698,51 +733,6 @@ function greeting() {
   if (hour < 12) return "Good morning";
   if (hour < 18) return "Good afternoon";
   return "Good evening";
-}
-
-function readSession() {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function clearSession() {
-  try {
-    localStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem(SESSION_KEY);
-  } catch {
-    /* ignore */
-  }
-}
-
-// Gets the name and address of the logged in person
-// from the account they made on the register page.
-function getCurrentUser() {
-  const session = readSession();
-  if (!session) return null;
-
-  let account = null;
-  try {
-    const users = JSON.parse(localStorage.getItem(USERS_KEY)) || [];
-    account = users.find((u) => u.id === session.id);
-  } catch {
-    /* ignore */
-  }
-
-  const name = (account && account.name) || session.name || "Customer";
-  const words = name.trim().split(/\s+/);
-  const initials = (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
-
-  return {
-    id: session.id,
-    name,
-    firstName: words[0],
-    initials,
-    address: (account && account.address) || "Cebu City, Cebu",
-  };
 }
 
 /* ╔═══════════════════════════════════════════════════╗
@@ -1158,21 +1148,6 @@ const css = `
   white-space: nowrap;
 }
 
-/* ================= TABLET (600px and up) ================= */
-@media (min-width: 600px) {
-  .hero { padding-top: 28px; }
-  .hero-inner, .content { padding-left: 32px; padding-right: 32px; }
-  .greeting h1 { font-size: 28px; }
-  .promo { min-height: 190px; }
-  .promo-text h2 { font-size: 16px; }
-  .promo-text p { font-size: 12.5px; }
-  .promo-big { font-size: 26px; }
-  .promo-dates { font-size: 11px; }
-  .services { grid-template-columns: repeat(3, 1fr); }
-  .tips { grid-template-columns: repeat(4, 1fr); }
-  .tabbar { bottom: 16px; border-radius: 24px; }
-  .toast { bottom: 100px; }
-}
 
 /* ================= DESKTOP (960px and up) ================= */
 @media (min-width: 960px) {
