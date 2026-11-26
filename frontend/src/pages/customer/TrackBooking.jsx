@@ -50,7 +50,7 @@ const bannerText = {
 };
 
 const navItems = [
-  { label: "Home", icon: "home", path: "/" },
+  { label: "Home", icon: "home", path: "/dashboard" },
   { label: "Orders", icon: "orders", path: "/orders" },
   { label: "Services", icon: "services", path: "/services" },
   { label: "Alerts", icon: "alerts", path: "/alerts" },

@@ -46,18 +46,15 @@ export default function CustomerDashboard() {
 
   function goTab(name) {
     if (name === "home") {
-      setTab("home");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      navigate("/dashboard");
     } else if (name === "orders") {
-      setTab("orders");
-      ordersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      navigate("/orders");
     } else if (name === "services") {
-      setTab("services");
-      servicesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      navigate("/services");
     } else if (name === "alerts") {
-      open("/alerts", "Alerts");
+      navigate("/alerts");
     } else {
-      open("/profile", "Profile");
+      navigate("/profile");
     }
   }
 
@@ -557,7 +554,16 @@ const LogoIcon = () => (
 /* ---------- Pages that already exist ----------
    Add a path here when you build that page. Until then,
    tapping it shows a "coming soon" message. */
-const READY_ROUTES = ["/dashboard", "/login"];
+const READY_ROUTES = [
+  "/dashboard",
+  "/login",
+  "/services",
+  "/book",
+  "/booking",
+  "/orders",
+  "/alerts",
+  "/profile",
+];
 
 const USERS_KEY = "laundrygo_users";
 const SESSION_KEY = "laundrygo_session";
