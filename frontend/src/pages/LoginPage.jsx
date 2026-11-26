@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+/* ╔═══════════════════════════════════════════════════╗
+   ║  PART 1 — JSX  (what you see on the screen)       ║
+   ╚═══════════════════════════════════════════════════╝ */
 
 export default function LoginPage({ onLogin }) {
+  const navigate = useNavigate();
   const [mode, setMode] = useState("login"); // "login" | "signup"
   const [form, setForm] = useState({ name: "", identifier: "", password: "", confirm: "" });
   const [touched, setTouched] = useState({});
@@ -67,7 +73,10 @@ export default function LoginPage({ onLogin }) {
   async function login() {
     const id = normalizeId(form.identifier);
     const password = form.password;
-    const account = loadUsers().find((u) => u.id === id);
+    // An account can be found by its email or by its mobile number
+    const account = loadUsers().find(
+      (u) => u.id === id || u.email === id || u.phone === id
+    );
 
     if (!account) {
       setNotice({ type: "error", text: "No account found. Please sign up first." });
@@ -338,7 +347,7 @@ export default function LoginPage({ onLogin }) {
               <button
                 type="button"
                 className="link"
-                onClick={() => switchMode(isSignup ? "login" : "signup")}
+                onClick={() => (isSignup ? switchMode("login") : navigate("/register"))}
               >
                 {isSignup ? "Log in" : "Sign up"}
               </button>
@@ -461,7 +470,9 @@ const LogoIcon = () => (
   </svg>
 );
 
-
+/* ╔═══════════════════════════════════════════════════╗
+   ║  PART 2 — LOGIC  (checks, hashing, saving)        ║
+   ╚═══════════════════════════════════════════════════╝ */
 
 /* ---------- Settings ---------- */
 const USERS_KEY = "laundrygo_users";
@@ -596,6 +607,10 @@ function clearSession() {
   }
 }
 
+/* ╔═══════════════════════════════════════════════════╗
+   ║  PART 3 — CSS  (how it looks)                     ║
+   ║  All rules are scoped to .lg-login                ║
+   ╚═══════════════════════════════════════════════════╝ */
 
 const css = `
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
