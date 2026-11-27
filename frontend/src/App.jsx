@@ -1,6 +1,6 @@
 import React from 'react';
-import StaffLayout from './pages/staff/StaffLayout';
+import AppRoutes from './routes/AppRoutes';
 
 export default function App() {
-  return <StaffLayout />;
+  return <AppRoutes />;
 }
