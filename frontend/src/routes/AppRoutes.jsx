@@ -27,7 +27,7 @@ function StaffRoute() {
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/staff/dashboard" replace />} />
+      <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/staff" element={<Navigate to="/staff/dashboard" replace />} />
       <Route path="/staff/:section" element={<StaffRoute />} />
       <Route path="/customer" element={<LaundryGo />} />
@@ -41,7 +41,7 @@ export default function AppRoutes() {
       <Route path="/orders/:id" element={<TrackBooking />} />
       <Route path="/alerts" element={<Notifications />} />
       <Route path="/profile" element={<Profile />} />
-      <Route path="*" element={<Navigate to="/staff/dashboard" replace />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
 }
