@@ -155,7 +155,9 @@ export default function LoginPage({ onLogin }) {
         if (!result.ok) {
           setNotice({ type: "error", text: result.error || "Wrong username or password." });
         } else {
-          const dest = result.account?.role === "owner" ? "/admin/dashboard" : "/admin/orders";
+          // owner → admin dashboard, staff → staff workspace
+          const accountRole = result.account?.role;
+          const dest = accountRole === "owner" ? "/admin/dashboard" : "/staff/dashboard";
           navigate(dest);
         }
       }
