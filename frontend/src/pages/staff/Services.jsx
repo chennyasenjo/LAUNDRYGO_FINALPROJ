@@ -1,8 +1,24 @@
-import React from 'react';
-import { PageHeading } from './StaffUi';
+import React, { useState } from 'react';
+import ServiceForm from './ServiceForm';
 
 export default function Services({ services, setServices, flash }) {
-  const toggle = name => setServices(current => current.map(s => s.name === name ? { ...s, active: !s.active } : s));
-  const addService = () => { setServices(current => [...current, { name: 'New Laundry Service', description: 'A new service for your customers.', price: 35, active: true, color: 'blue' }]); flash('New service added. Update its details when ready.'); };
-  return <><PageHeading eyebrow="YOUR OFFERINGS" title="Services & Pricing" subtitle="Manage the services and prices customers see when they book." action={<button className="button button-primary" onClick={addService}>＋ &nbsp;Add New Service</button>} /><div className="service-summary"><span className="summary-icon">◈</span><span><b>{services.filter(s => s.active).length} active services</b><small>Your services are visible to customers</small></span><span className="summary-right">Last updated today <i>●</i></span></div><div className="service-grid">{services.map((s, i) => <article className="panel service-card" key={`${s.name}-${i}`}><div className={`service-cover ${s.color}`}><div className="laundry-stack"><span/><span/><span/></div><span className="service-photo-icon">◈</span></div><div className="service-card-body"><div className="service-name-row"><h2>{s.name}</h2><span className={`availability ${s.active ? '' : 'inactive'}`}><i/>{s.active ? 'Active' : 'Inactive'}</span></div><p>{s.description}</p><div className="service-price"><span>Price per kg</span><b>₱{s.price}<small>/kg</small></b></div><div className="service-card-actions"><button className="button button-secondary" onClick={() => flash(`Editing ${s.name} is ready.`)}>Edit service</button><button className={`button ${s.active ? 'button-muted' : 'button-primary'}`} onClick={() => toggle(s.name)}>{s.active ? 'Deactivate' : 'Activate'}</button></div></div></article>)}</div></>;
+  const [formService, setFormService] = useState(undefined);
+  const toggle = name => setServices(current => current.map(service => service.name === name ? { ...service, active: !service.active } : service));
+  const save = service => {
+    setServices(current => service.id
+      ? current.map(item => item.id === service.id ? service : item)
+      : [...current, { ...service, id: `service-${Date.now()}`, active: true, color: 'blue' }]);
+    setFormService(undefined);
+    flash(service.id ? 'Service updated successfully.' : 'Service added successfully.');
+  };
+
+  return <div className="services-page">
+    <header className="services-appbar"><div className="services-appbar-top"><div className="services-brand"><span>▣</span><b>LaundryGo</b></div><div className="services-appbar-actions"><button onClick={() => setFormService(null)}>＋ Add</button><button aria-label="Notifications">♧</button><button className="services-owner">ST</button></div></div><div className="services-heading-mobile"><b>Services & Pricing</b><small>{services.filter(service => service.active).length} active services</small></div></header>
+    <div className="services-heading-desktop"><div><span className="eyebrow">YOUR OFFERINGS</span><h1>Services & Pricing</h1><p>Manage the services and prices customers see when they book.</p></div><button className="button button-primary" onClick={() => setFormService(null)}>＋ &nbsp;Add New Service</button></div>
+    <div className="service-list">{services.map((service, index) => <article className={`service-row ${service.active ? '' : 'service-row-inactive'}`} key={service.id || `${service.name}-${index}`}>
+      <img className="service-row-photo" src={service.photo || '/images/laundry.png'} alt={service.name} onError={event => { event.currentTarget.src = '/images/laundry.png'; }} />
+      <div className="service-row-content"><div className="service-row-title"><h2>{service.name}</h2><b className="service-row-price">₱{service.price}<small>/kg</small></b></div><p>{service.description}</p><div className="service-row-actions"><button className="service-edit-button" onClick={() => setFormService(service)}>EDIT</button><button className="service-deactivate-button" onClick={() => toggle(service.name)}>{service.active ? 'DEACTIVATE' : 'ACTIVATE'}</button></div></div>
+    </article>)}</div>
+    {formService !== undefined && <ServiceForm service={formService} onClose={() => setFormService(undefined)} onSave={save} />}
+  </div>;
 }

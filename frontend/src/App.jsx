@@ -1,3 +1,4 @@
+
 import { Routes, Route } from "react-router-dom";
 
 // ── Shared pages (all roles) ──────────────────────────
@@ -58,3 +59,11 @@ export default function App() {
     </Routes>
   );
 }
+import React from 'react';
+import AppRoutes from './routes/AppRoutes';
+
+export default function App() {
+  return <AppRoutes />;
+
+}
+
