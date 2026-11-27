@@ -1062,3 +1062,64 @@ export function downloadCsv(filename, rows) {
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+/* ╔═══════════════════════════════════════════════════╗
+   ║  PART 8 — DEFAULT DEMO ACCOUNTS (dev convenience) ║
+   ║                                                   ║
+   ║  On every page load this function checks whether  ║
+   ║  the two built-in accounts already exist and      ║
+   ║  creates them (hashed) if they do not.            ║
+   ║                                                   ║
+   ║  Owner : earl@laundry.owner  / Owner2006          ║
+   ║  Staff : earl@laundry.staff  / Staff2006          ║
+   ╚═══════════════════════════════════════════════════╝ */
+
+const DEFAULT_ACCOUNTS = [
+  {
+    id:      "DEMO-OW-001",
+    staffId: "OW-001",
+    name:    "Earl (Owner)",
+    email:   "earl@laundry.owner",
+    phone:   "",
+    role:    "owner",
+    active:  true,
+    password: "Owner2006",
+  },
+  {
+    id:      "DEMO-ST-001",
+    staffId: "ST-001",
+    name:    "Earl (Staff)",
+    email:   "earl@laundry.staff",
+    phone:   "",
+    role:    "staff",
+    active:  true,
+    password: "Staff2006",
+  },
+];
+
+async function seedDefaultAccounts() {
+  const accounts = getAccounts();
+  const toAdd = DEFAULT_ACCOUNTS.filter(
+    (d) => !accounts.some((a) => a.id === d.id || a.email === d.email)
+  );
+  if (toAdd.length === 0) return; // already seeded
+
+  const now = new Date().toISOString();
+  const hashed = await Promise.all(
+    toAdd.map(async ({ password, ...rest }) => {
+      const cred = await hashPassword(password);
+      return { ...rest, ...cred, createdAt: now, lastLoginAt: null };
+    })
+  );
+
+  const updated = [...accounts, ...hashed];
+  try {
+    localStorage.setItem(KEY.accounts, JSON.stringify(updated));
+  } catch {
+    /* storage might be unavailable */
+  }
+}
+
+// Run immediately when the module is imported.
+// Using .catch() so a WebCrypto unavailability never crashes the app.
+seedDefaultAccounts().catch(() => {});

@@ -31,30 +31,11 @@ const PHONE_RE = /^09\d{9}$/;
 const STAFF_ID_RE = /^(ST|OW)-\d+$/i;
 
 /**
- * Detect role from raw identifier string.
- * Returns "staff" | "owner" | "customer"
- */
-function detectRole(raw) {
-  const v = raw.trim().toLowerCase();
-  if (v.endsWith(".staff")) return "staff";
-  if (v.endsWith(".owner")) return "owner";
-  return "customer";
-}
-
-/**
- * Strip the role suffix and normalize.
- * "jdelacruz.staff" → "jdelacruz"
- * "ana.owner"       → "ana"
- * "maria@email.com" → "maria@email.com"
- * "09123456789"     → "09123456789"
+ * Normalize identifier for the auth service call.
+ * Emails are lowercased; phone digits are stripped of formatting.
  */
 function normalizeIdentifier(raw) {
-  let v = raw.trim();
-  const lower = v.toLowerCase();
-  if (lower.endsWith(".staff")) v = v.slice(0, -6);
-  else if (lower.endsWith(".owner")) v = v.slice(0, -6);
-
-  // Customer normalization
+  const v = raw.trim();
   if (v.includes("@")) return v.toLowerCase();
   const digits = v.replace(/[\s()-]/g, "");
   if (digits.startsWith("+63")) return "0" + digits.slice(3);
@@ -62,22 +43,21 @@ function normalizeIdentifier(raw) {
 }
 
 /** Validation — role-aware */
-function validateForm(raw, password) {
+function validateForm(raw, password, role) {
   const e = {};
   const v = raw.trim();
-  const role = detectRole(v);
 
   if (!v) {
-    e.identifier = "Enter your email, phone number, or username.";
+    e.identifier = "Enter your email, phone number, or staff ID.";
   } else if (role === "customer") {
     const norm = normalizeIdentifier(v);
     if (!EMAIL_RE.test(norm) && !PHONE_RE.test(norm))
       e.identifier = "Enter a valid email or phone number (09XXXXXXXXX).";
   } else {
-    // Staff and owner accounts use a work email or generated staff ID.
+    // Staff and owner: accept any email OR a staff ID like ST-001 / OW-001
     const bare = normalizeIdentifier(v);
     if (!EMAIL_RE.test(bare) && !STAFF_ID_RE.test(bare))
-      e.identifier = "Enter your work email or staff ID, then add the role suffix.";
+      e.identifier = "Enter your work email (e.g. earl@laundry.staff) or staff ID (ST-001).";
   }
 
   if (!password) e.password = "Enter your password.";
@@ -91,6 +71,7 @@ export default function LoginPage({ onLogin }) {
   const navigate = useNavigate();
 
   const [form,         setForm]         = useState({ identifier: "", password: "" });
+  const [role,         setRole]         = useState("customer"); // "customer" | "staff" | "owner"
   const [remember,     setRemember]     = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [touched,      setTouched]      = useState({});
@@ -108,11 +89,9 @@ export default function LoginPage({ onLogin }) {
   });
   const [resetErrors, setResetErrors] = useState({});
 
-  /* Detect role live as the user types */
-  const detectedRole = detectRole(form.identifier);
-  const isStaff      = detectedRole === "staff";
-  const isOwner      = detectedRole === "owner";
-  const isCustomer   = detectedRole === "customer";
+  const isStaff    = role === "staff";
+  const isOwner    = role === "owner";
+  const isCustomer = role === "customer";
 
   /* Check whether customer is already logged in */
   useEffect(() => {
@@ -123,7 +102,7 @@ export default function LoginPage({ onLogin }) {
     return () => { active = false; };
   }, []);
 
-  const errors  = useMemo(() => validateForm(form.identifier, form.password), [form]);
+  const errors  = useMemo(() => validateForm(form.identifier, form.password, role), [form, role]);
   const showErr = (field) => (touched[field] || submitted) && errors[field];
   const blur    = (field) => () => setTouched((t) => ({ ...t, [field]: true }));
   const set     = (field) => (e) => {
@@ -139,7 +118,6 @@ export default function LoginPage({ onLogin }) {
     if (Object.keys(errors).length) return;
 
     const id   = normalizeIdentifier(form.identifier);
-    const role = detectRole(form.identifier);
 
     setLoading(true);
     try {
@@ -251,15 +229,17 @@ export default function LoginPage({ onLogin }) {
     }
   }
 
-  /* ── Dynamic UI text based on detected role ── */
+  /* ── Dynamic UI text based on selected role ── */
   const roleBadge = isStaff
     ? { label: "Staff account", color: "#1b8a9f", bg: "#dff4f8" }
     : isOwner
     ? { label: "Owner account", color: "#7c3aed", bg: "#ece6ff" }
-    : null; // no badge for customer — it's the default
+    : null;
 
-  const identifierPlaceholder = (isStaff || isOwner)
-    ? `Work email.${isStaff ? "staff" : "owner"} or ${isStaff ? "ST" : "OW"}-001.${isStaff ? "staff" : "owner"}`
+  const identifierPlaceholder = isStaff
+    ? "Work email or ST-001"
+    : isOwner
+    ? "Work email or OW-001"
     : "Email or 09XXXXXXXXX";
 
   const subtitleText = forgotStep === "request"
@@ -390,17 +370,41 @@ export default function LoginPage({ onLogin }) {
                     <div className={"notice " + notice.type} role="alert">{notice.text}</div>
                   )}
 
-                  {/* Identifier field with live role badge */}
+                  {/* Role selector tabs */}
+                  <div className="role-tabs" role="group" aria-label="Sign in as">
+                    {[
+                      { key: "customer", label: "Customer" },
+                      { key: "staff",    label: "Staff"    },
+                      { key: "owner",    label: "Owner"    },
+                    ].map(({ key, label }) => (
+                      <button
+                        key={key}
+                        type="button"
+                        className={"role-tab" + (role === key ? " active" : "")}
+                        onClick={() => {
+                          setRole(key);
+                          setForm(f => ({ ...f, identifier: "" }));
+                          setTouched({});
+                          setSubmitted(false);
+                          setNotice(null);
+                        }}
+                      >
+                        {key === "owner" && <ShieldIcon />}
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Identifier field */}
                   <div className="field">
                     <div className="field-label-row">
                       <label htmlFor="identifier" className="field-label">
-                        {(isStaff || isOwner) ? "Work email or staff ID" : "Email or phone number"}
+                        {isCustomer ? "Email or phone number" : "Work email or staff ID"}
                       </label>
                       {roleBadge && (
                         <span
                           className="role-badge"
                           style={{ color: roleBadge.color, background: roleBadge.bg }}
-                          aria-live="polite"
                         >
                           {(isStaff || isOwner) && <ShieldIcon />}
                           {roleBadge.label}
@@ -409,12 +413,12 @@ export default function LoginPage({ onLogin }) {
                     </div>
                     <div className={"input-wrap" + (showErr("identifier") ? " has-error" : "")}>
                       <span className="input-icon">
-                        {(isStaff || isOwner) ? <UserIcon /> : <MailIcon />}
+                        {isCustomer ? <MailIcon /> : <UserIcon />}
                       </span>
                       <input
                         id="identifier"
                         type="text"
-                        inputMode={(isStaff || isOwner) ? "text" : "email"}
+                        inputMode={isCustomer ? "email" : "text"}
                         autoCapitalize="none"
                         autoComplete="username"
                         spellCheck={false}
@@ -433,9 +437,11 @@ export default function LoginPage({ onLogin }) {
                       </p>
                     ) : (
                       <p className="field-hint" id="id-hint">
-                        {(isStaff || isOwner)
-                          ? `Enter a work email or staff ID ending in .${isStaff ? "staff" : "owner"}.`
-                          : "Staff or Owner? Add .staff or .owner to your work email or staff ID"}
+                        {isCustomer
+                          ? "Use the email or phone number you registered with."
+                          : isStaff
+                          ? "Enter your work email (e.g. earl@laundry.staff) or staff ID."
+                          : "Enter your owner email (e.g. earl@laundry.owner) or staff ID."}
                       </p>
                     )}
                   </div>
@@ -731,6 +737,36 @@ const css = `
   letter-spacing: .02em;
   transition: background .2s ease, color .2s ease;
 }
+.role-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  background: #f1f5f9;
+  border-radius: 10px;
+  padding: 4px;
+}
+.role-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 4px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.role-tab.active {
+  background: #fff;
+  color: #1b8a9f;
+  box-shadow: 0 1px 4px rgba(0,0,0,.1);
+}
+.role-tab svg { width: 13px; height: 13px; }
 .field-hint {
   margin: 5px 2px 0;
   font-size: 11.5px;
