@@ -1,14 +1,22 @@
 import React from 'react';
-import { Metric, Legend, QuickAction, PanelHeading, StatusPill } from './StaffUi';
+import { Metric, StatusPill } from './StaffUi';
+import Icon from './Icon';
 
-export default function Dashboard({ orders, go, setSelected, openWalkIn }) {
-  const pending = orders.filter(o => o.status === 'Pending').length;
-  const active = orders.filter(o => ['Accepted', 'Processing'].includes(o.status)).length;
-  const done = orders.filter(o => o.status === 'Completed').length;
-  return <>
-    <div className="welcome-banner"><div><div className="eyebrow light">WEDNESDAY, JUNE 12, 2024</div><h1>Good morning, Maria <span>☀</span></h1><p>Here’s what’s happening at your shop today.</p></div><button className="button button-white" onClick={openWalkIn}>＋ &nbsp;New Walk-in Order</button><div className="banner-bubble bubble-one"/><div className="banner-bubble bubble-two"/></div>
-    <div className="metric-grid"><Metric icon="▤" tone="blue" label="Total Orders" value={orders.length + 19} note="↑ 12% from last week" /><Metric icon="◷" tone="orange" label="Pending Orders" value={pending + 3} note="Needs your attention" /><Metric icon="◉" tone="purple" label="In Progress" value={active + 8} note="Being processed now" /><Metric icon="₱" tone="green" label="Today’s Revenue" value="₱2,340" note="↑ 8% from yesterday" /></div>
-    <div className="dashboard-columns"><section className="panel recent-panel"><PanelHeading title="Recent Orders" subtitle="Keep track of your latest bookings" action="View all orders" onAction={() => go('orders')} /><div className="order-list">{orders.slice(0, 4).map(order => <button className="recent-order" key={order.id} onClick={() => setSelected(order)}><span className={`service-thumb ${order.status === 'Ready' ? 'thumb-linen' : ''}`}>{order.status === 'Ready' ? '▧' : '◈'}</span><span className="recent-info"><b>{order.name}</b><small>{order.id} · {order.service}</small></span><span className="recent-total"><b>₱{order.total}</b><small>{order.time.replace('Today, ', '')}</small></span><StatusPill status={order.status} /></button>)}</div></section><section className="panel activity-panel"><PanelHeading title="Order Status" subtitle="Live overview of today’s workload" /><div className="status-chart"><div className="donut"><div><b>{orders.length + 15}</b><small>Total orders</small></div></div><div className="chart-legend"><Legend color="orange" label="Pending" count={pending + 3} /><Legend color="blue" label="In progress" count={active + 8} /><Legend color="green" label="Completed" count={done + 4} /><Legend color="purple" label="Ready for pickup" count="3" /></div></div><button className="text-link full-link" onClick={() => go('reports')}>See full report <span>→</span></button></section></div>
-    <div className="section-title-row"><div><h2>Quick actions</h2><p>Common tasks to keep your shop moving</p></div></div><div className="quick-grid"><QuickAction icon="＋" label="Create walk-in order" tone="aqua" onClick={openWalkIn} /><QuickAction icon="▤" label="Manage orders" tone="blue" onClick={() => go('orders')} /><QuickAction icon="◈" label="Edit services" tone="purple" onClick={() => go('services')} /><QuickAction icon="▥" label="View reports" tone="orange" onClick={() => go('reports')} /></div>
-  </>;
+export default function Dashboard({ orders, go, setSelected, openWalkIn, notifications = [] }) {
+  const pending = orders.filter(order => order.status === 'Pending').length;
+  const readyOrders = orders.filter(order => order.status === 'Ready');
+  const ready = readyOrders.length;
+  const todayOrders = orders.filter(order => order.time.startsWith('Today'));
+  const active = orders.filter(order => ['Accepted', 'Processing'].includes(order.status)).length;
+  const needsAttention = [...orders.filter(order => order.status === 'Pending'), ...readyOrders].slice(0, 4);
+  const unread = notifications.filter(item => item.unread).length;
+  return <div className="staff-dashboard-page">
+    <section className="staff-dashboard-hero"><div className="staff-dashboard-hero-top"><span className="staff-dashboard-logo"><Icon name="brand" size={25}/></span><div className="staff-dashboard-greeting"><small>STAFF WORKSPACE</small><h1>Staff dashboard</h1></div><button aria-label="Notifications" className="dashboard-bell" onClick={() => go('notifications')}><Icon name="bell" size={19}/>{unread > 0 && <i/>}</button></div><div className="staff-shift-strip"><div><small>Workspace</small><b>Counter operations</b></div><span>STAFF</span></div><span className="dashboard-orb dashboard-orb-one"/><span className="dashboard-orb dashboard-orb-two"/></section>
+    <div className="staff-dashboard-inner">
+      <div className="metric-grid staff-count-grid"><Metric icon="orders" tone="blue" label="Orders Today" value={todayOrders.length} note="Bookings today"/><Metric icon="clock" tone="orange" label="Pending" value={pending} note="Needs attention"/><Metric icon="check" tone="green" label="Ready" value={ready} note="For pickup"/></div>
+      <section className="staff-quick-section"><div className="staff-reference-section-title">QUICK ACTIONS</div><div className="staff-reference-quick-grid"><button onClick={openWalkIn}><span className="reference-action-icon aqua"><Icon name="plus" size={21}/></span><b>New walk-in</b><small>Create a counter order</small></button><button onClick={() => go('pickup')}><span className="reference-action-icon green"><Icon name="pickup" size={21}/></span><b>Scan pickup QR</b><small>Validate and release</small></button></div></section>
+      <section className="staff-attention-section"><div className="staff-attention-heading"><b>NEEDS ATTENTION</b><button onClick={() => go('orders')}>View all <Icon name="arrow" size={13}/></button></div><div className="staff-attention-list">{needsAttention.map(order=><button key={order.id} onClick={()=>setSelected(order)}><span className="attention-order-icon"><Icon name="orders" size={16}/></span><span className="attention-order-info"><b>#{order.id}</b><small>{order.name} · {order.service}</small></span><StatusPill status={order.status}/></button>)}{needsAttention.length===0&&<p className="staff-no-attention">No orders need attention right now.</p>}</div></section>
+      <section className="staff-today-summary"><b>Today’s summary</b><span>{todayOrders.length} orders today</span><div><span><Icon name="clock" size={14}/>{pending} pending</span><span><Icon name="package" size={14}/>{active} in progress</span><span><Icon name="check" size={14}/>{ready} ready</span></div></section>
+    </div>
+  </div>;
 }

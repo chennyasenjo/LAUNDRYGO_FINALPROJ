@@ -1,0 +1,6 @@
+import React from 'react';
+import Icon from './Icon';
+
+export default function StaffAreaHeader({ title, subtitle, action, onAction, onNotifications, onProfile, unreadCount = 0 }) {
+  return <header className="area-appbar"><div className="area-appbar-top"><div className="area-brand"><span><Icon name="brand" size={18}/></span><b>LaundryGo</b></div><div className="area-actions">{action && <button className="area-add-button" onClick={onAction}><Icon name="plus" size={14}/>{action}</button>}<button aria-label="Notifications" className="area-bell" onClick={onNotifications}><Icon name="bell" size={16}/>{unreadCount>0&&<i />}</button><button className="area-owner" aria-label="Staff profile" onClick={onProfile}>ST</button></div></div><div className="area-title"><b>{title}</b><small>{subtitle}</small></div></header>;
+}
