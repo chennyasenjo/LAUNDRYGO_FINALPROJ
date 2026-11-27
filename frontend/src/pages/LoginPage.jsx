@@ -7,27 +7,28 @@ import {
   logoutCustomer,
   requestPasswordReset,
 } from "../services/authService.js";
-import { loginAdmin } from "../services/adminService.js";
+import { hasAccounts, loginAdmin } from "../services/adminService.js";
 
 /* =====================================================================
    LoginPage.jsx  –  LaundryGo Unified Login  (auto role detection)
 
    Role is detected from what the user types — no selector needed:
 
-     username.staff   →  Staff    (redirects to /admin/orders)
-     username.owner   →  Owner    (redirects to /admin/dashboard)
+     email.staff      →  Staff    (redirects to /staff/dashboard)
+     ST-001.staff     →  Staff    (redirects to /staff/dashboard)
+     email.owner      →  Owner    (redirects to /admin/dashboard)
+     OW-001.owner     →  Owner    (redirects to /admin/dashboard)
      email@...        →  Customer (redirects to /dashboard)
      09XXXXXXXXX      →  Customer (redirects to /dashboard)
 
-   The staff/owner suffix is stripped before authentication so the
-   credential passed to adminService is the bare username (e.g. "jdelacruz").
-   adminService matches by name or email, so the owner must create the
-   account using that bare username as the account name or email.
+   The staff/owner suffix selects the login flow and is stripped before
+   authentication. adminService matches work email or generated staff ID.
    ===================================================================== */
 
 /* ── Regex helpers ── */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^09\d{9}$/;
+const STAFF_ID_RE = /^(ST|OW)-\d+$/i;
 
 /**
  * Detect role from raw identifier string.
@@ -73,12 +74,10 @@ function validateForm(raw, password) {
     if (!EMAIL_RE.test(norm) && !PHONE_RE.test(norm))
       e.identifier = "Enter a valid email or phone number (09XXXXXXXXX).";
   } else {
-    // staff / owner: bare username after stripping suffix
+    // Staff and owner accounts use a work email or generated staff ID.
     const bare = normalizeIdentifier(v);
-    if (bare.length < 2)
-      e.identifier = "Username is too short.";
-    else if (!/^[A-Za-z0-9._-]+$/.test(bare))
-      e.identifier = "Username can only contain letters, numbers, . _ -";
+    if (!EMAIL_RE.test(bare) && !STAFF_ID_RE.test(bare))
+      e.identifier = "Enter your work email or staff ID, then add the role suffix.";
   }
 
   if (!password) e.password = "Enter your password.";
@@ -100,6 +99,7 @@ export default function LoginPage({ onLogin }) {
   const [notice,       setNotice]       = useState(null);
   const [heroFailed,   setHeroFailed]   = useState(false);
   const [user,         setUser]         = useState(null);
+  const [hasAdminAccounts] = useState(() => hasAccounts());
 
   /* Password-reset flow (customers only) */
   const [forgotStep,  setForgotStep]  = useState(null);
@@ -259,7 +259,7 @@ export default function LoginPage({ onLogin }) {
     : null; // no badge for customer — it's the default
 
   const identifierPlaceholder = (isStaff || isOwner)
-    ? "username.staff  or  username.owner"
+    ? `Work email.${isStaff ? "staff" : "owner"} or ${isStaff ? "ST" : "OW"}-001.${isStaff ? "staff" : "owner"}`
     : "Email or 09XXXXXXXXX";
 
   const subtitleText = forgotStep === "request"
@@ -394,7 +394,7 @@ export default function LoginPage({ onLogin }) {
                   <div className="field">
                     <div className="field-label-row">
                       <label htmlFor="identifier" className="field-label">
-                        {(isStaff || isOwner) ? "Username" : "Email or phone number"}
+                        {(isStaff || isOwner) ? "Work email or staff ID" : "Email or phone number"}
                       </label>
                       {roleBadge && (
                         <span
@@ -434,8 +434,8 @@ export default function LoginPage({ onLogin }) {
                     ) : (
                       <p className="field-hint" id="id-hint">
                         {(isStaff || isOwner)
-                          ? "Staff: add .staff  ·  Owner: add .owner"
-                          : "Staff or Owner? Add .staff or .owner to your username"}
+                          ? `Enter a work email or staff ID ending in .${isStaff ? "staff" : "owner"}.`
+                          : "Staff or Owner? Add .staff or .owner to your work email or staff ID"}
                       </p>
                     )}
                   </div>
@@ -506,6 +506,14 @@ export default function LoginPage({ onLogin }) {
                     Don't have an account?{" "}
                     <button type="button" className="link" onClick={() => navigate("/register")}>
                       Sign up
+                    </button>
+                  </p>
+                )}
+                {!hasAdminAccounts && (
+                  <p className="switch">
+                    First time setting up staff/admin?{" "}
+                    <button type="button" className="link" onClick={() => navigate("/admin/users")}>
+                      Set up owner account
                     </button>
                   </p>
                 )}

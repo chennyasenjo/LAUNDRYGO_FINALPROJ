@@ -233,3 +233,11 @@ export async function completePasswordReset(identifier, _channel, code, newPassw
 
   return { message: "Password updated. You can now sign in." };
 }
+
+/**
+ * Return the customer list safe for the staff panel (no credentials).
+ * Used by StaffLayout to populate the Customers page with real data.
+ */
+export function readCustomersForStaff() {
+  return readCustomers().map(({ salt: _s, hash: _h, ...pub }) => pub);
+}

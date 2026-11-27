@@ -44,7 +44,7 @@ export default function Pickup({ onScan, scanHistory = [], orders = [], onNotifi
   return <div className="pickup-page">
     <StaffAreaHeader title="Pickup" subtitle="Verify and release customer orders" onNotifications={onNotifications} onProfile={onProfile}/>
     <div className="pickup-content">
-      <div className="pickup-ready-banner"><span><Icon name="package" size={17}/></span><div><b>{orders.filter(order=>order.status==='Ready').length} orders ready</b><small>Confirm payment and customer details before release.</small></div><button onClick={()=>{const first=orders.find(order=>order.status==='Ready');if(first){setCode(first.id);setResult(null);}}}>Use ready order</button></div>
+      <div className="pickup-ready-banner"><span><Icon name="package" size={17}/></span><div><b>{orders.filter(order=>order.status==='Ready for Pickup').length} orders ready</b><small>Confirm payment and customer details before release.</small></div><button onClick={()=>{const first=orders.find(order=>order.status==='Ready for Pickup');if(first){setCode(first.id);setResult(null);}}}>Use ready order</button></div>
       <section className="panel pickup-scanner">
         <span className="pickup-icon"><Icon name="pickup" size={23}/></span><h2>Scan pickup QR</h2><p>Scan the customer's order QR or enter the order ID below.</p>
         <div className={`qr-camera-placeholder ${cameraOn?'camera-active':''}`}>{cameraOn?<video ref={videoRef} muted playsInline/>:<span><Icon name="pickup" size={48}/></span>}<small>{cameraOn?'Point the QR code inside the frame':'Camera scanner'}</small></div>
