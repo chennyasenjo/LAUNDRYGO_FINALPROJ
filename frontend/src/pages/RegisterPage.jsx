@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { registerCustomer } from "../../services/authService.js";
+import { registerCustomer } from "../services/authService.js";
+
+/* =====================================================================
+   RegisterPage.jsx  –  Customer Registration
+   Only customers register here. Staff and owner accounts are
+   created by the shop owner inside the admin User Management page.
+   ===================================================================== */
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -89,7 +95,15 @@ export default function RegisterPage() {
         </div>
 
         <h1>Create Your Account</h1>
-        <p className="sub">Join LaundryGo and keep your laundry organized.</p>
+        <p className="sub">Join LaundryGo and book your laundry with ease.</p>
+        <p className="sub" style={{ marginTop: 6, fontSize: 12 }}>
+          <strong>Staff or Owner?</strong>{" "}
+          Accounts for staff and owners are created by the shop administrator.{" "}
+          <button type="button" className="link" onClick={() => navigate("/login")}>
+            Sign in here
+          </button>{" "}
+          instead.
+        </p>
 
         <form onSubmit={handleSubmit} noValidate>
           {notice && (

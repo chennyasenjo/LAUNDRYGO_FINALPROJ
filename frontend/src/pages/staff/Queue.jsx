@@ -3,58 +3,307 @@ import { PageHeading, StatusPill } from './StaffUi';
 import StaffAreaHeader from './StaffAreaHeader';
 import Icon from './Icon';
 
-const tabs = [
-  { key: 'Pending', label: 'Pending' }, { key: 'Accepted', label: 'Accepted' }, { key: 'Processing', label: 'Processing' },
-  { key: 'Ready', label: 'Ready' }, { key: 'Completed', label: 'Completed' }, { key: 'Rejected', label: 'Rejected' },
+/**
+ * Queue — displays orders using unified admin status strings.
+ *
+ * Tab ↔ status mapping:
+ *   Pending    → "Pending Approval"
+ *   Accepted   → "Received"
+ *   Processing → Weighed | Paid | Washing | Drying | Folding
+ *   Ready      → "Ready for Pickup"
+ *   Completed  → "Released"
+ *   Rejected   → "Rejected"
+ */
+
+const TABS = [
+  { key: 'Pending',    label: 'Pending',    statuses: ['Pending Approval']                              },
+  { key: 'Accepted',   label: 'Accepted',   statuses: ['Received']                                       },
+  { key: 'Processing', label: 'Processing', statuses: ['Weighed', 'Paid', 'Washing', 'Drying', 'Folding'] },
+  { key: 'Ready',      label: 'Ready',      statuses: ['Ready for Pickup']                               },
+  { key: 'Completed',  label: 'Completed',  statuses: ['Released']                                       },
+  { key: 'Rejected',   label: 'Rejected',   statuses: ['Rejected']                                       },
 ];
-const stages = ['Received', 'Weighed', 'Paid', 'Washing', 'Drying', 'Folding', 'Ready for Pickup', 'Released'];
 
-export default function Queue({ orders, query, setQuery, setSelected, openWalkIn, updateOrder, go, flash, onNotifications, onProfile }) {
-  const [tab, setTab] = useState('Pending');
+const STAGES = ['Received', 'Weighed', 'Paid', 'Washing', 'Drying', 'Folding', 'Ready for Pickup', 'Released'];
+
+export default function Queue({
+  orders = [], query, setQuery, setSelected, openWalkIn,
+  updateOrder, go, flash, onNotifications, onProfile,
+}) {
+  const [tab,          setTab]          = useState('Pending');
   const [rejectTarget, setRejectTarget] = useState(null);
-  const matching = useMemo(() => orders.filter(order => `${order.id} ${order.name} ${order.service}`.toLowerCase().includes(query.toLowerCase())), [orders, query]);
-  const visible = tab === 'All' ? matching : matching.filter(order => order.status === tab);
-  const count = status => orders.filter(order => order.status === status).length;
 
-  return <div className="orders-page">
-    <StaffAreaHeader title="Laundry Orders" subtitle={`${orders.length} bookings`} action="New" onAction={openWalkIn} onNotifications={onNotifications} onProfile={onProfile}/>
-    <div className="orders-desktop-heading"><PageHeading eyebrow="ORDER WORKSPACE" title="Laundry Orders" subtitle="Review bookings and keep every order moving." action={<button className="button button-primary" onClick={openWalkIn}><Icon name="plus" size={15}/> New Walk-in Order</button>}/></div>
-    <div className="orders-content">
-      <label className="orders-search"><Icon name="search" size={16}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search ID or customer name..."/></label>
-      <div className="orders-status-tabs">{tabs.map(item=><button key={item.key} className={tab===item.key?'selected':''} onClick={()=>setTab(item.key)}>{item.label}{count(item.key)>0&&<i>{count(item.key)}</i>}</button>)}</div>
-      <div className="orders-card-list">{visible.map(order=><OrderCard key={order.id} order={order} onDetails={()=>setSelected(order)} onAdvance={changes=>updateOrder(order.id,changes)} onReject={()=>setRejectTarget(order)} onAccept={()=>updateOrder(order.id,{status:'Accepted',stage:'Received'})} onRelease={()=>go('pickup')}/>)}</div>
-      {visible.length===0&&<div className="orders-empty">No {tab.toLowerCase()} bookings found.</div>}
+  const matching = useMemo(() => {
+    const q = (query || '').toLowerCase();
+    if (!q) return orders;
+    return orders.filter(o =>
+      `${o.id} ${o.customer} ${o.service}`.toLowerCase().includes(q)
+    );
+  }, [orders, query]);
+
+  const currentTabStatuses = TABS.find(t => t.key === tab)?.statuses ?? [];
+  const visible = matching.filter(o => currentTabStatuses.includes(o.status));
+
+  const count = tabKey => {
+    const statuses = TABS.find(t => t.key === tabKey)?.statuses ?? [];
+    return orders.filter(o => statuses.includes(o.status)).length;
+  };
+
+  return (
+    <div className="orders-page">
+      <StaffAreaHeader
+        title="Laundry Orders"
+        subtitle={`${orders.length} bookings`}
+        action="New"
+        onAction={openWalkIn}
+        onNotifications={onNotifications}
+        onProfile={onProfile}
+      />
+      <div className="orders-desktop-heading">
+        <PageHeading
+          eyebrow="ORDER WORKSPACE"
+          title="Laundry Orders"
+          subtitle="Review bookings and keep every order moving."
+          action={
+            <button className="button button-primary" onClick={openWalkIn}>
+              <Icon name="plus" size={15} /> New Walk-in Order
+            </button>
+          }
+        />
+      </div>
+
+      <div className="orders-content">
+        <label className="orders-search">
+          <Icon name="search" size={16} />
+          <input
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder="Search ID, customer or service…"
+          />
+        </label>
+
+        <div className="orders-status-tabs" role="tablist">
+          {TABS.map(t => (
+            <button
+              key={t.key}
+              role="tab"
+              aria-selected={tab === t.key}
+              className={tab === t.key ? 'selected' : ''}
+              onClick={() => setTab(t.key)}
+            >
+              {t.label}
+              {count(t.key) > 0 && <i>{count(t.key)}</i>}
+            </button>
+          ))}
+        </div>
+
+        <div className="orders-card-list">
+          {visible.map(order => (
+            <OrderCard
+              key={order.id}
+              order={order}
+              onDetails={() => setSelected(order)}
+              onAccept={() => { updateOrder(order.id, { acceptIt: true }); flash('Order accepted.'); }}
+              onReject={() => setRejectTarget(order)}
+              onAdvance={() => { updateOrder(order.id, { advanceIt: true }); }}
+              onRelease={() => go('pickup')}
+            />
+          ))}
+        </div>
+
+        {visible.length === 0 && (
+          <div className="orders-empty">No {tab.toLowerCase()} bookings found.</div>
+        )}
+      </div>
+
+      <button className="orders-fab" onClick={openWalkIn} aria-label="New walk-in order">
+        <Icon name="plus" size={22} />
+      </button>
+
+      {rejectTarget && (
+        <RejectOrder
+          order={rejectTarget}
+          onCancel={() => setRejectTarget(null)}
+          onConfirm={(reason, note) => {
+            updateOrder(rejectTarget.id, {
+              rejectIt:        true,
+              rejectReason:    reason,
+              rejectNote:      note,
+              rejectReasonText: note,
+            });
+            setRejectTarget(null);
+            flash('Booking rejected.');
+          }}
+        />
+      )}
     </div>
-    <button className="orders-fab" onClick={openWalkIn} aria-label="New walk-in order"><Icon name="plus" size={22}/></button>
-    {rejectTarget&&<RejectOrder order={rejectTarget} onCancel={()=>setRejectTarget(null)} onConfirm={reason=>{updateOrder(rejectTarget.id,{status:'Rejected',rejectReason:reason});setRejectTarget(null);}}/>}
-  </div>;
+  );
 }
 
-function OrderCard({ order, onDetails, onAdvance, onReject, onAccept, onRelease }) {
-  const currentIndex = Math.max(0, stages.indexOf(order.stage));
-  const isPending = order.status==='Pending';
-  const isReady = order.status==='Ready';
-  const isCompleted = order.status==='Completed';
-  const requiresCounterStep = ['Received','Weighed'].includes(order.stage)&&['Accepted','Processing'].includes(order.status);
-  const nextStage = stages[Math.min(currentIndex+1,stages.length-1)];
-  const advance = () => onAdvance({stage:nextStage,status:nextStage==='Ready for Pickup'?'Ready':nextStage==='Released'?'Completed':'Processing'});
-  const shownStatus = isPending?'Pending Approval':isReady?'Ready for Pickup':order.status==='Accepted'?'Received':order.status;
-  const note = isPending?'New booking: review and accept it to begin processing.':isCompleted?'Laundry released successfully; order completed.':isReady?'Laundry is ready and waiting for pickup. Scan the QR to release.':order.stage==='Received'?'Order received; confirm the weight before processing.':`${order.stage} is in progress.`;
-  return <article className="order-design-card">
-    <div className="order-design-head"><div><b className="order-design-id">#{order.id}</b><span>{order.name}</span></div><StatusPill status={shownStatus}/></div>
-    <div className="order-design-info"><span><Icon name="package" size={13}/>{order.service}</span><span><Icon name="weight" size={13}/>{order.weight}</span><span><Icon name="calendar" size={13}/>{order.time}</span><strong>{'\u20b1'}{order.total}<small> | {order.pay}</small></strong></div>
-    {(isCompleted||isReady)&&order.pay!=='Unpaid'&&<div className={`order-payment-note ${isCompleted?'success':''}`}><Icon name="check" size={13}/>{order.pay==='Paid'?'Payment complete':`Paid via ${order.pay}`}</div>}
-    {!isPending&&<div className={`order-stage-note ${isReady||isCompleted?'success':''}`}><span><Icon name={isReady?'clock':'check'} size={14}/></span><p>{note}</p></div>}
-    {!isPending&&<div className={`order-stage-grid ${isCompleted?'all-complete':''}`}>{stages.map((stage,index)=><div className={`order-stage ${index<currentIndex?'complete':''} ${index===currentIndex?'current':''}`} key={stage}><span>{index<currentIndex||isCompleted?<Icon name="check" size={11}/>:null}</span><small>{stage==='Ready for Pickup'?<>Ready for<br/>Pickup</>:stage}</small></div>)}</div>}
-    <div className={`order-design-actions ${isPending?'pending-actions':''} ${isReady?'ready-actions':''}`}>
-      {isPending?<><button className="order-details-button" onClick={onDetails}>DETAILS</button><button className="order-reject-button" onClick={onReject}>REJECT</button><button className="order-accept-button" onClick={onAccept}>ACCEPT</button></>:isReady?<><button className="order-details-button" onClick={onDetails}>DETAILS</button><button className="order-scan-button" onClick={onRelease}><Icon name="pickup" size={14}/> SCAN QR / RELEASE</button></>:isCompleted?<button className="order-record-button" onClick={onDetails}>VIEW RECORD</button>:<><button className="order-details-button" onClick={onDetails}>DETAILS</button><button className="order-advance-button" onClick={requiresCounterStep?onDetails:advance}>{requiresCounterStep?<><Icon name={order.stage==='Weighed'?'cash':'weight'} size={13}/>{order.stage==='Weighed'?' CONFIRM PAYMENT':' WEIGH LAUNDRY'}</>:`UPDATE: ${nextStage.toUpperCase()}`}</button></>}
-    </div>
-  </article>;
+/* ─── Single order card ─────────────────────────────── */
+function OrderCard({ order, onDetails, onAccept, onReject, onAdvance, onRelease }) {
+  const currentIndex = Math.max(0, STAGES.indexOf(order.status));
+  const isPending    = order.status === 'Pending Approval';
+  const isReady      = order.status === 'Ready for Pickup';
+  const isCompleted  = order.status === 'Released';
+  const isRejected   = order.status === 'Rejected';
+
+  // Steps that require opening the detail drawer (weight or payment confirmation)
+  const requiresDrawer = ['Received', 'Weighed'].includes(order.status);
+
+  const nextStage = STAGES[Math.min(currentIndex + 1, STAGES.length - 1)];
+
+  const weightDisplay = order.weight ? `${order.weight} kg` :
+    order.estWeight ? `~${order.estWeight} kg (est.)` : 'Not yet weighed';
+
+  const note =
+    isPending   ? 'New booking — review and accept to begin processing.' :
+    isCompleted ? 'Laundry released; order completed.' :
+    isReady     ? 'Ready for pickup. Scan the QR to release.' :
+    order.status === 'Received'  ? 'Order received; confirm weight before processing.' :
+    order.status === 'Weighed'   ? 'Weight confirmed — confirm payment to continue.' :
+    `${order.status} is in progress.`;
+
+  return (
+    <article className="order-design-card">
+      <div className="order-design-head">
+        <div>
+          <b className="order-design-id">#{order.id}</b>
+          <span>{order.customer}</span>
+        </div>
+        <StatusPill status={order.status} />
+      </div>
+
+      <div className="order-design-info">
+        <span><Icon name="package"  size={13} /> {order.service}</span>
+        <span><Icon name="weight"   size={13} /> {weightDisplay}</span>
+        <span><Icon name="calendar" size={13} /> {new Date(order.createdAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })}</span>
+        <strong>
+          ₱{order.total}
+          <small> | {order.payment.state === 'paid' ? `Paid (${order.payment.method})` : 'Unpaid'}</small>
+        </strong>
+      </div>
+
+      {!isPending && (
+        <div className={`order-stage-note ${(isReady || isCompleted) ? 'success' : ''}`}>
+          <span><Icon name={isReady ? 'clock' : 'check'} size={14} /></span>
+          <p>{note}</p>
+        </div>
+      )}
+
+      {!isPending && !isRejected && (
+        <div className={`order-stage-grid ${isCompleted ? 'all-complete' : ''}`}>
+          {STAGES.map((stage, i) => (
+            <div
+              key={stage}
+              className={`order-stage ${i < currentIndex ? 'complete' : ''} ${i === currentIndex ? 'current' : ''}`}
+            >
+              <span>{(i < currentIndex || isCompleted) ? <Icon name="check" size={11} /> : null}</span>
+              <small>{stage === 'Ready for Pickup' ? <>Ready for<br />Pickup</> : stage}</small>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className={`order-design-actions ${isPending ? 'pending-actions' : ''} ${isReady ? 'ready-actions' : ''}`}>
+        {isPending ? (
+          <>
+            <button className="order-details-button" onClick={onDetails}>DETAILS</button>
+            <button className="order-reject-button"  onClick={onReject}>REJECT</button>
+            <button className="order-accept-button"  onClick={onAccept}>ACCEPT</button>
+          </>
+        ) : isReady ? (
+          <>
+            <button className="order-details-button" onClick={onDetails}>DETAILS</button>
+            <button className="order-scan-button"    onClick={onRelease}>
+              <Icon name="pickup" size={14} /> SCAN QR / RELEASE
+            </button>
+          </>
+        ) : isCompleted || isRejected ? (
+          <button className="order-record-button" onClick={onDetails}>VIEW RECORD</button>
+        ) : (
+          <>
+            <button className="order-details-button" onClick={onDetails}>DETAILS</button>
+            <button className="order-advance-button" onClick={requiresDrawer ? onDetails : onAdvance}>
+              {order.status === 'Received' ? (
+                <><Icon name="weight" size={13} /> WEIGH LAUNDRY</>
+              ) : order.status === 'Weighed' ? (
+                <><Icon name="cash" size={13} /> CONFIRM PAYMENT</>
+              ) : (
+                `UPDATE: ${nextStage.toUpperCase()}`
+              )}
+            </button>
+          </>
+        )}
+      </div>
+    </article>
+  );
 }
+
+/* ─── Reject dialog ─────────────────────────────────── */
+const REJECT_REASONS = [
+  'Fully booked on that date',
+  'Service not available',
+  'Drop-off slot unavailable',
+  'Outside service area',
+  'Other',
+];
 
 function RejectOrder({ order, onCancel, onConfirm }) {
   const [reason, setReason] = useState('');
-  const [notes, setNotes] = useState('');
-  const reasonText = reason==='Other'?notes:reason;
-  return <div className="release-backdrop" onMouseDown={event=>event.target===event.currentTarget&&onCancel()}><form className="release-dialog" onSubmit={event=>{event.preventDefault();if(reasonText.trim())onConfirm(reasonText.trim());}}><button type="button" className="release-close" onClick={onCancel} aria-label="Close"><Icon name="close" size={15}/></button><span className="eyebrow">BOOKING REVIEW</span><h2>Reject booking</h2><p>Choose or enter a reason for {order.id}. The reason will be saved with the booking.</p><select className="reject-reason-select" value={reason} onChange={event=>setReason(event.target.value)} required><option value="">Select a reason</option><option>Pickup slot unavailable</option><option>Service not available</option><option>Drop-off slot unavailable</option><option>Outside service area</option><option value="Other">Other</option></select>{reason==='Other'&&<textarea className="reject-reason-note" value={notes} onChange={event=>setNotes(event.target.value)} placeholder="Add a short reason" rows="3" required/>}<button className="button button-primary release-confirm" type="submit">CONFIRM REJECTION</button><button type="button" className="release-cancel" onClick={onCancel}>Cancel</button></form></div>;
+  const [notes,  setNotes]  = useState('');
+  const [errors, setErrors] = useState({});
+
+  function submit(e) {
+    e.preventDefault();
+    const errs = {};
+    if (!reason) errs.reason = 'Choose a reason.';
+    if (reason === 'Other' && notes.trim().length < 5)
+      errs.notes = 'Please explain (at least 5 characters).';
+    if (Object.keys(errs).length) { setErrors(errs); return; }
+    onConfirm(reason, reason === 'Other' ? notes.trim() : '');
+  }
+
+  return (
+    <div className="release-backdrop" onMouseDown={e => e.target === e.currentTarget && onCancel()}>
+      <form className="release-dialog" onSubmit={submit}>
+        <button type="button" className="release-close" onClick={onCancel} aria-label="Close">
+          <Icon name="close" size={15} />
+        </button>
+        <span className="eyebrow">BOOKING REVIEW</span>
+        <h2>Reject booking</h2>
+        <p>Choose a reason for <strong>#{order.id}</strong>. This will be saved with the booking.</p>
+
+        <select
+          className={`reject-reason-select${errors.reason ? ' has-error' : ''}`}
+          value={reason}
+          onChange={e => { setReason(e.target.value); setErrors(x => ({ ...x, reason: '' })); }}
+          required
+        >
+          <option value="">Select a reason</option>
+          {REJECT_REASONS.map(r => <option key={r} value={r}>{r}</option>)}
+        </select>
+        {errors.reason && <p className="field-error">{errors.reason}</p>}
+
+        {reason === 'Other' && (
+          <>
+            <textarea
+              className={`reject-reason-note${errors.notes ? ' has-error' : ''}`}
+              value={notes}
+              onChange={e => { setNotes(e.target.value); setErrors(x => ({ ...x, notes: '' })); }}
+              placeholder="Briefly explain the reason (required)"
+              rows="3"
+              maxLength={200}
+            />
+            {errors.notes && <p className="field-error">{errors.notes}</p>}
+          </>
+        )}
+
+        <button className="button button-primary release-confirm" type="submit">
+          CONFIRM REJECTION
+        </button>
+        <button type="button" className="release-cancel" onClick={onCancel}>Cancel</button>
+      </form>
+    </div>
+  );
 }

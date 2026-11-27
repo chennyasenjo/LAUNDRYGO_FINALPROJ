@@ -1,6 +1,93 @@
-import React from 'react';
-import AppRoutes from './routes/AppRoutes';
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
+import ProtectedRoute from "./routes/ProtectedRoute.jsx";
+
+// ── Shared pages ─────────────────────────────────────
+import LaundryGo    from "./pages/LaundryGo.jsx";
+import LoginPage    from "./pages/LoginPage.jsx";
+import RegisterPage from "./pages/RegisterPage.jsx";
+
+// ── Customer pages ───────────────────────────────────
+import CustomerDashboard from "./pages/customer/CustomerDashboard.jsx";
+import Services          from "./pages/customer/Services.jsx";
+import Booking           from "./pages/customer/Booking.jsx";
+import MyOrders          from "./pages/customer/MyOrders.jsx";
+import TrackBooking      from "./pages/customer/TrackBooking.jsx";
+import Notifications     from "./pages/customer/Notifications.jsx";
+import Profile           from "./pages/customer/Profile.jsx";
+
+// ── Staff pages ──────────────────────────────────────
+import StaffLayout from "./pages/staff/StaffLayout.jsx";
+
+// ── Admin / Owner pages ──────────────────────────────
+import Dashboard          from "./pages/admin/Dashboard.jsx";
+import Queue              from "./pages/admin/Queue.jsx";
+import OrderManage        from "./pages/admin/OrderManage.jsx";
+import Payments           from "./pages/admin/Payments.jsx";
+import AdminNotifications from "./pages/admin/Notifications.jsx";
+import AuditLog           from "./pages/admin/AuditLog.jsx";
+import UserManagement     from "./pages/admin/UserManagement.jsx";
+import ServicesPrices     from "./pages/admin/ServicesPrices.jsx";
+import Reports            from "./pages/admin/Reports.jsx";
+import ShopSettings       from "./pages/admin/ShopSettings.jsx";
+
+const STAFF_SECTIONS = ["dashboard", "orders", "pickup", "customers", "more", "notifications"];
+
+function StaffRoute() {
+  const { section } = useParams();
+  if (!STAFF_SECTIONS.includes(section)) {
+    return <Navigate to="/staff/dashboard" replace />;
+  }
+  return (
+    <ProtectedRoute allow="staff">
+      <StaffLayout />
+    </ProtectedRoute>
+  );
+}
+
+function AdminRoute({ children }) {
+  return <ProtectedRoute allow="staff">{children}</ProtectedRoute>;
+}
+
+function CustomerRoute({ children }) {
+  return <ProtectedRoute allow="customer">{children}</ProtectedRoute>;
+}
 
 export default function App() {
-  return <AppRoutes />;
+  return (
+    <Routes>
+      {/* ── Public ── */}
+      <Route path="/"         element={<LaundryGo />} />
+      <Route path="/login"    element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+
+      {/* ── Customer (auth-guarded) ── */}
+      <Route path="/dashboard"  element={<CustomerRoute><CustomerDashboard /></CustomerRoute>} />
+      <Route path="/services"   element={<CustomerRoute><Services /></CustomerRoute>} />
+      <Route path="/book"       element={<CustomerRoute><Booking /></CustomerRoute>} />
+      <Route path="/booking"    element={<CustomerRoute><Booking /></CustomerRoute>} />
+      <Route path="/orders"     element={<CustomerRoute><MyOrders /></CustomerRoute>} />
+      <Route path="/orders/:id" element={<CustomerRoute><TrackBooking /></CustomerRoute>} />
+      <Route path="/alerts"     element={<CustomerRoute><Notifications /></CustomerRoute>} />
+      <Route path="/profile"    element={<CustomerRoute><Profile /></CustomerRoute>} />
+
+      {/* ── Staff (auth-guarded, role: staff or owner) ── */}
+      <Route path="/staff"          element={<Navigate to="/staff/dashboard" replace />} />
+      <Route path="/staff/:section" element={<StaffRoute />} />
+
+      {/* ── Admin / Owner (auth-guarded, role: staff or owner) ── */}
+      <Route path="/admin/dashboard"     element={<AdminRoute><Dashboard /></AdminRoute>} />
+      <Route path="/admin/orders"        element={<AdminRoute><Queue /></AdminRoute>} />
+      <Route path="/admin/orders/:id"    element={<AdminRoute><OrderManage /></AdminRoute>} />
+      <Route path="/admin/payments"      element={<AdminRoute><Payments /></AdminRoute>} />
+      <Route path="/admin/notifications" element={<AdminRoute><AdminNotifications /></AdminRoute>} />
+      <Route path="/admin/audit-log"     element={<AdminRoute><AuditLog /></AdminRoute>} />
+      <Route path="/admin/users"         element={<AdminRoute><UserManagement /></AdminRoute>} />
+      <Route path="/admin/services"      element={<AdminRoute><ServicesPrices /></AdminRoute>} />
+      <Route path="/admin/reports"       element={<AdminRoute><Reports /></AdminRoute>} />
+      <Route path="/admin/settings"      element={<AdminRoute><ShopSettings /></AdminRoute>} />
+
+      {/* ── Fallback ── */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
 }
