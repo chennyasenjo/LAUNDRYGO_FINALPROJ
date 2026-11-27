@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("LaundryGo.API")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+83eccf76c92c03cc5c629b42e9528392ba6250b7")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d543b889642ad93f5557f6142844684427941ae4")]
 [assembly: System.Reflection.AssemblyProductAttribute("LaundryGo.API")]
 [assembly: System.Reflection.AssemblyTitleAttribute("LaundryGo.API")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
