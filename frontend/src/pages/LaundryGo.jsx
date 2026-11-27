@@ -458,6 +458,13 @@ export default function LaundryGo() {
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
             </button>
+
+            <p style={{ marginTop: 16, fontSize: 13, color: "var(--text)", textAlign: "center" }}>
+              New here?{" "}
+              <Link to="/register" style={{ fontWeight: 700, color: "var(--teal-dark)", textDecoration: "none" }}>
+                Create a free account
+              </Link>
+            </p>
           </div>
         </section>
 
