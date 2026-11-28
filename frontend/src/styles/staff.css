@@ -44,3 +44,6 @@
 
 .staff-profile-account>.staff-signout{display:flex;align-items:center;justify-content:center;gap:9px;width:min(320px,100%);min-height:44px;margin:16px auto 4px;padding:10px 16px;border:1px solid #f5d8d6;border-radius:12px;background:#fff7f6;color:#d85858;font-size:11px;font-weight:800;letter-spacing:.1px;transition:background .18s,border-color .18s,transform .18s}.staff-profile-account>.staff-signout:hover{background:#ffeded;border-color:#efc1bd;transform:translateY(-1px)}.staff-profile-account>.staff-signout:active{transform:translateY(0)}.staff-profile-account>.staff-signout .staff-icon{margin:0}@media(max-width:720px){.staff-profile-account>.staff-signout{width:calc(100% - 12px);min-height:42px;margin:14px auto 4px;font-size:10px}}
 
+.area-actions .area-bell,.dashboard-bell{position:relative;overflow:visible}
+.notification-count{position:absolute;top:-5px;right:-5px;z-index:2;display:grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border:1.5px solid #fff;border-radius:999px;background:#ed6666;color:#fff;font-size:8px;font-weight:800;line-height:1;white-space:nowrap}
+

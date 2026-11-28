@@ -1,28 +1,75 @@
-import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 const features = [
   {
     label: "Easy Booking",
+    text: "Schedule online and pick a drop-off time that fits your day.",
     icon: (
       <>
-        <rect x="3" y="5" width="18" height="16" rx="2" />
-        <path d="M16 3v4M8 3v4M3 11h18" />
+        <path d="M8 2v4M16 2v4" />
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <path d="M3 10h18M9 16l2 2 4-4" />
       </>
     ),
   },
   {
     label: "Live Tracking",
+    text: "Follow every order from drop-off to pickup with clear updates.",
     icon: (
       <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
+        <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0116 0z" />
+        <circle cx="12" cy="10" r="3" />
       </>
     ),
   },
   {
     label: "Fresh & Ready",
-    icon: <path d="M5 13l4 4L19 7" />,
+    text: "Get clean, neatly folded clothes and a notification when ready.",
+    icon: (
+      <path d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.47a1 1 0 00.99.84H6v10a2 2 0 002 2h8a2 2 0 002-2V10h2.15a1 1 0 00.99-.84l.58-3.47a2 2 0 00-1.34-2.23z" />
+    ),
+  },
+];
+
+const steps = [
+  { title: "Book online", text: "Create an account and schedule your request." },
+  { title: "Drop off", text: "Bring your clothes to our counter on time." },
+  { title: "Track progress", text: "Monitor washing, drying and folding live." },
+  { title: "Pick up", text: "Collect your order once you are notified." },
+];
+
+const stats = [
+  {
+    value: "5,000+",
+    label: "Orders Completed",
+    icon: (
+      <>
+        <path d="M22 7l-8.5 8.5-5-5L2 17" />
+        <path d="M16 7h6v6" />
+      </>
+    ),
+  },
+  {
+    value: "1,200+",
+    label: "Happy Customers",
+    icon: (
+      <>
+        <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+      </>
+    ),
+  },
+  {
+    value: "4.9",
+    star: true,
+    label: "Average Rating",
+    icon: (
+      <>
+        <circle cx="12" cy="8" r="6" />
+        <path d="M15.48 12.89L17 22l-5-3-5 3 1.52-9.11" />
+      </>
+    ),
   },
 ];
 
@@ -30,13 +77,12 @@ const css = `
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 
 :root {
-  --teal: #36b4c8;        /* button */
-  --teal-dark: #2394a8;   /* text accents */
-  --teal-soft: #d9f2f7;   /* badge background */
-  --icon-bg: #d5f0f5;     /* feature icon box */
-  --navy: #0d1b4a;        /* headings */
-  --text: #66758f;        /* body text */
-  --bg-soft: #f3fbfd;     /* "Why" section background */
+  --navy: #0d1b4a;
+  --deep: #071a33;
+  --teal: #36b4c8;
+  --cyan: #3fd0e6;
+  --blue: #2f6fd6;
+  --yellow: #fbcf33;
 }
 
 * {
@@ -47,115 +93,137 @@ const css = `
 
 body {
   font-family: "Inter", sans-serif;
-  background: #fff;
-  color: var(--navy);
+  background: var(--deep);
+  color: #fff;
   -webkit-font-smoothing: antialiased;
 }
 
+/* ============ PAGE + BLENDED VIDEO BACKGROUND ============ */
 .page {
-  width: 100%;
-  min-height: 100vh;
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--deep);
+  color: #fff;
 }
 
-/* ================= PHONE (default) ================= */
+.bg-video {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
 
-/* Header */
+/* navy -> teal gradient so the video blends with the brand colors */
+.bg-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(0deg, rgba(7, 26, 51, 0.75) 0%, rgba(7, 26, 51, 0) 38%),
+    linear-gradient(100deg, rgba(7, 26, 51, 0.94) 0%, rgba(9, 50, 78, 0.82) 46%, rgba(12, 92, 112, 0.55) 100%);
+}
+
+.layer {
+  position: relative;
+  z-index: 2;
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+}
+
+/* ============ HEADER ============ */
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 20px 0;
+  padding: 18px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
+
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
 }
+
 .logo {
-  width: 34px;
-  height: 34px;
-  color: var(--teal);
+  width: 36px;
+  height: 36px;
+  color: #fff;
   flex-shrink: 0;
 }
+
 .brand-name {
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: var(--navy);
   line-height: 1.2;
 }
-.brand-name span {
-  color: var(--teal-dark);
-}
+
 .brand-tag {
   font-size: 11px;
-  color: var(--text);
+  color: rgba(255, 255, 255, 0.8);
   margin-top: 2px;
 }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
 .sign-in {
   font-size: 14.5px;
   font-weight: 600;
-  color: var(--teal-dark);
+  color: #fff;
   text-decoration: none;
 }
+
 .sign-in:hover {
   text-decoration: underline;
 }
 
-/* Hero: image on top, text below */
-.hero {
-  display: flex;
-  flex-direction: column;
-}
-
-.hero-image {
-  position: relative;
-  margin: 24px 20px 0;
-  height: 255px;
-  border-radius: 28px;
-  overflow: hidden;
-  background: linear-gradient(180deg, #f3eee7 0%, #ece7e0 55%, #b7d2d6 100%);
-}
-.hero-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.floating-card {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  background: #fff;
-  border-radius: 12px;
-  padding: 10px 14px;
-  box-shadow: 0 6px 18px rgba(13, 27, 74, 0.12);
-}
-.floating-card strong {
-  display: block;
-  font-size: 11.5px;
+.nav-cta {
+  display: none;
+  background: #f1fbfa;
+  color: #0b4f66;
   font-weight: 700;
-  color: var(--teal-dark);
-}
-.floating-card span {
-  display: block;
-  margin-top: 2px;
-  font-size: 10px;
-  color: var(--text);
+  font-size: 14.5px;
+  padding: 11px 22px;
+  border-radius: 10px;
+  text-decoration: none;
 }
 
-.hero-text {
-  padding: 30px 20px 0;
+/* ============ STAGE (intro + panel) ============ */
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  align-items: center;
+  padding: 36px 20px 28px;
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
-  height: 26px;
+  height: 28px;
   padding: 0 16px;
-  background: var(--teal-soft);
-  color: var(--teal-dark);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -165,221 +233,354 @@ body {
 
 h1 {
   margin-top: 18px;
-  font-size: 32px;
-  line-height: 1.17;
+  font-size: 38px;
+  line-height: 1.1;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: var(--navy);
-}
-h1 .accent {
-  color: var(--teal-dark);
 }
 
 .lead {
   margin-top: 16px;
+  max-width: 540px;
   font-size: 15px;
-  line-height: 1.75;
-  color: var(--text);
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.hero-buttons {
+  margin-top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .cta {
-  margin-top: 28px;
-  width: 100%;
-  height: 51px;
+  height: 52px;
+  padding: 0 34px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: var(--teal);
-  color: #fff;
+  background: var(--yellow);
+  color: #1a1a1a;
   border: 0;
-  border-radius: 16px;
+  border-radius: 999px;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   cursor: pointer;
-  box-shadow: 0 10px 22px rgba(54, 180, 200, 0.35);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.3);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
+
 .cta:hover {
   transform: translateY(-1px);
-  box-shadow: 0 14px 26px rgba(54, 180, 200, 0.42);
-}
-.cta:active {
-  transform: translateY(0);
+  box-shadow: 0 14px 26px rgba(0, 0, 0, 0.35);
 }
 
-/* Why section */
-.why {
-  margin-top: 32px;
-  background: var(--bg-soft);
-  padding: 36px 20px 40px;
+.cta-ghost {
+  height: 52px;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease;
 }
-.why h2 {
-  text-align: center;
-  font-size: 12px;
+
+.cta-ghost:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.new-here {
+  margin-top: 16px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.new-here a {
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--teal-dark);
+  color: #fff;
+  text-decoration: underline;
 }
-.features {
-  margin-top: 22px;
+
+/* ============ RIGHT PANEL (how it works + stats) ============ */
+.panel {
+  border-radius: 22px;
+  padding: 22px;
+}
+
+.panel-head h2 {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.panel-head p {
+  margin-top: 4px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.steps {
+  list-style: none;
+  margin-top: 18px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
   gap: 12px;
 }
-.feature {
-  background: #fff;
-  border-radius: 16px;
-  padding: 16px 6px 14px;
-  text-align: center;
-  box-shadow: 0 3px 12px rgba(13, 27, 74, 0.06);
-}
-.feature .icon {
-  width: 38px;
-  height: 38px;
-  margin: 0 auto 12px;
-  border-radius: 11px;
-  background: var(--icon-bg);
-  color: var(--teal-dark);
+
+.step-num {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
   display: grid;
   place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--cyan), var(--blue));
+  box-shadow: 0 6px 14px rgba(47, 111, 214, 0.45);
 }
+
+.step h3 {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.step p {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.stats {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.stat + .stat {
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.stat-icon,
+.feature-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--cyan), var(--blue));
+  box-shadow: 0 8px 20px rgba(47, 111, 214, 0.4);
+  color: #fff;
+}
+
+.stat-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.stat-value .star {
+  color: var(--yellow);
+}
+
+.stat-label {
+  margin-top: 2px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* ============ DOCK (features row) ============ */
+.dock {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  padding: 0 20px 18px;
+}
+
+.feature {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border-top: 3px solid var(--cyan);
+}
+
+.feature-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+}
+
+.feature h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
 .feature p {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--navy);
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.74);
 }
 
-/* ================= DESKTOP (960px and up) ================= */
+/* ============ FOOTER ============ */
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 20px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.65);
+  text-align: center;
+}
+
+/* ============ DESKTOP: everything fits in ONE screen ============ */
 @media (min-width: 960px) {
+  .page {
+    height: 100dvh;
+  }
+
   .header {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 28px 48px 0;
+    padding: 16px 6%;
   }
-  .logo {
-    width: 42px;
-    height: 42px;
+
+  .nav-cta {
+    display: inline-block;
   }
-  .brand-name {
-    font-size: 22px;
-  }
-  .brand-tag {
-    font-size: 12px;
-  }
+
   .sign-in {
-    font-size: 16px;
+    display: none;
   }
 
-  /* Two columns: text on the left, image on the right */
-  .hero {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 40px 48px 0;
-    display: grid;
-    grid-template-columns: 1fr 1.1fr;
-    gap: 72px;
-    align-items: center;
-  }
-  .hero-text {
-    order: 1;
-    padding: 0;
-  }
-  .hero-image {
-    order: 2;
-    margin: 0;
-    height: 520px;
-    border-radius: 36px;
-  }
-  .floating-card {
-    left: 24px;
-    bottom: 24px;
-    padding: 14px 20px;
-    border-radius: 16px;
-  }
-  .floating-card strong {
-    font-size: 14px;
-  }
-  .floating-card span {
-    font-size: 12.5px;
-    margin-top: 3px;
+  .stage {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 56px;
+    padding: 0 6%;
   }
 
-  .badge {
-    height: 32px;
-    padding: 0 20px;
-    font-size: 12px;
-  }
   h1 {
-    font-size: 62px;
-    line-height: 1.1;
-    margin-top: 24px;
-  }
-  .lead {
-    font-size: 18px;
-    margin-top: 22px;
-    max-width: 480px;
-  }
-  .cta {
-    margin-top: 36px;
-    height: 60px;
-    padding: 0 48px;
-    font-size: 17px;
-    border-radius: 18px;
+    font-size: clamp(34px, min(4.4vw, 7.4vh), 64px);
   }
 
-  .why {
-    margin-top: 88px;
-    padding: 80px 48px 96px;
+  .lead {
+    font-size: clamp(14px, 2vh, 17px);
   }
-  .why h2 {
-    font-size: 14px;
+
+  .hero-buttons {
+    flex-direction: row;
   }
-  .features {
-    max-width: 1000px;
-    margin: 36px auto 0;
-    gap: 28px;
+
+  .panel {
+    padding: 24px 26px;
+    max-width: 560px;
+    justify-self: end;
+    width: 100%;
   }
-  .feature {
-    padding: 38px 24px 32px;
-    border-radius: 24px;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  .steps {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 20px;
   }
-  .feature:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 14px 30px rgba(13, 27, 74, 0.1);
+
+  .dock {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    padding: 0 6% 14px;
   }
-  .feature .icon {
-    width: 58px;
-    height: 58px;
-    border-radius: 16px;
-    margin-bottom: 18px;
+
+  .footer {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 12px 6% 14px;
   }
-  .feature .icon svg {
-    width: 28px;
-    height: 28px;
-  }
-  .feature p {
-    font-size: 17px;
-  }
+}
+
+/* shorter laptop screens: tighten spacing so nothing scrolls */
+@media (min-width: 960px) and (max-height: 780px) {
+  .header { padding: 12px 6%; }
+  .badge { height: 26px; font-size: 10.5px; }
+  h1 { margin-top: 12px; }
+  .lead { margin-top: 10px; }
+  .hero-buttons { margin-top: 18px; }
+  .cta, .cta-ghost { height: 46px; }
+  .new-here { margin-top: 12px; }
+  .panel { padding: 18px 22px; }
+  .steps { margin-top: 12px; gap: 12px 18px; }
+  .stats { margin-top: 14px; padding-top: 12px; }
+  .stat-icon { width: 30px; height: 30px; }
+  .feature { padding: 12px 16px; }
+  .feature-icon { width: 38px; height: 38px; }
+  .footer { padding: 8px 6% 10px; }
+}
+
+@media (min-width: 960px) and (max-height: 660px) {
+  .lead,
+  .step p,
+  .panel-head p { display: none; }
 }
 `;
 
 export default function LaundryGo() {
   const navigate = useNavigate();
-  const [imageFailed, setImageFailed] = useState(false);
 
   return (
     <>
       <style>{css}</style>
 
       <main className="page">
-        {/* Header */}
-        <header className="header">
+        {/* Full-screen video blended with the brand gradient */}
+        <video
+          className="bg-video"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-label="LaundryGo background video"
+        >
+          <source src="/videos/Laundrygo-Hero.mp4" type="video/mp4" />
+          Your browser does not support the video tag.
+        </video>
+        <div className="bg-overlay" />
+
+        {/* HEADER */}
+        <header className="layer header">
           <div className="brand">
-            {/* Washing machine style logo */}
             <svg
               className="logo"
               viewBox="0 0 40 40"
@@ -397,102 +598,148 @@ export default function LaundryGo() {
               <circle cx="16" cy="9.5" r="1" fill="currentColor" stroke="none" />
             </svg>
             <div>
-              <div className="brand-name">
-                Laundry<span>Go</span>
-              </div>
+              <div className="brand-name">LaundryGo</div>
               <div className="brand-tag">Fresh Clothes. Easy Tracking.</div>
             </div>
           </div>
-          <Link to="/login" className="sign-in">
-            Sign in
-          </Link>
+
+          <div className="header-actions">
+            <Link to="/login" className="sign-in">
+              Sign in
+            </Link>
+            <Link to="/login" className="nav-cta">
+              Get Started
+            </Link>
+          </div>
         </header>
 
-        {/* Hero */}
-        <section className="hero">
-          <div className="hero-image">
-            {/* Put your own photo at public/images/laundry.jpg */}
-            {!imageFailed && (
-              <img
-                src="/images/laundry.jpg"
-                alt="Washing machine in a bright room"
-                onError={() => setImageFailed(true)}
-              />
-            )}
-            <div className="floating-card">
-              <strong>Easy booking</strong>
-              <span>Track every order in one place</span>
-            </div>
-          </div>
-
-          <div className="hero-text">
-            <span className="badge">Student-friendly laundry</span>
+        {/* STAGE: intro (left) + how it works & stats (right) */}
+        <section className="layer stage">
+          <div className="intro">
+            <span className="badge">Professional laundry service</span>
 
             <h1>
-              Fresh clothes,
+              Reliable laundry care,
               <br />
-              <span className="accent">without the hassle.</span>
+              tracked every step.
             </h1>
 
             <p className="lead">
-              Book your laundry, choose a convenient drop-off time, and track
-              your order until it is ready.
+              Professional wash, dry and fold service with real-time order
+              tracking. Book online, drop off at our counter, and get notified
+              when your laundry is ready.
             </p>
 
-            <button
-              className="cta"
-              type="button"
-              onClick={() => navigate("/login")}
-            >
-              Get Started
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+            <div className="hero-buttons">
+              <button
+                className="cta"
+                type="button"
+                onClick={() => navigate("/login")}
               >
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </button>
+                Get Started
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </button>
 
-            <p style={{ marginTop: 16, fontSize: 13, color: "var(--text)", textAlign: "center" }}>
-              New here?{" "}
-              <Link to="/register" style={{ fontWeight: 700, color: "var(--teal-dark)", textDecoration: "none" }}>
-                Create a free account
+              <Link to="/login" className="cta-ghost">
+                Sign In
               </Link>
+            </div>
+
+            <p className="new-here">
+              New here? <Link to="/register">Create a free account</Link>
             </p>
           </div>
+
+          <aside className="panel glass">
+            <div className="panel-head">
+              <h2>How it works</h2>
+              <p>Four simple steps from booking to pickup.</p>
+            </div>
+
+            <ol className="steps">
+              {steps.map(({ title, text }, i) => (
+                <li className="step" key={title}>
+                  <span className="step-num">{i + 1}</span>
+                  <div>
+                    <h3>{title}</h3>
+                    <p>{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <div className="stats">
+              {stats.map(({ value, label, icon, star }) => (
+                <div className="stat" key={label}>
+                  <div className="stat-icon">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      {icon}
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="stat-value">
+                      {value}
+                      {star && <span className="star"> ★</span>}
+                    </div>
+                    <div className="stat-label">{label}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </aside>
         </section>
 
-        {/* Why LaundryGo */}
-        <section className="why">
-          <h2>Why LaundryGo?</h2>
-          <div className="features">
-            {features.map(({ label, icon }) => (
-              <div className="feature" key={label}>
-                <div className="icon">
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    {icon}
-                  </svg>
-                </div>
-                <p>{label}</p>
+        {/* DOCK: features row */}
+        <section className="layer dock">
+          {features.map(({ label, text, icon }) => (
+            <div className="feature glass" key={label}>
+              <div className="feature-icon">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  {icon}
+                </svg>
               </div>
-            ))}
-          </div>
+              <div>
+                <h3>{label}</h3>
+                <p>{text}</p>
+              </div>
+            </div>
+          ))}
         </section>
+
+        {/* FOOTER */}
+        <footer className="layer footer">
+          <span>© 2026 LaundryGo. All rights reserved.</span>
+          <span>Fresh Clothes. Easy Tracking.</span>
+        </footer>
       </main>
     </>
   );
