@@ -2,7 +2,7 @@ import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
 
 // ── Shared pages ─────────────────────────────────────
-import LaundryGo from "./pages/LaundryGo.jsx";
+import LandingPage from "./pages/LandingPage.jsx";
 import AboutPage    from "./pages/AboutPage.jsx";
 import LoginPage    from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
@@ -57,7 +57,7 @@ export default function App() {
   return (
     <Routes>
       {/* ── Public ── */}
-     <Route path="/" element={<LaundryGo />} />
+     <Route path="/" element={<LandingPage />} />
       <Route path="/about"    element={<AboutPage />} />
       <Route path="/login"    element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />

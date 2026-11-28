@@ -464,8 +464,18 @@ export default function LandingPage() {
           2. HERO SECTION - MODERN LAUNDROMAT
           ============================================ */}
       <section className="hero-laundromat">
-        <div className="hero-bg-overlay"></div>
-        <div className="hero-bg-image"></div>
+        <video
+          className="hero-bg-video"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-label="LaundryGo background video"
+        >
+          <source src="/videos/Laundrygo-Hero.mp4" type="video/mp4" />
+          Your browser does not support the video tag.
+        </video>
         
         <div className="hero-centered-content">
           <h1 className="hero-main-heading">

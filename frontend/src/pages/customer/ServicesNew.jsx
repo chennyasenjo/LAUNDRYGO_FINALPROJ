@@ -26,9 +26,8 @@ const SERVICES = [
     desc: "Everyday clothes washed, dried, and neatly folded.",
     turnaround: "24 hours",
     minWeight: 3,
-    image:
-      "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=1200&q=85",
-    imageAlt: "Freshly folded laundry ready for pickup",
+    image: "/images/service-wash-fold.jpg",
+    imageAlt: "Folded towels beside a washing machine",
     badge: "Most popular",
     included: [
       "Washing and drying",
@@ -46,9 +45,8 @@ const SERVICES = [
     desc: "Clothes washed, dried, and pressed for a ready-to-wear finish.",
     turnaround: "24–48 hours",
     minWeight: 3,
-    image:
-      "https://images.unsplash.com/photo-1489274495757-95c7c837b101?auto=format&fit=crop&w=1200&q=85",
-    imageAlt: "A freshly pressed shirt on a hanger",
+    image: "/images/service-wash-press.jpg",
+    imageAlt: "Ironing freshly laundered clothes",
     included: [
       "Washing and drying",
       "Professional pressing",
@@ -65,8 +63,8 @@ const SERVICES = [
     desc: "For bedsheets, towels, tablecloths, and other heavier household laundry.",
     turnaround: "24–48 hours",
     minWeight: 3,
-    image: "/images/how-collection.jpg",
-    imageAlt: "Fresh towels and linens being prepared for laundry",
+    image: "/images/service-heavy-laundry.jpg",
+    imageAlt: "Blue clothes being washed in a front-loading machine",
     included: [
       "Care for bulky linens",
       "Washing and drying",
@@ -83,8 +81,8 @@ const SERVICES = [
     desc: "Special care for bulky bedding and curtains.",
     turnaround: "Confirm at booking",
     minWeight: 3,
-    image: "/images/hero-commercial-laundry.jpg",
-    imageAlt: "Staff handling bulky laundry in a commercial washer",
+    image: "/images/service-comforters-curtains.jpg",
+    imageAlt: "Comforter being washed in a front-loading machine",
     included: [
       "Special care for bulky bedding",
       "Washing and drying",
