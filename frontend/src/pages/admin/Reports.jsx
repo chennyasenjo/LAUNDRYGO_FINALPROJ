@@ -1,63 +1,97 @@
-import { useMemo, useState } from "react";
-import { AdminPage, EmptyState, Field, Icon, useStore, useToastState } from "./AdminUI";
-import { buildReport, dayKey, downloadCsv, fmtDateTime, getOrders, log, peso, validateDateRange } from "../../services/adminService";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { AdminPage, Icon, useStore, useToastState } from "./AdminUI";
+import {
+  buildReport, dayKey, downloadCsv, fmtDateTime,
+  getOrders, log, peso, validateDateRange,
+} from "../../services/adminService";
 
 /* ╔═══════════════════════════════════════════════════╗
-   ║  PART 1 — JSX  (what you see on the screen)       ║
+   ║  PART 1 — JSX                                     ║
    ║  Reports: income, orders per week, processing     ║
    ║  time, and CSV export                             ║
    ╚═══════════════════════════════════════════════════╝ */
 
 export default function Reports() {
-  const orders = useStore(getOrders);
+  const orders    = useStore(getOrders);
   const [toastEl, toast] = useToastState();
 
-  const todayKey = dayKey(new Date());
-  const [form, setForm] = useState(() => ({ from: daysAgoKey(27), to: todayKey, groupBy: "weekly" }));
+  const todayKey  = dayKey(new Date());
+  const [form, setForm] = useState(() => ({
+    from: daysAgoKey(27), to: todayKey, groupBy: "weekly",
+  }));
+  const [activePreset, setActivePreset] = useState("Last 28 days");
+  const [showDatePopover, setShowDatePopover] = useState(false);
+  const [showExportMenu,  setShowExportMenu]  = useState(false);
+  const exportRef = useRef(null);
+  const popoverRef = useRef(null);
 
-  // Checks the dates every time they change
-  const errors = useMemo(() => validateDateRange(form), [form]);
-  const report = useMemo(() => (Object.keys(errors).length ? null : buildReport(orders, form)), [orders, form, errors]);
+  /* Close menus on outside click */
+  useEffect(() => {
+    function onDown(e) {
+      if (exportRef.current  && !exportRef.current.contains(e.target))  setShowExportMenu(false);
+      if (popoverRef.current && !popoverRef.current.contains(e.target)) setShowDatePopover(false);
+    }
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, []);
+
+  const errors  = useMemo(() => validateDateRange(form), [form]);
+  const report  = useMemo(() => (Object.keys(errors).length ? null : buildReport(orders, form)), [orders, form, errors]);
   const hasData = !!report && (report.totals.orders > 0 || report.totals.income > 0);
 
-  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
-  const applyPreset = (p) => setForm({ from: p.from(), to: todayKey, groupBy: p.groupBy });
+  /* Flag the last (and potentially first) bucket as partial */
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  function isBucketPartial(b, idx, all) {
+    const lastIdx = all.length - 1;
+    if (idx !== lastIdx) return false;
+    // Last bucket is partial if the range end is in the future
+    const rangeEnd = new Date(form.to + "T23:59:59");
+    return rangeEnd >= today;
+  }
 
-  /* ---------- Export ---------- */
+  const set = (field) => (e) => {
+    setForm((f) => ({ ...f, [field]: e.target.value }));
+    if (field === "from" || field === "to") setActivePreset(null);
+  };
+  const applyPreset = (p) => {
+    setForm({ from: p.from(), to: todayKey, groupBy: p.groupBy });
+    setActivePreset(p.label);
+    setShowDatePopover(false);
+  };
+
+  /* Range label for the date button */
+  const rangeLabel = (() => {
+    if (!form.from || !form.to) return "Select dates";
+    return fmtDateShort(form.from) + " – " + fmtDateShort(form.to);
+  })();
+
+  /* Export handlers (unchanged logic) */
   function exportSummary() {
     if (!report) return;
     const rows = [
-      ["Period", "Orders", "Income (PHP)", "Average processing time (hours)"],
-      ...report.buckets.map((b) => [b.label, b.orders, b.income, b.avgHours === null ? "" : b.avgHours]),
-      ["Total", report.totals.orders, report.totals.income, report.totals.avgHours === null ? "" : report.totals.avgHours],
+      ["Period","Orders","Income (PHP)","Average processing time (hours)"],
+      ...report.buckets.map((b) => [b.label, b.orders, b.income, b.avgHours ?? ""]),
+      ["Total", report.totals.orders, report.totals.income, report.totals.avgHours ?? ""],
     ];
     downloadCsv("laundrygo-summary-" + form.from + "-to-" + form.to + ".csv", rows);
     log("Report exported", "Summary", form.from + " to " + form.to);
     toast("Summary exported.");
+    setShowExportMenu(false);
   }
-
   function exportOrders() {
     if (!report) return;
     const rows = [
-      ["Order ID", "Customer", "Mobile", "Service", "Weight (kg)", "Total (PHP)", "Status", "Payment method", "Payment status", "Reference", "Booked on", "Released on"],
+      ["Order ID","Customer","Mobile","Service","Weight (kg)","Total (PHP)","Status","Payment method","Payment status","Reference","Booked on","Released on"],
       ...report.orders.map((o) => [
-        o.id,
-        o.customer,
-        o.phone,
-        o.service,
-        o.weight || "",
-        o.total,
-        o.status,
-        o.payment.method,
-        o.payment.state,
-        o.payment.reference,
-        fmtDateTime(o.createdAt),
-        o.releasedAt ? fmtDateTime(o.releasedAt) : "",
+        o.id, o.customer, o.phone, o.service, o.weight || "", o.total,
+        o.status, o.payment.method, o.payment.state, o.payment.reference,
+        fmtDateTime(o.createdAt), o.releasedAt ? fmtDateTime(o.releasedAt) : "",
       ]),
     ];
     downloadCsv("laundrygo-orders-" + form.from + "-to-" + form.to + ".csv", rows);
     log("Report exported", "Orders", form.from + " to " + form.to);
     toast("Orders exported.");
+    setShowExportMenu(false);
   }
 
   return (
@@ -65,86 +99,241 @@ export default function Reports() {
       title="Reports"
       subtitle="Income, orders and processing time."
       actions={
-        <>
-          <button type="button" className="ad-btn ghost" disabled={!hasData} onClick={exportSummary}>
-            <Icon name="download" /> Export summary
+        <div className="rp-export-wrap" ref={exportRef}>
+          <button
+            type="button"
+            className="ad-btn primary"
+            disabled={!hasData}
+            onClick={() => setShowExportMenu((v) => !v)}
+            aria-haspopup="menu"
+            aria-expanded={showExportMenu}
+          >
+            <Icon name="download" size={15} /> Export
+            <Icon name="chevron" size={13} />
           </button>
-          <button type="button" className="ad-btn ghost" disabled={!hasData} onClick={exportOrders}>
-            <Icon name="download" /> Export orders
-          </button>
-        </>
+          {showExportMenu && (
+            <div className="rp-export-menu" role="menu">
+              <button role="menuitem" type="button" onClick={exportSummary}>
+                Export summary
+              </button>
+              <button role="menuitem" type="button" onClick={exportOrders}>
+                Export orders
+              </button>
+            </div>
+          )}
+        </div>
       }
     >
-      {/* Date range */}
-      <section className="ad-card">
-        <h2>Choose the dates</h2>
-        <div className="ad-range">
-          <Field id="rp-from" label="From" type="date" max={todayKey} error={errors.from} value={form.from} onChange={set("from")} />
-          <Field id="rp-to" label="To" type="date" max={todayKey} error={errors.to} value={form.to} onChange={set("to")} />
-          <div className="full">
-            <Field id="rp-group" as="select" label="Show by" value={form.groupBy} onChange={set("groupBy")}>
-              <option value="weekly">Week</option>
-              <option value="daily">Day</option>
-            </Field>
-          </div>
-        </div>
-
-        <div className="ad-presets">
+      {/* ── Filter bar ───────────────────────────── */}
+      <div className="rp-filter-bar">
+        {/* Preset segmented control */}
+        <div className="rp-seg-wrap">
           {PRESETS.map((p) => (
-            <button key={p.label} type="button" className="ad-chip" onClick={() => applyPreset(p)}>
+            <button
+              key={p.label}
+              type="button"
+              className={"rp-seg-btn" + (activePreset === p.label ? " is-active" : "")}
+              onClick={() => applyPreset(p)}
+            >
               {p.label}
             </button>
           ))}
         </div>
-      </section>
 
-      {/* Results */}
+        {/* Date range popover trigger */}
+        <div className="rp-date-wrap" ref={popoverRef}>
+          <button
+            type="button"
+            className={"rp-date-btn" + (showDatePopover ? " is-open" : "")}
+            onClick={() => setShowDatePopover((v) => !v)}
+            aria-haspopup="dialog"
+            aria-expanded={showDatePopover}
+          >
+            <Icon name="calendar" size={14} />
+            {rangeLabel}
+          </button>
+          {showDatePopover && (
+            <div className="rp-date-popover" role="dialog" aria-label="Date range">
+              <div className="rp-date-row">
+                <label className="rp-date-label" htmlFor="rp-from">From</label>
+                <input
+                  id="rp-from"
+                  type="date"
+                  className="rp-date-input"
+                  max={todayKey}
+                  value={form.from}
+                  onChange={set("from")}
+                />
+              </div>
+              <div className="rp-date-row">
+                <label className="rp-date-label" htmlFor="rp-to">To</label>
+                <input
+                  id="rp-to"
+                  type="date"
+                  className="rp-date-input"
+                  max={todayKey}
+                  value={form.to}
+                  onChange={set("to")}
+                />
+              </div>
+              {errors.from && <p className="ad-error">{errors.from}</p>}
+              {errors.to   && <p className="ad-error">{errors.to}</p>}
+            </div>
+          )}
+        </div>
+
+        {/* Show-by segmented control */}
+        <div className="rp-seg-wrap rp-seg-right">
+          {[
+            { value: "daily",  label: "Day" },
+            { value: "weekly", label: "Week" },
+          ].map((g) => (
+            <button
+              key={g.value}
+              type="button"
+              className={"rp-seg-btn" + (form.groupBy === g.value ? " is-active" : "")}
+              onClick={() => setForm((f) => ({ ...f, groupBy: g.value }))}
+            >
+              {g.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Results ──────────────────────────────── */}
       {!report ? (
-        <p className="ad-hint" style={{ marginTop: 16 }}>
-          Fix the dates above to see the report.
-        </p>
+        <p className="ad-hint" style={{ marginTop: 16 }}>Fix the dates above to see the report.</p>
       ) : !hasData ? (
-        <div style={{ marginTop: 16 }}>
-          <EmptyState title="No data for these dates" text="Try a longer date range." />
+        <div className="rp-empty">
+          <span className="rp-empty-icon" aria-hidden="true">
+            <Icon name="bar-chart" size={28} />
+          </span>
+          <strong>No orders in this range</strong>
+          <p>Try widening the date range to see more data.</p>
+          <button
+            type="button"
+            className="ad-btn ghost small"
+            onClick={() => applyPreset(PRESETS.find((p) => p.label === "This month") || PRESETS[0])}
+          >
+            This month
+          </button>
         </div>
       ) : (
         <>
-          <div className="ad-kpis">
-            <Kpi label="Total income" value={peso(report.totals.income)} />
-            <Kpi label="Orders" value={report.totals.orders} />
-            <Kpi label="Average order" value={peso(report.totals.avgOrder)} />
-            <Kpi label="Average processing time" value={fmtHours(report.totals.avgHours)} note="From accepted to released" />
+          {/* Stat cards */}
+          <div className="rp-kpis">
+            <div className="rp-kpi rp-kpi-hero">
+              <div className="rp-kpi-tile" style={{ background: "rgba(255,255,255,.2)" }}>
+                <Icon name="coin" size={20} />
+              </div>
+              <div className="rp-kpi-body">
+                <span className="rp-kpi-label">Total income</span>
+                <strong className="rp-kpi-num">{peso(report.totals.income)}</strong>
+              </div>
+            </div>
+            <div className="rp-kpi rp-kpi-purple">
+              <div className="rp-kpi-tile" style={{ background: "#8B5CF6" }}>
+                <Icon name="clipboard" size={20} />
+              </div>
+              <div className="rp-kpi-body">
+                <span className="rp-kpi-label">Orders</span>
+                <strong className="rp-kpi-num">{report.totals.orders}</strong>
+              </div>
+            </div>
+            <div className="rp-kpi rp-kpi-blue">
+              <div className="rp-kpi-tile" style={{ background: "#0891B2" }}>
+                <Icon name="receipt" size={20} />
+              </div>
+              <div className="rp-kpi-body">
+                <span className="rp-kpi-label">Average order</span>
+                <strong className="rp-kpi-num">{peso(report.totals.avgOrder)}</strong>
+              </div>
+            </div>
+            <div className="rp-kpi rp-kpi-amber">
+              <div className="rp-kpi-tile" style={{ background: "#F59E0B" }}>
+                <Icon name="hourglass" size={20} />
+              </div>
+              <div className="rp-kpi-body">
+                <span className="rp-kpi-label">Avg processing time</span>
+                <strong className="rp-kpi-num">{fmtHours(report.totals.avgHours)}</strong>
+                <span className="rp-kpi-note">Accepted to released</span>
+              </div>
+            </div>
           </div>
 
-          <div className="ad-charts">
-            <BarChart title={form.groupBy === "weekly" ? "Income per week" : "Income per day"} buckets={report.buckets} valueOf={(b) => b.income} format={compactPeso} />
-            <BarChart title={form.groupBy === "weekly" ? "Orders per week" : "Orders per day"} buckets={report.buckets} valueOf={(b) => b.orders} format={String} alt />
+          {/* Charts side by side */}
+          <div className="rp-charts">
+            <BarChart
+              title={form.groupBy === "weekly" ? "Income per week" : "Income per day"}
+              buckets={report.buckets}
+              valueOf={(b) => b.income}
+              format={compactPeso}
+              barColor="#0891B2"
+              barColorPast="#CFF0F7"
+              isPartial={isBucketPartial}
+            />
+            <BarChart
+              title={form.groupBy === "weekly" ? "Orders per week" : "Orders per day"}
+              buckets={report.buckets}
+              valueOf={(b) => b.orders}
+              format={String}
+              barColor="#8B5CF6"
+              barColorPast="#EDE7FE"
+              isPartial={isBucketPartial}
+            />
           </div>
 
-          <section className="ad-card ad-table-card" style={{ marginTop: 16 }}>
-            <div className="ad-table-wrap">
-              <table className="ad-table" style={{ minWidth: 560 }}>
+          {/* Summary table */}
+          <div className="rp-table-card" style={{ marginTop: 16 }}>
+            <div className="rp-table-scroll">
+              <table className="rp-table" aria-label="Report summary">
                 <thead>
                   <tr>
-                    <th>Period</th>
-                    <th className="num">Orders</th>
-                    <th className="num">Income</th>
-                    <th className="num">Avg. processing time</th>
+                    <th scope="col">Period</th>
+                    <th scope="col" className="rp-num">Orders</th>
+                    <th scope="col">Income</th>
+                    <th scope="col" className="rp-num">Avg. time</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {report.buckets.map((b) => (
-                    <tr key={b.key}>
-                      <td>{b.label}</td>
-                      <td className="num">{b.orders}</td>
-                      <td className="num">{peso(b.income)}</td>
-                      <td className="num">{fmtHours(b.avgHours)}</td>
-                    </tr>
-                  ))}
+                  {[...report.buckets].reverse().map((b, ri) => {
+                    const partial = isBucketPartial(b, report.buckets.length - 1 - ri, report.buckets);
+                    const maxInc = Math.max(...report.buckets.map((x) => x.income), 1);
+                    const barW   = report.totals.income > 0 ? (b.income / maxInc) * 100 : 0;
+                    return (
+                      <tr key={b.key} className="rp-row">
+                        <td className="rp-cell-period">
+                          <span>{b.label}{partial ? " *" : ""}</span>
+                          {partial && <span className="rp-inprogress-pill">in progress</span>}
+                        </td>
+                        <td className="rp-num">{b.orders}</td>
+                        <td>
+                          <div className="rp-income-cell">
+                            <span className="rp-income-val">{peso(b.income)}</span>
+                            <div className="rp-income-bar-track" aria-hidden="true">
+                              <div className="rp-income-bar" style={{ width: barW + "%" }} />
+                            </div>
+                          </div>
+                        </td>
+                        <td className="rp-num">{fmtHours(b.avgHours)}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
+                <tfoot>
+                  <tr className="rp-total-row">
+                    <td><strong>Total</strong></td>
+                    <td className="rp-num"><strong>{report.totals.orders}</strong></td>
+                    <td><strong>{peso(report.totals.income)}</strong></td>
+                    <td className="rp-num"><strong>{fmtHours(report.totals.avgHours)}</strong></td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
-          </section>
+            {report.buckets.some((b, i, a) => isBucketPartial(b, i, a)) && (
+              <p className="rp-footnote">* Week in progress. Totals so far.</p>
+            )}
+          </div>
         </>
       )}
 
@@ -153,47 +342,104 @@ export default function Reports() {
   );
 }
 
-/* ---------- Small JSX pieces ---------- */
+/* ═══════════════════════════════════════════════════════
+   BAR CHART — fixed height so % bars work
+   ═══════════════════════════════════════════════════════ */
+function BarChart({ title, buckets, valueOf, format, barColor, barColorPast, isPartial }) {
+  const [hovered, setHovered] = useState(null);
+  const noMotion = typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function Kpi({ label, value, note }) {
-  return (
-    <div className="ad-card ad-stat">
-      <span className="ad-stat-label">{label}</span>
-      <strong className="ad-stat-value">{value}</strong>
-      {note && <span className="ad-stat-note">{note}</span>}
-    </div>
-  );
-}
+  const values  = buckets.map(valueOf);
+  const maxVal  = Math.max(...values, 1);
+  const hasAny  = values.some((v) => v > 0);
+  const lastIdx = buckets.length - 1;
 
-function BarChart({ title, buckets, valueOf, format, alt }) {
-  const max = Math.max(...buckets.map(valueOf), 1);
+  const ariaLabel = `${title}: ${buckets.map((b, i) => b.label + " " + format(valueOf(b))).join(", ")}`;
+
   return (
-    <section className="ad-card">
-      <h2>{title}</h2>
-      <div className="ad-chart">
-        <div className="ad-chart-bars" role="img" aria-label={title}>
-          {buckets.map((b) => {
-            const value = valueOf(b);
-            const height = value ? Math.max((value / max) * 100, 3) : 0;
-            return (
-              <div className="ad-bar-col" key={b.key} title={b.label + ": " + format(value)}>
-                <span className="ad-bar-val">{value ? format(value) : ""}</span>
-                <div className="ad-bar-track">
-                  <span className={"ad-bar-fill" + (alt ? " alt" : "")} style={{ height: height + "%" }} />
-                </div>
-                <span className="ad-bar-label">{b.label}</span>
+    <section className="rp-chart-card">
+      <h3 className="rp-chart-title">{title}</h3>
+
+      {!hasAny ? (
+        <div className="rp-chart-empty">No data for this range</div>
+      ) : (
+        <div
+          className="rp-chart-plot"
+          role="img"
+          aria-label={ariaLabel}
+        >
+          {/* Horizontal gridlines (5 lines) */}
+          <div className="rp-gridlines" aria-hidden="true">
+            {[100, 75, 50, 25, 0].map((pct) => (
+              <div key={pct} className="rp-gridline" style={{ bottom: pct + "%" }}>
+                <span className="rp-gridline-label">
+                  {format(Math.round((pct / 100) * maxVal))}
+                </span>
               </div>
-            );
-          })}
+            ))}
+          </div>
+
+          {/* Bar columns */}
+          <div className="rp-bars" aria-hidden="true">
+            {buckets.map((b, i) => {
+              const val     = valueOf(b);
+              const isLast  = i === lastIdx;
+              const partial = isPartial(b, i, buckets);
+              const heightPx = val > 0 ? Math.max((val / maxVal) * 160, 4) : 0;
+              const color   = isLast ? barColor : barColorPast;
+              const isHov   = hovered === i;
+
+              return (
+                <div
+                  key={b.key}
+                  className="rp-bar-col"
+                  onMouseEnter={() => setHovered(i)}
+                  onMouseLeave={() => setHovered(null)}
+                >
+                  {/* Value label above bar */}
+                  <span className="rp-bar-val">
+                    {val > 0 ? format(val) : ""}
+                  </span>
+
+                  {/* Bar itself */}
+                  <div
+                    className="rp-bar"
+                    style={{
+                      height: heightPx + "px",
+                      background: isHov
+                        ? (isLast ? darken(barColor) : darken(barColorPast))
+                        : color,
+                      minHeight: val > 0 ? "4px" : "0",
+                      transitionDuration: noMotion ? "0ms" : "400ms",
+                    }}
+                  />
+
+                  {/* Axis label */}
+                  <span className={"rp-bar-label" + (isLast ? " rp-bar-label-current" : "")}>
+                    {b.label}{partial ? " *" : ""}
+                  </span>
+
+                  {/* Tooltip */}
+                  {isHov && (
+                    <div className="rp-tooltip">
+                      <strong>{b.label}{partial ? " *" : ""}</strong>
+                      <span>{format(val)}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }
 
-/* ╔═══════════════════════════════════════════════════╗
-   ║  PART 2 — LOGIC                                   ║
-   ╚═══════════════════════════════════════════════════╝ */
+/* ═══════════════════════════════════════════════════════
+   PART 2 — LOGIC (unchanged)
+   ═══════════════════════════════════════════════════════ */
 
 function daysAgoKey(n) {
   const d = new Date();
@@ -201,21 +447,36 @@ function daysAgoKey(n) {
   return dayKey(d);
 }
 
-// Quick date buttons
+function fmtDateShort(isoKey) {
+  if (!isoKey) return "";
+  const d = new Date(isoKey + "T00:00:00");
+  return d.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" });
+}
+
 const PRESETS = [
-  { label: "Last 7 days", from: () => daysAgoKey(6), groupBy: "daily" },
+  { label: "Last 7 days",  from: () => daysAgoKey(6),  groupBy: "daily"  },
   { label: "Last 28 days", from: () => daysAgoKey(27), groupBy: "weekly" },
-  { label: "Last 3 months", from: () => daysAgoKey(89), groupBy: "weekly" },
-  { label: "This year", from: () => new Date().getFullYear() + "-01-01", groupBy: "weekly" },
+  { label: "This month",   from: () => new Date().getFullYear() + "-" + String(new Date().getMonth() + 1).padStart(2,"0") + "-01", groupBy: "weekly" },
+  { label: "3 months",     from: () => daysAgoKey(89), groupBy: "weekly" },
+  { label: "This year",    from: () => new Date().getFullYear() + "-01-01", groupBy: "weekly" },
 ];
 
-// 1250 becomes ₱1.3k (short, so it fits above the bar)
 function compactPeso(value) {
   return value >= 1000 ? "₱" + (value / 1000).toFixed(1) + "k" : "₱" + Math.round(value);
 }
 
-// 30 hours stays "30 hrs". 72 hours becomes "3 days".
 function fmtHours(hours) {
   if (hours === null || hours === undefined) return "—";
-  return hours < 48 ? hours + " hrs" : Math.round((hours / 24) * 10) / 10 + " days";
+  return hours < 48
+    ? hours + " hrs"
+    : Math.round((hours / 24) * 10) / 10 + " days";
+}
+
+/** Slightly darken a hex color for hover state */
+function darken(hex) {
+  const n = parseInt(hex.replace("#",""), 16);
+  const r = Math.max(0, (n >> 16) - 20);
+  const g = Math.max(0, ((n >> 8) & 0xff) - 20);
+  const b = Math.max(0, (n & 0xff) - 20);
+  return "#" + [r,g,b].map((c) => c.toString(16).padStart(2,"0")).join("");
 }
