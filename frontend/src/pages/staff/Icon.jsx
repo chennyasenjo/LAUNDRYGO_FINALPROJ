@@ -29,8 +29,24 @@ const shapes = {
   package: <><path d="m12 3 9 5-9 5-9-5zM3 8v9l9 5 9-5V8M12 13v9"/></>,
   user: <><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-1.5a7 7 0 0 1 14 0V21z"/></>,
   logout: <><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></>,
+  unknown: <><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 4.5 1.2c-.7 1.1-2.2 1.4-2.2 3M12 17h.01"/></>,
+};
+
+const aliases = {
+  notification: 'bell',
+  notifications: 'bell',
+  profile: 'user',
+  account: 'user',
+  service: 'check',
+  services: 'check',
+  scan: 'pickup',
+  scanner: 'pickup',
+  scanqr: 'pickup',
 };
 
 export default function Icon({ name, size = 18, strokeWidth = 1.8, className = '', ...props }) {
-  return <svg className={`staff-icon ${className}`} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...props}>{shapes[name] || shapes.package}</svg>;
+  const normalizedName = String(name || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+  const iconName = aliases[normalizedName] || normalizedName;
+
+  return <svg className={`staff-icon ${className}`} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...props}>{shapes[iconName] || shapes.unknown}</svg>;
 }

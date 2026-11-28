@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { PageHeading } from './StaffUi';
 import Icon from './Icon';
 import {
@@ -70,6 +71,29 @@ export default function StaffProfile({ orders = [], go, flash, onSignOut, onNoti
 
       <section className="staff-profile-hero">
         <div className="profile-online"><i />Staff workspace</div>
+        <div className="profile-halo halo-left" />
+        <div className="profile-halo halo-right" />
+      </section>
+
+      <section className="staff-profile-overview" aria-label="Staff profile overview">
+        <div className="staff-profile-stats">
+          <div>
+            <span className="profile-stat-icon aqua"><Icon name="orders" size={16} /></span>
+            <b>{todayCount}</b>
+            <small>Orders Today</small>
+          </div>
+          <div>
+            <span className="profile-stat-icon green"><Icon name="clock" size={16} /></span>
+            <b>{activeCount}</b>
+            <small>Active Orders</small>
+          </div>
+          <div>
+            <span className="profile-stat-icon violet"><Icon name="customers" size={16} /></span>
+            <b>{customersHelped}</b>
+            <small>Customers Helped</small>
+          </div>
+        </div>
+
         <div className="profile-intro">
           <div className="staff-profile-avatar">
             <span>{initials || <Icon name="user" size={24} />}</span>
@@ -86,44 +110,24 @@ export default function StaffProfile({ orders = [], go, flash, onSignOut, onNoti
             {me?.staffId && <p><Icon name="user" size={13} /> &nbsp;ID: {me.staffId}</p>}
           </div>
         </div>
-        <div className="profile-halo halo-left" />
-        <div className="profile-halo halo-right" />
-      </section>
 
-      <div className="staff-profile-stats">
-        <div>
-          <span className="profile-stat-icon aqua"><Icon name="orders" size={16} /></span>
-          <b>{todayCount}</b>
-          <small>Orders Today</small>
-        </div>
-        <div>
-          <span className="profile-stat-icon green"><Icon name="clock" size={16} /></span>
-          <b>{activeCount}</b>
-          <small>Active Orders</small>
-        </div>
-        <div>
-          <span className="profile-stat-icon violet"><Icon name="customers" size={16} /></span>
-          <b>{customersHelped}</b>
-          <small>Customers Helped</small>
-        </div>
-      </div>
-
-      <section className="staff-profile-actions">
-        <h2>Quick actions</h2>
-        <div>
-          <button onClick={() => go('orders')}>
-            <span className="profile-action-icon aqua"><Icon name="orders" size={17} /></span>
-            <b>Orders</b><small>Open order queue</small>
-          </button>
-          <button onClick={() => go('customers')}>
-            <span className="profile-action-icon green"><Icon name="customers" size={17} /></span>
-            <b>Customers</b><small>Find a customer</small>
-          </button>
-          <button onClick={() => go('pickup')}>
-            <span className="profile-action-icon violet"><Icon name="pickup" size={17} /></span>
-            <b>Pickup</b><small>Scan QR code</small>
-          </button>
-        </div>
+        <section className="staff-profile-actions">
+          <h2>Quick actions</h2>
+          <div>
+            <button onClick={() => go('orders')}>
+              <span className="profile-action-icon aqua"><Icon name="orders" size={17} /></span>
+              <b>Orders</b><small>Open order queue</small>
+            </button>
+            <button onClick={() => go('customers')}>
+              <span className="profile-action-icon green"><Icon name="customers" size={17} /></span>
+              <b>Customers</b><small>Find a customer</small>
+            </button>
+            <button onClick={() => go('pickup')}>
+              <span className="profile-action-icon violet"><Icon name="pickup" size={17} /></span>
+              <b>Pickup</b><small>Scan QR code</small>
+            </button>
+          </div>
+        </section>
       </section>
 
       <section className="staff-profile-account">
@@ -156,7 +160,7 @@ export default function StaffProfile({ orders = [], go, flash, onSignOut, onNoti
       </section>
 
       {/* ── Dialogs ── */}
-      {dialog && (
+      {dialog && createPortal(
         <div
           className="staff-profile-dialog-backdrop"
           onMouseDown={e => e.target === e.currentTarget && closeDialog()}
@@ -167,7 +171,7 @@ export default function StaffProfile({ orders = [], go, flash, onSignOut, onNoti
             aria-modal="true"
             aria-labelledby="profile-dialog-title"
           >
-            <button className="release-close" onClick={closeDialog} aria-label="Close">×</button>
+            <button type="button" className="release-close" onClick={closeDialog} aria-label="Close profile dialog">×</button>
             <span className="eyebrow">STAFF ACCOUNT</span>
             <h2 id="profile-dialog-title">{dialog}</h2>
 
@@ -274,7 +278,7 @@ export default function StaffProfile({ orders = [], go, flash, onSignOut, onNoti
                     <i />
                   </label>
                 ))}
-                <button className="button button-primary" onClick={() => { closeDialog(); flash('Notification preferences saved.'); }}>
+                <button type="button" className="button button-primary" onClick={() => { closeDialog(); flash('Notification preferences saved.'); }}>
                   DONE
                 </button>
               </div>
@@ -286,7 +290,7 @@ export default function StaffProfile({ orders = [], go, flash, onSignOut, onNoti
                 <p>Need help with an order or your shift? Contact the shop supervisor.</p>
                 <div className="profile-info-line"><span>Shop</span><b>LaundryGo Laundry Shop</b></div>
                 <div className="profile-info-line"><span>Support hours</span><b>8 AM – 7 PM</b></div>
-                <button className="button button-primary" onClick={closeDialog}>DONE</button>
+                <button type="button" className="button button-primary" onClick={closeDialog}>DONE</button>
               </div>
             )}
 
@@ -294,14 +298,15 @@ export default function StaffProfile({ orders = [], go, flash, onSignOut, onNoti
             {dialog === 'Sign out' && (
               <div className="profile-signout-content">
                 <p>Are you sure you want to sign out from this staff device?</p>
-                <button className="button button-danger-ghost" onClick={() => { closeDialog(); onSignOut?.(); }}>
+                <button type="button" className="button button-danger-ghost" onClick={() => { closeDialog(); onSignOut?.(); }}>
                   SIGN OUT
                 </button>
-                <button className="release-cancel" onClick={closeDialog}>Stay signed in</button>
+                <button type="button" className="release-cancel" onClick={closeDialog}>Stay signed in</button>
               </div>
             )}
           </section>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

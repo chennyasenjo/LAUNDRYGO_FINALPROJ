@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { PageHeading, StatusPill } from './StaffUi';
 import StaffAreaHeader from './StaffAreaHeader';
 import Icon from './Icon';
@@ -6,7 +7,7 @@ import Icon from './Icon';
 export default function Customers({
   customers = [], orders = [], query, setQuery,
   openWalkIn, onClaimReward, rewards = {},
-  onNotifications, onProfile,
+  onNotifications, onProfile, unreadCount = 0,
 }) {
   const [selected, setSelected] = useState(null);
 
@@ -22,6 +23,7 @@ export default function Customers({
         subtitle="Contact and order history"
         onNotifications={onNotifications}
         onProfile={onProfile}
+        unreadCount={unreadCount}
       />
       <div className="customers-desktop-heading">
         <PageHeading
@@ -34,6 +36,8 @@ export default function Customers({
       <label className="customers-search">
         <Icon name="search" size={16} />
         <input
+          type="search"
+          aria-label="Search customers by name, email, or phone"
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Search name, email or contact number"
@@ -99,14 +103,17 @@ export default function Customers({
       )}
 
       {selected && (
-        <CustomerDetails
-          customer={selected}
-          orders={orders.filter(o => o.phone === selected.phone || o.customer === selected.name)}
-          claimed={Boolean(rewards[selected.id])}
-          onClaim={() => onClaimReward(selected.id)}
-          onNewOrder={() => { const c = selected; setSelected(null); openWalkIn(c); }}
-          onClose={() => setSelected(null)}
-        />
+        createPortal(
+          <CustomerDetails
+            customer={selected}
+            orders={orders.filter(o => o.phone === selected.phone || o.customer === selected.name)}
+            claimed={Boolean(rewards[selected.id])}
+            onClaim={() => onClaimReward(selected.id)}
+            onNewOrder={() => { const c = selected; setSelected(null); openWalkIn(c); }}
+            onClose={() => setSelected(null)}
+          />,
+          document.body
+        )
       )}
     </div>
   );
@@ -118,14 +125,14 @@ function CustomerDetails({ customer, orders, claimed, onClaim, onNewOrder, onClo
       className="customer-detail-backdrop"
       onMouseDown={e => e.target === e.currentTarget && onClose()}
     >
-      <section className="customer-detail-panel">
+      <section className="customer-detail-panel" role="dialog" aria-modal="true" aria-labelledby="customer-detail-title">
         <header className="customer-detail-header">
           <div>
             <span className="customer-card-avatar"><Icon name="user" size={18} /></span>
-            <h2>{customer.name}</h2>
+            <h2 id="customer-detail-title">{customer.name}</h2>
             <p>{customer.phone || customer.email || '—'}</p>
           </div>
-          <button onClick={onClose} aria-label="Close"><Icon name="close" size={17} /></button>
+          <button type="button" onClick={onClose} aria-label="Close customer details"><Icon name="close" size={17} /></button>
         </header>
 
         <div className="customer-detail-stats">

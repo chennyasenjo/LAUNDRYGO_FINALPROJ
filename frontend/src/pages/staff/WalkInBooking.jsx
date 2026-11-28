@@ -84,11 +84,11 @@ export default function WalkInBooking({ onClose, onCreate, initialCustomer, serv
       className="modal-backdrop"
       onMouseDown={e => e.target === e.currentTarget && onClose()}
     >
-      <section className="walkin-modal">
+      <section className="walkin-modal" role="dialog" aria-modal="true" aria-labelledby="walkin-title">
         <header className="drawer-header">
           <div>
             <span className="eyebrow">NEW BOOKING</span>
-            <h2>New Walk-in Order</h2>
+            <h2 id="walkin-title">New Walk-in Order</h2>
             <p>Enter customer and laundry details to create a booking.</p>
           </div>
           <button className="close-button" onClick={onClose} aria-label="Close">

@@ -31,7 +31,7 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn, no
             <small>STAFF WORKSPACE</small>
             <h1>Staff dashboard</h1>
           </div>
-          <button aria-label={`Notifications${unread > 0 ? ` (${unread} unread)` : ''}`} className="dashboard-bell" onClick={() => go('notifications')}>
+          <button type="button" aria-label={`Notifications${unread > 0 ? ` (${unread} unread)` : ''}`} className="dashboard-bell" onClick={() => go('notifications')}>
             <Icon name="bell" size={19} />
             {unread > 0 && <i />}
           </button>
@@ -54,12 +54,12 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn, no
         <section className="staff-quick-section">
           <div className="staff-reference-section-title">QUICK ACTIONS</div>
           <div className="staff-reference-quick-grid">
-            <button onClick={openWalkIn}>
+            <button type="button" onClick={openWalkIn}>
               <span className="reference-action-icon aqua"><Icon name="plus" size={21} /></span>
               <b>New walk-in</b>
               <small>Create a counter order</small>
             </button>
-            <button onClick={() => go('pickup')}>
+            <button type="button" onClick={() => go('pickup')}>
               <span className="reference-action-icon green"><Icon name="pickup" size={21} /></span>
               <b>Scan pickup QR</b>
               <small>Validate and release</small>
@@ -70,11 +70,11 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn, no
         <section className="staff-attention-section">
           <div className="staff-attention-heading">
             <b>NEEDS ATTENTION</b>
-            <button onClick={() => go('orders')}>View all <Icon name="arrow" size={13} /></button>
+            <button type="button" onClick={() => go('orders')}>View all <Icon name="arrow" size={13} /></button>
           </div>
           <div className="staff-attention-list">
             {needsAttention.map(order => (
-              <button key={order.id} onClick={() => setSelected(order)}>
+              <button type="button" key={order.id} onClick={() => setSelected(order)}>
                 <span className="attention-order-icon"><Icon name="orders" size={16} /></span>
                 <span className="attention-order-info">
                   <b>#{order.id}</b>
