@@ -49,6 +49,7 @@ import Pickup        from './Pickup';
 import Notifications from './Notifications';
 import Icon          from './Icon';
 import '../../styles/staff.css';
+import '../../styles/staff-improved.css';
 
 /* ─── Routing map ───────────────────────────────────── */
 const pages = {
@@ -306,7 +307,8 @@ export default function StaffLayout() {
   const pendingCount = orders.filter(o => o.status === 'Pending Approval').length;
 
   const appClass =
-    ['customers', 'orders', 'pickup', 'notifications'].includes(section) ? 'staff-area-active'
+    section === 'notifications' ? 'staff-area-active staff-notifications-active'
+    : ['customers', 'orders', 'pickup'].includes(section) ? 'staff-area-active'
     : section === 'more'      ? 'staff-profile-active'
     : section === 'dashboard' ? 'staff-dashboard-active'
     : '';
@@ -337,6 +339,7 @@ export default function StaffLayout() {
     scanHistory,
     onScan:                    handleScan,
     rewards,
+    unreadCount,
     onClaimReward:             handleClaimReward,
     onSignOut:                 handleSignOut,
     onNotifications:           () => go('notifications'),
@@ -365,8 +368,10 @@ export default function StaffLayout() {
         <nav className="side-nav">
           {staffNav.map(item => (
             <button
+              type="button"
               key={item.key}
               className={section === item.key ? 'active' : ''}
+              aria-current={section === item.key ? 'page' : undefined}
               onClick={() => go(item.key)}
             >
               <span className="nav-icon"><Icon name={item.icon} /></span>
@@ -412,18 +417,18 @@ export default function StaffLayout() {
           </div>
           <div className="top-actions">
             <button className="icon-button" aria-label="Help" onClick={() => go('more')}>
-              <Icon name="help" />
+              <Icon name="help" size={21} strokeWidth={2} />
             </button>
             <button
               className="icon-button notification-button"
               aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
               onClick={() => go('notifications')}
             >
-              <Icon name="bell" />
+              <Icon name="bell" size={21} strokeWidth={2} />
               {unreadCount > 0 && <i className="topbar-badge">{unreadCount}</i>}
             </button>
             <button className="top-profile" onClick={() => go('more')}>
-              <span className="profile-avatar"><Icon name="user" size={17} /></span>
+              <span className="profile-avatar"><Icon name="user" size={20} strokeWidth={2} /></span>
               <span>
                 <b>{me.name}</b>
                 <small>{me.role === 'owner' ? 'Owner' : 'Counter Staff'}</small>
@@ -434,14 +439,18 @@ export default function StaffLayout() {
         </header>
 
         <div className="staff-content">
-          <Page {...sharedProps} />
+          <div className="staff-page-enter" key={section}>
+            <Page {...sharedProps} />
+          </div>
         </div>
 
         <nav className="mobile-nav">
           {staffNav.map(item => (
             <button
+              type="button"
               key={item.key}
               className={section === item.key ? 'active' : ''}
+              aria-current={section === item.key ? 'page' : undefined}
               onClick={() => go(item.key)}
             >
               <span><Icon name={item.icon} size={17} /></span>

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  AreaChart, Area, Line, LineChart,
+  AreaChart, Area,
   XAxis, YAxis, CartesianGrid, Tooltip as RTooltip,
-  ResponsiveContainer, Legend,
+  ResponsiveContainer,
 } from "recharts";
 import { AdminPage, Icon, Pill, useStore } from "./AdminUI";
 import {
@@ -11,6 +11,7 @@ import {
   peso, fmtDateTime,
   FLOW, PENDING, REJECTED,
 } from "../../services/adminService";
+import "../../styles/admin-improved.css";
 
 /* =====================================================================
    Dashboard.jsx  –  LaundryGo Admin Dashboard
@@ -206,15 +207,13 @@ function ChartTooltip({ active, payload, label }) {
 function AnimatedNumber({ value, duration = 650, format = (n) => n }) {
   const [display, setDisplay] = useState(typeof value === "number" ? 0 : value);
   const previous = useRef(typeof value === "number" ? 0 : value);
+  const prefersReducedMotion = typeof window !== "undefined"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   useEffect(() => {
     const from = previous.current;
     previous.current = value;
-    if (typeof from !== "number" || typeof value !== "number" || from === value) {
-      setDisplay(value); return;
-    }
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setDisplay(value); return;
-    }
+    if (prefersReducedMotion || typeof from !== "number" || typeof value !== "number" || from === value) return;
     let frame;
     const started = performance.now();
     const tick = (now) => {
@@ -225,8 +224,8 @@ function AnimatedNumber({ value, duration = 650, format = (n) => n }) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [duration, value]);
-  return format(display);
+  }, [duration, prefersReducedMotion, value]);
+  return format(prefersReducedMotion || typeof value !== "number" ? value : display);
 }
 
 /* ── Sparkline (60×24, no axes) ────────────────────────────────────── */
@@ -272,11 +271,12 @@ function DonutChart({ counts, activeTotal, releasedCount }) {
     return { ...s, count: rawCount, pct: activeTotal > 0 ? rawCount / activeTotal : 0 };
   });
 
-  let cumDeg = 0;
   const slices = segs.map((s, i) => {
     const deg = s.pct * usable;
-    const startDeg = cumDeg + i * GAP_DEG - 90;
-    cumDeg += deg;
+    const startDeg = segs
+      .slice(0, i)
+      .reduce((total, segment) => total + segment.pct * usable, 0)
+      + i * GAP_DEG - 90;
     return { ...s, deg, startDeg, dashLen: (deg / 360) * circ };
   });
 
@@ -551,7 +551,7 @@ export default function Dashboard() {
   const hasPrevData = chartData.some((p) => p.prev > 0);
 
   /* Diagnostic: log first/last item so the date field name is visible */
-  if (process.env.NODE_ENV !== "production" && chartData.length > 0) {
+  if (import.meta.env.DEV && chartData.length > 0) {
     const first = chartData[0], last = chartData[chartData.length - 1];
     console.log("[Dashboard chart] first:", first, "last:", last);
   }

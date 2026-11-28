@@ -1,4 +1,3 @@
-import React from 'react';
 import { Metric, StatusPill } from './StaffUi';
 import Icon from './Icon';
 
@@ -23,7 +22,7 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn, no
   ].slice(0, 4);
 
   return (
-    <div className="staff-dashboard-page">
+    <div className="staff-dashboard-page staff-dashboard-improved">
       <section className="staff-dashboard-hero">
         <div className="staff-dashboard-hero-top">
           <span className="staff-dashboard-logo"><Icon name="brand" size={25} /></span>
@@ -31,7 +30,7 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn, no
             <small>STAFF WORKSPACE</small>
             <h1>Staff dashboard</h1>
           </div>
-          <button aria-label={`Notifications${unread > 0 ? ` (${unread} unread)` : ''}`} className="dashboard-bell" onClick={() => go('notifications')}>
+          <button type="button" aria-label={`Notifications${unread > 0 ? ` (${unread} unread)` : ''}`} className="dashboard-bell" onClick={() => go('notifications')}>
             <Icon name="bell" size={19} />
             {unread > 0 && <i />}
           </button>
@@ -45,54 +44,71 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn, no
       </section>
 
       <div className="staff-dashboard-inner">
-        <div className="metric-grid staff-count-grid">
+        <div className="metric-grid staff-count-grid staff-metrics-grid">
           <Metric icon="orders" tone="blue"   label="Orders Today" value={todayOrders.length} note="Booked today" />
-          <Metric icon="clock"  tone="orange"  label="Pending"      value={pending}            note="Needs review" />
-          <Metric icon="check"  tone="green"   label="Ready"        value={ready}              note="For pickup" />
+          <Metric icon="clock"  tone="orange" label="Pending"      value={pending}            note="Needs review" />
+          <Metric icon="check"  tone="green"  label="Ready"        value={ready}              note="For pickup" />
         </div>
 
         <section className="staff-quick-section">
-          <div className="staff-reference-section-title">QUICK ACTIONS</div>
+          <div className="staff-reference-section-title">
+            <Icon name="dashboard" size={16} /> QUICK ACTIONS
+          </div>
           <div className="staff-reference-quick-grid">
-            <button onClick={openWalkIn}>
+            <button type="button" onClick={openWalkIn}>
               <span className="reference-action-icon aqua"><Icon name="plus" size={21} /></span>
-              <b>New walk-in</b>
-              <small>Create a counter order</small>
+              <div>
+                <b>New walk-in</b>
+                <small>Create a counter order</small>
+              </div>
             </button>
-            <button onClick={() => go('pickup')}>
+            <button type="button" onClick={() => go('pickup')}>
               <span className="reference-action-icon green"><Icon name="pickup" size={21} /></span>
-              <b>Scan pickup QR</b>
-              <small>Validate and release</small>
+              <div>
+                <b>Scan pickup QR</b>
+                <small>Validate and release</small>
+              </div>
             </button>
           </div>
         </section>
 
         <section className="staff-attention-section">
           <div className="staff-attention-heading">
-            <b>NEEDS ATTENTION</b>
-            <button onClick={() => go('orders')}>View all <Icon name="arrow" size={13} /></button>
+            <div>
+              <Icon name="bell" size={16} />
+              <b>NEEDS ATTENTION</b>
+            </div>
+            <button type="button" onClick={() => go('orders')}>
+              View all <Icon name="arrow" size={13} />
+            </button>
           </div>
           <div className="staff-attention-list">
             {needsAttention.map(order => (
-              <button key={order.id} onClick={() => setSelected(order)}>
+              <button type="button" key={order.id} onClick={() => setSelected(order)}>
                 <span className="attention-order-icon"><Icon name="orders" size={16} /></span>
                 <span className="attention-order-info">
                   <b>#{order.id}</b>
-                  <small>{order.customer} · {order.service}</small>
+                  <small><Icon name="user" size={11} /> {order.customer} · <Icon name="package" size={11} /> {order.service}</small>
                 </span>
                 <StatusPill status={order.status} />
               </button>
             ))}
             {needsAttention.length === 0 && (
-              <p className="staff-no-attention">No orders need attention right now.</p>
+              <p className="staff-no-attention">
+                <Icon name="check" size={20} />
+                No orders need attention right now.
+              </p>
             )}
           </div>
         </section>
 
         <section className="staff-today-summary">
-          <b>Today's summary</b>
+          <div className="staff-summary-header">
+            <Icon name="calendar" size={18} />
+            <b>Today's summary</b>
+          </div>
           <span>{todayOrders.length} orders today</span>
-          <div>
+          <div className="staff-summary-stats">
             <span><Icon name="clock"   size={14} /> {pending} pending</span>
             <span><Icon name="package" size={14} /> {active} in progress</span>
             <span><Icon name="check"   size={14} /> {ready} ready</span>

@@ -119,11 +119,11 @@ export default function OrderManage({ order, onClose, onUpdate, flash }) {
       className="modal-backdrop"
       onMouseDown={e => e.target === e.currentTarget && onClose()}
     >
-      <section className="order-drawer">
+      <section className="order-drawer" data-order-status={order.status} role="dialog" aria-modal="true" aria-labelledby="order-drawer-title">
         <header className="drawer-header">
           <div>
             <span className="eyebrow">BOOKING DETAILS</span>
-            <h2>#{order.id}</h2>
+            <h2 id="order-drawer-title">#{order.id}</h2>
           </div>
           <button className="close-button" onClick={onClose} aria-label="Close">
             <Icon name="close" size={17} />

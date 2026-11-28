@@ -44,3 +44,526 @@
 
 .staff-profile-account>.staff-signout{display:flex;align-items:center;justify-content:center;gap:9px;width:min(320px,100%);min-height:44px;margin:16px auto 4px;padding:10px 16px;border:1px solid #f5d8d6;border-radius:12px;background:#fff7f6;color:#d85858;font-size:11px;font-weight:800;letter-spacing:.1px;transition:background .18s,border-color .18s,transform .18s}.staff-profile-account>.staff-signout:hover{background:#ffeded;border-color:#efc1bd;transform:translateY(-1px)}.staff-profile-account>.staff-signout:active{transform:translateY(0)}.staff-profile-account>.staff-signout .staff-icon{margin:0}@media(max-width:720px){.staff-profile-account>.staff-signout{width:calc(100% - 12px);min-height:42px;margin:14px auto 4px;font-size:10px}}
 
+/* Match the admin portal's soft section entrance on every staff route. */
+.staff-page-enter{animation:staff-section-in .38s cubic-bezier(.2,.75,.25,1) both;}
+@keyframes staff-section-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Light stagger for the staff dashboard's key information groups. */
+.staff-dashboard-inner>.metric-grid,
+.staff-dashboard-inner>.staff-quick-section,
+.staff-dashboard-inner>.staff-attention-section,
+.staff-dashboard-inner>.staff-today-summary{animation:staff-section-in .38s cubic-bezier(.2,.75,.25,1) both;}
+.staff-dashboard-inner>.metric-grid{animation-delay:45ms}
+.staff-dashboard-inner>.staff-quick-section{animation-delay:90ms}
+.staff-dashboard-inner>.staff-attention-section{animation-delay:135ms}
+.staff-dashboard-inner>.staff-today-summary{animation-delay:180ms}
+
+@media(hover:hover){
+  .staff-app .side-nav button,.staff-app .mobile-nav button,.staff-app .icon-button{transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .18s ease;}
+  .staff-app .side-nav button:not(.active):hover,.staff-app .mobile-nav button:not(.active):hover{background:#f1f9fa;color:#159caf;}
+  .staff-app .icon-button:hover{background:#effafb;border-color:#ccecef;color:#159caf;transform:translateY(-1px);}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .staff-page-enter,.staff-dashboard-inner>.metric-grid,.staff-dashboard-inner>.staff-quick-section,.staff-dashboard-inner>.staff-attention-section,.staff-dashboard-inner>.staff-today-summary{animation:none!important;}
+  .staff-app .side-nav button,.staff-app .mobile-nav button,.staff-app .icon-button{transition:none!important;}
+}
+
+/* Desktop staff pages share one content frame, like the admin page shell. */
+@media(min-width:721px){
+  .staff-main,.staff-content,.staff-page-enter{min-width:0;}
+  .staff-sidebar{background:#effafb;}
+  .staff-content{width:100%;max-width:none;margin:0;padding:clamp(24px,2.2vw,36px) clamp(22px,2.4vw,44px) 44px;}
+  .staff-page-enter{width:100%;max-width:none;margin:0;}
+  .staff-dashboard-page,.staff-profile-page,.staff-notifications-page,.orders-page,.customers-page,.pickup-page,.orders-content,.customers-content,.pickup-content,.service-list{width:100%;max-width:none;margin-left:0;margin-right:0;}
+  .staff-dashboard-inner{width:100%;max-width:none;padding-left:clamp(16px,2vw,28px);padding-right:clamp(16px,2vw,28px);}
+  .staff-count-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+
+/* Keep the staff top-bar glyphs clear at their compact control size. */
+.staff-topbar .icon-button{color:#526b79;}
+.staff-topbar .top-profile .profile-avatar{color:#087f91;}
+
+/* The desktop top bar already owns notifications; keep the hero bell for mobile. */
+@media(min-width:721px){
+  .staff-app.staff-dashboard-active .dashboard-bell{display:none;}
+}
+
+/* Shared component polish for the staff workspace. */
+.staff-app{
+  --staff-surface:#fff;
+  --staff-border:#e5edf0;
+  --staff-muted:#718695;
+  --staff-radius:16px;
+  --staff-card-shadow:0 4px 16px rgba(19,54,74,.06);
+}
+.staff-app :is(button,a,input,select,textarea):focus-visible{outline:2px solid #159caf;outline-offset:3px;}
+
+@media(min-width:721px){
+  .staff-screen-heading{display:block;}
+  .staff-app .page-heading{align-items:center;margin-bottom:24px;}
+  .staff-app .page-heading h1{font-size:clamp(25px,2vw,30px);letter-spacing:-.6px;}
+  .staff-app .page-heading p{max-width:620px;font-size:13px;line-height:1.55;color:var(--staff-muted);}
+  .staff-app .eyebrow{font-size:10px;letter-spacing:1.2px;}
+  .staff-app .metric-card,.staff-app .panel,.staff-app .order-design-card,.staff-app .customer-card,
+  .staff-app .staff-notification-card,.staff-app .staff-today-summary,.staff-app .staff-reference-quick-grid>button{
+    border-color:var(--staff-border);border-radius:var(--staff-radius);box-shadow:var(--staff-card-shadow);
+  }
+  .staff-app .metric-card{min-height:148px;padding:19px;}
+  .staff-app .metric-label{font-size:12px;}
+  .staff-app .metric-card strong{font-size:26px;}
+  .staff-app .metric-card>small{font-size:11px;}
+  .staff-app .metric-icon{width:38px;height:38px;margin-bottom:13px;}
+  .staff-dashboard-inner{padding-top:0;}
+  .staff-dashboard-inner .metric-grid{gap:16px;margin-top:22px;margin-bottom:24px;}
+  .staff-dashboard-inner .staff-reference-section-title,.staff-dashboard-inner .staff-attention-heading>b{font-size:11px;}
+  .staff-dashboard-inner .staff-reference-quick-grid{gap:14px;margin-top:12px;}
+  .staff-dashboard-inner .staff-reference-quick-grid>button{min-height:145px;padding:19px;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;}
+  .staff-dashboard-inner .staff-reference-quick-grid>button:hover{transform:translateY(-2px);border-color:#c7e8ec;box-shadow:0 9px 22px rgba(19,54,74,.09);}
+  .staff-dashboard-inner .staff-reference-quick-grid b{font-size:13px;}
+  .staff-dashboard-inner .staff-reference-quick-grid small{font-size:11px;}
+  .staff-dashboard-inner .staff-attention-list>button{min-height:58px;padding:13px 15px;}
+  .staff-dashboard-inner .attention-order-info b{font-size:12px;}
+  .staff-dashboard-inner .attention-order-info small{font-size:10px;}
+  .staff-dashboard-inner .staff-today-summary{padding:18px;}
+
+  .orders-status-tabs{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:16px;}
+  .orders-status-tabs button{min-height:40px;padding:0 12px;font-size:11px;}
+  .orders-card-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:14px;}
+  .order-design-card{padding:17px;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;}
+  .order-design-card:hover{transform:translateY(-2px);box-shadow:0 9px 24px rgba(19,54,74,.09);border-color:#d5e8ec;}
+  .order-design-head{gap:12px;margin-bottom:12px;}
+  .order-design-id{font-size:13px;}
+  .order-design-head>div>span{font-size:11px;}
+  .order-design-info{gap:10px 16px;font-size:11px;}
+  .order-design-info strong{font-size:13px;}
+  .order-design-info strong small{font-size:10px;}
+  .order-stage-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px;padding:15px 0 13px;}
+  .order-stage small{font-size:10px;line-height:1.3;}
+  .order-design-actions{gap:9px;}
+  .order-design-actions button{min-height:38px;font-size:10px;}
+  .status-pill{font-size:10px;padding:6px 10px;}
+
+  .customers-page .page-heading{margin-bottom:20px;}
+  .customers-search{width:100%;max-width:none;height:44px;margin-bottom:16px;padding:0 14px;border-radius:12px;}
+  .customers-search input{font-size:13px;}
+  .customer-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;}
+  .customer-card{padding:17px;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;}
+  .customer-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(19,54,74,.09);border-color:#d5e8ec;}
+  .customer-card-identity b{font-size:13px;}
+  .customer-card-identity small{font-size:10px;}
+  .customer-card-metrics b{font-size:14px;}
+  .customer-card-metrics small,.customer-reward-progress{font-size:10px;}
+  .customer-card-buttons button{min-height:36px;font-size:10px;}
+  .customer-empty,.orders-empty{padding:36px 20px;border:1px dashed #cfdde2;border-radius:var(--staff-radius);background:#fbfdfe;color:var(--staff-muted);font-size:13px;text-align:center;}
+
+  .pickup-content{grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:20px;}
+  .pickup-ready-banner{padding:16px;border-radius:15px;}
+  .pickup-ready-banner>button:disabled{opacity:.5;cursor:not-allowed;}
+  .pickup-ready-banner b{font-size:12px;}
+  .pickup-ready-banner small{font-size:10px;}
+  .pickup-scanner,.pickup-history{padding:22px;border-radius:18px;}
+  .pickup-scanner h2,.pickup-history h2{font-size:17px;}
+  .pickup-scanner>p,.pickup-history p{font-size:12px;line-height:1.5;}
+  .pickup-content :is(input,select){min-height:42px;font-size:12px;}
+  .pickup-content .button{min-height:40px;font-size:11px;}
+  .pickup-history-row{min-height:58px;}
+
+  .staff-notifications-content{width:100%;max-width:none;margin:0;padding:22px 0 32px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:12px;}
+  .staff-notifications-title,.staff-notifications-empty{grid-column:1/-1;}
+  .staff-notifications-title{margin-bottom:16px;}
+  .staff-notifications-title b{font-size:16px;}
+  .staff-notifications-title small{font-size:11px;}
+  .staff-notification-card{padding:17px;gap:14px;margin-bottom:0;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;}
+  .staff-notification-card:hover{transform:translateY(-1px);border-color:#c7e8ec;box-shadow:0 8px 20px rgba(19,54,74,.07);}
+  .notification-copy b{font-size:13px;}
+  .notification-copy small{font-size:11px;line-height:1.55;}
+  .notification-copy em{font-size:10px;}
+
+  .staff-profile-page{display:grid;gap:20px;}
+  .staff-profile-desktop-heading{margin-bottom:0;}
+  .staff-profile-hero{border-radius:20px;}
+  .staff-profile-stats{width:100%;max-width:none;margin-left:0;margin-right:0;padding:20px;box-shadow:var(--staff-card-shadow);}
+  .staff-profile-actions,.staff-profile-account{margin-top:0;}
+  .staff-profile-actions h2,.staff-profile-account h2{font-size:15px;margin-bottom:12px;}
+  .staff-profile-actions>div{gap:14px;}
+  .staff-profile-actions>div>button{border-radius:15px;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;}
+  .staff-profile-actions>div>button:hover{transform:translateY(-2px);box-shadow:var(--staff-card-shadow);}
+  .staff-profile-account>div{border-radius:16px;box-shadow:0 2px 10px rgba(19,54,74,.04);}
+  .staff-profile-account>div>button{min-height:68px;}
+
+  .order-drawer,.walkin-modal,.release-dialog,.staff-profile-dialog{border-radius:18px;box-shadow:0 22px 70px rgba(12,39,54,.25);}
+  .drawer-header{padding:23px 25px;}
+  .drawer-header h2{font-size:21px;}
+  .drawer-body{padding:22px 24px;}
+  .drawer-card,.timeline{border-color:var(--staff-border);border-radius:14px;}
+  .drawer-card{padding:17px;}
+  .drawer-card-heading b{font-size:14px;}
+  .drawer-card-heading small,.info-line{font-size:11px;}
+  .drawer-section-title>b{font-size:14px;}
+  .timeline{padding:16px;}
+  .timeline-step b{font-size:11px;}
+  .weight-entry label,.walkin-modal label{font-size:11px;}
+  .weight-entry input,.weight-entry select,.walkin-modal input,.walkin-modal select,.walkin-modal textarea{min-height:42px;font-size:12px;}
+  .drawer-footer{padding:16px 22px;}
+  .drawer-footer .button,.walkin-modal .button{min-height:42px;font-size:11px;}
+  .walkin-modal{width:min(680px,100%);}
+  .walkin-modal form{padding:22px 25px;}
+  .form-section-label{font-size:10px;}
+  .walkin-modal .form-grid label,.walkin-modal .form-label{font-size:11px;}
+  .release-dialog,.staff-profile-dialog{padding:26px;}
+}
+
+@media(min-width:721px) and (max-width:980px){
+  .staff-app .orders-status-tabs{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .staff-app .pickup-content{grid-template-columns:minmax(0,1fr) minmax(260px,.85fr);gap:14px;}
+  .staff-app .customer-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));}
+}
+
+@media(min-width:721px) and (max-width:1100px){
+  .staff-app .pickup-content{grid-template-columns:minmax(0,1fr);}
+}
+
+@media(max-width:720px){
+  .staff-screen-heading{display:none;}
+}
+
+/* Remove desktop-only shortcuts already available from the persistent sidebar. */
+@media(min-width:721px){
+  .staff-app .orders-fab{display:none;}
+  .staff-app.staff-profile-active .staff-profile-actions,
+  .staff-app.staff-profile-active .staff-profile-account>.staff-signout{display:none;}
+  .staff-app .staff-topbar .icon-button[aria-label="Help"]{display:none;}
+  .staff-app.staff-notifications-active .staff-topbar .notification-button{display:none;}
+  .staff-app .order-drawer[data-order-status="Ready for Pickup"] .drawer-footer{display:none;}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .staff-app .order-design-card,.staff-app .customer-card,.staff-app .staff-notification-card,
+  .staff-app .staff-reference-quick-grid>button,.staff-app .staff-profile-actions>div>button{transition:none!important;}
+}
+
+/* Keep customer details centered on desktop rather than docked as a side drawer. */
+@media(min-width:721px){
+  .customer-detail-backdrop{justify-content:center;align-items:center;padding:32px;}
+  .customer-detail-panel{width:min(760px,100%);height:auto;min-height:min(560px,calc(100vh - 48px));max-height:calc(100vh - 48px);border-radius:18px;padding-bottom:26px;box-shadow:0 22px 70px rgba(12,39,54,.25);}
+  .customer-detail-header{min-height:180px;padding:30px 32px;}
+  .customer-detail-header .customer-card-avatar{width:64px;height:64px;}
+  .customer-detail-header h2{font-size:22px;margin:14px 0 6px;}
+  .customer-detail-header p{font-size:12px;}
+  .customer-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 24px 24px;}
+  .customer-detail-stats>div{min-height:90px;padding:18px 20px;gap:8px;}
+  .customer-detail-stats b{font-size:20px;}
+  .customer-detail-stats small{font-size:11px;}
+  .customer-detail-panel h3{font-size:15px;margin:0 24px 10px;}
+  .customer-order-list{min-height:64px;margin:0 24px 20px;padding:14px 16px;font-size:14px;}
+  .customer-order-list>div{min-height:54px;}
+  .customer-order-list b{font-size:13px;}
+  .customer-order-list small{font-size:11px;}
+  .customer-detail-panel>.customer-view-button{min-height:46px;margin:0 24px;font-size:11px;}
+  .customer-detail-panel>.customer-view-button+.customer-view-button{margin-top:10px;}
+}
+
+/* Refined Staff palette: keep LaundryGo teal primary and give supporting tones clearer contrast. */
+.staff-app{
+  --teal:#2aafc0;
+  --teal-dark:#138997;
+  --ink:#173b4c;
+  --muted:#687f8c;
+  --line:#dce7eb;
+  --bg:#f2f7f8;
+  --staff-surface:#fff;
+  --staff-border:#dce8eb;
+  --staff-muted:#617b88;
+  --staff-radius:16px;
+  --staff-card-shadow:0 4px 16px rgba(19,54,74,.07);
+  --staff-teal-soft:#e2f5f7;
+  --staff-teal-ink:#087e8d;
+  --staff-blue-soft:#e6f2f7;
+  --staff-blue-ink:#347f9d;
+  --staff-green-soft:#e4f5eb;
+  --staff-green-ink:#25895c;
+  --staff-violet-soft:#eee9f8;
+  --staff-violet-ink:#755bb2;
+  --staff-amber-soft:#fff0dc;
+  --staff-amber-ink:#a96a24;
+  --staff-rose-soft:#fcebea;
+  --staff-rose-ink:#bd5555;
+  background:var(--bg);
+}
+.staff-app .staff-sidebar{background:#eaf7f8;}
+.staff-app .side-nav button.active{background:#dff3f5;color:var(--staff-teal-ink);}
+.staff-app .side-nav button:not(.active):hover{background:#f0f9fa;color:var(--staff-teal-ink);}
+.staff-app .icon-button{color:#52727f;border-color:#dce8eb;}
+.staff-app :is(button,a,input,select,textarea):focus-visible{outline-color:var(--staff-teal-ink);}
+.staff-app .metric-icon.blue,.staff-app .quick-icon.blue,.staff-app .notification-icon.blue{background:var(--staff-blue-soft);color:var(--staff-blue-ink);}
+.staff-app .metric-icon.orange,.staff-app .quick-icon.orange,.staff-app .notification-icon.orange{background:var(--staff-amber-soft);color:var(--staff-amber-ink);}
+.staff-app .metric-icon.green,.staff-app .quick-icon.green,.staff-app .notification-icon.green{background:var(--staff-green-soft);color:var(--staff-green-ink);}
+.staff-app .metric-icon.purple,.staff-app .quick-icon.purple{background:var(--staff-violet-soft);color:var(--staff-violet-ink);}
+.staff-app .notification-icon.violet{background:var(--staff-violet-soft);color:var(--staff-violet-ink);}
+.staff-app .reference-action-icon.aqua,.staff-app .profile-stat-icon.aqua,.staff-app .profile-action-icon.aqua,.staff-app .profile-account-icon.aqua,
+.staff-app .pickup-icon{background:var(--staff-teal-soft);color:var(--staff-teal-ink);}
+.staff-app .reference-action-icon.green,.staff-app .profile-stat-icon.green,.staff-app .profile-action-icon.green,.staff-app .profile-account-icon.green{background:var(--staff-green-soft);color:var(--staff-green-ink);}
+.staff-app .reference-action-icon.violet,.staff-app .profile-stat-icon.violet,.staff-app .profile-action-icon.violet,.staff-app .profile-account-icon.violet{background:var(--staff-violet-soft);color:var(--staff-violet-ink);}
+.staff-app .status-pill.pending{background:var(--staff-amber-soft);color:var(--staff-amber-ink);}
+.staff-app .status-pill.accepted,.staff-app .status-pill.received{background:var(--staff-blue-soft);color:var(--staff-blue-ink);}
+.staff-app .status-pill.processing{background:var(--staff-teal-soft);color:var(--staff-teal-ink);}
+.staff-app .status-pill.ready{background:var(--staff-violet-soft);color:var(--staff-violet-ink);}
+.staff-app .status-pill.completed,.staff-app .status-pill.active{background:var(--staff-green-soft);color:var(--staff-green-ink);}
+.staff-app .status-pill.rejected{background:var(--staff-rose-soft);color:var(--staff-rose-ink);}
+.staff-app .customer-active-pill{background:var(--staff-teal-soft);color:var(--staff-teal-ink);}
+
+/* Give the shared Staff cards and controls a consistent finish. */
+.staff-app .metric-card,.staff-app .panel,.staff-app .order-design-card,.staff-app .customer-card,
+.staff-app .staff-notification-card,.staff-app .staff-today-summary,.staff-app .staff-reference-quick-grid>button,
+.staff-app .pickup-scanner,.staff-app .pickup-history,.staff-app .staff-profile-stats,.staff-app .staff-profile-account>div{
+  border-color:var(--staff-border);
+  box-shadow:var(--staff-card-shadow);
+}
+.staff-app :is(.search-box,.customers-search,.orders-search){
+  background:var(--staff-surface);
+  border-color:var(--staff-border);
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.staff-app :is(.search-box,.customers-search,.orders-search):focus-within{
+  border-color:var(--teal);
+  box-shadow:0 0 0 3px rgba(42,175,192,.14);
+}
+.staff-app :is(input:not([type=checkbox]),select,textarea){border-color:var(--staff-border);color:var(--ink);}
+.staff-app .status-pill{border:1px solid rgba(23,59,76,.05);}
+.staff-app .customer-empty,.staff-app .orders-empty,.staff-app .staff-notifications-empty{
+  border:1px dashed #cbdde2;
+  border-radius:14px;
+  background:#f8fbfc;
+  color:var(--staff-muted);
+}
+.staff-app :is(.button,.customer-view-button,.customer-new-order,.customer-claim-button,.order-details-button,
+  .order-advance-button,.orders-status-tabs button,.area-add-button){
+  transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.staff-app :is(.button,.customer-view-button,.customer-new-order,.customer-claim-button,.order-details-button,
+  .order-advance-button,.orders-status-tabs button,.area-add-button):not(:disabled):active{transform:translateY(1px);}
+.staff-app :is(.button,.customer-view-button,.customer-new-order,.customer-claim-button,.order-details-button,
+  .order-advance-button,.orders-status-tabs button,.area-add-button):disabled{opacity:.58;cursor:not-allowed;box-shadow:none;}
+@media(hover:hover){
+  .staff-app .order-design-card:hover,.staff-app .customer-card:hover,.staff-app .staff-notification-card:hover,
+  .staff-app .staff-reference-quick-grid>button:hover,.staff-app .pickup-scanner:hover,.staff-app .pickup-history:hover{
+    border-color:#c6e4e8;
+    box-shadow:0 9px 24px rgba(19,54,74,.09);
+  }
+  .staff-app .orders-status-tabs button:not(.selected):hover{background:#edf8f9;border-color:#c7e8ec;color:var(--staff-teal-ink);}
+  .staff-app .button-primary:hover,.staff-app .customer-view-button:not(:disabled):hover,.staff-app .order-advance-button:hover{
+    box-shadow:0 5px 14px rgba(19,142,157,.22);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .staff-app :is(.search-box,.customers-search,.orders-search,.button,.customer-view-button,.customer-new-order,
+    .customer-claim-button,.order-details-button,.order-advance-button,.orders-status-tabs button,.area-add-button){transition:none!important;}
+}
+
+/* Profile composition inspired by the reference, using LaundryGo's existing teal identity. */
+@media(min-width:721px){
+  .staff-app .staff-profile-page{max-width:none;gap:0;}
+  .staff-app .staff-profile-desktop-heading{margin-bottom:20px;}
+  .staff-app .staff-profile-hero{min-height:250px;border-radius:20px 20px 0 0;padding:24px 30px;}
+  .staff-app .staff-profile-overview{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(220px,.9fr) minmax(300px,1.2fr);
+    align-items:center;
+    gap:22px;
+    min-height:205px;
+    padding:20px 26px 24px;
+    background:#fff;
+    border:1px solid var(--staff-border);
+    border-top:0;
+    border-radius:0 0 20px 20px;
+    box-shadow:var(--staff-card-shadow);
+  }
+  .staff-app .staff-profile-stats{
+    position:static;z-index:auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+    margin:0;padding:0;background:transparent;border-radius:0;box-shadow:none;
+  }
+  .staff-app .staff-profile-stats>div{align-content:center;gap:7px;min-width:0;padding:10px 5px;border-right:1px solid var(--staff-border);}
+  .staff-app .staff-profile-stats>div:last-child{border:0;}
+  .staff-app .profile-stat-icon{width:34px;height:34px;border-radius:11px;}
+  .staff-app .staff-profile-stats b{font-size:19px;color:var(--ink);}
+  .staff-app .staff-profile-stats small{font-size:10px;color:var(--staff-muted);text-align:center;}
+  .staff-app .profile-intro{display:flex;flex-direction:column;align-items:center;gap:10px;margin:-76px 0 0;text-align:center;}
+  .staff-app .staff-profile-avatar{width:112px;height:112px;border:5px solid #fff;background:linear-gradient(145deg,#e7f8fa,#cceef1);color:var(--staff-teal-ink);box-shadow:0 5px 18px rgba(19,54,74,.15);}
+  .staff-app .staff-profile-avatar>span{font-size:27px;}
+  .staff-app .staff-profile-avatar>button{right:2px;bottom:3px;width:29px;height:29px;border:2px solid white;}
+  .staff-app .profile-intro>div:last-child>small{font-size:10px;color:var(--staff-muted);}
+  .staff-app .profile-intro h1{font-size:22px;margin:3px 0 5px;color:var(--ink);}
+  .staff-app .staff-role-badge{background:var(--staff-teal-soft);border:0;color:var(--staff-teal-ink);font-size:10px;padding:6px 12px;}
+  .staff-app .profile-intro p{font-size:10px;color:var(--staff-muted);margin:7px 0 0;}
+  .staff-app .profile-intro p .staff-icon{color:var(--staff-teal-ink);}
+  .staff-app.staff-profile-active .staff-profile-actions{display:block;margin:0;}
+  .staff-app .staff-profile-actions h2{font-size:12px;margin-bottom:10px;color:var(--staff-muted);}
+  .staff-app .staff-profile-actions>div{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;}
+  .staff-app .staff-profile-actions>div>button{
+    min-width:0;min-height:88px;padding:11px 8px;grid-template-columns:1fr;grid-template-rows:auto auto auto;
+    justify-items:center;align-content:center;gap:6px;text-align:center;border-color:var(--staff-border);border-radius:13px;
+  }
+  .staff-app .staff-profile-actions>div>button .profile-action-icon{grid-row:auto;width:32px;height:32px;margin:0;}
+  .staff-app .staff-profile-actions b{font-size:10px;align-self:auto;}
+  .staff-app .staff-profile-actions>div>button small{font-size:8px;line-height:1.3;text-align:center;}
+  .staff-app .staff-profile-account{margin:24px 0 0;}
+  .staff-app .staff-profile-account h2{font-size:16px;margin-bottom:13px;color:var(--ink);}
+  .staff-app .staff-profile-account>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0;background:transparent;border:0;box-shadow:none;}
+  .staff-app .staff-profile-account>div>button,
+  .staff-app .staff-profile-account>div>button:last-child{
+    min-height:82px;padding:15px 17px;border:1px solid var(--staff-border);border-radius:14px;background:#fff;
+  }
+  .staff-app .staff-profile-account>div>button b{font-size:11px;}
+  .staff-app .staff-profile-account>div>button small{font-size:9px;}
+  .staff-app .staff-profile-account>div>button i{color:var(--staff-teal-ink);}
+}
+@media(min-width:721px) and (max-width:980px){
+  .staff-app .staff-profile-overview{grid-template-columns:minmax(0,1fr);gap:18px;}
+  .staff-app .profile-intro{grid-row:1;margin-top:-84px;}
+  .staff-app .staff-profile-stats{grid-row:2;}
+  .staff-app .staff-profile-actions{grid-row:3;}
+}
+@media(max-width:720px){
+  .staff-app .staff-profile-page{display:grid;gap:0;}
+  .staff-app .staff-profile-hero{min-height:154px;border-radius:0 0 20px 20px;padding:14px 15px;}
+  .staff-app .staff-profile-overview{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:-48px 12px 0;padding:0;background:transparent;border:0;box-shadow:none;}
+  .staff-app .profile-intro{grid-row:1;flex-direction:column;align-items:center;gap:8px;margin:-26px 0 0;text-align:center;}
+  .staff-app .staff-profile-avatar{width:84px;height:84px;border:4px solid var(--bg);background:linear-gradient(145deg,#e7f8fa,#cceef1);color:var(--staff-teal-ink);}
+  .staff-app .staff-profile-avatar>span{font-size:19px;}
+  .staff-app .profile-intro>div:last-child{max-width:100%;}
+  .staff-app .profile-intro>div:last-child>small{font-size:9px;color:var(--staff-muted);}
+  .staff-app .profile-intro h1{font-size:19px;max-width:100%;margin:3px 0 5px;}
+  .staff-app .staff-role-badge{background:var(--staff-teal-soft);border:0;color:var(--staff-teal-ink);font-size:8px;padding:5px 10px;}
+  .staff-app .profile-intro p{font-size:9px;color:var(--staff-muted);margin:6px 0 0;}
+  .staff-app .staff-profile-stats{grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:0;padding:13px 4px;background:#fff;border-radius:15px;box-shadow:var(--staff-card-shadow);}
+  .staff-app .staff-profile-stats>div{gap:4px;padding:7px 2px;border-right:1px solid var(--staff-border);}
+  .staff-app .staff-profile-stats b{font-size:14px;}
+  .staff-app .staff-profile-stats small{font-size:7px;}
+  .staff-app .profile-stat-icon{width:28px;height:28px;}
+  .staff-app .staff-profile-actions{grid-row:3;margin:0;}
+  .staff-app .staff-profile-actions h2{font-size:10px;margin-bottom:9px;}
+  .staff-app .staff-profile-actions>div{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+  .staff-app .staff-profile-actions>div>button{min-height:75px;padding:9px 5px;grid-template-columns:1fr;grid-template-rows:auto auto auto;justify-items:center;gap:4px;text-align:center;}
+  .staff-app .staff-profile-actions>div>button .profile-action-icon{grid-row:auto;width:27px;height:27px;}
+  .staff-app .staff-profile-actions b{font-size:8px;}
+  .staff-app .staff-profile-actions>div>button small{font-size:7px;text-align:center;}
+  .staff-app .staff-profile-account{margin:17px 12px 0;}
+  .staff-app .staff-profile-account h2{font-size:11px;margin-bottom:9px;}
+  .staff-app .staff-profile-account>div{display:block;padding:0 10px;background:#fff;border:1px solid var(--staff-border);box-shadow:var(--staff-card-shadow);}
+  .staff-app .staff-profile-account>div>button,.staff-app .staff-profile-account>div>button:last-child{min-height:55px;padding:10px 0;border:0;border-bottom:1px solid var(--staff-border);border-radius:0;background:#fff;}
+  .staff-app .staff-profile-account>div>button b{font-size:8px;}
+  .staff-app .staff-profile-account>div>button small{font-size:7px;}
+}
+
+/* Bring the Staff workspace closer to the Admin pages' clear card and filter rhythm. */
+.staff-app{--bg:#eff7fa;background:var(--bg);}
+@media(min-width:721px){
+  .staff-app .page-heading h1{color:#17384a;}
+  .staff-app .page-heading p{color:#6d8390;}
+  .staff-app .staff-count-grid .metric-card{border-top:3px solid #4b9fba;}
+  .staff-app .staff-count-grid .metric-card:nth-child(2){border-top-color:#e2a13e;}
+  .staff-app .staff-count-grid .metric-card:nth-child(3){border-top-color:#42a878;}
+
+  .staff-app .orders-content{display:flex;flex-direction:column;gap:12px;}
+  .staff-app .orders-status-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;}
+  .staff-app .orders-status-tabs button{
+    flex:0 0 auto;width:auto;min-height:39px;padding:0 15px;border-radius:999px;
+    border:1px solid var(--staff-border);background:#fff;color:#5f7885;font-size:11px;
+  }
+  .staff-app .orders-status-tabs button.selected{background:var(--teal);border-color:var(--teal);color:#fff;}
+  .staff-app .orders-status-tabs button i{min-width:19px;height:19px;margin-left:7px;background:#e7f2f5;color:#4f7482;font-size:9px;}
+  .staff-app .orders-status-tabs button.selected i{background:#ffffff38;color:#fff;}
+  .staff-app .orders-search{height:44px;margin:0;border-color:#d7e5e9;border-radius:10px;}
+  .staff-app .orders-search input{font-size:12px;}
+
+/* Keep Staff action labels inside their buttons at narrow card widths. */
+.staff-app button{min-width:0;line-height:1.25;}
+.staff-app button .staff-icon{flex:0 0 auto;}
+.staff-app .button{
+  height:auto;min-height:38px;max-width:100%;padding:9px 12px;
+  white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.25;
+}
+.staff-app .order-design-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
+.staff-app .order-design-actions.pending-actions{grid-template-columns:repeat(3,minmax(0,1fr));}
+.staff-app .order-design-actions button{
+  width:100%;min-width:0;height:auto;min-height:38px;padding:7px 8px;
+  white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.25;
+}
+.staff-app .customer-card-buttons{grid-template-columns:repeat(2,minmax(0,1fr));}
+.staff-app .customer-card-buttons button{
+  width:100%;min-width:0;height:auto;min-height:36px;padding:7px 8px;
+  white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.25;
+}
+.staff-app .customer-card-buttons .customer-view-button{grid-column:1/-1;}
+.staff-app .staff-profile-actions>div>button{
+  min-width:0;min-height:88px;height:auto;white-space:normal;overflow-wrap:anywhere;
+}
+.staff-app .staff-profile-actions>div>button small{white-space:normal;overflow-wrap:anywhere;line-height:1.3;}
+.staff-app .pickup-ready-banner>button,.staff-app .area-add-button{
+  min-width:0;height:auto;min-height:36px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;
+}
+
+  .staff-app .order-design-card[data-status="Pending Approval"]{background:#fffdf7;border-top:3px solid #e3ad4e;}
+  .staff-app .order-design-card[data-status="Received"]{border-top:3px solid #58a9c5;}
+  .staff-app .order-design-card[data-status="Weighed"],
+  .staff-app .order-design-card[data-status="Paid"],
+  .staff-app .order-design-card[data-status="Washing"],
+  .staff-app .order-design-card[data-status="Drying"],
+  .staff-app .order-design-card[data-status="Folding"]{border-top:3px solid var(--teal);}
+  .staff-app .order-design-card[data-status="Ready for Pickup"]{border-top:3px solid #9274c5;}
+  .staff-app .order-design-card[data-status="Released"]{border-top:3px solid #49a876;}
+  .staff-app .order-design-card[data-status="Rejected"]{border-top:3px solid #cf6868;}
+
+  .staff-app .pickup-ready-banner{border:1px solid #cbe7eb;background:linear-gradient(110deg,#edf9fa,#e7f5f7);}
+  .staff-app .pickup-ready-banner>span{background:#d9f0f3;color:#138997;}
+  .staff-app .customer-card-avatar{background:#dff3f5;color:#0d8391;}
+  .staff-app .customer-reward-track{background:#e6eef1;}
+}
+@media(max-width:720px){
+  .staff-app .orders-content{display:flex;flex-direction:column;}
+  .staff-app .orders-search{order:1;}
+  .staff-app .orders-status-tabs{order:2;}
+  .staff-app .orders-card-list{order:3;}
+  .staff-app .orders-empty{order:4;}
+}
+
+.staff-app .brand-mark img,.staff-app .area-brand>span img,.staff-app .staff-dashboard-logo img{
+  display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit;
+}
+.staff-app .area-brand>span{display:block;width:24px;height:24px;overflow:hidden;border-radius:7px;}
+
+/* Give desktop staff dialogs enough room for their forms and detail cards. */
+@media(min-width:721px){
+  .staff-app .order-drawer{
+    width:min(620px,calc(100vw - 248px));
+    max-width:100%;
+  }
+  .staff-app .walkin-modal{
+    width:min(760px,calc(100vw - 64px));
+    height:min(92vh,860px);
+  }
+  .staff-app .walkin-modal form{padding:26px 30px;}
+  .staff-app .walkin-modal .form-grid{gap:16px;margin-bottom:20px;}
+  .staff-app .walkin-modal :is(input,select,textarea){font-size:13px;}
+  .staff-app .walkin-modal label{font-size:12px;}
+
+  .staff-app .release-dialog{width:min(520px,calc(100vw - 48px));padding:30px;}
+  .staff-app .staff-profile-dialog{width:min(560px,calc(100vw - 48px));padding:30px;}
+  .staff-app .staff-profile-dialog-enhanced{max-height:min(88vh,780px);}
+
+  .staff-app .customer-detail-panel{
+    width:min(820px,calc(100vw - 64px));
+    min-height:min(600px,calc(100vh - 48px));
+    padding-bottom:30px;
+  }
+  .staff-app .customer-detail-header{padding:34px 38px;}
+  .staff-app .customer-detail-stats{gap:16px;margin:22px 30px 26px;}
+  .staff-app .customer-detail-stats>div{min-height:96px;padding:20px 22px;}
+  .staff-app .customer-detail-panel h3{margin:0 30px 12px;}
+  .staff-app .customer-order-list{margin:0 30px 22px;padding:12px 16px;}
+  .staff-app .customer-detail-panel>.customer-view-button{margin-left:30px;margin-right:30px;}
+
+  .staff-app .service-form-modal{width:min(640px,calc(100vw - 64px));max-height:min(92vh,900px);padding:28px 30px 26px;}
+}
+
