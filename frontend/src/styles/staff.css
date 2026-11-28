@@ -748,3 +748,30 @@
   .staff-app .staff-notification-card{min-height:84px;}
 }
 
+/* Order details open as a centered desktop dialog, not a right-side drawer. */
+@media(min-width:721px){
+  .staff-app .modal-backdrop{
+    align-items:center;justify-content:center;padding:24px;
+    background:rgba(15,43,57,.56);backdrop-filter:blur(4px);
+  }
+  .staff-app .order-drawer{
+    width:min(780px,calc(100vw - 64px));
+    height:min(88vh,860px);min-height:min(600px,calc(100vh - 48px));
+    max-height:calc(100vh - 48px);margin:0;align-self:center;
+    overflow:hidden;border:1px solid #d7e7ec;border-radius:20px;
+    background:#fff;box-shadow:0 28px 90px rgba(13,43,58,.28);
+  }
+  .staff-app .drawer-header{flex:0 0 auto;}
+  .staff-app .drawer-body{min-height:0;overflow-y:auto;padding:24px 28px;background:#f8fbfc;}
+  .staff-app .drawer-footer{flex:0 0 auto;padding:17px 26px;background:#fff;}
+
+  .staff-app .release-backdrop{
+    background:rgba(15,43,57,.56);backdrop-filter:blur(4px);padding:24px;
+  }
+  .staff-app .release-dialog{
+    width:min(520px,calc(100vw - 48px));max-height:calc(100vh - 48px);
+    overflow-y:auto;border:1px solid #d7e7ec;border-radius:20px;
+    background:#fff;box-shadow:0 28px 90px rgba(13,43,58,.28);
+  }
+}
+
