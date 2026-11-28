@@ -299,6 +299,19 @@
   transition: background 0.15s ease, color 0.15s ease;
   position: relative;
 }
+.ad-sidebar .ad-nav-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--teal-dark);
+  transform: scaleY(0);
+  transition: transform 0.22s cubic-bezier(.2,.8,.2,1);
+}
+.ad-sidebar .ad-nav-item.active::before { transform: scaleY(1); }
 .ad-nav-item:hover {
   background: var(--teal-soft);
   color: var(--teal-dark);
@@ -1718,6 +1731,19 @@
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: 0 4px 14px rgba(14, 90, 110, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.ad-dash-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(14, 90, 110, 0.1);
+}
+.ad-dash-entrance {
+  animation: ad-dash-enter 0.42s cubic-bezier(.2,.75,.25,1) both;
+  animation-delay: var(--dash-delay, 0ms);
+}
+@keyframes ad-dash-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .ad-dash-tile-top {
   display: flex;
@@ -1771,6 +1797,27 @@
   color: var(--muted);
 }
 .ad-dash-stage.highlight strong { color: #7c3aed; }
+.ad-dash-progress {
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--teal-dark) var(--progress, 0%), var(--teal-soft) 0);
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 800;
+  position: relative;
+  isolation: isolate;
+}
+.ad-dash-progress::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  border-radius: inherit;
+  background: #fff;
+}
 
 .ad-dash-seg {
   display: inline-flex;
@@ -1787,6 +1834,7 @@
   border: 0;
   border-radius: 7px;
   cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
 }
 .ad-dash-seg button.is-active {
   color: var(--teal-text);
@@ -1843,8 +1891,17 @@
   width: 100%;
   background: #bfe6ee;
   border-radius: 6px 6px 3px 3px;
-  transition: height 0.3s ease;
+  transform-origin: bottom;
+  animation: ad-dash-bar-enter 0.48s cubic-bezier(.2,.75,.25,1) both;
+  transition: height 0.42s cubic-bezier(.2,.75,.25,1), background 0.2s ease;
 }
+.ad-dash-bar-col:nth-child(2) .ad-dash-bar { animation-delay: 35ms; }
+.ad-dash-bar-col:nth-child(3) .ad-dash-bar { animation-delay: 70ms; }
+.ad-dash-bar-col:nth-child(4) .ad-dash-bar { animation-delay: 105ms; }
+.ad-dash-bar-col:nth-child(5) .ad-dash-bar { animation-delay: 140ms; }
+.ad-dash-bar-col:nth-child(6) .ad-dash-bar { animation-delay: 175ms; }
+.ad-dash-bar-col:nth-child(7) .ad-dash-bar { animation-delay: 210ms; }
+@keyframes ad-dash-bar-enter { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .ad-dash-bar.is-peak {
   background: linear-gradient(180deg, #35b9cb, var(--teal-dark));
 }
@@ -2203,8 +2260,163 @@
     display: flex;
   }
   .ad-page {
+    max-width: none;
+    width: 100%;
+    margin: 0;
     padding-bottom: 40px;
   }
+
+  /* Desktop readability scale. Kept inside the desktop breakpoint so the
+     existing mobile layout and sizing remain unchanged. */
+  .ad {
+    font-size: 15px;
+  }
+  .ad-page {
+    padding-top: 24px;
+  }
+  .ad-title {
+    font-size: clamp(28px, 2vw, 32px);
+  }
+  .ad-sub,
+  .ad-text,
+  .ad-order-name,
+  .ad-timeline p,
+  .ad-kv dd,
+  .ad-table td {
+    font-size: 15px;
+  }
+  .ad-muted,
+  .ad-count,
+  .ad-section-hint {
+    font-size: 13px;
+  }
+  .ad-card {
+    padding: 22px;
+  }
+  .ad-card h2 {
+    font-size: 18px;
+  }
+  .ad-nav-label {
+    padding-top: 12px;
+    font-size: 12px;
+  }
+  .ad-nav-item {
+    gap: 11px;
+    padding: 12px 10px;
+    font-size: 14px;
+  }
+  .ad-nav-item svg {
+    width: 18px;
+    height: 18px;
+  }
+  .ad-btn {
+    min-height: 46px;
+    height: auto;
+    padding: 0 20px;
+    font-size: 15px;
+  }
+  .ad-btn.small {
+    min-height: 40px;
+    height: auto;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+  .ad-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .ad-chip {
+    height: 40px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+  .ad input,
+  .ad select,
+  .ad textarea {
+    min-height: 46px;
+    height: 46px;
+    padding: 0 15px;
+    font-size: 15px;
+  }
+  .ad textarea {
+    height: auto;
+    padding: 12px 15px;
+  }
+  .ad-field label {
+    font-size: 13px;
+  }
+  .ad-order {
+    padding: 20px 22px;
+  }
+  .ad-order-top strong,
+  .ad-order-side strong {
+    font-size: 17px;
+  }
+  .ad-stats,
+  .ad-kpis {
+    gap: 16px;
+  }
+  .ad-stat {
+    padding: 20px;
+    gap: 6px;
+  }
+  .ad-stat-label,
+  .ad-stat-note {
+    font-size: 13px;
+  }
+  .ad-stat-value,
+  .ad-dash-big {
+    font-size: 30px;
+  }
+  .ad-table-card {
+    padding: 8px 0;
+  }
+  .ad-table th {
+    padding: 15px 18px;
+    font-size: 12px;
+  }
+  .ad-table td {
+    padding: 15px 18px;
+  }
+  .ad-bar-val {
+    font-size: 12px;
+  }
+  .ad-bar-label {
+    font-size: 12px;
+  }
+  .ad-dash-stage span {
+    font-size: 11.5px;
+  }
+  .ad-dash-bar-col span {
+    font-size: 12px;
+  }
+
+  .ad-page > .ad-head,
+  .ad-page > :not(.ad-head):not(.ad-dash-grid):not(.ad-dash-entrance) {
+    animation: ad-admin-section-in 0.38s cubic-bezier(.2,.75,.25,1) both;
+    animation-delay: var(--admin-enter-delay, 0ms);
+  }
+  .ad-page > :nth-child(2) { --admin-enter-delay: 45ms; }
+  .ad-page > :nth-child(3) { --admin-enter-delay: 90ms; }
+  .ad-page > :nth-child(4) { --admin-enter-delay: 135ms; }
+  .ad-page > :nth-child(5) { --admin-enter-delay: 180ms; }
+  .ad-page > :nth-child(6) { --admin-enter-delay: 225ms; }
+  .ad-page > :nth-child(7) { --admin-enter-delay: 270ms; }
+
+  .ad-page .ad-card {
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  @media (hover: hover) {
+    .ad-page .ad-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 9px 24px rgba(13, 27, 74, 0.1);
+    }
+  }
+}
+
+@keyframes ad-admin-section-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (min-width: 960px) {
@@ -2265,6 +2477,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ad-page > .ad-head,
+  .ad-page > :not(.ad-head):not(.ad-dash-grid):not(.ad-dash-entrance) {
+    animation: none !important;
+  }
+  .ad-page .ad-card {
+    transition: none !important;
+  }
+  .ad-dash-entrance,
+  .ad-dash-bar {
+    animation: none !important;
+  }
+  .ad-dash-tile,
+  .ad-sidebar .ad-nav-item::before,
+  .ad-dash-seg button {
+    transition: none !important;
+  }
   .ad-dash-bar,
   .ad-bar-fill,
   .ad-btn,

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AdminPage, Icon, Pill, useStore } from "./AdminUI";
 import { getOrders, getNotifications, peso, fmtDateTime, FLOW, PENDING, REJECTED } from "../../services/adminService";
@@ -20,6 +20,37 @@ const SALES_TOTALS = [
   { label: "This Week",  value: "₱52,300" },
   { label: "This Month", value: "₱185,600" },
 ];
+
+function AnimatedNumber({ value, duration = 650, format = (number) => number }) {
+  const [display, setDisplay] = useState(typeof value === "number" ? 0 : value);
+  const previous = useRef(typeof value === "number" ? 0 : value);
+
+  useEffect(() => {
+    const from = previous.current;
+    previous.current = value;
+    if (typeof from !== "number" || typeof value !== "number" || from === value) {
+      setDisplay(value);
+      return undefined;
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setDisplay(value);
+      return undefined;
+    }
+
+    let frame;
+    const started = performance.now();
+    const tick = (now) => {
+      const progress = Math.min((now - started) / duration, 1);
+      const eased = 1 - (1 - progress) ** 3;
+      setDisplay(Math.round(from + (value - from) * eased));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [duration, value]);
+
+  return format(display);
+}
 
 export default function Dashboard() {
   const orders  = useStore(getOrders);
@@ -67,7 +98,7 @@ export default function Dashboard() {
     { icon: "clipboard", tone: "teal",   value: todayOrders.length,       title: "Today's Orders",   note: pendingCount + " pending approval",  noteTone: pendingCount > 0 ? "orange" : "green" },
     { icon: "bell",      tone: "orange", value: pendingCount,              title: "Pending Approval", note: pendingCount ? "Need your action" : "All clear", noteTone: pendingCount > 0 ? "orange" : "green" },
     { icon: "clipboard", tone: "purple", value: readyCount,                title: "Ready for Pickup", note: "Awaiting customer",                 noteTone: "purple" },
-    { icon: "peso",      tone: "green",  value: peso(todaySales),          title: "Today's Sales",    note: todayOrders.length + " total orders", noteTone: "green" },
+    { icon: "peso",      tone: "green",  value: todaySales, format: peso,   title: "Today's Sales",    note: todayOrders.length + " total orders", noteTone: "green" },
   ];
 
   return (
@@ -86,13 +117,13 @@ export default function Dashboard() {
       {/* Overview tiles */}
       <div className="ad-dash-grid">
         {OVERVIEW.map((c) => (
-          <article className="ad-dash-tile" key={c.title}>
+          <article className="ad-dash-tile ad-dash-entrance" key={c.title} style={{ "--dash-delay": `${OVERVIEW.indexOf(c) * 70}ms` }}>
             <div className="ad-dash-tile-top">
               <div className={"ad-dash-chip " + c.tone}>
                 <Icon name={c.icon} size={18} />
               </div>
             </div>
-            <p className="ad-dash-big">{c.value}</p>
+            <p className="ad-dash-big"><AnimatedNumber value={c.value} format={c.format} /></p>
             <p className="ad-dash-tile-title">{c.title}</p>
             <p className={"ad-dash-tile-note " + c.noteTone}>{c.note}</p>
           </article>
@@ -100,7 +131,7 @@ export default function Dashboard() {
       </div>
 
       {/* Order Status */}
-      <section className="ad-card" style={{ marginTop: 16 }}>
+      <section className="ad-card ad-dash-entrance" style={{ marginTop: 16, "--dash-delay": "280ms" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <h2>Order Status</h2>
           <Link to="/admin/orders" className="ad-link" style={{ fontSize: 12 }}>
@@ -117,7 +148,7 @@ export default function Dashboard() {
         <div className="ad-dash-stages">
           {STAGES.map((s) => (
             <div className={"ad-dash-stage" + (s.highlight ? " highlight" : "")} key={s.label}>
-              <strong>{s.value}</strong>
+              <strong>{s.highlight ? <span className="ad-dash-progress" style={{ "--progress": `${Math.min(readyCount / Math.max(orders.length, 1), 1) * 100}%` }}><AnimatedNumber value={s.value} /></span> : <AnimatedNumber value={s.value} />}</strong>
               <span>{s.label}</span>
             </div>
           ))}
@@ -125,7 +156,7 @@ export default function Dashboard() {
       </section>
 
       {/* Sales Overview */}
-      <section className="ad-card" style={{ marginTop: 16 }}>
+      <section className="ad-card ad-dash-entrance" style={{ marginTop: 16, "--dash-delay": "350ms" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <h2>Sales Overview</h2>
           <div className="ad-dash-seg" role="tablist" aria-label="Sales period">
@@ -155,7 +186,7 @@ export default function Dashboard() {
           ))}
         </div>
 
-        <div className="ad-dash-bars" role="img" aria-label={period + " sales chart"}>
+        <div className="ad-dash-bars" key={period} role="img" aria-label={period + " sales chart"}>
           {chart.values.map((v, i) => (
             <div className="ad-dash-bar-col" key={i}>
               <div className="ad-dash-bar-track">
@@ -171,7 +202,7 @@ export default function Dashboard() {
       </section>
 
       {/* Recent Orders */}
-      <section className="ad-card" style={{ marginTop: 16 }}>
+      <section className="ad-card ad-dash-entrance" style={{ marginTop: 16, "--dash-delay": "420ms" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <h2>Recent Orders</h2>
           <Link to="/admin/orders" className="ad-link" style={{ fontSize: 12 }}>
@@ -207,7 +238,7 @@ export default function Dashboard() {
       </section>
 
       {/* Quick links */}
-      <section className="ad-card" style={{ marginTop: 16 }}>
+      <section className="ad-card ad-dash-entrance" style={{ marginTop: 16, "--dash-delay": "490ms" }}>
         <h2>Quick Actions</h2>
         <div className="ad-btn-row" style={{ marginTop: 12 }}>
           <Link to="/admin/orders" className="ad-btn ghost small">
