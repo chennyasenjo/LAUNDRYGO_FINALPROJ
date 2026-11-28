@@ -1,388 +1,612 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  AdminPage, EmptyState, Icon, PaymentModal,
-  paymentLabel, paymentTone, useStore, useToastState,
-} from "./AdminUI";
+  Banknote, CreditCard, Smartphone, AlertCircle, Clock,
+  CheckCircle, TrendingUp, Wallet, Search, MoreHorizontal,
+  Eye, Edit2, XCircle, ChevronLeft, ChevronRight
+} from "lucide-react";
+import { AdminPage, PaymentModal, useStore, useToastState } from "./AdminUI";
 import {
   PAYMENT_METHODS, PENDING, REJECTED,
-  fmtDateTime, getOrders, peso,
+  getOrders, peso,
 } from "../../services/adminService";
+import "../../styles/payments.css";
 
-/* ╔═══════════════════════════════════════════════════╗
-   ║  PART 1 — JSX                                     ║
-   ║  Payments: view all, confirm paid and edit        ║
-   ╚═══════════════════════════════════════════════════╝ */
+/* ═══════════════════════════════════════════════════════
+   SAMPLE DATA STRUCTURE
+   ═══════════════════════════════════════════════════════ */
+
+/*
+Payment object structure:
+{
+  id: "pay-001",
+  orderId: "LG-2017",
+  customer: "Pedro Santos",
+  method: "GCash" | "Maya" | "Cash",
+  reference: "GC123757", // For digital payments
+  amount: 135,
+  isEstimate: false, // true if not weighed yet
+  paymentStatus: "paid" | "unpaid" | "pending" | "refunded",
+  weighStatus: "weighed" | "not_weighed",
+  createdAt: "2024-11-28T15:54:00Z",
+  paidAt: "2024-11-28T16:20:00Z" // null if not paid
+}
+*/
+
+/* ═══════════════════════════════════════════════════════
+   HELPERS
+   ═══════════════════════════════════════════════════════ */
 
 const TABS = [
-  { key: "all",     label: "All" },
+  { key: "all", label: "All" },
   { key: "pending", label: "Needs confirmation" },
-  { key: "unpaid",  label: "Unpaid" },
-  { key: "paid",    label: "Paid" },
+  { key: "unpaid", label: "Unpaid" },
+  { key: "paid", label: "Paid" },
 ];
 
-/* Rotating avatar palette */
-const AVT = [
-  ["#CFF0F7","#0E4F6B"],
-  ["#EDE7FE","#5B21B6"],
-  ["#FEF0D0","#92400E"],
-  ["#D1FAE5","#065F46"],
-];
-function avatarStyle(str = "") {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-  return AVT[h % AVT.length];
-}
-function initials(name = "") {
-  const p = name.trim().split(/\s+/);
-  return ((p[0]?.[0] ?? "") + (p[1]?.[0] ?? "")).toUpperCase();
+function avatarColor(name) {
+  const colors = [
+    { bg: "#CFF0F7", fg: "#0E4F6B" },
+    { bg: "#EDE7FE", fg: "#5B21B6" },
+    { bg: "#D1FAE5", fg: "#065F46" },
+    { bg: "#FEF0D0", fg: "#92400E" },
+  ];
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  }
+  return colors[hash % colors.length];
 }
 
-/* Payment method pill */
-function MethodChip({ method }) {
-  const cfg = {
-    Cash: { bg: "#EEF2F6", color: "#334155", icon: "cash" },
-    GCash:{ bg: "#E0F2FE", color: "#075985", icon: "phone" },
-    Maya: { bg: "#D1FAE5", color: "#065F46", icon: "phone" },
-  };
-  const { bg, color, icon } = cfg[method] || cfg.Cash;
-  return (
-    <span className="pay-method-chip" style={{ background: bg, color }}>
-      <Icon name={icon} size={12} /> {method || "Cash"}
-    </span>
-  );
+function initialsOf(name = "") {
+  const parts = name.trim().split(/\s+/);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase();
 }
 
-/* Status pill with leading dot */
-function PayStatusPill({ state, label }) {
-  const cfg = {
-    paid:    { bg: "#D1FAE5", color: "#065F46" },
-    pending: { bg: "#FEF0D0", color: "#92400E" },
-    unpaid:  { bg: "#FEE2E2", color: "#991B1B" },
-  };
-  const { bg, color } = cfg[state] || { bg: "#EEF2F6", color: "#475569" };
-  return (
-    <span className="pay-status-pill" style={{ background: bg, color }}>
-      <span className="pay-status-dot" style={{ background: color }} aria-hidden="true" />
-      {label}
-    </span>
-  );
-}
-
-/* Compact date: "Nov 27 · 6:01 PM" */
-function compactDate(iso) {
+function fmtCompactDateTime(iso) {
   if (!iso) return "";
   const d = new Date(iso);
   if (isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) +
-         " · " +
-         d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const month = d.toLocaleDateString("en-US", { month: "short" });
+  const day = d.getDate();
+  const time = d.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+  return `${month} ${day}, ${time}`;
 }
+
+function getPaymentIcon(method) {
+  if (method === "Cash") return Banknote;
+  if (method === "GCash" || method === "Maya") return Smartphone;
+  return CreditCard;
+}
+
+function getPaymentStatusConfig(status) {
+  const configs = {
+    paid: { label: "Paid", bg: "#D1FAE5", color: "#065F46" },
+    unpaid: { label: "Unpaid", bg: "#FED7AA", color: "#EA580C" },
+    pending: { label: "Needs confirmation", bg: "#DBEAFE", color: "#1E40AF" },
+    refunded: { label: "Refunded", bg: "#F3F4F6", color: "#6B7280" },
+  };
+  return configs[status] || configs.unpaid;
+}
+
+/* ═══════════════════════════════════════════════════════
+   MAIN COMPONENT
+   ═══════════════════════════════════════════════════════ */
 
 export default function Payments() {
   const orders = useStore(getOrders);
   const [toastEl, toast] = useToastState();
 
   const [tab, setTab] = useState("all");
-  const [query, setQuery] = useState("");
-  const [method, setMethod] = useState("All");
-  const [modal, setModal] = useState(null); // { order, mode }
+  const [searchQuery, setSearchQuery] = useState("");
+  const [methodFilter, setMethodFilter] = useState("All");
+  const [modal, setModal] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
-  /* ── existing logic, unchanged ─────────────────── */
+  // Extract payment rows from orders
   const rows = useMemo(
-    () => orders.filter((o) => o.status !== PENDING && o.status !== REJECTED),
+    () =>
+      orders
+        .filter((o) => o.status !== PENDING && o.status !== REJECTED)
+        .map((o) => ({
+          ...o,
+          isEstimate: !o.weight || o.weight === 0,
+        })),
     [orders]
   );
-  const stats = useMemo(() => buildStats(rows), [rows]);
 
+  // Calculate stats
+  const stats = useMemo(() => {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const paid = rows.filter((o) => o.payment.state === "paid");
+    const pending = rows.filter((o) => o.payment.state === "pending");
+    const unpaid = rows.filter((o) => o.payment.state === "unpaid");
+
+    const paidToday = paid.filter(
+      (o) => o.payment.paidAt && new Date(o.payment.paidAt) >= startOfToday
+    );
+
+    return {
+      needsConfirmation: {
+        count: pending.length,
+        amount: pending.reduce((sum, o) => sum + o.total, 0),
+      },
+      unpaid: {
+        count: unpaid.length,
+        amount: unpaid.reduce((sum, o) => sum + o.total, 0),
+      },
+      collectedToday: {
+        count: paidToday.length,
+        amount: paidToday.reduce((sum, o) => sum + o.payment.amount, 0),
+      },
+      totalCollected: {
+        count: paid.length,
+        amount: paid.reduce((sum, o) => sum + o.payment.amount, 0),
+      },
+    };
+  }, [rows]);
+
+  // Tab counts
   const counts = useMemo(() => {
     const c = { all: rows.length, pending: 0, unpaid: 0, paid: 0 };
-    rows.forEach((o) => (c[o.payment.state] = (c[o.payment.state] || 0) + 1));
+    rows.forEach((o) => {
+      const state = o.payment.state;
+      if (c[state] !== undefined) c[state]++;
+    });
     return c;
   }, [rows]);
 
-  const list = useMemo(
-    () => filterRows(rows, { tab, query, method }),
-    [rows, tab, query, method]
-  );
-  const filtersOn = tab !== "all" || query.trim() !== "" || method !== "All";
+  // Filtered list
+  const filtered = useMemo(() => {
+    let result = rows;
 
-  const onSearch = (e) =>
-    setQuery(e.target.value.replace(/[^\p{L}\p{N}\s#.'-]/gu, "").slice(0, 50));
+    // Filter by tab
+    if (tab !== "all") {
+      result = result.filter((o) => o.payment.state === tab);
+    }
+
+    // Filter by method
+    if (methodFilter !== "All") {
+      result = result.filter((o) => o.payment.method === methodFilter);
+    }
+
+    // Filter by search
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(
+        (o) =>
+          o.id.toLowerCase().includes(q) ||
+          o.customer.toLowerCase().includes(q) ||
+          (o.payment.reference || "").toLowerCase().includes(q)
+      );
+    }
+
+    // Sort: needs action first, then by date
+    return result.sort((a, b) => {
+      if (a.payment.state === "pending" && b.payment.state !== "pending")
+        return -1;
+      if (b.payment.state === "pending" && a.payment.state !== "pending")
+        return 1;
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+  }, [rows, tab, searchQuery, methodFilter]);
+
+  // Pagination
+  const totalPages = Math.ceil(filtered.length / itemsPerPage);
+  const paginatedList = filtered.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  const startIndex = filtered.length === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
+  const endIndex = Math.min(currentPage * itemsPerPage, filtered.length);
+
+  function handleCardClick(filterTab) {
+    setTab(filterTab);
+    setSearchQuery("");
+    setMethodFilter("All");
+    setCurrentPage(1);
+  }
+
+  function handleTabChange(newTab) {
+    setTab(newTab);
+    setCurrentPage(1);
+  }
+
+  function handleSearch(e) {
+    setSearchQuery(e.target.value);
+    setCurrentPage(1);
+  }
+
+  function handleMethodChange(e) {
+    setMethodFilter(e.target.value);
+    setCurrentPage(1);
+  }
 
   function clearFilters() {
     setTab("all");
-    setQuery("");
-    setMethod("All");
+    setSearchQuery("");
+    setMethodFilter("All");
+    setCurrentPage(1);
   }
 
-  /* ── stat card data ─────────────────────────────── */
-  const paidToday    = rows.filter((o) => {
-    if (o.payment.state !== "paid" || !o.payment.paidAt) return false;
-    const d = new Date(o.payment.paidAt), s = new Date();
-    s.setHours(0,0,0,0);
-    return d >= s;
-  });
-  const todayCount   = paidToday.length;
-  const totalCount   = rows.filter((o) => o.payment.state === "paid").length;
+  const hasActiveFilters =
+    tab !== "all" || searchQuery.trim() !== "" || methodFilter !== "All";
 
   return (
     <AdminPage
       title="Payments"
-      subtitle="See every payment. Confirm paid orders and fix mistakes."
+      subtitle="Review payments, confirm paid orders, and fix mistakes"
+      actions={
+        <div className="pay-header-actions">
+          <button type="button" className="pay-date-btn">
+            Nov 1 – Nov 28, 2026
+          </button>
+          <button type="button" className="ad-btn ghost">
+            Export CSV
+          </button>
+        </div>
+      }
     >
-      {/* ── Stat cards ──────────────────────────────── */}
-      <div className="pay-stat-grid">
-
-        {/* Collected today */}
-        <div
-          className="pay-stat-card tone-success"
-          onClick={() => { setTab("paid"); setQuery(""); setMethod("All"); }}
-          style={{ cursor: "pointer" }}
+      {/* Summary cards */}
+      <div className="pay-summary-grid">
+        <button
+          type="button"
+          className="pay-summary-card"
+          onClick={() => handleCardClick("pending")}
         >
-          <div className="pay-stat-tile" style={{ background: "#10B981" }}>
-            <Icon name="cash" size={20} />
+          <div
+            className="pay-summary-icon"
+            style={{ background: "#FED7AA", color: "#EA580C" }}
+          >
+            <Clock size={20} strokeWidth={1.75} />
           </div>
-          <div className="pay-stat-body">
-            <span className="pay-stat-label">Collected today</span>
-            <strong className="pay-stat-num">{peso(stats.today)}</strong>
-            <span className="pay-stat-help" style={{ color: "#065F46" }}>
-              {todayCount === 0 ? "No payments yet" : todayCount + " payment" + (todayCount !== 1 ? "s" : "")}
-            </span>
+          <div className="pay-summary-content">
+            <div className="pay-summary-label">Needs confirmation</div>
+            <div className="pay-summary-value">
+              {stats.needsConfirmation.count}
+            </div>
+            <div className="pay-summary-detail">
+              {peso(stats.needsConfirmation.amount)} waiting
+            </div>
           </div>
-        </div>
+        </button>
 
-        {/* Total collected — hero */}
-        <div className="pay-stat-card pay-stat-hero">
-          <div className="pay-stat-tile" style={{ background: "rgba(255,255,255,.2)" }}>
-            <Icon name="wallet" size={20} />
-          </div>
-          <div className="pay-stat-body">
-            <span className="pay-stat-label">Total collected</span>
-            <strong className="pay-stat-num">{peso(stats.collected)}</strong>
-            <span className="pay-stat-help" style={{ color: "#CFF0F7" }}>
-              {totalCount} paid order{totalCount !== 1 ? "s" : ""}
-            </span>
-          </div>
-        </div>
-
-        {/* Needs confirmation */}
-        <div
-          className="pay-stat-card tone-pending"
-          onClick={() => { setTab("pending"); setQuery(""); setMethod("All"); }}
-          style={{ cursor: "pointer" }}
+        <button
+          type="button"
+          className="pay-summary-card"
+          onClick={() => handleCardClick("unpaid")}
         >
-          <div className="pay-stat-tile" style={{ background: "#F59E0B" }}>
-            <Icon name="clock-check" size={20} />
+          <div
+            className="pay-summary-icon"
+            style={{ background: "#FEE2E2", color: "#DC2626" }}
+          >
+            <AlertCircle size={20} strokeWidth={1.75} />
           </div>
-          <div className="pay-stat-body">
-            <span className="pay-stat-label">Needs confirmation</span>
-            <strong className="pay-stat-num">{stats.pending.count}</strong>
-            <span className="pay-stat-help" style={{ color: "#92400E" }}>
-              {peso(stats.pending.amount)} waiting
-            </span>
-          </div>
-        </div>
-
-        {/* Unpaid */}
-        <div
-          className="pay-stat-card tone-danger"
-          onClick={() => { setTab("unpaid"); setQuery(""); setMethod("All"); }}
-          style={{ cursor: "pointer" }}
-        >
-          <div className="pay-stat-tile" style={{ background: "#EF4444" }}>
-            <Icon name="alert-circle" size={20} />
-          </div>
-          <div className="pay-stat-body">
-            <span className="pay-stat-label">Unpaid</span>
-            <strong className="pay-stat-num">{stats.unpaid.count}</strong>
-            <span className="pay-stat-help" style={{ color: "#991B1B" }}>
+          <div className="pay-summary-content">
+            <div className="pay-summary-label">Unpaid</div>
+            <div className="pay-summary-value">{stats.unpaid.count}</div>
+            <div className="pay-summary-detail">
               {peso(stats.unpaid.amount)} outstanding
-            </span>
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className="pay-summary-card"
+          onClick={() => handleCardClick("paid")}
+        >
+          <div
+            className="pay-summary-icon"
+            style={{ background: "#CFF0F7", color: "#0E7490" }}
+          >
+            <TrendingUp size={20} strokeWidth={1.75} />
+          </div>
+          <div className="pay-summary-content">
+            <div className="pay-summary-label">Collected today</div>
+            <div className="pay-summary-value">
+              {peso(stats.collectedToday.amount)}
+            </div>
+            <div className="pay-summary-detail">
+              {stats.collectedToday.count} payment
+              {stats.collectedToday.count !== 1 ? "s" : ""}
+            </div>
+          </div>
+        </button>
+
+        <div className="pay-summary-card">
+          <div
+            className="pay-summary-icon"
+            style={{ background: "#CFF0F7", color: "#0E7490" }}
+          >
+            <Wallet size={20} strokeWidth={1.75} />
+          </div>
+          <div className="pay-summary-content">
+            <div className="pay-summary-label">Total collected</div>
+            <div className="pay-summary-value">
+              {peso(stats.totalCollected.amount)}
+            </div>
+            <div className="pay-summary-detail">
+              {stats.totalCollected.count} paid order
+              {stats.totalCollected.count !== 1 ? "s" : ""}
+            </div>
           </div>
         </div>
-
       </div>
 
-      {/* ── Filter tabs ─────────────────────────────── */}
-      <div className="ad-chips" role="tablist" aria-label="Payment status">
-        {TABS.map((t) => {
-          const isPending = t.key === "pending" && counts.pending > 0;
-          return (
+      {/* Filter bar */}
+      <div className="pay-filter-bar">
+        <div className="pay-tabs">
+          {TABS.map((t) => (
             <button
               key={t.key}
               type="button"
-              role="tab"
-              aria-selected={tab === t.key}
-              className={"ad-chip" + (tab === t.key ? " on" : "")}
-              onClick={() => setTab(t.key)}
+              className={`pay-tab ${tab === t.key ? "active" : ""}`}
+              onClick={() => handleTabChange(t.key)}
             >
-              {t.label}{" "}
-              <em style={isPending && tab !== t.key ? { background: "#FEF0D0", color: "#92400E" } : {}}>
-                {counts[t.key] ?? 0}
-              </em>
+              {t.label}
+              <span className="pay-tab-badge">{counts[t.key]}</span>
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
 
-      {/* ── Toolbar: search + method ─────────────────── */}
-      <div className="ad-bar pay-toolbar">
         <div className="pay-search-wrap">
-          <span className="pay-search-icon" aria-hidden="true">
-            <Icon name="search" size={15} />
-          </span>
           <input
             type="search"
-            className="pay-search-input"
             placeholder="Search order, customer or reference"
-            aria-label="Search payments"
-            value={query}
-            onChange={onSearch}
-            maxLength={50}
-            autoComplete="off"
+            value={searchQuery}
+            onChange={handleSearch}
+            className="pay-search-input"
           />
+          <Search size={18} strokeWidth={2} className="pay-search-icon" />
         </div>
+
         <select
-          className="pay-select"
-          aria-label="Payment method"
-          value={method}
-          onChange={(e) => setMethod(e.target.value)}
+          value={methodFilter}
+          onChange={handleMethodChange}
+          className="pay-method-select"
         >
           <option value="All">All methods</option>
           {PAYMENT_METHODS.map((m) => (
-            <option key={m} value={m}>{m}</option>
+            <option key={m} value={m}>
+              {m}
+            </option>
           ))}
         </select>
       </div>
 
-      {/* ── Table / empty state ──────────────────────── */}
-      {list.length === 0 ? (
-        <div className="pay-empty">
-          <span className="pay-empty-icon" aria-hidden="true">
-            <Icon name="wallet" size={28} />
-          </span>
-          <strong>No payments found</strong>
-          <p>
-            {filtersOn
-              ? "Try a different search or filter."
-              : "Payments will appear after bookings are accepted."}
-          </p>
-          {filtersOn && (
-            <button type="button" className="ad-btn ghost small" onClick={clearFilters}>
+      {/* Table or empty state */}
+      {filtered.length === 0 ? (
+        <div className="pay-empty-state">
+          <Wallet size={48} strokeWidth={1.5} className="pay-empty-icon" />
+          <div className="pay-empty-title">No payments found</div>
+          <div className="pay-empty-subtitle">
+            {hasActiveFilters
+              ? "Try a different search or filter"
+              : "Payments will appear after bookings are accepted"}
+          </div>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="ad-btn ghost small"
+              onClick={clearFilters}
+            >
               Clear filters
             </button>
           )}
         </div>
       ) : (
-        <div className="pay-table-card">
-          <div className="pay-table-scroll">
-            <table className="pay-table" aria-label="Payments">
-              <thead>
-                <tr>
-                  <th scope="col">Order</th>
-                  <th scope="col">Customer</th>
-                  <th scope="col">Method</th>
-                  <th scope="col" className="pay-col-num">Amount</th>
-                  <th scope="col">Status</th>
-                  <th scope="col" className="pay-col-act">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((o) => {
-                  const needsAction = o.payment.state === "pending";
-                  const [avBg, avFg] = avatarStyle(o.customer);
-                  const isEstimate = !o.weight;
-                  return (
-                    <tr
-                      key={o.id}
-                      className={"pay-row" + (needsAction ? " pay-row-action" : "")}
-                    >
-                      {/* Order + date */}
-                      <td className="pay-cell-order">
-                        <Link to={"/admin/orders/" + o.id} className="ad-link pay-order-id">
-                          #{o.id}
-                        </Link>
-                        <span className="pay-row-sub">
-                          {compactDate(o.payment.paidAt || o.createdAt)}
-                        </span>
-                      </td>
+        <>
+          <div className="pay-table-card">
+            <div className="pay-table-scroll">
+              <table className="pay-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: "180px" }}>Order</th>
+                    <th style={{ width: "1fr" }}>Customer</th>
+                    <th style={{ width: "140px" }}>Method</th>
+                    <th style={{ width: "120px", textAlign: "right" }}>
+                      Amount
+                    </th>
+                    <th style={{ width: "160px" }}>Status</th>
+                    <th style={{ width: "140px", textAlign: "right" }}>
+                      Action
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedList.map((order) => {
+                    const { bg, fg } = avatarColor(order.customer);
+                    const PaymentIcon = getPaymentIcon(order.payment.method);
+                    const statusConfig = getPaymentStatusConfig(
+                      order.payment.state
+                    );
+                    const needsAction = order.payment.state === "pending";
 
-                      {/* Customer */}
-                      <td>
-                        <span className="pay-cust">
-                          <span className="pay-avatar" style={{ background: avBg, color: avFg }} aria-hidden="true">
-                            {initials(o.customer)}
+                    return (
+                      <tr key={order.id} className="pay-table-row">
+                        {/* Order */}
+                        <td>
+                          <div className="pay-order-cell">
+                            <Link
+                              to={`/admin/orders/${order.id}`}
+                              className="pay-order-link"
+                            >
+                              #{order.id}
+                            </Link>
+                            <div className="pay-order-date">
+                              {fmtCompactDateTime(
+                                order.payment.paidAt || order.createdAt
+                              )}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Customer */}
+                        <td>
+                          <div className="pay-customer-cell">
+                            <div
+                              className="pay-avatar"
+                              style={{ background: bg, color: fg }}
+                            >
+                              {initialsOf(order.customer)}
+                            </div>
+                            <span className="pay-customer-name">
+                              {order.customer}
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* Method */}
+                        <td>
+                          <div className="pay-method-cell">
+                            <span className="pay-method-chip">
+                              <PaymentIcon size={14} strokeWidth={2} />
+                              {order.payment.method}
+                            </span>
+                            {order.payment.reference && (
+                              <span className="pay-reference">
+                                {order.payment.reference}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Amount */}
+                        <td style={{ textAlign: "right" }}>
+                          <div className="pay-amount-cell">
+                            <span
+                              className={`pay-amount ${
+                                order.isEstimate ? "estimate" : ""
+                              }`}
+                            >
+                              {order.isEstimate ? "~" : ""}
+                              {peso(order.total)}
+                            </span>
+                            {order.isEstimate && (
+                              <span className="pay-estimate-note">
+                                Estimate, awaiting weighing
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Status */}
+                        <td>
+                          <span
+                            className="pay-status-chip"
+                            style={{
+                              background: statusConfig.bg,
+                              color: statusConfig.color,
+                            }}
+                          >
+                            {statusConfig.label}
                           </span>
-                          <span className="pay-cust-name">{o.customer}</span>
-                        </span>
-                      </td>
+                        </td>
 
-                      {/* Method + reference */}
-                      <td>
-                        <MethodChip method={o.payment.method} />
-                        {o.payment.reference && (
-                          <span className="pay-row-sub">{o.payment.reference}</span>
-                        )}
-                      </td>
-
-                      {/* Amount */}
-                      <td className="pay-col-num">
-                        <span
-                          className={"pay-amount" + (isEstimate ? " pay-amount-est" : "")}
-                          aria-label={(isEstimate ? "Estimated " : "") + peso(o.total)}
-                        >
-                          {isEstimate ? "~" : ""}{peso(o.total)}
-                        </span>
-                      </td>
-
-                      {/* Status */}
-                      <td>
-                        <PayStatusPill
-                          state={o.payment.state}
-                          label={paymentLabel(o)}
-                        />
-                      </td>
-
-                      {/* Action */}
-                      <td className="pay-col-act">
-                        {o.payment.state === "paid" ? (
-                          <button
-                            type="button"
-                            className="pay-action-btn pay-action-edit"
-                            aria-label={"Edit payment for #" + o.id}
-                            title={"Edit payment for #" + o.id}
-                            onClick={() => setModal({ order: o, mode: "edit" })}
-                          >
-                            <Icon name="edit" size={14} />
-                          </button>
-                        ) : o.weight > 0 ? (
-                          <button
-                            type="button"
-                            className="pay-action-btn pay-action-primary"
-                            onClick={() => setModal({ order: o, mode: "confirm" })}
-                          >
-                            <Icon name="check" size={13} /> Confirm paid
-                          </button>
-                        ) : (
-                          <Link
-                            to={"/admin/orders/" + o.id}
-                            className="pay-action-btn pay-action-outline"
-                          >
-                            <Icon name="scale" size={13} /> Weigh first
-                          </Link>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        {/* Action */}
+                        <td style={{ textAlign: "right" }}>
+                          <div className="pay-action-cell">
+                            {order.payment.state === "paid" ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="pay-action-btn ghost"
+                                  onClick={() =>
+                                    (window.location.href = `/admin/orders/${order.id}`)
+                                  }
+                                >
+                                  <Eye size={14} strokeWidth={2} />
+                                  View
+                                </button>
+                                <button
+                                  type="button"
+                                  className="pay-action-more"
+                                  aria-label="More actions"
+                                >
+                                  <MoreHorizontal size={16} strokeWidth={2} />
+                                </button>
+                              </>
+                            ) : order.isEstimate ? (
+                              <Link
+                                to={`/admin/orders/${order.id}`}
+                                className="pay-action-btn outline"
+                              >
+                                Weigh order
+                              </Link>
+                            ) : (
+                              <button
+                                type="button"
+                                className="pay-action-btn primary"
+                                onClick={() =>
+                                  setModal({ order, mode: "confirm" })
+                                }
+                              >
+                                Confirm
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+
+          {/* Footer */}
+          <div className="pay-table-footer">
+            <div className="pay-footer-info">
+              Showing {startIndex} to {endIndex} of {filtered.length}
+            </div>
+            <div className="pay-pagination">
+              <button
+                type="button"
+                className="pay-page-btn"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(currentPage - 1)}
+                aria-label="Previous page"
+              >
+                <ChevronLeft size={16} strokeWidth={2} />
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                (page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    className={`pay-page-num ${
+                      currentPage === page ? "active" : ""
+                    }`}
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </button>
+                )
+              )}
+              <button
+                type="button"
+                className="pay-page-btn"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(currentPage + 1)}
+                aria-label="Next page"
+              >
+                <ChevronRight size={16} strokeWidth={2} />
+              </button>
+            </div>
+          </div>
+        </>
       )}
 
-      {/* Modal (unchanged) */}
+      {/* Modal */}
       {modal && (
         <PaymentModal
           order={orders.find((o) => o.id === modal.order.id) || modal.order}
@@ -398,52 +622,4 @@ export default function Payments() {
       {toastEl}
     </AdminPage>
   );
-}
-
-/* ╔═══════════════════════════════════════════════════╗
-   ║  PART 2 — LOGIC (unchanged)                       ║
-   ╚═══════════════════════════════════════════════════╝ */
-
-function buildStats(rows) {
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-
-  const sum = (list, pick) => list.reduce((s, o) => s + pick(o), 0);
-  const paid    = rows.filter((o) => o.payment.state === "paid");
-  const pending = rows.filter((o) => o.payment.state === "pending");
-  const unpaid  = rows.filter((o) => o.payment.state === "unpaid");
-
-  return {
-    collected: sum(paid, (o) => o.payment.amount),
-    today: sum(
-      paid.filter((o) => o.payment.paidAt && new Date(o.payment.paidAt) >= startOfToday),
-      (o) => o.payment.amount
-    ),
-    pending: { count: pending.length, amount: sum(pending, (o) => o.total) },
-    unpaid:  { count: unpaid.length,  amount: sum(unpaid,  (o) => o.total) },
-  };
-}
-
-function filterRows(rows, { tab, query, method }) {
-  const q = query.trim().toLowerCase().replace(/^#/, "");
-  const filtered = rows.filter((o) => {
-    if (tab !== "all" && o.payment.state !== tab) return false;
-    if (method !== "All" && o.payment.method !== method) return false;
-    if (!q) return true;
-    return (
-      o.id.toLowerCase().includes(q) ||
-      o.customer.toLowerCase().includes(q) ||
-      (o.payment.reference || "").toLowerCase().includes(q)
-    );
-  });
-
-  /* Sort: "Needs action" (pending) rows first in "All" tab */
-  return filtered.sort((a, b) => {
-    if (tab === "all") {
-      const aP = a.payment.state === "pending" ? -1 : 0;
-      const bP = b.payment.state === "pending" ? -1 : 0;
-      if (aP !== bP) return aP - bP;
-    }
-    return new Date(b.createdAt) - new Date(a.createdAt);
-  });
 }

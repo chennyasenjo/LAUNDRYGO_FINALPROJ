@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
+import { Package, Clock, Image as ImageIcon, X } from "lucide-react";
 import { AdminPage, ConfirmModal, EmptyState, Field, Icon, Modal, Pill, useStore, useToastState } from "./AdminUI";
 import { EST_OPTIONS, getServices, peso, saveService, setServiceActive, validateServiceForm } from "../../services/adminService";
+import { getServiceCoverImage } from "../../data/services";
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — JSX  (what you see on the screen)       ║
@@ -65,7 +67,7 @@ export default function ServicesPrices() {
         <div className="ad-services">
           {list.map((s) => (
             <article key={s.id} className={"ad-card ad-service" + (s.active ? "" : " is-off")}>
-              <ServicePhoto key={s.photo} url={s.photo} />
+              <ServicePhoto key={s.photo} url={s.photo} serviceId={s.id} />
               <div className="ad-service-body">
                 <div className="ad-service-top">
                   <h3>{s.name}</h3>
@@ -76,7 +78,10 @@ export default function ServicesPrices() {
                 </p>
                 <div className="ad-service-meta">
                   <Pill tone={s.active ? "green" : "gray"}>{s.active ? "Active" : "Inactive"}</Pill>
-                  <span className="ad-muted">⏱ Est. {s.est}</span>
+                  <span className="ad-muted flex items-center gap-1">
+                    <Clock size={14} strokeWidth={1.75} />
+                    Est. {s.est}
+                  </span>
                 </div>
                 <div className="ad-btn-row">
                   <button type="button" className="ad-btn ghost small" onClick={() => setModal({ service: s })}>
@@ -126,12 +131,24 @@ export default function ServicesPrices() {
   );
 }
 
-/* ---------- Service photo (shows an emoji if there is no picture) ---------- */
-function ServicePhoto({ url }) {
+/* ---------- Service photo (shows images from shared data or icon fallback) ---------- */
+function ServicePhoto({ url, serviceId }) {
   const [failed, setFailed] = useState(false);
+
+  // Try to get image from shared services data
+  const { SERVICES_DATA } = require("../../data/services");
+  const sharedService = SERVICES_DATA.find(s => s.id === serviceId);
+  const imageUrl = url || (sharedService ? getServiceCoverImage(sharedService) : "");
+
   return (
     <div className="ad-service-photo">
-      {url && !failed ? <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} /> : <span aria-hidden="true">🧺</span>}
+      {imageUrl && !failed ? (
+        <img src={imageUrl} alt="" loading="lazy" onError={() => setFailed(true)} />
+      ) : (
+        <div className="flex items-center justify-center w-full h-full">
+          <Package size={32} strokeWidth={1.5} className="text-slate-400" />
+        </div>
+      )}
     </div>
   );
 }

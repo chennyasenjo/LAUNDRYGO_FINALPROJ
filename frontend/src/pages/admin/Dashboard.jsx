@@ -589,6 +589,18 @@ export default function Dashboard() {
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 5);
 
+  // Compact date format: "Nov 28, 3:54 PM"
+  function fmtCompactDateTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+
+    const dateStr = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const timeStr = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+    return `${dateStr}, ${timeStr}`;
+  }
+
   return (
     <AdminPage
       title="Dashboard"
@@ -777,39 +789,72 @@ export default function Dashboard() {
       </div>
 
       {/* ── Recent Orders ─────────────────────────────────────────── */}
-      <section className="ad-card ad-dash-entrance" style={{ marginTop: 16, "--dash-delay": "420ms" }}>
-        <div className="ad-section-hd">
-          <h2>Recent Orders</h2>
-          <Link to="/admin/orders" className="ad-link" style={{ fontSize: 12 }}>See All →</Link>
+      <section className="ad-card ad-dash-entrance ad-dash-recent-orders-card" style={{ marginTop: 16, "--dash-delay": "420ms" }}>
+        <div className="ad-dash-recent-header">
+          <h2 className="ad-dash-recent-title">Recent orders</h2>
+          <Link to="/admin/orders" className="ad-dash-recent-link">
+            See all
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </Link>
         </div>
 
         {recent.length === 0 ? (
-          <p className="ad-muted" style={{ marginTop: 10 }}>No orders yet.</p>
+          <p className="ad-muted" style={{ marginTop: 10, fontSize: 14 }}>No orders yet.</p>
         ) : (
-          <ul className="ad-dash-recent-orders">
-            {recent.map((o, idx) => (
-              <li key={o.id} className="ad-recent-row">
-                <Avatar name={o.customer} index={idx} />
-                <div className="ad-recent-info">
-                  <p className="ad-dash-order-id">
-                    <Link to={"/admin/orders/" + o.id} className="ad-link">#{o.id}</Link>
-                  </p>
-                  <p className="ad-muted">{o.customer} · {fmtDateTime(o.createdAt)}</p>
-                </div>
-                <div className="ad-dash-order-side">
-                  <strong>{peso(o.total)}</strong>
-                  <Pill tone={
-                    o.status === PENDING            ? "amber"  :
-                    o.status === "Ready for Pickup" ? "violet" :
-                    o.status === REJECTED           ? "red"    :
-                    o.status === "Released"         ? "green"  : "teal"
-                  }>{o.status}</Pill>
-                  <Link to={"/admin/orders/" + o.id} className="ad-recent-view"
-                        aria-label={`View order ${o.id}`}>View →</Link>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div className="ad-dash-recent-list">
+            {recent.map((o, idx) => {
+              const [avBg, avFg] = AVATAR_PALETTE[idx % AVATAR_PALETTE.length];
+              const statusTone =
+                o.status === PENDING            ? "amber"  :
+                o.status === "Ready for Pickup" ? "violet" :
+                o.status === REJECTED           ? "red"    :
+                o.status === "Released"         ? "green"  : "teal";
+
+              return (
+                <Link
+                  key={o.id}
+                  to={"/admin/orders/" + o.id}
+                  className="ad-dash-recent-row"
+                >
+                  {/* Avatar */}
+                  <span
+                    className="ad-dash-recent-avatar"
+                    style={{ background: avBg, color: avFg }}
+                    aria-hidden="true"
+                  >
+                    {initialsOf(o.customer)}
+                  </span>
+
+                  {/* Order ID */}
+                  <span className="ad-dash-recent-order-id">#{o.id}</span>
+
+                  {/* Customer & Time */}
+                  <span className="ad-dash-recent-customer">
+                    <span className="ad-dash-recent-name">{o.customer}</span>
+                    <span className="ad-dash-recent-time">{fmtCompactDateTime(o.createdAt)}</span>
+                  </span>
+
+                  {/* Status */}
+                  <span className={`ad-dash-recent-status tone-${statusTone}`}>
+                    <span className="ad-dash-recent-status-dot" aria-hidden="true" />
+                    {o.status}
+                  </span>
+
+                  {/* Price */}
+                  <span className="ad-dash-recent-price">{peso(o.total)}</span>
+
+                  {/* Chevron */}
+                  <span className="ad-dash-recent-chevron" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
         )}
       </section>
 

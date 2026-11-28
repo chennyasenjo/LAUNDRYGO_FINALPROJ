@@ -14,83 +14,27 @@ import {
   WashingMachine,
 } from "lucide-react";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
+import AnimatedIcon from "../../components/AnimatedIcon.jsx";
+import { SERVICES_DATA, getServiceCoverImage } from "../../data/services.js";
 import "./ServicesNew.css";
 
-const SERVICES = [
-  {
-    id: "wash-dry-fold",
-    icon: Sparkles,
-    name: "Wash, dry & fold",
-    price: 30,
-    priceLabel: "₱30/kg",
-    desc: "Everyday clothes washed, dried, and neatly folded.",
-    turnaround: "24 hours",
-    minWeight: 3,
-    image: "/images/service-wash-fold.jpg",
-    imageAlt: "Folded towels beside a washing machine",
-    badge: "Most popular",
-    included: [
-      "Washing and drying",
-      "Neat folding",
-      "Detergent and fabric softener",
-      "Packed and ready for pickup",
-    ],
-  },
-  {
-    id: "wash-dry-press",
-    icon: Shirt,
-    name: "Wash, dry & press",
-    price: 50,
-    priceLabel: "₱50/kg",
-    desc: "Clothes washed, dried, and pressed for a ready-to-wear finish.",
-    turnaround: "24–48 hours",
-    minWeight: 3,
-    image: "/images/service-wash-press.jpg",
-    imageAlt: "Ironing freshly laundered clothes",
-    included: [
-      "Washing and drying",
-      "Professional pressing",
-      "Detergent and fabric softener",
-      "Pressed and packed for pickup",
-    ],
-  },
-  {
-    id: "heavy-laundry",
-    icon: BedDouble,
-    name: "Heavy laundry",
-    price: 40,
-    priceLabel: "₱40/kg",
-    desc: "For bedsheets, towels, tablecloths, and other heavier household laundry.",
-    turnaround: "24–48 hours",
-    minWeight: 3,
-    image: "/images/service-heavy-laundry.jpg",
-    imageAlt: "Blue clothes being washed in a front-loading machine",
-    included: [
-      "Care for bulky linens",
-      "Washing and drying",
-      "Towels and bedding handled separately",
-      "Folded and packed for pickup",
-    ],
-  },
-  {
-    id: "comforter-curtains",
-    icon: BedDouble,
-    name: "Comforters & curtains",
-    price: 70,
-    priceLabel: "₱70/kg",
-    desc: "Special care for bulky bedding and curtains.",
-    turnaround: "Confirm at booking",
-    minWeight: 3,
-    image: "/images/service-comforters-curtains.jpg",
-    imageAlt: "Comforter being washed in a front-loading machine",
-    included: [
-      "Special care for bulky bedding",
-      "Washing and drying",
-      "Comforters and curtains handled separately",
-      "Folded and packed for pickup",
-    ],
-  },
-];
+const ICON_MAP = {
+  "wash-dry-fold": Sparkles,
+  "wash-dry-press": Shirt,
+  "heavy-laundry": BedDouble,
+  "comforter-curtains": BedDouble,
+};
+
+const SERVICES = SERVICES_DATA.filter((service) => service.active).map(
+  (service) => ({
+    ...service,
+    icon: ICON_MAP[service.id] || Sparkles,
+    price: service.pricePerKg,
+    priceLabel: `₱${service.pricePerKg}/kg`,
+    image: getServiceCoverImage(service),
+    imageAlt: `${service.name} service`,
+  })
+);
 
 const PROCESS_STEPS = [
   { label: "Book", icon: CalendarCheck2 },
@@ -117,7 +61,13 @@ function ServiceCard({ service, index, navigate }) {
             role="img"
             aria-label={`${service.name} photo placeholder`}
           >
-            <Icon aria-hidden="true" />
+            <AnimatedIcon
+              icon={Icon}
+              variant="default"
+              size="w-12 h-12"
+              containerClass="w-auto h-auto bg-transparent border-0 text-current"
+              strokeWidth={1.5}
+            />
           </div>
         ) : (
           <img
@@ -138,12 +88,12 @@ function ServiceCard({ service, index, navigate }) {
       <div className="service-card__body">
         <div className="service-card__heading">
           <h2>{service.name}</h2>
-          <p title={service.desc}>{service.desc}</p>
+          <p title={service.description}>{service.description}</p>
         </div>
 
         <div className="service-card__price-row">
           <div>
-            <p className="service-card__price">₱{service.price} / kg</p>
+            <p className="service-card__price">{service.priceLabel}</p>
             <p className="service-card__minimum">
               Minimum {service.minWeight} kg
             </p>
@@ -228,9 +178,13 @@ export default function ServicesNew() {
             <ol>
               {PROCESS_STEPS.map(({ label, icon: StepIcon }) => (
                 <li key={label}>
-                  <span className="services-process__icon">
-                    <StepIcon size={18} aria-hidden="true" />
-                  </span>
+                  <AnimatedIcon
+                    icon={StepIcon}
+                    variant="default"
+                    size="w-4.5 h-4.5"
+                    containerClass="services-process__icon"
+                    strokeWidth={1.75}
+                  />
                   <span>{label}</span>
                 </li>
               ))}
