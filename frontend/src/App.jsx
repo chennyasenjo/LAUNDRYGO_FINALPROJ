@@ -21,7 +21,6 @@ import StaffLayout from "./pages/staff/StaffLayout.jsx";
 
 // ── Admin / Owner pages ──────────────────────────────
 import Dashboard          from "./pages/admin/Dashboard.jsx";
-import DashboardPremium   from "./pages/admin/DashboardPremium.jsx";
 import Queue              from "./pages/admin/Queue.jsx";
 import OrderManage        from "./pages/admin/OrderManage.jsx";
 import Payments           from "./pages/admin/Payments.jsx";
@@ -78,8 +77,7 @@ export default function App() {
       <Route path="/staff/:section" element={<StaffRoute />} />
 
       {/* ── Admin / Owner (auth-guarded, role: owner only) ── */}
-      <Route path="/admin/dashboard"     element={<AdminRoute><DashboardPremium /></AdminRoute>} />
-      <Route path="/admin/dashboard-old" element={<AdminRoute><Dashboard /></AdminRoute>} />
+      <Route path="/admin/dashboard"     element={<AdminRoute><Dashboard /></AdminRoute>} />
       <Route path="/admin/orders"        element={<AdminRoute><Queue /></AdminRoute>} />
       <Route path="/admin/orders/:id"    element={<AdminRoute><OrderManage /></AdminRoute>} />
       <Route path="/admin/payments"      element={<AdminRoute><Payments /></AdminRoute>} />
