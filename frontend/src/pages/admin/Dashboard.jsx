@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  AreaChart, Area, Line, LineChart,
+  XAxis, YAxis, CartesianGrid, Tooltip as RTooltip,
+  ResponsiveContainer, Legend,
+} from "recharts";
 import { AdminPage, Icon, Pill, useStore } from "./AdminUI";
 import {
   getOrders, getNotifications,
@@ -9,10 +14,35 @@ import {
 
 /* =====================================================================
    Dashboard.jsx  –  LaundryGo Admin Dashboard
-   VISUAL redesign only: logic, data sources, routing unchanged.
+   VISUAL redesign + active-count data fix. API calls and routes unchanged.
    ===================================================================== */
 
-/* ── Date helpers (local, no extra imports) ────────────────────────── */
+/* ── Safe date parser ──────────────────────────────────────────────
+   Handles: ISO strings, numeric ms timestamps, numeric second timestamps,
+   Firestore-like { seconds, nanoseconds } objects.
+   Returns null (never throws, never yields "Invalid Date").
+   ─────────────────────────────────────────────────────────────────── */
+function safeDate(raw) {
+  if (raw == null) return null;
+  // Firestore Timestamp object
+  if (typeof raw === "object" && typeof raw.seconds === "number") {
+    return new Date(raw.seconds * 1000);
+  }
+  // Numeric: treat values < 1e10 as seconds, otherwise ms
+  if (typeof raw === "number") {
+    const ms = raw < 1e10 ? raw * 1000 : raw;
+    const d = new Date(ms);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  if (typeof raw === "string") {
+    const d = new Date(raw);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  if (raw instanceof Date) return isNaN(raw.getTime()) ? null : raw;
+  return null;
+}
+
+/* ── Date helpers ──────────────────────────────────────────────────── */
 function startOfDay(d) {
   const r = new Date(d); r.setHours(0, 0, 0, 0); return r;
 }
@@ -24,18 +54,152 @@ function isSameDay(a, b) {
       && a.getMonth()    === b.getMonth()
       && a.getDate()     === b.getDate();
 }
+/* Returns "YYYY-MM-DD" in local time — used as the join key between series */
+function dayKey(d) {
+  return d.toLocaleDateString("en-CA"); // en-CA always gives YYYY-MM-DD
+}
 
-/* ── Chart data: 7-day income series ───────────────────────────────── */
-function buildWeekSeries(orders, offsetWeeks = 0) {
-  const today = startOfDay(new Date());
-  return Array.from({ length: 7 }, (_, i) => {
-    const day = addDays(today, i - 6 - offsetWeeks * 7);
-    const inc = orders
-      .filter((o) => o.payment.state === "paid" && o.payment.paidAt)
-      .filter((o) => isSameDay(new Date(o.payment.paidAt), day))
-      .reduce((s, o) => s + o.payment.amount, 0);
-    return { label: day.toLocaleDateString("en-PH", { weekday: "short" }), value: inc };
+/* ── Income helpers ─────────────────────────────────────────────────── */
+function paidOf(orders) {
+  return orders.filter((o) => {
+    if (o.payment.state !== "paid") return false;
+    return safeDate(o.payment.paidAt) !== null;
   });
+}
+
+function incomeBetween(orders, from, to) {
+  return paidOf(orders)
+    .filter((o) => {
+      const t = safeDate(o.payment.paidAt);
+      return t >= from && t < to;
+    })
+    .reduce((s, o) => s + (o.payment.amount || 0), 0);
+}
+
+/* ── Series builders ───────────────────────────────────────────────────
+   Every point: { dayOffset, label, cur, prev }
+   dayOffset = int key so cur/prev are always aligned by the same slot,
+               not by array index.
+   ─────────────────────────────────────────────────────────────────── */
+
+/**
+ * Build a map of dayKey → total income for all paid orders.
+ * Used to look up income by exact local date, avoiding timezone drift.
+ */
+function buildIncomeMap(orders) {
+  const map = {};
+  paidOf(orders).forEach((o) => {
+    const d = safeDate(o.payment.paidAt);
+    if (!d) return;
+    const k = dayKey(d);
+    map[k] = (map[k] || 0) + (o.payment.amount || 0);
+  });
+  return map;
+}
+
+function dailySeries(orders) {
+  const map = buildIncomeMap(orders);
+  const today = startOfDay(new Date());
+  /* Current week: days [-6 … 0] relative to today */
+  const cur = Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(today, i - 6);
+    const k = dayKey(d);
+    return { slot: i, label: d.toLocaleDateString("en-US", { weekday: "short" }), cur: map[k] || 0, curKey: k };
+  });
+  /* Previous week: same slots shifted back 7 days */
+  const prev = Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(today, i - 6 - 7);
+    const k = dayKey(d);
+    return { slot: i, prev: map[k] || 0 };
+  });
+  return cur.map((pt, i) => ({ ...pt, prev: prev[i].prev }));
+}
+
+function weeklySeries(orders) {
+  const map = buildIncomeMap(orders);
+  const today = startOfDay(new Date());
+  return Array.from({ length: 4 }, (_, i) => {
+    const start = addDays(today, (i - 3) * 7);
+    const end   = addDays(start, 7);
+    const prevStart = addDays(start, -28);
+    const prevEnd   = addDays(end,   -28);
+    /* Weekly income: sum keys that fall in [start, end) */
+    let cur = 0, prev = 0;
+    for (let d = new Date(start); d < end; d = addDays(d, 1)) {
+      cur += map[dayKey(d)] || 0;
+    }
+    for (let d = new Date(prevStart); d < prevEnd; d = addDays(d, 1)) {
+      prev += map[dayKey(d)] || 0;
+    }
+    return {
+      slot: i,
+      label: "Wk " + (i + 1) + " (" + start.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ")",
+      cur,
+      prev,
+    };
+  });
+}
+
+function monthlySeries(orders) {
+  const map = buildIncomeMap(orders);
+  const now = new Date();
+  return Array.from({ length: 6 }, (_, i) => {
+    const mo  = now.getMonth() - (5 - i);
+    const yr  = now.getFullYear() + Math.floor(mo / 12);
+    const m   = ((mo % 12) + 12) % 12;
+    const start = new Date(yr, m, 1);
+    const end   = new Date(yr, m + 1, 1);
+    const prevStart = new Date(yr - 1, m, 1);
+    const prevEnd   = new Date(yr - 1, m + 1, 1);
+    let cur = 0, prev = 0;
+    for (let d = new Date(start); d < end; d = addDays(d, 1)) {
+      cur += map[dayKey(d)] || 0;
+    }
+    for (let d = new Date(prevStart); d < prevEnd; d = addDays(d, 1)) {
+      prev += map[dayKey(d)] || 0;
+    }
+    return {
+      slot: i,
+      label: start.toLocaleDateString("en-US", { month: "short" }),
+      cur,
+      prev,
+    };
+  });
+}
+
+/* ── Y-axis peso formatter ─────────────────────────────────────────── */
+function pesoK(v) {
+  if (v === 0) return "0";
+  if (v >= 1000) return "₱" + (v / 1000).toFixed(0) + "k";
+  return "₱" + String(Math.round(v));
+}
+
+/* ── Recharts custom tooltip ───────────────────────────────────────── */
+function ChartTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  const cur  = payload.find((p) => p.dataKey === "cur")?.value  ?? 0;
+  const prev = payload.find((p) => p.dataKey === "prev")?.value ?? 0;
+  const diff = prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null;
+  return (
+    <div style={{
+      background: "rgba(15,42,67,0.93)", color: "#fff",
+      borderRadius: 8, padding: "8px 12px", fontSize: 12, lineHeight: 1.6,
+    }}>
+      <div style={{ color: "rgba(255,255,255,.65)", marginBottom: 2 }}>{label}</div>
+      <div style={{ fontWeight: 600 }}>{peso(cur)}
+        {diff !== null && (
+          <span style={{ marginLeft: 6, color: diff >= 0 ? "#A7F3D0" : "#FCA5A5" }}>
+            {diff >= 0 ? "↑" : "↓"}{Math.abs(diff)}%
+          </span>
+        )}
+      </div>
+      {prev > 0 && (
+        <div style={{ color: "rgba(255,255,255,.5)", fontSize: 11 }}>
+          prev: {peso(prev)}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /* ── Animated counter ───────────────────────────────────────────────── */
@@ -83,101 +247,87 @@ function Sparkline({ values, color = "#0891B2" }) {
   );
 }
 
-/* ── Donut chart ───────────────────────────────────────────────────── */
-/* Only active statuses in the donut — Released is excluded */
+/* ── Donut chart (active statuses only) ────────────────────────────── */
 const DONUT_SEGS = [
   { key: "Received", label: "Received", color: "#0EA5E9" },
   { key: "Washing",  label: "Washing",  color: "#0891B2" },
   { key: "Paid",     label: "Paid",     color: "#F59E0B" },
   { key: "Ready",    label: "Ready",    color: "#8B5CF6" },
 ];
-const GAP_DEG = 2.5; // degrees gap between segments
+const GAP_DEG = 2.5;
 
 function DonutChart({ counts, activeTotal, releasedCount }) {
   const [hovered, setHovered] = useState(null);
 
-  const R = 68; const CX = 86; const CY = 86;
+  const SZ = 160, CX = SZ / 2, CY = SZ / 2, R = 65;
   const circ = 2 * Math.PI * R;
-
-  // Build segments: each has pct of activeTotal, offset includes gap
-  const totalGap = GAP_DEG * DONUT_SEGS.length;
-  const usable   = 360 - totalGap; // degrees available for data
+  const usable = 360 - GAP_DEG * DONUT_SEGS.length;
 
   const segs = DONUT_SEGS.map((s) => {
     const rawCount = s.key === "Washing"
       ? (counts["Washing"] || 0) + (counts["Drying"] || 0) + (counts["Folding"] || 0)
       : s.key === "Ready"
-        ? (counts["Ready for Pickup"] || 0)
-        : (counts[s.key] || 0);
-    const pct = activeTotal > 0 ? rawCount / activeTotal : 0;
-    return { ...s, count: rawCount, pct };
+        ? counts["Ready for Pickup"] || 0
+        : counts[s.key] || 0;
+    return { ...s, count: rawCount, pct: activeTotal > 0 ? rawCount / activeTotal : 0 };
   });
 
-  // Convert degrees → strokeDasharray on circ
   let cumDeg = 0;
   const slices = segs.map((s, i) => {
-    const deg  = s.pct * usable;
-    const startDeg = cumDeg + i * GAP_DEG - 90; // -90 to start at top
+    const deg = s.pct * usable;
+    const startDeg = cumDeg + i * GAP_DEG - 90;
     cumDeg += deg;
-    // SVG: rotate, then set dash
-    const dashLen = (deg / 360) * circ;
-    return { ...s, deg, startDeg, dashLen };
+    return { ...s, deg, startDeg, dashLen: (deg / 360) * circ };
   });
 
-  const displaySeg = hovered !== null ? slices[hovered] : null;
-  const centerNum  = displaySeg ? Math.round(displaySeg.pct * 100) + "%" : activeTotal;
-  const centerSub  = displaySeg ? displaySeg.label : "active";
+  const hoverSeg = hovered !== null ? slices[hovered] : null;
+  const centerNum = hoverSeg ? Math.round(hoverSeg.pct * 100) + "%" : activeTotal;
+  const centerSub = hoverSeg ? hoverSeg.label : "active";
 
   return (
     <div className="ad-donut-wrap">
-      {/* SVG */}
-      <div style={{ position: "relative", flexShrink: 0 }}>
-        <svg width="172" height="172" viewBox="0 0 172 172"
-             aria-label={`Order status: ${activeTotal} active orders`} role="img">
-          {/* track */}
-          <circle cx={CX} cy={CY} r={R} fill="none" stroke="#E6F1F6" strokeWidth="20" />
-          {/* data segments */}
-          {slices.map((s, i) =>
-            s.deg > 0 ? (
-              <circle
-                key={s.key}
-                cx={CX} cy={CY} r={R}
-                fill="none"
-                stroke={s.color}
-                strokeWidth={hovered === i ? 24 : 20}
-                strokeDasharray={`${s.dashLen} ${circ}`}
-                strokeDashoffset={0}
-                transform={`rotate(${s.startDeg} ${CX} ${CY})`}
-                strokeLinecap="butt"
-                style={{ transition: "stroke-width 0.15s ease", cursor: "pointer" }}
-                onMouseEnter={() => setHovered(i)}
-                onMouseLeave={() => setHovered(null)}
-                onFocus={() => setHovered(i)}
-                onBlur={() => setHovered(null)}
-                tabIndex={0}
-                aria-label={`${s.label}: ${s.count} orders, ${Math.round(s.pct * 100)}%`}
-              />
-            ) : null
-          )}
-          {/* center */}
-          <text x={CX} y={CY - 8} textAnchor="middle"
-                fontFamily="Inter,sans-serif" fontSize="22" fontWeight="600" fill="#0F2A43">
-            {centerNum}
+      <svg width={SZ} height={SZ} viewBox={`0 0 ${SZ} ${SZ}`}
+           aria-label={`Order status: ${activeTotal} active orders`} role="img">
+        <circle cx={CX} cy={CY} r={R} fill="none" stroke="#E6F1F6" strokeWidth="20" />
+        {slices.map((s, i) =>
+          s.deg > 0.5 ? (
+            <circle
+              key={s.key}
+              cx={CX} cy={CY} r={R}
+              fill="none"
+              stroke={s.color}
+              strokeWidth={hovered === i ? 23 : 20}
+              strokeDasharray={`${s.dashLen} ${circ}`}
+              transform={`rotate(${s.startDeg} ${CX} ${CY})`}
+              strokeLinecap="butt"
+              style={{
+                transition: "stroke-width 0.15s ease, opacity 0.15s ease",
+                cursor: "pointer",
+                opacity: hovered === null || hovered === i ? 1 : 0.3,
+              }}
+              onMouseEnter={() => setHovered(i)}
+              onMouseLeave={() => setHovered(null)}
+              tabIndex={0}
+              aria-label={`${s.label}: ${s.count} orders, ${Math.round(s.pct * 100)}%`}
+            />
+          ) : null
+        )}
+        <text x={CX} y={CY + 2} textAnchor="middle" dominantBaseline="middle"
+              fontFamily="Inter,sans-serif" fontSize="28" fontWeight="600" fill="#0F2A43">
+          {centerNum}
+        </text>
+        <text x={CX} y={CY + 24} textAnchor="middle"
+              fontFamily="Inter,sans-serif" fontSize="12" fill="#5B7589">
+          {centerSub}
+        </text>
+        {hoverSeg && (
+          <text x={CX} y={CY - 18} textAnchor="middle"
+                fontFamily="Inter,sans-serif" fontSize="11" fill={hoverSeg.color}>
+            {hoverSeg.count} order{hoverSeg.count !== 1 ? "s" : ""}
           </text>
-          <text x={CX} y={CY + 10} textAnchor="middle"
-                fontFamily="Inter,sans-serif" fontSize="12" fill="#5B7589">
-            {centerSub}
-          </text>
-          {displaySeg && (
-            <text x={CX} y={CY + 26} textAnchor="middle"
-                  fontFamily="Inter,sans-serif" fontSize="11" fill={displaySeg.color}>
-              {displaySeg.count} order{displaySeg.count !== 1 ? "s" : ""}
-            </text>
-          )}
-        </svg>
-      </div>
+        )}
+      </svg>
 
-      {/* Legend */}
       <ul className="ad-donut-legend" aria-label="Order status breakdown">
         {slices.map((s, i) => (
           <li key={s.key}
@@ -191,7 +341,6 @@ function DonutChart({ counts, activeTotal, releasedCount }) {
         ))}
       </ul>
 
-      {/* Released strip — full width below the donut area */}
       <div className="ad-released-strip">
         <span>Released</span>
         <span className="ad-released-num">{releasedCount} completed</span>
@@ -200,171 +349,96 @@ function DonutChart({ counts, activeTotal, releasedCount }) {
   );
 }
 
-/* ── Line + area chart (pure SVG, no library) ───────────────────────── */
-const CHART_W = 420;
-const CHART_H = 160;
-const PAD = { top: 10, right: 10, bottom: 28, left: 44 };
-const PLOT_W = CHART_W - PAD.left - PAD.right;
-const PLOT_H = CHART_H - PAD.top  - PAD.bottom;
-const TICKS  = 4; // y-axis ticks
-
-function pesos_k(v) {
-  if (v === 0) return "0";
-  return v >= 1000 ? (v / 1000).toFixed(0) + "k" : v;
-}
-
-function LineAreaChart({ series, prevSeries, period }) {
-  const [hoveredIdx, setHoveredIdx] = useState(null);
+/* ── Recharts Line + Area chart ─────────────────────────────────────
+   - 240px fixed height inside ResponsiveContainer
+   - XAxis: label field, 12px tick, #5B7589, no axis line
+   - YAxis: pesoK formatter, 4 ticks, no axis line, gridlines #E3EFF5
+   - Current period: 2.5px line #0891B2 + 12% area fill
+   - Previous period: 1.5px dashed #9FB6C4, only when data exists
+   ─────────────────────────────────────────────────────────────────── */
+function LineAreaChart({ data, hasPrev, legendLabels }) {
   const noMotion = typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const allVals = [...series.map((p) => p.value), ...prevSeries.map((p) => p.value)];
-  const dataMax = Math.max(...allVals, 1);
-  const niceMax = Math.ceil(dataMax / 1000) * 1000 || 4000;
-
-  const xs = (i) => PAD.left + (i / (series.length - 1)) * PLOT_W;
-  const ys = (v) => PAD.top + PLOT_H - (v / niceMax) * PLOT_H;
-
-  const mainPts  = series.map((p, i)     => [xs(i), ys(p.value)]);
-  const prevPts  = prevSeries.map((p, i) => [xs(i), ys(p.value)]);
-  const hasPrev  = prevSeries.some((p) => p.value > 0);
-
-  const polyline = (pts) => pts.map((p) => p.join(",")).join(" ");
-
-  // area path: down the right, along y = bottom, back up
-  const areaPath = mainPts.length > 0
-    ? `M${mainPts[0].join(",")} ` +
-      mainPts.slice(1).map((p) => `L${p.join(",")}`).join(" ") +
-      ` L${mainPts[mainPts.length - 1][0]},${PAD.top + PLOT_H}` +
-      ` L${mainPts[0][0]},${PAD.top + PLOT_H} Z`
-    : "";
-
-  const yTickVals = Array.from({ length: TICKS + 1 }, (_, i) => (i / TICKS) * niceMax);
+  const axisSx = { fontSize: 12, fill: "#5B7589" };
 
   return (
     <div className="ad-line-chart-wrap">
-      <svg
-        width="100%"
-        viewBox={`0 0 ${CHART_W} ${CHART_H}`}
-        preserveAspectRatio="none"
-        aria-label={`${period} sales chart`}
-        role="img"
-        style={{ display: "block" }}
-      >
-        {/* Gridlines (horizontal only) */}
-        {yTickVals.map((v, i) => (
-          <line key={i}
-            x1={PAD.left} y1={ys(v)}
-            x2={PAD.left + PLOT_W} y2={ys(v)}
-            stroke="#E3EFF5" strokeWidth="1" />
-        ))}
+      <ResponsiveContainer width="100%" height={240}>
+        <AreaChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="curFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%"  stopColor="#0891B2" stopOpacity={0.18} />
+              <stop offset="95%" stopColor="#0891B2" stopOpacity={0.01} />
+            </linearGradient>
+          </defs>
 
-        {/* Area fill */}
-        <path d={areaPath} fill="#0891B2" fillOpacity="0.12" />
-
-        {/* Previous period dashed line */}
-        {hasPrev && (
-          <polyline
-            points={polyline(prevPts)}
-            fill="none"
-            stroke="#9FB6C4"
-            strokeWidth="1.5"
-            strokeDasharray="5,4"
+          <CartesianGrid
+            strokeDasharray="0"
+            vertical={false}
+            stroke="#E3EFF5"
+            strokeWidth={1}
           />
-        )}
 
-        {/* Current period line */}
-        <polyline
-          points={polyline(mainPts)}
-          fill="none"
-          stroke="#0891B2"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={noMotion ? "" : "ad-line-draw"}
-          style={noMotion ? {} : { "--line-len": PLOT_W * 1.1 }}
-        />
+          <XAxis
+            dataKey="label"
+            tick={axisSx}
+            axisLine={false}
+            tickLine={false}
+            dy={6}
+          />
 
-        {/* Hover dots */}
-        {mainPts.map(([x, y], i) => (
-          <g key={i}
-             onMouseEnter={() => setHoveredIdx(i)}
-             onMouseLeave={() => setHoveredIdx(null)}>
-            <circle cx={x} cy={y} r="8" fill="transparent" />
-            <circle cx={x} cy={y} r={hoveredIdx === i ? 5 : 4}
-              fill={hoveredIdx === i ? "#fff" : "transparent"}
-              stroke={hoveredIdx === i ? "#0891B2" : "transparent"}
-              strokeWidth="2.5"
-              style={{ transition: "r 0.1s ease, fill 0.1s ease" }} />
-          </g>
-        ))}
+          <YAxis
+            tickFormatter={pesoK}
+            tick={axisSx}
+            axisLine={false}
+            tickLine={false}
+            tickCount={5}
+            width={46}
+          />
 
-        {/* Hover tooltip */}
-        {hoveredIdx !== null && (() => {
-          const [x, y] = mainPts[hoveredIdx];
-          const val  = series[hoveredIdx].value;
-          const prev = prevSeries[hoveredIdx]?.value ?? 0;
-          const diff = hasPrev && prev > 0
-            ? Math.round(((val - prev) / prev) * 100)
-            : null;
-          const tw = 100, th = 42, tx = Math.min(Math.max(x - tw / 2, PAD.left), PAD.left + PLOT_W - tw);
-          const ty = y - th - 10 < PAD.top ? y + 14 : y - th - 10;
-          return (
-            <g>
-              <rect x={tx} y={ty} width={tw} height={th} rx="6"
-                fill="#0F2A43" fillOpacity="0.92" />
-              <text x={tx + 8} y={ty + 14}
-                fontFamily="Inter,sans-serif" fontSize="11" fill="rgba(255,255,255,.75)">
-                {series[hoveredIdx].label}
-              </text>
-              <text x={tx + 8} y={ty + 30}
-                fontFamily="Inter,sans-serif" fontSize="13" fontWeight="600" fill="#fff">
-                {peso(val)}
-                {diff !== null && (
-                  <tspan fill={diff >= 0 ? "#A7F3D0" : "#FCA5A5"} fontSize="11">
-                    {" "}{diff >= 0 ? "↑" : "↓"}{Math.abs(diff)}%
-                  </tspan>
-                )}
-              </text>
-            </g>
-          );
-        })()}
+          <RTooltip content={<ChartTooltip />} />
 
-        {/* Y axis labels */}
-        {yTickVals.map((v, i) => (
-          <text key={i}
-            x={PAD.left - 6} y={ys(v) + 4}
-            textAnchor="end"
-            fontFamily="Inter,sans-serif"
-            fontSize="10"
-            fill="#9FB6C4">
-            {pesos_k(v)}
-          </text>
-        ))}
+          {hasPrev && (
+            <Area
+              type="monotone"
+              dataKey="prev"
+              stroke="#9FB6C4"
+              strokeWidth={1.5}
+              strokeDasharray="5 4"
+              fill="none"
+              dot={false}
+              activeDot={false}
+              isAnimationActive={!noMotion}
+              animationDuration={500}
+              name={legendLabels[1]}
+            />
+          )}
 
-        {/* X axis labels */}
-        {series.map((p, i) => (
-          <text key={i}
-            x={xs(i)} y={CHART_H - 4}
-            textAnchor="middle"
-            fontFamily="Inter,sans-serif"
-            fontSize="10"
-            fill="#9FB6C4">
-            {p.label}
-          </text>
-        ))}
-      </svg>
+          <Area
+            type="monotone"
+            dataKey="cur"
+            stroke="#0891B2"
+            strokeWidth={2.5}
+            fill="url(#curFill)"
+            dot={false}
+            activeDot={{ r: 5, fill: "#fff", stroke: "#0891B2", strokeWidth: 2.5 }}
+            isAnimationActive={!noMotion}
+            animationDuration={500}
+            name={legendLabels[0]}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
 
-      {/* Legend */}
       {hasPrev && (
         <div className="ad-line-legend">
           <span className="ad-line-legend-item">
             <span className="ad-line-swatch solid" aria-hidden="true" />
-            This week
+            {legendLabels[0]}
           </span>
           <span className="ad-line-legend-item">
             <span className="ad-line-swatch dashed" aria-hidden="true" />
-            Last week
+            {legendLabels[1]}
           </span>
         </div>
       )}
@@ -380,7 +454,7 @@ const AVATAR_PALETTE = [
   ["#FEF0D0","#92400E"],
   ["#FEE2E2","#991B1B"],
 ];
-function initials(name = "") {
+function initialsOf(name = "") {
   const p = name.trim().split(/\s+/);
   return ((p[0]?.[0] ?? "") + (p[1]?.[0] ?? "")).toUpperCase();
 }
@@ -388,7 +462,20 @@ function Avatar({ name, index = 0 }) {
   const [bg, fg] = AVATAR_PALETTE[index % AVATAR_PALETTE.length];
   return (
     <span className="ad-row-avatar" style={{ background: bg, color: fg }} aria-hidden="true">
-      {initials(name)}
+      {initialsOf(name)}
+    </span>
+  );
+}
+
+/* ── Small trend element (only when comparison data exists) ────────── */
+function TrendPct({ current, previous }) {
+  if (!(previous > 0)) return null;
+  const pct = Math.round(((current - previous) / previous) * 100);
+  if (pct === 0) return null;
+  const up = pct > 0;
+  return (
+    <span className={`ad-sales-tile__trend ${up ? "up" : "down"}`}>
+      {up ? "↑" : "↓"} {Math.abs(pct)}%
     </span>
   );
 }
@@ -397,7 +484,11 @@ function Avatar({ name, index = 0 }) {
    MAIN COMPONENT
    ═══════════════════════════════════════════════════════════════════════ */
 
-const PERIOD_KEYS = { Daily: 0, Weekly: 1, Monthly: 2 };
+const SERIES_BUILDERS = {
+  Daily:   { build: dailySeries,   labels: ["This week", "Last week"] },
+  Weekly:  { build: weeklySeries,  labels: ["This 4 weeks", "Previous 4 weeks"] },
+  Monthly: { build: monthlySeries, labels: ["This 6 months", "Previous 6 months"] },
+};
 
 export default function Dashboard() {
   const orders  = useStore(getOrders);
@@ -415,49 +506,81 @@ export default function Dashboard() {
   const readyCount   = orders.filter((o) => o.status === "Ready for Pickup").length;
   const unreadNotifs = notes.filter((n) => !n.read).length;
 
-  const todaySales = todayOrders
-    .filter((o) => o.payment.state === "paid")
-    .reduce((s, o) => s + (o.payment.amount || 0), 0);
+  const paidToday     = incomeBetween(orders, today, addDays(today, 1));
+  const paidYesterday = incomeBetween(orders, addDays(today, -1), today);
 
-  /* Order trend: only show when meaningful */
-  const orderTrendPct = yesterdayOrders.length > 0 && todayOrders.length !== yesterdayOrders.length
+  /* Order trend: only when yesterday > 0 and change is meaningful */
+  const orderTrendPct = yesterdayOrders.length > 0
     ? Math.round(((todayOrders.length - yesterdayOrders.length) / yesterdayOrders.length) * 100)
     : null;
-  const orderTrendNeutral = yesterdayOrders.length === 0 && todayOrders.length === 0
+  const showOrderPill = orderTrendPct !== null && orderTrendPct !== 0;
+  const orderNeutral = todayOrders.length === 0
     ? "No orders yet today"
     : yesterdayOrders.length === 0
+      ? `${todayOrders.length} order${todayOrders.length !== 1 ? "s" : ""} so far`
+      : null;
+
+  /* Sales trend (hero card) */
+  const salesTrendPct = paidYesterday > 0
+    ? Math.round(((paidToday - paidYesterday) / paidYesterday) * 100)
+    : null;
+  const showSalesPill = salesTrendPct !== null && salesTrendPct !== 0;
+  const salesNeutral = paidToday === 0
+    ? "No paid sales yet today"
+    : paidYesterday === 0
       ? `${todayOrders.length} order${todayOrders.length !== 1 ? "s" : ""} today`
       : null;
 
-  /* Stage counts — active only (not Released) */
+  /* ── Stage counts (all statuses) ─────────────────────────────────── */
   const stageCounts = {};
   FLOW.forEach((s) => { stageCounts[s] = 0; });
   orders.forEach((o) => { if (stageCounts[o.status] !== undefined) stageCounts[o.status]++; });
 
-  const activeTotal = orders.filter(
-    (o) => o.status !== REJECTED && o.status !== "Released"
-  ).length;
+  const washingCount = (stageCounts["Washing"] || 0)
+    + (stageCounts["Drying"] || 0) + (stageCounts["Folding"] || 0);
+  /* DATA FIX: donut totals count ONLY the four active segments */
+  const activeTotal = (stageCounts["Received"] || 0)
+    + washingCount
+    + (stageCounts["Paid"] || 0)
+    + readyCount;
   const releasedCount = stageCounts["Released"] || 0;
 
-  /* ── Chart series ───────────────────────────────────────────────── */
-  const weekSeries     = buildWeekSeries(orders, 0); // current week
-  const prevWeekSeries = buildWeekSeries(orders, 1); // previous week
-  const hasPrevData    = prevWeekSeries.some((p) => p.value > 0);
+  /* ── Chart series (real paid income, joined by slot) ─────────────── */
+  const builder = SERIES_BUILDERS[period];
+  const chartData = builder.build(orders);  // [{ slot, label, cur, prev }]
+  const hasPrevData = chartData.some((p) => p.prev > 0);
 
-  /* ── Sparkline data ─────────────────────────────────────────────── */
-  const sparkData = weekSeries.map((p) => p.value);
+  /* Diagnostic: log first/last item so the date field name is visible */
+  if (process.env.NODE_ENV !== "production" && chartData.length > 0) {
+    const first = chartData[0], last = chartData[chartData.length - 1];
+    console.log("[Dashboard chart] first:", first, "last:", last);
+  }
 
-  /* ── Summary tiles ──────────────────────────────────────────────── */
-  const weekIncome  = weekSeries.reduce((s, p) => s + p.value, 0);
-  const weekOrders  = orders.filter((o) => {
-    const d = new Date(o.createdAt);
-    return d >= addDays(today, -6) && d <= addDays(today, 1);
-  }).length;
+  /* ── Sparkline data (current week daily cur values) ────────────── */
+  const dailyData = period === "Daily" ? chartData : dailySeries(orders);
+  const sparkData = dailyData.map((p) => p.cur);
+
+  /* ── Summary tiles (real sums + real trends) ────────────────────── */
+  const now = new Date();
+  const monthStart      = new Date(now.getFullYear(), now.getMonth(), 1);
+  const nextMonthStart  = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const prevMonthStart  = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+  const weekIncome      = incomeBetween(orders, addDays(today, -6), addDays(today, 1));
+  const prevWeekIncome  = incomeBetween(orders, addDays(today, -13), addDays(today, -6));
+  const monthIncome     = incomeBetween(orders, monthStart, nextMonthStart);
+  const prevMonthIncome = incomeBetween(orders, prevMonthStart, monthStart);
 
   const SUMMARY_TILES = [
-    { label: "Today",      value: peso(todaySales),          period: "Daily"   },
-    { label: "This Week",  value: peso(weekIncome),           period: "Weekly"  },
-    { label: "This Month", value: "₱185,600",                 period: "Monthly" },
+    { label: "Today",      period: "Daily",
+      value: peso(paidToday),
+      trend: <TrendPct current={paidToday} previous={paidYesterday} /> },
+    { label: "This Week",  period: "Weekly",
+      value: peso(weekIncome),
+      trend: <TrendPct current={weekIncome} previous={prevWeekIncome} /> },
+    { label: "This Month", period: "Monthly",
+      value: peso(monthIncome),
+      trend: <TrendPct current={monthIncome} previous={prevMonthIncome} /> },
   ];
 
   /* ── Recent orders ──────────────────────────────────────────────── */
@@ -509,15 +632,17 @@ export default function Dashboard() {
               <AnimatedNumber value={todayOrders.length} />
             </p>
             <div className="ad-stat-card__trend">
-              {orderTrendPct !== null ? (
+              {showOrderPill ? (
                 <>
-                  <span className={`ad-trend-badge ${orderTrendPct >= 0 ? "up" : "down"}`}>
-                    {orderTrendPct >= 0 ? "↑" : "↓"} {Math.abs(orderTrendPct)}%
+                  <span className={`ad-trend-badge ${orderTrendPct > 0 ? "up" : "down"}`}>
+                    {orderTrendPct > 0 ? "↑" : "↓"} {Math.abs(orderTrendPct)}%
                   </span>
                   <span className="ad-trend-muted">vs yesterday</span>
                 </>
               ) : (
-                <span className="ad-trend-muted">{orderTrendNeutral ?? (pendingCount + " pending")}</span>
+                <span className="ad-trend-muted">
+                  {orderNeutral ?? (pendingCount + " pending approval")}
+                </span>
               )}
               <span className="ad-stat-card__spark">
                 <Sparkline values={sparkData} color="#0891B2" />
@@ -573,11 +698,23 @@ export default function Dashboard() {
           <div className="ad-stat-card__body">
             <p className="ad-stat-card__label" id="stat-sales-label">Today's Sales</p>
             <p className="ad-stat-card__number" aria-labelledby="stat-sales-label">
-              <AnimatedNumber value={todaySales} format={peso} />
+              <AnimatedNumber value={paidToday} format={peso} />
             </p>
             <div className="ad-stat-card__trend">
-              <span className="ad-trend-badge hero-up">↑ 8.4%</span>
-              <span className="ad-trend-muted" style={{ color: "rgba(255,255,255,0.75)" }}>vs yesterday</span>
+              {showSalesPill ? (
+                <>
+                  <span className="ad-trend-badge hero-up">
+                    {salesTrendPct > 0 ? "↑" : "↓"} {Math.abs(salesTrendPct)}%
+                  </span>
+                  <span className="ad-trend-muted" style={{ color: "rgba(255,255,255,0.75)" }}>
+                    vs yesterday
+                  </span>
+                </>
+              ) : (
+                <span className="ad-trend-muted" style={{ color: "rgba(255,255,255,0.75)" }}>
+                  {salesNeutral ?? (todayOrders.length + " orders today")}
+                </span>
+              )}
               <span className="ad-stat-card__spark">
                 <Sparkline values={sparkData} color="rgba(255,255,255,0.7)" />
               </span>
@@ -608,7 +745,7 @@ export default function Dashboard() {
           <div className="ad-section-hd">
             <h2>Sales Overview</h2>
             <div className="ad-dash-seg" role="tablist" aria-label="Sales period">
-              {Object.keys(PERIOD_KEYS).map((p) => (
+              {Object.keys(SERIES_BUILDERS).map((p) => (
                 <button key={p} type="button" role="tab"
                   aria-selected={period === p}
                   className={period === p ? "is-active" : ""}
@@ -620,18 +757,20 @@ export default function Dashboard() {
           {/* Summary tiles */}
           <div className="ad-sales-tiles">
             {SUMMARY_TILES.map((t) => (
-              <div key={t.label} className={`ad-sales-tile${period === t.period ? " is-active" : ""}`}>
+              <div key={t.label}
+                   className={`ad-sales-tile${period === t.period ? " is-active" : ""}`}>
                 <span className="ad-sales-tile__label">{t.label}</span>
                 <span className="ad-sales-tile__value">{t.value}</span>
+                {t.trend}
               </div>
             ))}
           </div>
 
           {/* Line + area chart */}
           <LineAreaChart
-            series={weekSeries}
-            prevSeries={hasPrevData ? prevWeekSeries : []}
-            period={period}
+            data={chartData}
+            hasPrev={hasPrevData}
+            legendLabels={builder.labels}
           />
         </section>
 

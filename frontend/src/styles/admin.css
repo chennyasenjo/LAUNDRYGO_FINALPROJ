@@ -2129,30 +2129,54 @@
    ORDER STATUS: donut chart + legend
    ========================================================== */
 
+/* Outer wrapper: donut left, legend right, released strip full-width below */
 .ad-donut-wrap {
+  display: grid;
+  grid-template-columns: 172px 1fr;
+  grid-template-rows: auto auto;
+  gap: 0 20px;
+  padding-top: 16px;
+  align-items: center;
+}
+/* Released strip spans both columns */
+.ad-released-strip {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding-top: 14px;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #D1FAE5;
+  color: #065F46;
+  font-size: 12.5px;
+  font-weight: 600;
 }
+.ad-released-num { font-weight: 700; }
+
+/* Legend: max ~160px, stacked vertically beside the donut */
 .ad-donut-legend {
-  flex: 1;
-  min-width: 160px;
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  max-width: 160px;
+  align-self: center;
 }
 .ad-donut-row {
   display: grid;
-  grid-template-columns: 10px 1fr auto auto;
+  grid-template-columns: 10px 1fr auto;
   align-items: center;
   gap: 8px;
   font-size: 13px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: default;
+  transition: background 0.15s ease;
 }
+.ad-donut-row.is-hovered { background: rgba(14, 165, 233, 0.08); }
 .ad-donut-dot {
   width: 10px;
   height: 10px;
@@ -2161,7 +2185,15 @@
 }
 .ad-donut-label { color: var(--text-muted); font-weight: 500; }
 .ad-donut-count { font-weight: 700; color: var(--text-main); text-align: right; }
-.ad-donut-pct   { color: var(--text-muted); font-size: 11.5px; min-width: 32px; text-align: right; }
+
+/* Stack donut + legend on narrow cards */
+@media (max-width: 480px) {
+  .ad-donut-wrap {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .ad-donut-legend { max-width: 100%; width: 100%; }
+}
 
 /* ==========================================================
    SECTION HEADERS (title + "View all →" link)
@@ -2242,4 +2274,125 @@
   .ad-stat-card { transition: none !important; }
   .ad-stat-pulse { animation: none !important; }
   .ad-recent-view { opacity: 1 !important; }
+}
+
+/* ==========================================================
+   MID ROW: Order Status + Sales Overview side by side
+   ========================================================== */
+
+.ad-mid-row {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 16px;
+  margin-top: 16px;
+  align-items: start;
+}
+/* Stack at tablet and below */
+@media (max-width: 1023px) {
+  .ad-mid-row { grid-template-columns: 1fr; }
+}
+
+/* Both panels are plain cards; equal min-height so they stretch together */
+.ad-mid-left,
+.ad-mid-right {
+  /* inherits .ad-card styles; height auto but grid stretches them */
+  align-self: stretch;
+}
+
+/* ==========================================================
+   SALES OVERVIEW: summary tiles
+   ========================================================== */
+
+.ad-sales-tiles {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 16px;
+}
+.ad-sales-tile {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #F3F6F9;
+  transition: background 0.15s ease;
+}
+.ad-sales-tile.is-active { background: #E6F6FA; }
+.ad-sales-tile__label {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.ad-sales-tile__value {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+/* Trend arrow on summary tile */
+.ad-sales-tile__trend {
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 1px 6px;
+  width: fit-content;
+}
+.ad-sales-tile__trend.up   { background: #D1FAE5; color: #065F46; }
+.ad-sales-tile__trend.down { background: #FEE2E2; color: #991B1B; }
+
+/* ==========================================================
+   SALES OVERVIEW: line + area chart
+   ========================================================== */
+
+.ad-line-chart-wrap {
+  position: relative;
+  margin: 0 -4px; /* bleed slightly so axis labels aren't clipped */
+}
+
+/* Line draw-in animation: stroke-dashoffset trick.
+   --line-len is set inline from JS (approximates total polyline length). */
+.ad-line-draw {
+  stroke-dasharray: var(--line-len, 1200);
+  stroke-dashoffset: var(--line-len, 1200);
+  animation: ad-line-in 500ms ease forwards;
+}
+@keyframes ad-line-in {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Chart legend below the SVG */
+.ad-line-legend {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-top: 10px;
+}
+.ad-line-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.ad-line-swatch {
+  display: inline-block;
+  width: 20px;
+  height: 2px;
+}
+.ad-line-swatch.solid  { background: #0891B2; }
+.ad-line-swatch.dashed {
+  background: repeating-linear-gradient(
+    90deg,
+    #9FB6C4 0px, #9FB6C4 5px,
+    transparent 5px, transparent 9px
+  );
+}
+
+/* ==========================================================
+   REDUCED MOTION: new chart/layout additions
+   ========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-line-draw { animation: none !important; stroke-dashoffset: 0 !important; }
 }
