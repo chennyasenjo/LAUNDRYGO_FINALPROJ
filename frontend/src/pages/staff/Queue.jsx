@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PageHeading, StatusPill } from './StaffUi';
 import StaffAreaHeader from './StaffAreaHeader';
 import Icon from './Icon';
@@ -54,7 +54,7 @@ export default function Queue({
   };
 
   return (
-    <div className="orders-page">
+    <div className="orders-page staff-queue-improved">
       <StaffAreaHeader
         title="Laundry Orders"
         subtitle={`${orders.length} bookings`}
@@ -78,6 +78,19 @@ export default function Queue({
       </div>
 
       <div className="orders-content">
+        <div className="staff-search-bar">
+          <label className="orders-search">
+            <Icon name="search" size={16} />
+            <input
+              type="search"
+              aria-label="Search orders by ID, customer, or service"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Search ID, customer or service…"
+            />
+          </label>
+        </div>
+
         <div className="orders-status-tabs" role="group" aria-label="Filter orders by status">
           {TABS.map(t => (
             <button
@@ -88,24 +101,20 @@ export default function Queue({
               className={tab === t.key ? 'selected' : ''}
               onClick={() => setTab(t.key)}
             >
+              <Icon name={
+                t.key === 'Pending' ? 'clock' :
+                t.key === 'Accepted' ? 'check' :
+                t.key === 'Processing' ? 'package' :
+                t.key === 'Ready' ? 'pickup' :
+                t.key === 'Completed' ? 'check' : 'close'
+              } size={14} />
               {t.label}
               {count(t.key) > 0 && <i>{count(t.key)}</i>}
             </button>
           ))}
         </div>
 
-        <label className="orders-search">
-          <Icon name="search" size={16} />
-          <input
-            type="search"
-            aria-label="Search orders by ID, customer, or service"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="Search ID, customer or service…"
-          />
-        </label>
-
-        <div className="orders-card-list" aria-live="polite">
+        <div className="staff-orders-grid orders-card-list" aria-live="polite">
           {visible.map(order => (
             <OrderCard
               key={order.id}
@@ -120,7 +129,10 @@ export default function Queue({
         </div>
 
         {visible.length === 0 && (
-          <div className="orders-empty">No {tab.toLowerCase()} bookings found.</div>
+          <div className="orders-empty">
+            <Icon name="package" size={48} />
+            <p>No {tab.toLowerCase()} bookings found.</p>
+          </div>
         )}
       </div>
 

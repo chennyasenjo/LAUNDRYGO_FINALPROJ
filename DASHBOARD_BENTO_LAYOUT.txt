@@ -1,0 +1,34 @@
+# New Bento Grid Dashboard Layout Structure
+
+## Layout Hierarchy:
+
+1. **Header** (Existing - keep as is)
+   - Slim teal header with logo, welcome message, notification button
+
+2. **Quick Actions Strip** (Existing - keep as is)
+   - 4 action buttons below header
+
+3. **Summary Metrics Grid** (NEW)
+   - 4 compact metric cards: Active Orders, Total Weight, Order Total, Loyalty Points
+   - `grid-cols-2 lg:grid-cols-4 gap-4`
+
+4. **Main Dashboard Grid** (`lg:grid-cols-12 gap-5`)
+   
+   **Left Column (lg:col-span-7):**
+   - Active Order Spotlight + Pipeline Tracker (combined card)
+   - Promo Banner with carousel
+   
+   **Right Column (lg:col-span-5):**
+   - Active Orders List (clickable, updates spotlight)
+   - Recent Timeline/Activity Feed
+
+5. **Services Gallery Section** (Existing - keep as is)
+   - 4 services with 6-photo galleries each
+   - Scroll parallax + sheen sweep animations
+
+## Key Changes:
+- Add Summary Metrics at top
+- Combine Pipeline + Spotlight into single card
+- Add Timeline/Activity Feed
+- Make orders clickable to update spotlight
+- Add left border indicators on order cards

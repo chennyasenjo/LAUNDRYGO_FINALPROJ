@@ -528,11 +528,6 @@
   .staff-app .orders-empty{order:4;}
 }
 
-.staff-app .brand-mark img,.staff-app .area-brand>span img,.staff-app .staff-dashboard-logo img{
-  display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit;
-}
-.staff-app .area-brand>span{display:block;width:24px;height:24px;overflow:hidden;border-radius:7px;}
-
 /* Give desktop staff dialogs enough room for their forms and detail cards. */
 @media(min-width:721px){
   .staff-app .order-drawer{
@@ -565,5 +560,191 @@
   .staff-app .customer-detail-panel>.customer-view-button{margin-left:30px;margin-right:30px;}
 
   .staff-app .service-form-modal{width:min(640px,calc(100vw - 64px));max-height:min(92vh,900px);padding:28px 30px 26px;}
+}
+
+/* Unified visual polish for the Staff workspace. */
+.staff-app{
+  --bg:#f3f8fa;
+  --staff-border:#e2edf1;
+  --staff-muted:#6c8290;
+  --staff-radius:17px;
+  --staff-card-shadow:0 5px 18px rgba(23,58,75,.055);
+  background:var(--bg);
+  color:#17384a;
+}
+.staff-app .staff-topbar{box-shadow:0 2px 10px rgba(23,58,75,.035);}
+.staff-app .staff-sidebar{border-right-color:#e2edf1;}
+.staff-app .side-nav button{transition:background-color .18s,color .18s,transform .18s;}
+.staff-app .side-nav button.active{box-shadow:inset 3px 0 #20aabd;font-weight:700;}
+.staff-app .side-nav button:not(.active):hover{background:#f1fafb;color:#159caf;transform:translateX(2px);}
+.staff-app .staff-screen-heading .page-heading{margin-bottom:22px;}
+.staff-app .page-heading h1{font-size:clamp(25px,2vw,31px);letter-spacing:-.7px;color:#17384a;}
+.staff-app .page-heading p{font-size:13px;line-height:1.55;color:#708796;}
+.staff-app .eyebrow{color:#78919f;font-size:10px;letter-spacing:1.25px;}
+.staff-app .metric-card,.staff-app .panel,.staff-app .order-design-card,.staff-app .customer-card,
+.staff-app .staff-notification-card,.staff-app .staff-today-summary,.staff-app .staff-reference-quick-grid>button,
+.staff-app .staff-profile-actions>div>button,.staff-app .staff-profile-account>div>button{
+  border-color:var(--staff-border);
+  box-shadow:var(--staff-card-shadow);
+}
+.staff-app .panel,.staff-app .metric-card,.staff-app .order-design-card,.staff-app .customer-card,
+.staff-app .staff-notification-card,.staff-app .staff-today-summary{border-radius:var(--staff-radius);}
+.staff-app .button,.staff-app .area-add-button,.staff-app .customer-view-button,
+.staff-app .customer-new-order,.staff-app .customer-claim-button,.staff-app .order-design-actions button{
+  transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease,border-color .16s ease;
+}
+.staff-app :is(.button-primary,.customer-new-order,.order-accept-button,.order-advance-button,.order-scan-button):hover:not(:disabled){
+  transform:translateY(-1px);box-shadow:0 7px 16px rgba(24,153,173,.2);
+}
+.staff-app button:focus-visible{outline-offset:3px;}
+
+@media(min-width:721px){
+  .staff-app .staff-content{padding-top:32px;padding-bottom:48px;}
+  .staff-app .staff-dashboard-page,.staff-app .staff-dashboard-inner{max-width:none;}
+  .staff-app .staff-dashboard-inner{padding-left:clamp(18px,2.2vw,34px);padding-right:clamp(18px,2.2vw,34px);}
+  .staff-app .staff-dashboard-hero{border-radius:19px;padding:27px 32px 24px;box-shadow:0 9px 24px rgba(25,107,122,.1);}
+  .staff-app .staff-dashboard-greeting h1{font-size:clamp(23px,2vw,28px);}
+  .staff-app .staff-dashboard-inner .metric-card{min-height:150px;padding:20px;border-radius:17px;}
+  .staff-app .staff-dashboard-inner .staff-quick-section,
+  .staff-app .staff-dashboard-inner .staff-attention-section{margin-bottom:25px;}
+  .staff-app .staff-dashboard-inner .staff-reference-quick-grid>button{min-height:138px;}
+  .staff-app .staff-attention-list>button{min-height:66px;padding:14px 16px;border-radius:14px;}
+  .staff-app .attention-order-info small{font-size:10px;}
+  .staff-app .staff-today-summary{padding:19px;border-radius:16px;}
+
+  .staff-app .orders-content{gap:15px;}
+  .staff-app .orders-status-tabs{gap:9px;}
+  .staff-app .orders-status-tabs button{min-height:42px;padding:0 16px;font-size:12px;}
+  .staff-app .orders-card-list{gap:16px;}
+  .staff-app .order-design-card{padding:19px;}
+  .staff-app .order-design-head{margin-bottom:14px;}
+  .staff-app .order-design-id{font-size:14px;}
+  .staff-app .order-design-info{font-size:12px;gap:12px 18px;}
+  .staff-app .order-stage-grid{padding:17px 0 15px;}
+  .staff-app .order-stage small{font-size:10px;}
+  .staff-app .order-stage-note{padding:12px 14px;border-radius:12px;}
+  .staff-app .order-stage-note p{font-size:11px;line-height:1.5;}
+  .staff-app .order-design-actions button{min-height:40px;font-size:11px;}
+
+  .staff-app .customers-search{min-height:48px;}
+  .staff-app .customer-cards{gap:18px;}
+  .staff-app .customer-card{padding:19px;}
+  .staff-app .customer-card-identity b{font-size:14px;}
+  .staff-app .customer-card-identity small{font-size:11px;}
+  .staff-app .customer-card-metrics{margin:17px 0;}
+  .staff-app .customer-card-buttons{gap:9px;}
+  .staff-app .customer-card-buttons button{min-height:40px;font-size:10px;}
+
+  .staff-app .pickup-content{gap:22px;}
+  .staff-app .pickup-ready-banner{padding:18px 20px;}
+  .staff-app .pickup-ready-banner small{font-size:11px;}
+  .staff-app .pickup-scanner,.staff-app .pickup-history{padding:26px;border-radius:18px;}
+  .staff-app .pickup-scanner>p,.staff-app .pickup-history p{font-size:13px;}
+  .staff-app .qr-camera-placeholder{height:210px;border-radius:15px;}
+  .staff-app .pickup-content :is(input,select){min-height:46px;font-size:13px;}
+  .staff-app .pickup-content .button{min-height:44px;font-size:12px;}
+  .staff-app .pickup-history-row{min-height:64px;}
+
+  .staff-app .staff-notifications-content{gap:14px;}
+  .staff-app .staff-notifications-title{margin-bottom:4px;}
+  .staff-app .staff-notification-card{min-height:104px;padding:19px;border-radius:16px;}
+  .staff-app .notification-icon{width:42px;height:42px;border-radius:13px;}
+  .staff-app .notification-copy b{font-size:14px;}
+  .staff-app .notification-copy small{font-size:12px;line-height:1.55;}
+  .staff-app .notification-copy em{font-size:11px;}
+
+  .staff-app .staff-profile-hero{min-height:260px;}
+  .staff-app .staff-profile-account>div>button{min-height:88px;}
+}
+
+@media(max-width:720px){
+  .staff-app{--staff-radius:15px;font-size:13px;}
+  .staff-app .staff-content{padding-bottom:82px;}
+  .staff-app .page-heading h1{font-size:22px;}
+  .staff-app .page-heading p{font-size:12px;}
+  .staff-app .staff-dashboard-page{padding-bottom:20px;}
+  .staff-app .staff-dashboard-hero{padding:22px 16px 25px;}
+  .staff-app .staff-dashboard-greeting h1{font-size:18px;}
+  .staff-app .staff-dashboard-inner .metric-card{min-height:100px;padding:11px;}
+  .staff-app .staff-dashboard-inner .metric-label{font-size:9px;}
+  .staff-app .staff-dashboard-inner .metric-card>small{font-size:8px;}
+  .staff-app .staff-reference-section-title,.staff-app .staff-attention-heading>b{font-size:9px;}
+  .staff-app .staff-reference-quick-grid>button{min-height:120px;padding:13px;}
+  .staff-app .staff-reference-quick-grid b{font-size:11px;}
+  .staff-app .staff-reference-quick-grid small{font-size:9px;line-height:1.4;}
+  .staff-app .attention-order-info b{font-size:10px;}
+  .staff-app .attention-order-info small{font-size:8px;}
+  .staff-app .staff-today-summary>span{font-size:10px;}
+  .staff-app .staff-today-summary>div>span{font-size:9px;}
+
+  .staff-app .order-design-card{padding:13px;border-radius:15px;}
+  .staff-app .order-design-id{font-size:11px;}
+  .staff-app .order-design-head>div>span{font-size:9px;}
+  .staff-app .order-design-info{font-size:9px;}
+  .staff-app .order-design-info strong{font-size:10px;}
+  .staff-app .order-stage-note p{font-size:8px;line-height:1.45;}
+  .staff-app .order-stage small{font-size:7px;}
+  .staff-app .order-design-actions{gap:6px;}
+  .staff-app .order-design-actions button{min-height:29px;height:auto;padding:6px 5px;font-size:8px;}
+  .staff-app .orders-status-tabs{gap:6px;}
+  .staff-app .orders-status-tabs button{min-height:30px;padding:0 9px;font-size:8px;}
+
+  .staff-app .customer-card{padding:14px;border-radius:15px;}
+  .staff-app .customer-card-identity b{font-size:11px;}
+  .staff-app .customer-card-identity small{font-size:9px;}
+  .staff-app .customer-card-metrics small,.staff-app .customer-reward-progress{font-size:8px;}
+  .staff-app .customer-card-buttons button{min-height:30px;height:auto;padding:6px 7px;font-size:8px;}
+
+  .staff-app .pickup-ready-banner{padding:11px;}
+  .staff-app .pickup-ready-banner b{font-size:10px;}
+  .staff-app .pickup-ready-banner small{font-size:8px;line-height:1.4;}
+  .staff-app .pickup-ready-banner>button{font-size:8px;}
+  .staff-app .pickup-scanner,.staff-app .pickup-history{padding:16px;border-radius:15px;}
+  .staff-app .pickup-scanner h2,.staff-app .pickup-history h2{font-size:15px;}
+  .staff-app .pickup-scanner>p,.staff-app .pickup-history p{font-size:10px;line-height:1.5;}
+  .staff-app .qr-camera-placeholder{height:150px;}
+  .staff-app .pickup-content :is(input,select){min-height:40px;}
+  .staff-app .pickup-content .button{min-height:38px;}
+
+  .staff-app .staff-notifications-content{padding:14px 12px 24px;gap:9px;}
+  .staff-app .staff-notifications-title b{font-size:12px;}
+  .staff-app .staff-notifications-title small{font-size:9px;}
+  .staff-app .staff-notification-card{min-height:78px;padding:13px;gap:10px;border-radius:14px;}
+  .staff-app .notification-icon{width:34px;height:34px;}
+  .staff-app .notification-copy b{font-size:10px;}
+  .staff-app .notification-copy small{font-size:9px;line-height:1.45;}
+  .staff-app .notification-copy em{font-size:8px;}
+  .staff-app .mobile-nav button{min-height:56px;font-size:8px;}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .staff-app .side-nav button,.staff-app .button,.staff-app .order-design-actions button{transition:none!important;}
+}
+
+@media(max-width:720px){
+  .staff-app .staff-profile-stats b{font-size:15px;}
+  .staff-app .staff-profile-stats small{font-size:8px;}
+  .staff-app .profile-intro>div:last-child>small{font-size:10px;}
+  .staff-app .staff-profile-actions h2,.staff-app .staff-profile-account h2{font-size:12px;}
+  .staff-app .staff-profile-actions>div>button{min-height:82px;}
+  .staff-app .staff-profile-actions b{font-size:9px;}
+  .staff-app .staff-profile-actions>div>button small{font-size:8px;}
+  .staff-app .staff-profile-account>div>button,.staff-app .staff-profile-account>div>button:last-child{min-height:62px;padding:11px 0;}
+  .staff-app .staff-profile-account>div>button b{font-size:10px;}
+  .staff-app .staff-profile-account>div>button small{font-size:9px;}
+  .staff-app .staff-signout{min-height:42px;font-size:10px;}
+
+  .staff-app .customer-active-pill{font-size:8px;}
+  .staff-app .customer-card-metrics b{font-size:12px;}
+  .staff-app .customer-card-metrics small,.staff-app .customer-reward-progress{font-size:9px;}
+  .staff-app .customer-card-buttons button{min-height:34px;font-size:9px;}
+  .staff-app .orders-status-tabs button{font-size:9px;}
+  .staff-app .order-design-info{font-size:9px;}
+  .staff-app .order-stage small{font-size:8px;}
+  .staff-app .order-design-actions button{min-height:32px;font-size:9px;}
+  .staff-app .notification-copy b{font-size:11px;}
+  .staff-app .notification-copy small{font-size:10px;}
+  .staff-app .notification-copy em{font-size:9px;}
+  .staff-app .staff-notification-card{min-height:84px;}
 }
 

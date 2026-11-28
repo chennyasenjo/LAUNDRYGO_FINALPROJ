@@ -2,24 +2,26 @@ import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
 
 // ── Shared pages ─────────────────────────────────────
-import LaundryGo    from "./pages/LaundryGo.jsx";
+import LandingPage  from "./pages/LandingPage.jsx";
+import AboutPage    from "./pages/AboutPage.jsx";
 import LoginPage    from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 
 // ── Customer pages ───────────────────────────────────
-import CustomerDashboard from "./pages/customer/CustomerDashboard.jsx";
-import Services          from "./pages/customer/Services.jsx";
+import CustomerDashboard from "./pages/customer/CustomerDashboardNew.jsx";
+import Services          from "./pages/customer/ServicesNew.jsx";
 import Booking           from "./pages/customer/Booking.jsx";
-import MyOrders          from "./pages/customer/MyOrders.jsx";
+import MyOrders          from "./pages/customer/MyOrdersNew.jsx";
 import TrackBooking      from "./pages/customer/TrackBooking.jsx";
-import Notifications     from "./pages/customer/Notifications.jsx";
-import Profile           from "./pages/customer/Profile.jsx";
+import Alerts            from "./pages/customer/Alerts.jsx";
+import Profile           from "./pages/customer/ProfileNew.jsx";
 
 // ── Staff pages ──────────────────────────────────────
 import StaffLayout from "./pages/staff/StaffLayout.jsx";
 
 // ── Admin / Owner pages ──────────────────────────────
 import Dashboard          from "./pages/admin/Dashboard.jsx";
+import DashboardPremium   from "./pages/admin/DashboardPremium.jsx";
 import Queue              from "./pages/admin/Queue.jsx";
 import OrderManage        from "./pages/admin/OrderManage.jsx";
 import Payments           from "./pages/admin/Payments.jsx";
@@ -56,7 +58,8 @@ export default function App() {
   return (
     <Routes>
       {/* ── Public ── */}
-      <Route path="/"         element={<LaundryGo />} />
+      <Route path="/"         element={<LandingPage />} />
+      <Route path="/about"    element={<AboutPage />} />
       <Route path="/login"    element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
 
@@ -67,7 +70,7 @@ export default function App() {
       <Route path="/booking"    element={<CustomerRoute><Booking /></CustomerRoute>} />
       <Route path="/orders"     element={<CustomerRoute><MyOrders /></CustomerRoute>} />
       <Route path="/orders/:id" element={<CustomerRoute><TrackBooking /></CustomerRoute>} />
-      <Route path="/alerts"     element={<CustomerRoute><Notifications /></CustomerRoute>} />
+      <Route path="/alerts"     element={<CustomerRoute><Alerts /></CustomerRoute>} />
       <Route path="/profile"    element={<CustomerRoute><Profile /></CustomerRoute>} />
 
       {/* ── Staff (auth-guarded, role: staff or owner) ── */}
@@ -75,7 +78,8 @@ export default function App() {
       <Route path="/staff/:section" element={<StaffRoute />} />
 
       {/* ── Admin / Owner (auth-guarded, role: owner only) ── */}
-      <Route path="/admin/dashboard"     element={<AdminRoute><Dashboard /></AdminRoute>} />
+      <Route path="/admin/dashboard"     element={<AdminRoute><DashboardPremium /></AdminRoute>} />
+      <Route path="/admin/dashboard-old" element={<AdminRoute><Dashboard /></AdminRoute>} />
       <Route path="/admin/orders"        element={<AdminRoute><Queue /></AdminRoute>} />
       <Route path="/admin/orders/:id"    element={<AdminRoute><OrderManage /></AdminRoute>} />
       <Route path="/admin/payments"      element={<AdminRoute><Payments /></AdminRoute>} />

@@ -1,56 +1,117 @@
-import { useMemo, useState } from "react";
-import { AdminPage, ConfirmModal, EmptyState, Field, Icon, Modal, PasswordField, Pill, useStore, useToastState } from "./AdminUI";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  addStaff,
-  currentAccount,
-  fmtDateTime,
-  getTeam,
-  passwordError,
-  resetPassword,
-  setActive,
-  setRole,
-  validateStaffForm,
+  AdminPage, ConfirmModal, Field, Icon, Modal, PasswordField,
+  cleanDisplayName, getInitials, useStore, useToastState,
+} from "./AdminUI";
+import {
+  addStaff, currentAccount, fmtDateTime, getAudit, getTeam,
+  passwordError, resetPassword, setActive, setRole, validateStaffForm,
 } from "../../services/adminService";
 
 /* ╔═══════════════════════════════════════════════════╗
-   ║  PART 1 — JSX  (what you see on the screen)       ║
+   ║  PART 1 — JSX                                     ║
    ║  User Management: add staff, change roles,        ║
    ║  reset passwords, deactivate                      ║
    ╚═══════════════════════════════════════════════════╝ */
 
+/* ── Rotating avatar palette ──────────────────────── */
+const AVT = [
+  ["#CFF0F7","#0E4F6B"],
+  ["#EDE7FE","#5B21B6"],
+  ["#FEF0D0","#92400E"],
+  ["#D1FAE5","#065F46"],
+];
+function avatarStyle(str = "") {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  return AVT[h % AVT.length];
+}
+
+/* ── Relative time (short) ───────────────────────── */
+function fmtRel(iso) {
+  if (!iso) return "Never";
+  const d  = new Date(iso);
+  if (isNaN(d.getTime())) return "Never";
+  const now = new Date();
+  const diff = now - d;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1)  return "Just now";
+  if (mins < 60) return mins + "m ago";
+  const h = Math.floor(mins / 60);
+  if (h < 24) {
+    return "Today, " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  }
+  if (h < 48) {
+    return "Yesterday, " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  }
+  return Math.floor(h / 24) + "d ago";
+}
+
 export default function UserManagement() {
-  const team = useStore(getTeam);
-  const me = currentAccount(); // the owner who is logged in (null if not connected yet)
+  const team       = useStore(getTeam);
+  const me         = currentAccount();
   const [toastEl, toast] = useToastState();
 
-  const [query, setQuery] = useState("");
+  const [query,      setQuery]      = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
-  const [modal, setModal] = useState(null); // "add" | { reset: account }
-  const [confirm, setConfirm] = useState(null); // { kind, account, role }
+  const [selectedId, setSelectedId] = useState(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [modal,      setModal]      = useState(null); // "add" | { reset: account }
+  const [confirm,    setConfirm]    = useState(null); // { kind, account, role }
 
+  /* Stats */
   const stats = {
-    owners: team.filter((a) => a.role === "owner" && a.active).length,
-    staff: team.filter((a) => a.role === "staff" && a.active).length,
+    owners:   team.filter((a) => a.role === "owner" && a.active).length,
+    staff:    team.filter((a) => a.role === "staff" && a.active).length,
     inactive: team.filter((a) => !a.active).length,
   };
 
+  /* Filtered list */
   const list = useMemo(() => filterTeam(team, query, roleFilter), [team, query, roleFilter]);
+  const filtersOn = query.trim() !== "" || roleFilter !== "All";
+
+  /* Auto-select first user */
+  useEffect(() => {
+    if (!selectedId && list.length > 0 && !isMobile()) {
+      setSelectedId(list[0].id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list]);
+
+  const selected = team.find((a) => a.id === selectedId) || null;
+
   const isMe = (a) => !!me && me.id === a.id;
 
-  // Only letters, numbers, spaces and . @ ' - are allowed in the search box
-  const onSearch = (e) => setQuery(e.target.value.replace(/[^\p{L}\p{N}\s.@'_-]/gu, "").slice(0, 50));
+  /* Search sanitizer */
+  const onSearch = (e) =>
+    setQuery(e.target.value.replace(/[^\p{L}\p{N}\s.@'_-]/gu, "").slice(0, 50));
 
+  function clearFilters() {
+    setQuery("");
+    setRoleFilter("All");
+  }
+
+  function selectUser(a) {
+    setSelectedId(a.id);
+    if (isMobile()) setDrawerOpen(true);
+  }
+
+  /* ── Existing handlers, unchanged ─────────────── */
   function activate(account) {
-    const result = setActive(account.id, true);
-    if (result.ok) toast(account.name + " is active again.");
-    else toast(result.error, "error");
+    const r = setActive(account.id, true);
+    if (r.ok) toast(account.name + " is active again.");
+    else toast(r.error, "error");
   }
 
   function runConfirm() {
     const { kind, account, role } = confirm;
-    const result = kind === "role" ? setRole(account.id, role) : setActive(account.id, false);
-    if (result.ok) toast(kind === "role" ? account.name + " is now " + role + "." : account.name + " was deactivated.");
-    else toast(result.error, "error");
+    const r = kind === "role"
+      ? setRole(account.id, role)
+      : setActive(account.id, false);
+    if (r.ok) toast(kind === "role"
+      ? account.name + " is now " + role + "."
+      : account.name + " was deactivated.");
+    else toast(r.error, "error");
     setConfirm(null);
   }
 
@@ -59,154 +120,238 @@ export default function UserManagement() {
       title="User Management"
       subtitle="Add staff, change roles and turn accounts on or off."
       actions={
-        <button type="button" className="ad-btn primary" onClick={() => setModal("add")}>
-          <Icon name="plus" /> {team.length === 0 ? "Add first owner" : "Add account"}
+        <button
+          type="button"
+          className="ad-btn primary"
+          onClick={() => setModal("add")}
+        >
+          <Icon name="plus" size={15} />
+          {team.length === 0 ? "Add first owner" : "Add account"}
         </button>
       }
     >
-      {/* Numbers */}
-      <div className="ad-stats" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
-        <div className="ad-card ad-stat">
-          <span className="ad-stat-label">Owners</span>
-          <strong className="ad-stat-value">{stats.owners}</strong>
+      {/* ── Stat cards ──────────────────────────── */}
+      <div className="um-stats">
+        <div className="um-stat-card um-stat-purple">
+          <div className="um-stat-tile" style={{ background: "#EDE7FE" }}>
+            <Icon name="crown" size={20} style={{ color: "#5B21B6" }} />
+          </div>
+          <div className="um-stat-body">
+            <span className="um-stat-label">Owners</span>
+            <strong className="um-stat-num">{stats.owners}</strong>
+          </div>
         </div>
-        <div className="ad-card ad-stat">
-          <span className="ad-stat-label">Staff</span>
-          <strong className="ad-stat-value">{stats.staff}</strong>
+        <div className="um-stat-card um-stat-blue">
+          <div className="um-stat-tile" style={{ background: "#CFF0F7" }}>
+            <Icon name="users" size={20} style={{ color: "#0E4F6B" }} />
+          </div>
+          <div className="um-stat-body">
+            <span className="um-stat-label">Staff</span>
+            <strong className="um-stat-num">{stats.staff}</strong>
+          </div>
         </div>
-        <div className="ad-card ad-stat">
-          <span className="ad-stat-label">Inactive</span>
-          <strong className="ad-stat-value">{stats.inactive}</strong>
+        <div className="um-stat-card um-stat-gray">
+          <div className="um-stat-tile" style={{ background: "#F1F5F9" }}>
+            <Icon name="user-off" size={20} style={{ color: "#94A3B8" }} />
+          </div>
+          <div className="um-stat-body">
+            <span className="um-stat-label">Inactive</span>
+            <strong className="um-stat-num">{stats.inactive}</strong>
+          </div>
         </div>
       </div>
 
-      {/* Search */}
-      <div className="ad-bar">
-        <label className="ad-search">
-          <Icon name="search" />
-          <input type="search" placeholder="Search name, email or staff ID" aria-label="Search accounts" value={query} onChange={onSearch} maxLength={50} autoComplete="off" />
-        </label>
-        <select aria-label="Role filter" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
+      {/* ── Toolbar ─────────────────────────────── */}
+      <div className="ad-bar um-toolbar">
+        <div className="um-search-wrap">
+          <span className="um-search-icon" aria-hidden="true">
+            <Icon name="search" size={15} />
+          </span>
+          <input
+            type="search"
+            className="um-search-input"
+            placeholder="Search name, email or staff ID"
+            aria-label="Search accounts"
+            value={query}
+            onChange={onSearch}
+            maxLength={50}
+            autoComplete="off"
+          />
+        </div>
+        <select
+          className="um-select"
+          aria-label="Role filter"
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value)}
+        >
           <option value="All">All roles</option>
           <option value="owner">Owners</option>
           <option value="staff">Staff</option>
         </select>
       </div>
 
-      {/* Table */}
+      {/* ── Split layout ─────────────────────────── */}
       {team.length === 0 ? (
-        <div style={{ marginTop: 14 }}>
-          <EmptyState
-            title="No accounts yet"
-            text="Add the first owner account to get started."
-            action={
-              <button type="button" className="ad-btn primary small" onClick={() => setModal("add")}>
-                Add first owner
-              </button>
-            }
-          />
-        </div>
-      ) : list.length === 0 ? (
-        <div style={{ marginTop: 14 }}>
-          <EmptyState title="No accounts found" text="Try a different search." />
+        /* First-run empty state */
+        <div className="um-empty">
+          <span className="um-empty-icon" aria-hidden="true">
+            <Icon name="users" size={28} />
+          </span>
+          <strong>No accounts yet</strong>
+          <p>Add the first owner account to get started.</p>
+          <button
+            type="button"
+            className="ad-btn primary small"
+            onClick={() => setModal("add")}
+          >
+            Add first owner
+          </button>
         </div>
       ) : (
-        <div className="ad-card ad-table-card">
-          <div className="ad-table-wrap">
-            <table className="ad-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Staff ID</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th>Last login</th>
-                  <th className="act">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((a) => (
-                  <tr key={a.id}>
-                    <td>
-                      <div className="ad-person">
-                        <span className="ad-avatar" aria-hidden="true">
-                          {initials(a.name)}
-                        </span>
-                        <div>
-                          <strong>
-                            {a.name} {isMe(a) && <span className="ad-muted">(you)</span>}
-                          </strong>
-                          <small>{a.email}</small>
-                        </div>
-                      </div>
-                    </td>
-                    <td>{a.staffId}</td>
-                    <td>
-                      <select
-                        className="ad-role-select"
-                        aria-label={"Role for " + a.name}
-                        value={a.role}
-                        disabled={isMe(a)}
-                        title={isMe(a) ? "You cannot change your own role." : undefined}
-                        onChange={(e) => e.target.value !== a.role && setConfirm({ kind: "role", account: a, role: e.target.value })}
+        <div className="um-layout">
+
+          {/* ── LEFT: user list ─────────────────── */}
+          <div className="um-list-col">
+            {list.length === 0 ? (
+              <div className="um-empty um-empty-inline">
+                <span className="um-empty-icon" aria-hidden="true">
+                  <Icon name="user" size={24} />
+                </span>
+                <strong>No users found</strong>
+                <p>Try a different search or filter.</p>
+                {filtersOn && (
+                  <button
+                    type="button"
+                    className="ad-btn ghost small"
+                    onClick={clearFilters}
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            ) : (
+              <ul className="um-list" aria-label="User accounts">
+                {list.map((a) => {
+                  const sel = a.id === selectedId;
+                  const [avBg, avFg] = avatarStyle(a.id + a.email);
+                  return (
+                    <li key={a.id}>
+                      <button
+                        type="button"
+                        className={"um-row" + (sel ? " um-row-sel" : "")}
+                        aria-current={sel ? "true" : undefined}
+                        onClick={() => selectUser(a)}
                       >
-                        <option value="owner">Owner</option>
-                        <option value="staff">Staff</option>
-                      </select>
-                    </td>
-                    <td>
-                      <Pill tone={a.active ? "green" : "gray"}>{a.active ? "Active" : "Inactive"}</Pill>
-                    </td>
-                    <td>{a.lastLoginAt ? fmtDateTime(a.lastLoginAt) : "Never"}</td>
-                    <td className="act">
-                      <div className="ad-btns">
-                        <button type="button" className="ad-btn ghost small" onClick={() => setModal({ reset: a })}>
-                          Reset password
-                        </button>
-                        {a.active ? (
-                          <button
-                            type="button"
-                            className="ad-btn danger small"
-                            disabled={isMe(a)}
-                            title={isMe(a) ? "You cannot deactivate your own account." : undefined}
-                            onClick={() => setConfirm({ kind: "off", account: a })}
+                        <span
+                          className="um-avatar-sm"
+                          style={{ background: avBg, color: avFg }}
+                          aria-hidden="true"
+                        >
+                          {getInitials(a.name, a.role)}
+                        </span>
+
+                        <div className="um-row-body">
+                          <div className="um-row-name-row">
+                            <span className="um-row-name">
+                              {cleanDisplayName(a.name)}
+                            </span>
+                            <span
+                              className={"um-role-pill um-role-" + a.role}
+                            >
+                              {a.role === "owner" ? "Owner" : "Staff"}
+                            </span>
+                            {isMe(a) && (
+                              <span className="um-you">you</span>
+                            )}
+                          </div>
+                          <span className="um-row-email">{a.email}</span>
+                        </div>
+
+                        <div className="um-row-right">
+                          <span
+                            className={"um-status-pill" + (a.active ? " active" : "")}
                           >
-                            Deactivate
-                          </button>
-                        ) : (
-                          <button type="button" className="ad-btn primary small" onClick={() => activate(a)}>
-                            Activate
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                            {a.active ? "Active" : "Inactive"}
+                          </span>
+                          <span
+                            className="um-last-login"
+                            title={a.lastLoginAt ? fmtDateTime(a.lastLoginAt) : "Never logged in"}
+                          >
+                            {fmtRel(a.lastLoginAt)}
+                          </span>
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            {/* Add staff tile */}
+            <button
+              type="button"
+              className="um-add-tile"
+              onClick={() => setModal("add")}
+            >
+              <Icon name="plus" size={14} />
+              Add a staff account
+            </button>
           </div>
+
+          {/* ── RIGHT: profile panel ─────────────── */}
+          <aside
+            className={"um-panel" + (drawerOpen ? " open" : "")}
+            aria-live="polite"
+            aria-label="User profile"
+          >
+            {/* Mobile back */}
+            <button
+              type="button"
+              className="um-panel-back"
+              onClick={() => setDrawerOpen(false)}
+            >
+              ← Back
+            </button>
+            {drawerOpen && (
+              <div
+                className="um-backdrop"
+                onClick={() => setDrawerOpen(false)}
+              />
+            )}
+
+            {selected ? (
+              <ProfilePanel
+                account={selected}
+                team={team}
+                isMe={isMe(selected)}
+                onRoleChange={(role) => setConfirm({ kind: "role", account: selected, role })}
+                onReset={() => setModal({ reset: selected })}
+                onDeactivate={() => setConfirm({ kind: "off", account: selected })}
+                onActivate={() => activate(selected)}
+              />
+            ) : (
+              <div className="um-panel-placeholder">
+                <Icon name="user" size={32} />
+                <p>Select a user to see their profile.</p>
+              </div>
+            )}
+          </aside>
         </div>
       )}
 
-      {/* Pop-ups */}
+      {/* ── Modals (unchanged logic) ─────────────── */}
       {modal === "add" && (
         <AddModal
           team={team}
           onClose={() => setModal(null)}
-          onDone={(message) => {
-            setModal(null);
-            toast(message);
-          }}
+          onDone={(msg) => { setModal(null); toast(msg); }}
         />
       )}
       {modal && modal.reset && (
         <ResetModal
           account={modal.reset}
           onClose={() => setModal(null)}
-          onDone={(message) => {
-            setModal(null);
-            toast(message);
-          }}
+          onDone={(msg) => { setModal(null); toast(msg); }}
         />
       )}
       {confirm && (
@@ -225,22 +370,160 @@ export default function UserManagement() {
   );
 }
 
-/* ---------- Add account window ---------- */
+/* ═══════════════════════════════════════════════════════
+   PROFILE PANEL
+   ═══════════════════════════════════════════════════════ */
+
+function ProfilePanel({ account: a, team, isMe, onRoleChange, onReset, onDeactivate, onActivate }) {
+  const [avBg, avFg] = avatarStyle(a.id + a.email);
+
+  /* Audit log entries for this user (last 5) */
+  const activity = useMemo(() => {
+    try {
+      const log = getAudit();
+      return log
+        .filter((e) => {
+          const actorName = cleanDisplayName(a.name).toLowerCase();
+          return (e.actor || "").toLowerCase().includes(actorName);
+        })
+        .slice(0, 5);
+    } catch {
+      return [];
+    }
+  }, [a]);
+
+  return (
+    <div className="um-profile">
+      {/* 1. Header: avatar + name + email + status */}
+      <div className="um-profile-head">
+        <span
+          className="um-avatar-lg"
+          style={{ background: avBg, color: avFg }}
+          aria-hidden="true"
+        >
+          {getInitials(a.name, a.role)}
+        </span>
+        <div className="um-profile-ident">
+          <span className="um-profile-name">{cleanDisplayName(a.name)}</span>
+          <span className="um-profile-email">{a.email}</span>
+          <span className={"um-status-pill" + (a.active ? " active" : "")}>
+            {a.active ? "Active" : "Inactive"}
+          </span>
+        </div>
+      </div>
+
+      {/* 2. Info tiles */}
+      <div className="um-info-tiles">
+        <div className="um-info-tile">
+          <span className="um-info-tile-l">Staff ID</span>
+          <span className="um-info-tile-v">{a.staffId || "—"}</span>
+        </div>
+        <div className="um-info-tile">
+          <span className="um-info-tile-l">Last login</span>
+          <span
+            className="um-info-tile-v"
+            title={a.lastLoginAt ? fmtDateTime(a.lastLoginAt) : ""}
+          >
+            {fmtRel(a.lastLoginAt)}
+          </span>
+        </div>
+      </div>
+
+      {/* 3. Role segmented control */}
+      <div className="um-section">
+        <h4 className="um-section-title">Role</h4>
+        <div
+          className="um-role-seg"
+          title={isMe ? "You can't change your own role" : undefined}
+        >
+          {["owner", "staff"].map((r) => (
+            <button
+              key={r}
+              type="button"
+              className={"um-role-seg-btn" + (a.role === r ? " is-active" : "")}
+              disabled={isMe}
+              onClick={() => !isMe && a.role !== r && onRoleChange(r)}
+            >
+              {r === "owner" ? "Owner" : "Staff"}
+            </button>
+          ))}
+        </div>
+        {isMe && (
+          <p className="um-role-hint">You can't change your own role.</p>
+        )}
+      </div>
+
+      {/* 4. Recent activity (audit log) */}
+      {activity.length > 0 && (
+        <div className="um-section">
+          <h4 className="um-section-title">Recent activity</h4>
+          <ul className="um-activity-list">
+            {activity.map((e) => (
+              <li key={e.id} className="um-activity-row">
+                <span className="um-activity-dot" aria-hidden="true" />
+                <span className="um-activity-text">
+                  <span className="um-activity-action">{e.action}</span>
+                  {e.target ? ": " + e.target : ""}
+                </span>
+                <span className="um-activity-time" title={fmtDateTime(e.at)}>
+                  {fmtRel(e.at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* 5. Actions */}
+      <div className="um-profile-actions">
+        <button
+          type="button"
+          className="ad-btn ghost small um-action-reset"
+          onClick={onReset}
+        >
+          <Icon name="key" size={13} /> Reset password
+        </button>
+
+        {a.active ? (
+          <button
+            type="button"
+            className="um-deactivate-btn"
+            disabled={isMe}
+            title={isMe ? "You can't deactivate your own account" : undefined}
+            onClick={() => !isMe && onDeactivate()}
+          >
+            Deactivate
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="ad-btn primary small"
+            onClick={onActivate}
+          >
+            Activate
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════
+   MODALS (logic identical to original)
+   ═══════════════════════════════════════════════════════ */
+
 function AddModal({ team, onClose, onDone }) {
   const [form, setForm] = useState({
-    name: "",
-    email: "",
+    name: "", email: "",
     role: team.length === 0 ? "owner" : "staff",
-    password: "",
-    confirm: "",
+    password: "", confirm: "",
   });
-  const [touched, setTouched] = useState({});
-  const [submitted, setSubmitted] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [generated, setGenerated] = useState("");
+  const [touched, setTouched]       = useState({});
+  const [submitted, setSubmitted]   = useState(false);
+  const [busy, setBusy]             = useState(false);
+  const [notice, setNotice]         = useState("");
+  const [generated, setGenerated]   = useState("");
 
-  // All checks run here, every time the person types
   const errors = useMemo(() => {
     const e = validateStaffForm(form, team);
     if (!form.confirm) e.confirm = "Confirm the password.";
@@ -249,17 +532,14 @@ function AddModal({ team, onClose, onDone }) {
     return e;
   }, [form, team]);
 
-  const show = (field) => (touched[field] || submitted) && errors[field];
-  const blur = (field) => () => setTouched((t) => ({ ...t, [field]: true }));
-  const set = (field) => (e) => {
-    setForm((f) => ({ ...f, [field]: e.target.value }));
-    setNotice("");
-  };
+  const show = (f) => (touched[f] || submitted) && errors[f];
+  const blur = (f) => () => setTouched((t) => ({ ...t, [f]: true }));
+  const set  = (f) => (e) => { setForm((p) => ({ ...p, [f]: e.target.value })); setNotice(""); };
 
   function generate() {
-    const password = generatePassword();
-    setForm((f) => ({ ...f, password, confirm: password }));
-    setGenerated(password);
+    const pw = generatePassword();
+    setForm((p) => ({ ...p, password: pw, confirm: pw }));
+    setGenerated(pw);
   }
 
   async function submit(e) {
@@ -267,40 +547,24 @@ function AddModal({ team, onClose, onDone }) {
     setSubmitted(true);
     setNotice("");
     if (Object.keys(errors).length) return;
-
     setBusy(true);
     let done = false;
-    try {
-      await addStaff(form);
-      done = true;
-    } catch {
-      setNotice("Something went wrong. Please use https or localhost and try again.");
-    }
+    try { await addStaff(form); done = true; }
+    catch { setNotice("Something went wrong. Please use https or localhost and try again."); }
     setBusy(false);
     if (done) onDone("Account added. Share the password with " + form.name.trim().split(" ")[0] + " in person.");
   }
 
   return (
-    <Modal
-      wide
-      title="Add account"
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="ad-btn ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" form="add-form" className="ad-btn primary" disabled={busy}>
-            {busy ? "Please wait..." : "Add account"}
-          </button>
-        </>
-      }
+    <Modal wide title="Add account" onClose={onClose}
+      footer={<>
+        <button type="button" className="ad-btn ghost" onClick={onClose}>Cancel</button>
+        <button type="submit" form="add-form" className="ad-btn primary" disabled={busy}>
+          {busy ? "Please wait..." : "Add account"}
+        </button>
+      </>}
     >
-      {notice && (
-        <div className="ad-notice error" role="alert">
-          {notice}
-        </div>
-      )}
+      {notice && <div className="ad-notice error" role="alert">{notice}</div>}
       <form id="add-form" onSubmit={submit} noValidate>
         <div className="ad-form-grid">
           <div className="full">
@@ -314,29 +578,23 @@ function AddModal({ team, onClose, onDone }) {
           <PasswordField id="us-password" label="Temporary password" hint="At least 8 characters with upper case, lower case and a number." error={show("password")} maxLength={64} autoComplete="new-password" value={form.password} onChange={set("password")} onBlur={blur("password")} />
           <PasswordField id="us-confirm" label="Confirm password" error={show("confirm")} maxLength={64} autoComplete="new-password" value={form.confirm} onChange={set("confirm")} onBlur={blur("confirm")} />
         </div>
-
         <div className="ad-btn-row">
-          <button type="button" className="ad-btn ghost small" onClick={generate}>
-            Make a strong password
-          </button>
+          <button type="button" className="ad-btn ghost small" onClick={generate}>Make a strong password</button>
         </div>
         {generated && form.password === generated && (
-          <p className="ad-gen">
-            New password: <code>{generated}</code>. Copy it now. It will not be shown again.
-          </p>
+          <p className="ad-gen">New password: <code>{generated}</code>. Copy it now. It will not be shown again.</p>
         )}
       </form>
     </Modal>
   );
 }
 
-/* ---------- Reset password window ---------- */
 function ResetModal({ account, onClose, onDone }) {
-  const [form, setForm] = useState({ password: "", confirm: "" });
-  const [touched, setTouched] = useState({});
-  const [submitted, setSubmitted] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [form, setForm]             = useState({ password: "", confirm: "" });
+  const [touched, setTouched]       = useState({});
+  const [submitted, setSubmitted]   = useState(false);
+  const [busy, setBusy]             = useState(false);
+  const [notice, setNotice]         = useState("");
 
   const errors = useMemo(() => {
     const e = {};
@@ -347,26 +605,19 @@ function ResetModal({ account, onClose, onDone }) {
     return e;
   }, [form]);
 
-  const show = (field) => (touched[field] || submitted) && errors[field];
-  const blur = (field) => () => setTouched((t) => ({ ...t, [field]: true }));
-  const set = (field) => (e) => {
-    setForm((f) => ({ ...f, [field]: e.target.value }));
-    setNotice("");
-  };
+  const show = (f) => (touched[f] || submitted) && errors[f];
+  const blur = (f) => () => setTouched((t) => ({ ...t, [f]: true }));
+  const set  = (f) => (e) => { setForm((p) => ({ ...p, [f]: e.target.value })); setNotice(""); };
 
   async function submit(e) {
     e.preventDefault();
     setSubmitted(true);
     setNotice("");
     if (Object.keys(errors).length) return;
-
     setBusy(true);
     let result = null;
-    try {
-      result = await resetPassword(account.id, form.password);
-    } catch {
-      setNotice("Something went wrong. Please use https or localhost and try again.");
-    }
+    try { result = await resetPassword(account.id, form.password); }
+    catch { setNotice("Something went wrong. Please use https or localhost and try again."); }
     setBusy(false);
     if (!result) return;
     if (!result.ok) setNotice(result.error);
@@ -374,28 +625,16 @@ function ResetModal({ account, onClose, onDone }) {
   }
 
   return (
-    <Modal
-      title="Reset password"
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="ad-btn ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" form="reset-form" className="ad-btn primary" disabled={busy}>
-            {busy ? "Please wait..." : "Reset password"}
-          </button>
-        </>
-      }
+    <Modal title="Reset password" onClose={onClose}
+      footer={<>
+        <button type="button" className="ad-btn ghost" onClick={onClose}>Cancel</button>
+        <button type="submit" form="reset-form" className="ad-btn primary" disabled={busy}>
+          {busy ? "Please wait..." : "Reset password"}
+        </button>
+      </>}
     >
-      <p className="ad-modal-lead">
-        {account.name} · {account.staffId}
-      </p>
-      {notice && (
-        <div className="ad-notice error" role="alert">
-          {notice}
-        </div>
-      )}
+      <p className="ad-modal-lead">{cleanDisplayName(account.name)} · {account.staffId}</p>
+      {notice && <div className="ad-notice error" role="alert">{notice}</div>}
       <form id="reset-form" onSubmit={submit} noValidate>
         <PasswordField id="rs-password" label="New password" hint="At least 8 characters with upper case, lower case and a number." error={show("password")} maxLength={64} autoComplete="new-password" value={form.password} onChange={set("password")} onBlur={blur("password")} />
         <PasswordField id="rs-confirm" label="Confirm new password" error={show("confirm")} maxLength={64} autoComplete="new-password" value={form.confirm} onChange={set("confirm")} onBlur={blur("confirm")} />
@@ -404,55 +643,44 @@ function ResetModal({ account, onClose, onDone }) {
   );
 }
 
-/* ╔═══════════════════════════════════════════════════╗
-   ║  PART 2 — LOGIC                                   ║
-   ╚═══════════════════════════════════════════════════╝ */
+/* ═══════════════════════════════════════════════════════
+   PART 2 — LOGIC (unchanged)
+   ═══════════════════════════════════════════════════════ */
 
 function filterTeam(team, query, roleFilter) {
   const q = query.trim().toLowerCase();
   return team.filter((a) => {
     if (roleFilter !== "All" && a.role !== roleFilter) return false;
     if (!q) return true;
-    return a.name.toLowerCase().includes(q) || a.email.includes(q) || a.staffId.toLowerCase().includes(q);
+    return (
+      a.name.toLowerCase().includes(q) ||
+      a.email.includes(q) ||
+      (a.staffId || "").toLowerCase().includes(q)
+    );
   });
 }
 
-const initials = (name) =>
-  name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
-
 function confirmText({ kind, account, role }) {
-  if (kind === "off") return account.name + " will not be able to sign in. Their past work stays in the history. You can turn the account back on any time.";
-  if (role === "owner") return "Make " + account.name + " an owner? Owners can see all income and manage staff, services and settings.";
-  return "Change " + account.name + " to staff? They will lose access to reports, users, services and settings.";
+  if (kind === "off")
+    return cleanDisplayName(account.name) + " will not be able to sign in. Their past work stays in the history. You can turn the account back on any time.";
+  if (role === "owner")
+    return "Make " + cleanDisplayName(account.name) + " an owner? Owners can see all income and manage staff, services and settings.";
+  return "Change " + cleanDisplayName(account.name) + " to staff? They will lose access to reports, users, services and settings.";
 }
 
-// Makes a random password like "k7Rt2pXvB9mQ" (has upper case, lower case and numbers)
+function isMobile() {
+  return typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches;
+}
+
 function generatePassword() {
   const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   const lower = "abcdefghijkmnpqrstuvwxyz";
   const digits = "23456789";
   const all = upper + lower + digits;
-
-  const randomInt = (n) => {
-    const a = new Uint32Array(1);
-    window.crypto.getRandomValues(a);
-    return a[0] % n;
-  };
-  const pick = (chars) => chars[randomInt(chars.length)];
-
+  const randomInt = (n) => { const a = new Uint32Array(1); window.crypto.getRandomValues(a); return a[0] % n; };
+  const pick = (c) => c[randomInt(c.length)];
   const chars = [pick(upper), pick(lower), pick(digits)];
   while (chars.length < 12) chars.push(pick(all));
-
-  // Shuffle so the first 3 letters are not always upper, lower, digit
-  for (let i = chars.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1);
-    [chars[i], chars[j]] = [chars[j], chars[i]];
-  }
+  for (let i = chars.length - 1; i > 0; i--) { const j = randomInt(i + 1); [chars[i], chars[j]] = [chars[j], chars[i]]; }
   return chars.join("");
 }

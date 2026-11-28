@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import StaffAreaHeader from './StaffAreaHeader';
 import { PageHeading } from './StaffUi';
 import Icon from './Icon';
@@ -50,7 +50,7 @@ export default function Pickup({ onScan, scanHistory = [], orders = [], onNotifi
           : 'Invalid QR';
 
   return (
-    <div className="pickup-page">
+    <div className="pickup-page staff-pickup-improved">
       <StaffAreaHeader
         title="Pickup"
         subtitle="Verify and release customer orders"
@@ -139,7 +139,12 @@ export default function Pickup({ onScan, scanHistory = [], orders = [], onNotifi
               <span><b>{item.orderId || item.id}</b><small>{item.name} | {item.time}</small></span>
               <em className={item.result === 'valid' ? '' : 'scan-failed-text'}>{item.result.replaceAll('_', ' ').replaceAll('-', ' ')}</em>
             </div>
-          )) : <div className="pickup-history-empty">No pickup scans yet.</div>}
+          )) : (
+            <div className="pickup-history-empty">
+              <Icon name="clock" size={32} />
+              <p>No pickup scans yet.</p>
+            </div>
+          )}
         </section>
       </div>
     </div>
