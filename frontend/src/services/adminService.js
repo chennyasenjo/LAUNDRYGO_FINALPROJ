@@ -836,10 +836,42 @@ function defaultSettings() {
 
 function seedServices() {
   return [
-    { id: "S1", name: "Wash, Dry & Fold", pricePerKg: 30, description: "Everyday clothes washed, dried, and neatly folded.", est: "24 hours", active: true, photo: "" },
-    { id: "S2", name: "Wash, Dry & Press", pricePerKg: 50, description: "Clothes washed, dried, and pressed for a ready-to-wear finish.", est: "24–48 hours", active: true, photo: "" },
-    { id: "S3", name: "Heavy Laundry", pricePerKg: 40, description: "For bedsheets, towels, tablecloths, and other heavier household laundry.", est: "24–48 hours", active: true, photo: "" },
-    { id: "S4", name: "Comforter & Curtains", pricePerKg: 70, description: "Special care for bulky bedding and curtains.", est: "48–72 hours", active: true, photo: "" },
+    { 
+      id: "S1", 
+      name: "Wash, dry & fold", 
+      pricePerKg: 30, 
+      description: "Everyday clothes washed, dried, and neatly folded.", 
+      est: "24 hours", 
+      active: true, 
+      photo: "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=1200&q=85" 
+    },
+    { 
+      id: "S2", 
+      name: "Wash, dry & press", 
+      pricePerKg: 50, 
+      description: "Clothes washed, dried, and pressed for a ready-to-wear finish.", 
+      est: "24–48 hours", 
+      active: true, 
+      photo: "https://images.unsplash.com/photo-1489274495757-95c7c837b101?auto=format&fit=crop&w=1200&q=85" 
+    },
+    { 
+      id: "S3", 
+      name: "Heavy laundry", 
+      pricePerKg: 40, 
+      description: "For bedsheets, towels, tablecloths, and other heavier household laundry.", 
+      est: "24–48 hours", 
+      active: true, 
+      photo: "/images/how-collection.jpg" 
+    },
+    { 
+      id: "S4", 
+      name: "Comforters & curtains", 
+      pricePerKg: 70, 
+      description: "Special care for bulky bedding and curtains.", 
+      est: "48–72 hours", 
+      active: true, 
+      photo: "/images/hero-commercial-laundry.jpg" 
+    },
   ];
 }
 

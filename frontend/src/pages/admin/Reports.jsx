@@ -1,4 +1,15 @@
 import { useEffect, useRef, useState, useMemo } from "react";
+import { createPortal } from "react-dom";
+import {
+  BarChart as RBarChart,
+  Bar,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RTooltip,
+  ResponsiveContainer,
+} from "recharts";
 import { AdminPage, Icon, useStore, useToastState } from "./AdminUI";
 import {
   buildReport, dayKey, downloadCsv, fmtDateTime,
@@ -35,6 +46,20 @@ export default function Reports() {
     return () => document.removeEventListener("mousedown", onDown);
   }, []);
 
+  /* Close popover on Escape key */
+  useEffect(() => {
+    if (!showDatePopover) return;
+    
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setShowDatePopover(false);
+      }
+    };
+    
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [showDatePopover]);
+
   const errors  = useMemo(() => validateDateRange(form), [form]);
   const report  = useMemo(() => (Object.keys(errors).length ? null : buildReport(orders, form)), [orders, form, errors]);
   const hasData = !!report && (report.totals.orders > 0 || report.totals.income > 0);
@@ -64,6 +89,35 @@ export default function Reports() {
     if (!form.from || !form.to) return "Select dates";
     return fmtDateShort(form.from) + " – " + fmtDateShort(form.to);
   })();
+
+  /* Calculate popover position from button */
+  const getPopoverStyle = () => {
+    if (!popoverRef.current) {
+      return { position: 'fixed', top: 100, right: 16, zIndex: 1000 };
+    }
+    
+    const rect = popoverRef.current.getBoundingClientRect();
+    const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+    
+    if (isMobile) {
+      return {
+        position: 'fixed',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        zIndex: 1000,
+        borderRadius: '16px 16px 0 0',
+      };
+    }
+    
+    // Desktop: position below button, aligned to right
+    return {
+      position: 'fixed',
+      top: rect.bottom + 8,
+      right: Math.max(16, window.innerWidth - rect.right),
+      zIndex: 1000,
+    };
+  };
 
   /* Export handlers (unchanged logic) */
   function exportSummary() {
@@ -145,40 +199,56 @@ export default function Reports() {
           <button
             type="button"
             className={"rp-date-btn" + (showDatePopover ? " is-open" : "")}
-            onClick={() => setShowDatePopover((v) => !v)}
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowDatePopover((v) => !v);
+            }}
             aria-haspopup="dialog"
             aria-expanded={showDatePopover}
           >
             <Icon name="calendar" size={14} />
             {rangeLabel}
           </button>
-          {showDatePopover && (
-            <div className="rp-date-popover" role="dialog" aria-label="Date range">
-              <div className="rp-date-row">
-                <label className="rp-date-label" htmlFor="rp-from">From</label>
-                <input
-                  id="rp-from"
-                  type="date"
-                  className="rp-date-input"
-                  max={todayKey}
-                  value={form.from}
-                  onChange={set("from")}
-                />
+          {showDatePopover && createPortal(
+            <>
+              <div 
+                className="rp-date-backdrop" 
+                onClick={() => setShowDatePopover(false)}
+              />
+              <div 
+                className="rp-date-popover-portal" 
+                role="dialog" 
+                aria-label="Date range"
+                style={getPopoverStyle()}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="rp-date-row">
+                  <label className="rp-date-label" htmlFor="rp-from">From</label>
+                  <input
+                    id="rp-from"
+                    type="date"
+                    className="rp-date-input"
+                    max={todayKey}
+                    value={form.from}
+                    onChange={set("from")}
+                  />
+                </div>
+                <div className="rp-date-row">
+                  <label className="rp-date-label" htmlFor="rp-to">To</label>
+                  <input
+                    id="rp-to"
+                    type="date"
+                    className="rp-date-input"
+                    max={todayKey}
+                    value={form.to}
+                    onChange={set("to")}
+                  />
+                </div>
+                {errors.from && <p className="ad-error">{errors.from}</p>}
+                {errors.to   && <p className="ad-error">{errors.to}</p>}
               </div>
-              <div className="rp-date-row">
-                <label className="rp-date-label" htmlFor="rp-to">To</label>
-                <input
-                  id="rp-to"
-                  type="date"
-                  className="rp-date-input"
-                  max={todayKey}
-                  value={form.to}
-                  onChange={set("to")}
-                />
-              </div>
-              {errors.from && <p className="ad-error">{errors.from}</p>}
-              {errors.to   && <p className="ad-error">{errors.to}</p>}
-            </div>
+            </>,
+            document.body
           )}
         </div>
 
@@ -343,96 +413,187 @@ export default function Reports() {
 }
 
 /* ═══════════════════════════════════════════════════════
-   BAR CHART — fixed height so % bars work
+   BAR CHART — fixed height, smart grouping, no overlap
    ═══════════════════════════════════════════════════════ */
 function BarChart({ title, buckets, valueOf, format, barColor, barColorPast, isPartial }) {
   const [hovered, setHovered] = useState(null);
   const noMotion = typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const values  = buckets.map(valueOf);
-  const maxVal  = Math.max(...values, 1);
-  const hasAny  = values.some((v) => v > 0);
-  const lastIdx = buckets.length - 1;
+  const values = buckets.map(valueOf);
+  const maxVal = Math.max(...values, 1);
+  const hasAny = values.some((v) => v > 0);
 
-  const ariaLabel = `${title}: ${buckets.map((b, i) => b.label + " " + format(valueOf(b))).join(", ")}`;
+  // Smart grouping: limit to 7-14 bars
+  const getGroupedData = () => {
+    const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+    const targetBars = isMobile ? 7 : 14;
+
+    if (buckets.length <= targetBars) {
+      return buckets.map((b, i) => ({
+        ...b,
+        value: valueOf(b),
+        isLast: i === buckets.length - 1,
+        originalIndex: i,
+      }));
+    }
+
+    // Group into chunks
+    const groupSize = Math.ceil(buckets.length / targetBars);
+    const grouped = [];
+
+    for (let i = 0; i < buckets.length; i += groupSize) {
+      const chunk = buckets.slice(i, Math.min(i + groupSize, buckets.length));
+      const totalValue = chunk.reduce((sum, b) => sum + valueOf(b), 0);
+      
+      // Short label: just first item's short date
+      let shortLabel = chunk[0].label;
+      if (shortLabel.includes('*')) {
+        shortLabel = shortLabel.replace(/\s*\*.*$/, '');
+      }
+      if (shortLabel.includes('(')) {
+        shortLabel = shortLabel.split('(')[0].trim();
+      }
+      // Extract just month + day if possible
+      const dateMatch = shortLabel.match(/([A-Za-z]{3})\s+(\d+)/);
+      if (dateMatch) {
+        shortLabel = `${dateMatch[1]} ${dateMatch[2]}`;
+      }
+
+      grouped.push({
+        key: `group-${i}`,
+        label: shortLabel,
+        fullLabel: chunk.length > 1 
+          ? `${chunk[0].label} - ${chunk[chunk.length - 1].label}`
+          : chunk[0].label,
+        value: totalValue,
+        isLast: i + groupSize >= buckets.length,
+        isPartialGroup: chunk.some((b, idx) => isPartial(b, buckets.indexOf(b), buckets)),
+        originalIndex: i,
+      });
+    }
+
+    return grouped;
+  };
+
+  const displayData = getGroupedData();
+
+  // No data state
+  if (!hasAny) {
+    return (
+      <section className="rp-chart-card">
+        <h3 className="rp-chart-title">{title}</h3>
+        <div style={{
+          height: 260,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: '#7A929B',
+          fontSize: 14,
+        }}>
+          No data for this period
+        </div>
+      </section>
+    );
+  }
+
+  const isRevenueChart = title.toLowerCase().includes('income') || title.toLowerCase().includes('revenue');
 
   return (
     <section className="rp-chart-card">
       <h3 className="rp-chart-title">{title}</h3>
 
-      {!hasAny ? (
-        <div className="rp-chart-empty">No data for this range</div>
-      ) : (
-        <div
-          className="rp-chart-plot"
-          role="img"
-          aria-label={ariaLabel}
-        >
-          {/* Horizontal gridlines (5 lines) */}
-          <div className="rp-gridlines" aria-hidden="true">
-            {[100, 75, 50, 25, 0].map((pct) => (
-              <div key={pct} className="rp-gridline" style={{ bottom: pct + "%" }}>
-                <span className="rp-gridline-label">
-                  {format(Math.round((pct / 100) * maxVal))}
-                </span>
-              </div>
-            ))}
-          </div>
+      <div style={{ height: 260, width: '100%', position: 'relative' }}>
+        <ResponsiveContainer width="100%" height={260}>
+          <RBarChart
+            data={displayData}
+            margin={{ top: 16, right: 16, left: 0, bottom: 8 }}
+            barGap={4}
+          >
+            <CartesianGrid
+              strokeDasharray="0"
+              vertical={false}
+              stroke="#E3EFF5"
+              strokeWidth={1}
+            />
 
-          {/* Bar columns */}
-          <div className="rp-bars" aria-hidden="true">
-            {buckets.map((b, i) => {
-              const val     = valueOf(b);
-              const isLast  = i === lastIdx;
-              const partial = isPartial(b, i, buckets);
-              const heightPx = val > 0 ? Math.max((val / maxVal) * 160, 4) : 0;
-              const color   = isLast ? barColor : barColorPast;
-              const isHov   = hovered === i;
+            <XAxis
+              dataKey="label"
+              axisLine={false}
+              tickLine={false}
+              tick={{ fontSize: 12, fill: '#7A929B' }}
+              interval="preserveStartEnd"
+              minTickGap={16}
+              angle={0}
+            />
 
-              return (
-                <div
-                  key={b.key}
-                  className="rp-bar-col"
-                  onMouseEnter={() => setHovered(i)}
-                  onMouseLeave={() => setHovered(null)}
-                >
-                  {/* Value label above bar */}
-                  <span className="rp-bar-val">
-                    {val > 0 ? format(val) : ""}
-                  </span>
+            <YAxis
+              tickFormatter={format}
+              axisLine={false}
+              tickLine={false}
+              tick={{ fontSize: 12, fill: '#7A929B' }}
+              tickCount={5}
+              width={48}
+            />
 
-                  {/* Bar itself */}
-                  <div
-                    className="rp-bar"
-                    style={{
-                      height: heightPx + "px",
-                      background: isHov
-                        ? (isLast ? darken(barColor) : darken(barColorPast))
-                        : color,
-                      minHeight: val > 0 ? "4px" : "0",
-                      transitionDuration: noMotion ? "0ms" : "400ms",
-                    }}
-                  />
-
-                  {/* Axis label */}
-                  <span className={"rp-bar-label" + (isLast ? " rp-bar-label-current" : "")}>
-                    {b.label}{partial ? " *" : ""}
-                  </span>
-
-                  {/* Tooltip */}
-                  {isHov && (
-                    <div className="rp-tooltip">
-                      <strong>{b.label}{partial ? " *" : ""}</strong>
-                      <span>{format(val)}</span>
+            <RTooltip
+              content={({ active, payload }) => {
+                if (!active || !payload?.length) return null;
+                const data = payload[0].payload;
+                return (
+                  <div style={{
+                    background: 'rgba(15, 42, 67, 0.95)',
+                    color: '#fff',
+                    borderRadius: 8,
+                    padding: '10px 14px',
+                    fontSize: 13,
+                    lineHeight: 1.6,
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                  }}>
+                    <div style={{ color: 'rgba(255,255,255,0.7)', marginBottom: 4, fontSize: 12 }}>
+                      {data.fullLabel || data.label}
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+                    <div style={{ fontWeight: 600, fontSize: 15 }}>
+                      {format(data.value)}
+                    </div>
+                    {data.isPartialGroup && (
+                      <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 11, marginTop: 2 }}>
+                        In progress
+                      </div>
+                    )}
+                  </div>
+                );
+              }}
+              cursor={{ fill: 'rgba(14, 159, 180, 0.08)' }}
+            />
+
+            <Bar
+              dataKey="value"
+              maxBarSize={28}
+              radius={[4, 4, 0, 0]}
+              isAnimationActive={!noMotion}
+              animationDuration={500}
+              onMouseEnter={(data, index) => setHovered(index)}
+              onMouseLeave={() => setHovered(null)}
+            >
+              {displayData.map((entry, index) => {
+                const isLast = entry.isLast;
+                const isHovered = hovered === index;
+                const baseColor = isRevenueChart ? '#0891B2' : '#8B5CF6';
+                const lightColor = isRevenueChart ? '#CFF0F7' : '#EDE7FE';
+                const fillColor = isLast ? baseColor : lightColor;
+
+                return (
+                  <Cell
+                    key={`cell-${index}`}
+                    fill={isHovered ? darken(fillColor) : fillColor}
+                  />
+                );
+              })}
+            </Bar>
+          </RBarChart>
+        </ResponsiveContainer>
+      </div>
     </section>
   );
 }

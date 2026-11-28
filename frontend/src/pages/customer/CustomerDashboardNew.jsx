@@ -3,9 +3,10 @@ import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion"
 import { Navigate, useNavigate } from "react-router-dom";
 import { getCurrentCustomer, logoutCustomer } from "../../services/authService.js";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
+import AnimatedIcon from "../../components/AnimatedIcon.jsx";
 import {
   Plus, FileText, CreditCard, Bell, MapPin, ChevronRight,
-  Check, QrCode, Sparkles, Shirt, Bed, Info, Clock
+  Check, QrCode, Sparkles, Shirt, Bed, Info, Clock, PartyPopper
 } from "lucide-react";
 
 const PROMOS = [
@@ -471,6 +472,7 @@ export default function CustomerDashboardNew() {
           <div className="grid grid-cols-4 gap-2 md:gap-3">
             {QUICK_ACTIONS.map((action, idx) => {
               const Icon = action.icon;
+              const isArrowIcon = action.icon === Plus || action.icon === ChevronRight;
               return (
                 <motion.button
                   key={action.key}
@@ -482,9 +484,13 @@ export default function CustomerDashboardNew() {
                   onClick={() => open(action.path, action.label)}
                   className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-slate-50 transition-all duration-150"
                 >
-                  <div className={`w-9 h-9 rounded-lg ${action.color} flex items-center justify-center`}>
-                    <Icon className="w-4.5 h-4.5" strokeWidth={2.5} />
-                  </div>
+                  <AnimatedIcon
+                    icon={Icon}
+                    variant={action.icon === Bell ? "hover-tilt" : isArrowIcon ? "hover-nudge" : "default"}
+                    size="w-4.5 h-4.5"
+                    containerClass={`w-9 h-9 rounded-lg ${action.color}`}
+                    strokeWidth={2.5}
+                  />
                   <span className="text-[11px] font-semibold text-slate-700 text-center leading-tight">{action.label}</span>
                 </motion.button>
               );
@@ -712,9 +718,16 @@ export default function CustomerDashboardNew() {
                   </div>
 
                   {o.ready && (
-                    <p className="mt-2 text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1.5 rounded-lg border border-green-100">
-                      🎉 Ready to pick up!
-                    </p>
+                    <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1.5 rounded-lg border border-green-100">
+                      <AnimatedIcon 
+                        icon={Sparkles} 
+                        variant="pulse"
+                        size="w-3.5 h-3.5"
+                        containerClass="w-auto h-auto bg-transparent border-0 text-green-600"
+                        strokeWidth={2}
+                      />
+                      Ready to pick up!
+                    </div>
                   )}
                 </motion.article>
               ))}
@@ -766,9 +779,13 @@ export default function CustomerDashboardNew() {
                 >
                   {/* Service Header */}
                   <div className="flex items-start gap-2.5 mb-3">
-                    <div className="w-9 h-9 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
-                      <Icon className="w-4.5 h-4.5 text-slate-600" strokeWidth={1.75} />
-                    </div>
+                    <AnimatedIcon
+                      icon={Icon}
+                      variant="default"
+                      size="w-4.5 h-4.5"
+                      containerClass="w-9 h-9 rounded-lg bg-slate-50 border border-slate-200/80 text-slate-600"
+                      strokeWidth={1.75}
+                    />
                     <div className="flex-1 min-w-0">
                       <h3 className="text-sm font-semibold text-slate-900 mb-0.5 leading-tight">{service.name}</h3>
                       <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">{service.desc}</p>

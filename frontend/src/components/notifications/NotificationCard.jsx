@@ -8,6 +8,7 @@ import {
   RefreshCw,
   CheckCheck,
 } from "lucide-react";
+import AnimatedIcon from "../AnimatedIcon.jsx";
 
 // Icon and color mapping for each notification type
 const typeConfig = {
@@ -149,12 +150,13 @@ export default function NotificationCard({
       <div className="p-3 md:p-4">
         <div className="flex items-start gap-3">
           {/* Icon */}
-          <div
-            className={`w-9 h-9 rounded-lg ${config.bgColor} ${config.iconColor} flex items-center justify-center flex-shrink-0`}
-            aria-hidden="true"
-          >
-            <Icon className="w-4.5 h-4.5" strokeWidth={2} />
-          </div>
+          <AnimatedIcon
+            icon={Icon}
+            variant="default"
+            size="w-4.5 h-4.5"
+            containerClass={`w-9 h-9 rounded-lg ${config.bgColor} ${config.iconColor}`}
+            strokeWidth={2}
+          />
 
           {/* Content */}
           <div className="flex-1 min-w-0">
