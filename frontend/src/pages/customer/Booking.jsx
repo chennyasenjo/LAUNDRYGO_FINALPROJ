@@ -1,52 +1,75 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  Banknote,
+  BedDouble,
+  CalendarCheck,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Clock3,
+  Info,
+  Layers,
+  Shirt,
+  Smartphone,
+  Sparkles,
+  UserRound,
+  Wallet,
+  WashingMachine,
+} from "lucide-react";
 
 /* =====================================================================
    Booking.jsx  –  LaundryGo "Book Laundry" (5 steps in one component)
-   JSX is on top, CSS is at the bottom (injected via <style>).
+   JSX is on top, styles are defined at the bottom of this file.
    Responsive: phone (<640px), desktop (1024px+)
 
    Route:  <Route path="/book" element={<Booking />} />
    On submit it goes to /orders and passes the new booking in router
    state (MyOrders.jsx picks it up and adds it as "Pending Approval").
 
-   Photos: set `image` on each service (e.g. "/images/wash-fold.jpg").
-   Without one, a colored placeholder with the emoji is shown.
    ===================================================================== */
 
 const STEPS = ["Service", "Schedule", "Details", "Payment", "Summary"];
 
 const NEXT_LABEL = [
-  "NEXT: CHOOSE SCHEDULE",
-  "NEXT: LAUNDRY DETAILS",
-  "NEXT: SELECT PAYMENT METHOD",
-  "NEXT: REVIEW BOOKING",
-  "SUBMIT BOOKING",
+  "Continue to schedule",
+  "Continue to details",
+  "Continue to payment",
+  "Review booking",
+  "Submit booking",
 ];
 
 const SERVICES = [
-  { id: "wash-dry-fold", name: "Wash, Dry & Fold", price: 30, eta: "24 hours", emoji: "✨", image: "", tint: "linear-gradient(135deg,#f9c5d1,#8fb8e8)", desc: "Everyday clothes washed, dried, and neatly folded." },
-  { id: "wash-dry-press", name: "Wash, Dry & Press", price: 50, eta: "24–48 hours", emoji: "👔", image: "", tint: "linear-gradient(135deg,#a9b8d6,#5f7fb0)", desc: "Clothes washed, dried, and pressed for a ready-to-wear finish." },
-  { id: "heavy-laundry", name: "Heavy Laundry", price: 40, eta: "24–48 hours", emoji: "🛏️", image: "", tint: "linear-gradient(135deg,#9aa5ae,#4b5963)", desc: "For bedsheets, towels, tablecloths, and other household laundry." },
-  { id: "comforter-curtains", name: "Comforter & Curtains", price: 70, eta: "", emoji: "🧺", image: "", tint: "linear-gradient(135deg,#8cc7d9,#3f8fb0)", desc: "Special care for bulky bedding and curtains." },
+  { id: "wash-dry-fold", name: "Wash, dry & fold", price: 30, eta: "24 hours", desc: "Everyday clothes washed, dried, and neatly folded." },
+  { id: "wash-dry-press", name: "Wash, dry & press", price: 50, eta: "24–48 hours", desc: "Clothes washed, dried, and pressed for a ready-to-wear finish." },
+  { id: "heavy-laundry", name: "Heavy laundry", price: 40, eta: "24–48 hours", desc: "For bedsheets, towels, tablecloths, and other household laundry." },
+  { id: "comforter-curtains", name: "Comforters & curtains", price: 70, eta: "", desc: "Special care for bulky bedding and curtains." },
 ];
 
 const TIME_SLOTS = ["8:00 AM", "10:00 AM", "12:00 PM", "2:00 PM", "4:00 PM"];
 
 const ADDONS = [
-  { id: "downy", name: "Fabric Conditioner / Downy", price: 15 },
-  { id: "rinse", name: "Extra Rinse", price: 10 },
-  { id: "stain", name: "Stain Treatment", price: 20 },
+  { id: "downy", name: "Fabric conditioner / Downy", price: 15 },
+  { id: "rinse", name: "Extra rinse", price: 10 },
+  { id: "stain", name: "Stain treatment", price: 20 },
 ];
 
 const PAYMENTS = [
-  { id: "cash", emoji: "💰", label: "Cash", title: "💰 Pay with cash.", desc: "The final amount will be shown once your laundry has been weighed, and payment will be collected when you pick up your laundry." },
-  { id: "gcash", emoji: "📱", label: "GCash", title: "📱 Pay via GCash.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
-  { id: "maya", emoji: "💚", label: "Maya", title: "💚 Pay via Maya.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
+  { id: "cash", label: "Cash", title: "Pay with cash.", desc: "The final amount will be shown once your laundry has been weighed, and payment will be collected when you pick up your laundry." },
+  { id: "gcash", label: "GCash", title: "Pay via GCash.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
+  { id: "maya", label: "Maya", title: "Pay via Maya.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
 ];
 
 const MIN_WEIGHT = 3;
 const peso = (n) => `₱${Number(n).toLocaleString("en-PH", { maximumFractionDigits: 2 })}`;
+const getDateKey = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const getDateFromKey = (key) => {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day);
+};
 
 /* Next 15 days, starting today */
 const buildDays = () =>
@@ -62,19 +85,22 @@ const buildDays = () =>
     };
   });
 
-const Check = ({ size = 12, color = "currentColor" }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M5 12.5l4.5 4.5L19 7" />
-  </svg>
-);
-
 export default function Booking() {
   const navigate = useNavigate();
-  const days = useMemo(buildDays, []);
+  const { state } = useLocation();
+  const days = useMemo(() => buildDays(), []);
 
   const [step, setStep] = useState(0); // 0–4
-  const [form, setForm] = useState({
-    serviceId: "",
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  });
+  const [focusedDate, setFocusedDate] = useState("");
+  const dayButtonRefs = useRef({});
+  const [form, setForm] = useState(() => ({
+    serviceId: SERVICES.some((service) => service.id === state?.serviceId)
+      ? state.serviceId
+      : "",
     date: "",
     time: "",
     weight: MIN_WEIGHT,
@@ -82,7 +108,7 @@ export default function Booking() {
     notes: "",
     addons: [],
     payment: "",
-  });
+  }));
 
   const update = (field, value) => setForm((f) => ({ ...f, [field]: value }));
   const toggleAddon = (id) =>
@@ -96,11 +122,59 @@ export default function Booking() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [step]);
 
+  useEffect(() => {
+    if (focusedDate) dayButtonRefs.current[focusedDate]?.focus();
+  }, [calendarMonth, focusedDate]);
+
   /* ---------- Derived values ---------- */
   const service = SERVICES.find((s) => s.id === form.serviceId);
   const dateObj = days.find((d) => d.key === form.date);
+  const availableDateKeys = useMemo(() => new Set(days.map((day) => day.key)), [days]);
+  const firstAvailableDate = getDateFromKey(days[0].key);
+  const lastAvailableDate = getDateFromKey(days[days.length - 1].key);
+  const todayKey = getDateKey(new Date());
+  const firstMonth = new Date(firstAvailableDate.getFullYear(), firstAvailableDate.getMonth(), 1);
+  const lastMonth = new Date(lastAvailableDate.getFullYear(), lastAvailableDate.getMonth(), 1);
+  const daysInCalendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate();
+  const leadingCalendarCells = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1).getDay();
+  const calendarCells = Array.from(
+    { length: Math.ceil((leadingCalendarCells + daysInCalendarMonth) / 7) * 7 },
+    (_, index) => {
+      const dayNumber = index - leadingCalendarCells + 1;
+      if (dayNumber < 1 || dayNumber > daysInCalendarMonth) return null;
+      const date = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), dayNumber);
+      return { key: getDateKey(date), date, day: dayNumber };
+    },
+  );
+  const calendarWeeks = Array.from({ length: calendarCells.length / 7 }, (_, index) =>
+    calendarCells.slice(index * 7, index * 7 + 7),
+  );
+  const visibleCalendarDays = calendarCells.filter(Boolean);
+  const initialFocusDate =
+    visibleCalendarDays.find((day) => day.key === form.date)?.key
+    || visibleCalendarDays.find((day) => day.key === todayKey)?.key
+    || visibleCalendarDays[0]?.key;
+  const selectedDateLabel = dateObj
+    ? getDateFromKey(dateObj.key).toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    })
+    : "";
   const payment = PAYMENTS.find((p) => p.id === form.payment);
   const chosenAddons = ADDONS.filter((a) => form.addons.includes(a.id));
+  const serviceIcons = {
+    "wash-dry-fold": Sparkles,
+    "wash-dry-press": Shirt,
+    "heavy-laundry": BedDouble,
+    "comforter-curtains": Layers,
+  };
+  const paymentIcons = {
+    cash: Banknote,
+    gcash: Smartphone,
+    maya: Wallet,
+  };
 
   const { base, addonsTotal, total } = useMemo(() => {
     const b = service ? service.price * form.weight : 0;
@@ -116,6 +190,30 @@ export default function Booking() {
     !!form.payment,
     true,
   ][step];
+
+  const moveCalendarFocus = (event, dateKey) => {
+    const offsets = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -7,
+      ArrowDown: 7,
+    };
+    const offset = offsets[event.key];
+    if (offset === undefined) return;
+
+    event.preventDefault();
+    const targetDate = getDateFromKey(dateKey);
+    targetDate.setDate(targetDate.getDate() + offset);
+    const targetMonth = new Date(targetDate.getFullYear(), targetDate.getMonth(), 1);
+    if (targetMonth < firstMonth) targetDate.setTime(firstMonth.getTime());
+    if (targetMonth > lastMonth) {
+      targetDate.setTime(new Date(lastMonth.getFullYear(), lastMonth.getMonth() + 1, 0).getTime());
+    }
+
+    setFocusedDate(getDateKey(targetDate));
+    const focusMonth = new Date(targetDate.getFullYear(), targetDate.getMonth(), 1);
+    if (focusMonth.getTime() !== calendarMonth.getTime()) setCalendarMonth(focusMonth);
+  };
 
   /* ---------- Navigation ---------- */
   const back = () => (step === 0 ? navigate("/services") : setStep((s) => s - 1));
@@ -152,120 +250,207 @@ export default function Booking() {
   return (
     <>
       <style>{css}</style>
-
-      <div className="bk-app">
-        {/* Header */}
-        <header className="bk-header">
-          <div className="bk-header-inner">
-            <div className="bk-header-top">
-              <button type="button" className="bk-back" aria-label="Go back" onClick={back}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M15 5l-7 7 7 7" />
-                </svg>
-              </button>
-              <button type="button" className="bk-avatar" aria-label="Profile" onClick={() => navigate("/profile")}>MS</button>
-            </div>
-            <h1 className="bk-title">Book Laundry</h1>
-            <p className="bk-sub">Step {step + 1} of 5 — {STEPS[step]}</p>
-          </div>
-        </header>
-
-        <main className="bk-content">
-          {/* Stepper */}
-          <ol className="bk-stepper" aria-label="Booking progress">
-            {STEPS.map((label, i) => {
-              const st = i < step ? "done" : i === step ? "current" : "todo";
-              return (
-                <li key={label} className={`bk-stepper-item ${st}`} aria-current={st === "current" ? "step" : undefined}>
-                  <span className="bk-stepper-circle">{st === "done" ? <Check size={13} color="#fff" /> : i + 1}</span>
-                  <span className="bk-stepper-label">{label}</span>
-                </li>
-              );
-            })}
-          </ol>
-
-          {/* ---------------- STEP 1: SERVICE ---------------- */}
-          {step === 0 && (
-            <section>
-              <h2 className="bk-heading">Select a Service</h2>
-              <div className="bk-svc-grid" role="radiogroup" aria-label="Services">
+      <BookingLayout step={step} onBack={back} onProfile={() => navigate("/profile")}>
+        {step === 0 && (
+          <div className="bk-service-layout">
+            <section className="bk-service-section">
+              <h2 className="bk-heading">Choose a service</h2>
+              <div className="bk-svc-grid" role="radiogroup" aria-label="Choose a laundry service">
                 {SERVICES.map((s) => {
                   const on = form.serviceId === s.id;
+                  const ServiceIcon = serviceIcons[s.id];
                   return (
                     <button
                       type="button"
                       role="radio"
                       aria-checked={on}
+                      aria-label={`${s.name}, ${peso(s.price)} per kilogram`}
                       key={s.id}
                       className={`bk-svc${on ? " selected" : ""}`}
                       onClick={() => update("serviceId", s.id)}
                     >
-                      <span
-                        className="bk-svc-photo"
-                        style={s.image ? { backgroundImage: `url(${s.image})` } : { background: s.tint }}
-                      >
-                        {!s.image && <span className="bk-svc-emoji">{s.emoji}</span>}
+                      <span className="bk-svc-icon" aria-hidden="true">
+                        <ServiceIcon size={23} strokeWidth={1.8} />
                       </span>
                       <span className="bk-svc-body">
-                        <span className="bk-svc-name">{s.name}</span>
+                        <span className="bk-svc-title-row">
+                          <span className="bk-svc-name">{s.name}</span>
+                          {s.id === "wash-dry-fold" && <span className="bk-popular">Most popular</span>}
+                        </span>
                         <span className="bk-svc-desc">{s.desc}</span>
-                        <span className="bk-svc-price">{peso(s.price)}/kg</span>
+                        <span className="bk-svc-meta">
+                          <span><Clock3 size={14} aria-hidden="true" />{s.eta || "Turnaround varies"}</span>
+                          <span>Min. {MIN_WEIGHT} kg</span>
+                        </span>
                       </span>
-                      <span className="bk-radio">{on && <span className="bk-radio-dot" />}</span>
+                      <span className="bk-svc-choice">
+                        <span className="bk-svc-price">{peso(s.price)} <small>/ kg</small></span>
+                        <span className="bk-radio" aria-hidden="true">{on && <Check size={14} />}</span>
+                      </span>
                     </button>
                   );
                 })}
               </div>
-
-              <div className="bk-selbox" aria-live="polite">
-                <p className="bk-selbox-small">{service ? "Selected service" : "No service selected yet"}</p>
-                <p className="bk-selbox-title">{service ? service.name : "Choose a service"}</p>
-                <p className="bk-selbox-text">
-                  {service
-                    ? `${peso(service.price)}/kg${service.eta ? ` · Est. ${service.eta}` : ""}`
-                    : "Pricing will appear here after selection"}
-                </p>
-              </div>
             </section>
-          )}
+
+            <aside className="bk-summary" aria-live="polite">
+              <h2 className="bk-summary-heading">Booking summary</h2>
+              {service ? (
+                <div className="bk-summary-details">
+                  <div className="bk-summary-service">
+                    <span className="bk-summary-icon" aria-hidden="true"><WashingMachine size={20} /></span>
+                    <div>
+                      <p className="bk-summary-name">{service.name}</p>
+                      <p className="bk-summary-price">{peso(service.price)} / kg</p>
+                    </div>
+                  </div>
+                  <dl className="bk-summary-list">
+                    <div><dt>Turnaround</dt><dd>{service.eta || "Varies"}</dd></div>
+                    <div><dt>Minimum weight</dt><dd>{MIN_WEIGHT} kg</dd></div>
+                  </dl>
+                  <p className="bk-summary-note">Final price is based on the weighed laundry.</p>
+                </div>
+              ) : (
+                <div className="bk-summary-empty">
+                  <span className="bk-summary-icon" aria-hidden="true"><WashingMachine size={20} /></span>
+                  <div>
+                    <p className="bk-summary-name">No service selected</p>
+                    <p className="bk-summary-note">Choose a service to see the price.</p>
+                  </div>
+                </div>
+              )}
+              <button type="button" className="bk-next bk-summary-next" disabled={!canNext} onClick={next}>
+                <span className="bk-summary-next-desktop">Continue to schedule</span>
+                <span className="bk-summary-next-mobile">Continue</span>
+              </button>
+            </aside>
+          </div>
+        )}
 
           {/* ---------------- STEP 2: SCHEDULE ---------------- */}
           {step === 1 && (
-            <section>
-              <h2 className="bk-heading">Drop-off Schedule</h2>
-              <p className="bk-lead">LaundryGo is drop-off only. Select your preferred date and time.</p>
+            <section className="bk-schedule-step">
+              <div className="bk-schedule-content">
+                <h2 className="bk-heading">Drop-off schedule</h2>
+                <p className="bk-lead">LaundryGo is drop-off only. Select your preferred date and time.</p>
 
-              <h3 className="bk-label">Select Date</h3>
-              <div className="bk-dates" role="radiogroup" aria-label="Drop-off date">
-                {days.map((d) => (
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={form.date === d.key}
-                    key={d.key}
-                    className={`bk-date${form.date === d.key ? " selected" : ""}`}
-                    onClick={() => update("date", d.key)}
-                  >
-                    <span className="bk-date-wd">{d.wd}</span>
-                    <span className="bk-date-num">{d.day}</span>
-                  </button>
-                ))}
-              </div>
+                <div className="bk-schedule-layout">
+                  <div className="bk-calendar-card">
+                  <div className="bk-calendar-header">
+                    <h3>
+                      {calendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+                    </h3>
+                    <div className="bk-calendar-nav">
+                      <button
+                        type="button"
+                        aria-label="Previous month"
+                        disabled={calendarMonth <= firstMonth}
+                        onClick={() => {
+                          setFocusedDate("");
+                          setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1));
+                        }}
+                      >
+                        <ChevronLeft size={18} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next month"
+                        disabled={calendarMonth >= lastMonth}
+                        onClick={() => {
+                          setFocusedDate("");
+                          setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1));
+                        }}
+                      >
+                        <ChevronRight size={18} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
 
-              <h3 className="bk-label">Select Time Slot</h3>
-              <div className="bk-times" role="radiogroup" aria-label="Time slot">
-                {TIME_SLOTS.map((t) => (
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={form.time === t}
-                    key={t}
-                    className={`bk-time${form.time === t ? " selected" : ""}`}
-                    onClick={() => update("time", t)}
-                  >
-                    {t}
-                  </button>
-                ))}
+                  <div className="bk-calendar-grid" role="grid" aria-label="Choose a drop-off date">
+                    <div className="bk-calendar-weekdays" role="row">
+                      {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((weekday) => (
+                        <span role="columnheader" key={weekday}>{weekday}</span>
+                      ))}
+                    </div>
+                    {calendarWeeks.map((week, weekIndex) => (
+                      <div className="bk-calendar-week" role="row" key={weekIndex}>
+                        {week.map((day, dayIndex) => {
+                          if (!day) {
+                            return <span className="bk-calendar-empty" role="gridcell" aria-hidden="true" key={`empty-${weekIndex}-${dayIndex}`} />;
+                          }
+
+                          const available = availableDateKeys.has(day.key);
+                          const selected = form.date === day.key;
+                          const today = todayKey === day.key;
+                          const calendarDateLabel = day.date.toLocaleDateString("en-US", {
+                            weekday: "long",
+                            month: "long",
+                            day: "numeric",
+                            year: "numeric",
+                          });
+                          const focusKey = visibleCalendarDays.some((visibleDay) => visibleDay.key === focusedDate)
+                            ? focusedDate
+                            : initialFocusDate;
+
+                          return (
+                            <span className="bk-calendar-cell" role="gridcell" key={day.key}>
+                              <button
+                                type="button"
+                                className={`bk-calendar-day${today ? " today" : ""}${selected ? " selected" : ""}${!available ? " unavailable" : ""}`}
+                                aria-label={calendarDateLabel}
+                                aria-pressed={selected}
+                                aria-disabled={!available}
+                                tabIndex={day.key === focusKey ? 0 : -1}
+                                ref={(element) => { dayButtonRefs.current[day.key] = element; }}
+                                onClick={() => {
+                                  if (!available) return;
+                                  update("date", day.key);
+                                  setFocusedDate(day.key);
+                                }}
+                                onKeyDown={(event) => moveCalendarFocus(event, day.key)}
+                              >
+                                {day.day}
+                              </button>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+
+                  <p className="bk-calendar-selection" aria-live="polite">
+                    <CalendarCheck size={16} aria-hidden="true" />
+                    {selectedDateLabel ? `Selected: ${selectedDateLabel}` : "Select a date to see available times."}
+                  </p>
+                  </div>
+
+                  <div className="bk-time-panel">
+                    <h3 className="bk-label">
+                      {dateObj ? `Available times for ${dateObj.label}` : "Available times"}
+                    </h3>
+                    <div className="bk-times" role="radiogroup" aria-label="Available times">
+                      {TIME_SLOTS.map((t) => (
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={form.time === t}
+                          key={t}
+                          className={`bk-time${form.time === t ? " selected" : ""}`}
+                          disabled={!form.date}
+                          onClick={() => update("time", t)}
+                        >
+                          <Clock3 size={15} aria-hidden="true" />
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="bk-schedule-actions">
+                      <button type="button" className="bk-next bk-schedule-next" disabled={!canNext} onClick={next}>
+                        {NEXT_LABEL[1]}
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </section>
           )}
@@ -273,11 +458,11 @@ export default function Booking() {
           {/* ---------------- STEP 3: DETAILS ---------------- */}
           {step === 2 && (
             <section>
-              <h2 className="bk-heading">Laundry Details</h2>
+              <h2 className="bk-heading">Laundry details</h2>
               <div className="bk-two">
                 <div className="bk-stack">
                   <div className="bk-card">
-                    <h3 className="bk-label flat">Estimated Laundry Weight (kg)</h3>
+                    <h3 className="bk-label flat">Estimated laundry weight (kg)</h3>
                     <div className="bk-counter">
                       <button type="button" aria-label="Decrease weight" disabled={form.weight <= MIN_WEIGHT} onClick={() => update("weight", Math.max(MIN_WEIGHT, form.weight - 0.5))}>−</button>
                       <output aria-live="polite">{form.weight}</output>
@@ -287,7 +472,7 @@ export default function Booking() {
                   </div>
 
                   <div className="bk-card">
-                    <h3 className="bk-label flat">Number of Bags / Items (optional)</h3>
+                    <h3 className="bk-label flat">Number of bags / items (optional)</h3>
                     <div className="bk-counter">
                       <button type="button" aria-label="Decrease count" disabled={form.bags === null} onClick={() => update("bags", form.bags <= 1 ? null : form.bags - 1)}>−</button>
                       <output aria-live="polite">{form.bags ?? "—"}</output>
@@ -311,7 +496,7 @@ export default function Booking() {
 
                 <div className="bk-stack">
                   <div className="bk-card">
-                    <h3 className="bk-label flat">Optional Add-ons</h3>
+                    <h3 className="bk-label flat">Optional add-ons</h3>
                     <div className="bk-addons">
                       {ADDONS.map((a) => {
                         const on = form.addons.includes(a.id);
@@ -336,7 +521,7 @@ export default function Booking() {
                       <b>+{peso(addonsTotal)}</b>
                     </div>
                     <div className="bk-line total">
-                      <span>Estimated Total</span>
+                      <span>Estimated total</span>
                       <b>{peso(total)}</b>
                     </div>
                     <p className="bk-hint center">Final price based on actual weight</p>
@@ -349,10 +534,10 @@ export default function Booking() {
 
           {/* ---------------- STEP 4: PAYMENT ---------------- */}
           {step === 3 && (
-            <section>
-              <h2 className="bk-heading">Preferred Payment Method</h2>
+            <section className="bk-payment-page">
+              <h2 className="bk-heading">Preferred payment method</h2>
               <div className="bk-note" role="note">
-                <span className="bk-note-icon" aria-hidden="true">💡</span>
+                <span className="bk-note-icon" aria-hidden="true"><Info size={20} /></span>
                 <div>
                   <p className="bk-note-title">For reference only</p>
                   <p className="bk-note-text">
@@ -364,11 +549,12 @@ export default function Booking() {
               <div className="bk-pay-list" role="radiogroup" aria-label="Payment method">
                 {PAYMENTS.map((p) => {
                   const on = form.payment === p.id;
+                  const PaymentIcon = paymentIcons[p.id];
                   return (
                     <button type="button" role="radio" aria-checked={on} key={p.id} className={`bk-pay${on ? " selected" : ""}`} onClick={() => update("payment", p.id)}>
-                      <span className="bk-pay-icon" aria-hidden="true">{p.emoji}</span>
+                      <span className="bk-pay-icon" aria-hidden="true"><PaymentIcon size={24} /></span>
                       <span className="bk-pay-body">
-                        <span className="bk-pay-title">{p.title}</span>
+                        <span className="bk-pay-title">{p.title.replace(/\.$/, "")}</span>
                         <span className="bk-pay-desc">{p.desc}</span>
                       </span>
                       <span className="bk-radio">{on && <span className="bk-radio-dot" />}</span>
@@ -376,34 +562,39 @@ export default function Booking() {
                   );
                 })}
               </div>
+              <div className="bk-payment-actions">
+                <button type="button" className="bk-next bk-payment-next" disabled={!canNext} onClick={next}>
+                  {NEXT_LABEL[step]}
+                </button>
+              </div>
             </section>
           )}
 
           {/* ---------------- STEP 5: SUMMARY ---------------- */}
           {step === 4 && (
             <section>
-              <h2 className="bk-heading">Review Your Booking</h2>
+              <h2 className="bk-heading">Review your booking</h2>
               <div className="bk-two">
                 <div className="bk-card">
                   <dl className="bk-rows">
                     <Row k="Service" v={service?.name} />
                     <Row k="Rate" v={service ? `${peso(service.price)}/kg` : "—"} />
-                    <Row k="Estimated Laundry Weight" v={`${form.weight} kg`} sub="(Based on your input)" />
-                    <Row k="Fulfillment Option" v="Drop-off at store" />
-                    <Row k="Drop-off Date" v={dateObj?.label} />
-                    <Row k="Drop-off Time" v={form.time} />
-                    <Row k="Bags / Items" v={form.bags ?? "Not specified"} />
+                    <Row k="Estimated laundry weight" v={`${form.weight} kg`} sub="(Based on your input)" />
+                    <Row k="Fulfillment option" v="Drop-off at store" />
+                    <Row k="Drop-off date" v={dateObj?.label} />
+                    <Row k="Drop-off time" v={form.time} />
+                    <Row k="Bags / items" v={form.bags ?? "Not specified"} />
                     <Row k="Add-ons" v={chosenAddons.length ? chosenAddons.map((a) => a.name).join(", ") : "None"} />
-                    <Row k="Preferred Payment" v={payment ? `${payment.emoji} ${payment.label}` : "—"} accent />
-                    <Row k="Add-ons Total" v={peso(addonsTotal)} />
-                    <Row k="Estimated Total" v={peso(total)} total />
+                    <Row k="Preferred payment" v={payment?.label ?? "—"} accent />
+                    <Row k="Add-ons total" v={peso(addonsTotal)} />
+                    <Row k="Estimated total" v={peso(total)} total />
                   </dl>
                   {form.notes && <p className="bk-notes-view"><b>Instructions:</b> {form.notes}</p>}
                   <p className="bk-hint center">Final price will be based on the actual weight measured by our staff.</p>
                 </div>
 
                 <div className="bk-before">
-                  <h3 className="bk-before-title">📋 Before you submit</h3>
+                  <h3 className="bk-before-title"><ClipboardList size={18} aria-hidden="true" /> Before you submit</h3>
                   <ul>
                     <li>Drop off your laundry at LaundryGo on your selected date &amp; time.</li>
                     <li>The final price will be calculated after the owner weighs your laundry.</li>
@@ -415,15 +606,54 @@ export default function Booking() {
             </section>
           )}
 
-          {/* Footer button */}
-          <div className="bk-footer">
-            <button type="button" className="bk-next" disabled={!canNext} onClick={next}>
-              {NEXT_LABEL[step]}
-            </button>
-          </div>
-        </main>
-      </div>
+          {step !== 0 && step !== 1 && step !== 3 && (
+            <div className="bk-footer">
+              <button type="button" className="bk-next" disabled={!canNext} onClick={next}>
+                {NEXT_LABEL[step]}
+              </button>
+            </div>
+          )}
+      </BookingLayout>
     </>
+  );
+}
+
+function BookingLayout({ step, onBack, onProfile, children }) {
+  return (
+    <div className="bk-app">
+      <header className="bk-header">
+        <div className="bk-header-inner">
+          <div className="bk-header-left">
+            <button type="button" className="bk-back" aria-label="Go back" onClick={onBack}>
+              <ArrowLeft size={18} aria-hidden="true" />
+            </button>
+            <div className="bk-header-copy">
+              <h1 className="bk-title">Book laundry</h1>
+              <p className="bk-sub">Step {step + 1} of 5: {STEPS[step]}</p>
+            </div>
+          </div>
+          <button type="button" className="bk-avatar" aria-label="Profile" onClick={onProfile}>
+            <UserRound size={18} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+      <main className="bk-content">
+        <nav className="bk-stepper-card" aria-label="Booking progress">
+          <ol className="bk-stepper">
+            {STEPS.map((label, i) => {
+              const status = i < step ? "done" : i === step ? "current" : "todo";
+              return (
+                <li key={label} className={`bk-stepper-item ${status}`} aria-current={status === "current" ? "step" : undefined}>
+                  <span className="bk-stepper-circle">{status === "done" ? <Check size={14} aria-hidden="true" /> : i + 1}</span>
+                  <span className="bk-stepper-label">{label}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+        <div className={`bk-page-content${step === 0 ? " is-service-step" : step === 1 ? " is-schedule-step" : ""}`}>{children}</div>
+      </main>
+    </div>
   );
 }
 
@@ -463,10 +693,10 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid #1c7d90; outli
   background: linear-gradient(160deg, #3bb9cc 0%, #2a9fb5 100%);
   color: #fff;
   padding: 20px 20px 22px;
-  border-radius: 0 0 28px 28px;
+  border-radius: 0;
   box-shadow: 0 6px 16px rgba(42, 159, 181, 0.25);
 }
-.bk-header-inner { max-width: 820px; margin: 0 auto; }
+.bk-header-inner { width: 100%; max-width: none; margin: 0; }
 .bk-header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .bk-back {
   width: 38px; height: 38px; border-radius: 50%; border: none;
@@ -483,7 +713,7 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid #1c7d90; outli
 .bk-sub { font-size: 12px; opacity: 0.92; }
 
 /* Content */
-.bk-content { max-width: 820px; margin: 0 auto; padding: 18px 16px 40px; }
+.bk-content { width: 100%; max-width: none; margin: 0; padding: 18px 16px 40px; }
 
 /* Stepper */
 .bk-stepper { display: flex; margin-bottom: 20px; }
@@ -678,8 +908,8 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid #1c7d90; outli
 
 /* ================= DESKTOP (1024px+) ================= */
 @media (min-width: 1024px) {
-  .bk-header-inner, .bk-content { max-width: 1000px; }
-  .bk-header { padding: 32px 48px 32px; border-radius: 0 0 40px 40px; }
+  .bk-header-inner, .bk-content { max-width: none; }
+  .bk-header { padding: 32px 48px 32px; border-radius: 0; }
   .bk-title { font-size: 32px; }
   .bk-content { padding: 32px 48px 64px; }
 
@@ -698,5 +928,1227 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid #1c7d90; outli
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Booking page refresh */
+html, body, #root {
+  min-height: 100vh;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  text-align: left;
+}
+.bk-app {
+  min-height: 100vh;
+  width: 100%;
+  background: #f0f9fa;
+  color: #0f2a33;
+  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+}
+.bk-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  width: 100%;
+  height: 72px;
+  padding: 0;
+  border-radius: 0;
+  background: linear-gradient(110deg, #117983 0%, #16828c 100%);
+  box-shadow: 0 3px 12px rgba(15, 73, 82, 0.13);
+}
+.bk-header-inner {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bk-header-left {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.bk-back, .bk-avatar {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+}
+.bk-back {
+  color: #fff;
+  background: rgba(255,255,255,.18);
+}
+.bk-back:hover { background: rgba(255,255,255,.28); }
+.bk-avatar {
+  flex: 0 0 36px;
+  color: #147d89;
+  background: #fff;
+}
+.bk-header-copy { min-width: 0; text-align: left; }
+.bk-title {
+  margin: 0 0 2px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.2;
+}
+.bk-sub { color: rgba(255,255,255,.88); font-size: 13px; line-height: 1.25; }
+.bk-content {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 24px;
+}
+.bk-stepper-card {
+  width: 100%;
+  margin-bottom: 24px;
+  padding: 24px;
+  border: 1px solid #e3eff0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(15,42,51,.04);
+}
+.bk-stepper { width: 100%; margin: 0; }
+.bk-stepper-item { gap: 8px; }
+.bk-stepper-item:not(:last-child)::after {
+  top: 13px;
+  height: 2px;
+  background: #dce8ea;
+}
+.bk-stepper-item.done:not(:last-child)::after { background: #188d98; }
+.bk-stepper-circle {
+  width: 28px;
+  height: 28px;
+  background: #e7eff0;
+  color: #607880;
+  font-size: 12px;
+  font-weight: 600;
+}
+.bk-stepper-item.current .bk-stepper-circle {
+  background: #117983;
+  color: #fff;
+  box-shadow: 0 0 0 4px rgba(22,141,152,.16);
+}
+.bk-stepper-item.done .bk-stepper-circle { background: #117983; color: #fff; }
+.bk-stepper-label { color: #607880; font-size: 13px; font-weight: 500; }
+.bk-stepper-item.current .bk-stepper-label { color: #116f79; font-weight: 600; }
+.bk-service-layout {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 24px;
+  align-items: start;
+}
+.bk-service-section { min-width: 0; }
+.bk-heading {
+  margin: 0 0 16px;
+  color: #0f2a33;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.bk-svc-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: auto;
+  max-width: none;
+  margin-left: 32px;
+  box-sizing: border-box;
+}
+.bk-svc {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  min-height: 100px;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  overflow: visible;
+  border: 1px solid #d5eef1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.bk-svc:hover {
+  border-color: #9dcfd4;
+  box-shadow: 0 5px 16px rgba(15,73,82,.08);
+}
+.bk-svc.selected {
+  border: 2px solid #168d98;
+  background: #f0f9fa;
+}
+.bk-svc:focus-visible {
+  outline: 3px solid rgba(22,141,152,.38);
+  outline-offset: 3px;
+}
+.bk-svc-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: #147f89;
+  background: #e5f5f6;
+}
+.bk-svc-body {
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
+  padding: 0;
+}
+.bk-svc-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.bk-svc-name { color: #0f2a33; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.bk-popular {
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #116f79;
+  background: #dff3f4;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.bk-svc-desc { color: #3b5560; font-size: 14px; line-height: 1.4; }
+.bk-svc-meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 2px; }
+.bk-svc-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #627b84;
+  font-size: 12px;
+  font-weight: 500;
+}
+.bk-svc-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 auto;
+}
+.bk-svc-price { color: #147f89; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.bk-svc-price small { font-size: 12px; font-weight: 500; }
+.bk-radio {
+  width: 22px;
+  height: 22px;
+  border-color: #718890;
+  color: #fff;
+}
+.bk-svc.selected .bk-radio { border-color: #168d98; background: #168d98; }
+.bk-summary {
+  position: sticky;
+  top: 96px;
+  width: 380px;
+  padding: 20px;
+  border: 1px solid #d5eef1;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(15,42,51,.06);
+}
+.bk-summary-heading {
+  margin: 0 0 18px;
+  color: #0f2a33;
+  font-size: 18px;
+  font-weight: 600;
+}
+.bk-summary-empty, .bk-summary-service { display: flex; align-items: center; gap: 12px; }
+.bk-summary-empty { min-height: 66px; }
+.bk-summary-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  color: #147f89;
+  background: #e5f5f6;
+}
+.bk-summary-name { color: #0f2a33; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.bk-summary-price { margin-top: 3px; color: #147f89; font-size: 14px; font-weight: 600; }
+.bk-summary-note { margin-top: 4px; color: #5e7780; font-size: 13px; line-height: 1.45; }
+.bk-summary-list { margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid #e3eff0; }
+.bk-summary-list > div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.bk-summary-list dt { color: #627b84; font-size: 13px; }
+.bk-summary-list dd { color: #0f2a33; font-size: 13px; font-weight: 600; text-align: right; }
+.bk-summary-details > .bk-summary-note { margin-top: 13px; }
+.bk-summary-next {
+  width: 100%;
+  max-width: none;
+  height: 48px;
+  margin-top: 20px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 10px;
+  color: #fff;
+  background: #117983;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.bk-summary-next:hover:not(:disabled) { background: #0f6f78; box-shadow: 0 4px 12px rgba(22,141,152,.2); }
+.bk-summary-next:disabled { color: #fff; background: #a9d8dc; cursor: not-allowed; }
+.bk-summary-next-mobile { display: none; }
+.bk-footer { margin-top: 24px; }
+.bk-footer .bk-next {
+  max-width: 360px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  background: #117983;
+  letter-spacing: normal;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.bk-note { background: #e5f5f6; border-color: #c7e9ec; }
+.bk-note-icon { display: inline-flex; color: #147f89; }
+.bk-note-title, .bk-note-text { color: #285762; }
+.bk-pay-icon { display: inline-flex; color: #147f89; }
+.bk-before-title { display: flex; align-items: center; gap: 8px; color: #0f2a33; }
+
+@media (max-width: 900px) {
+  .bk-header { height: 64px; }
+  .bk-header-inner { padding: 0 16px; }
+  .bk-content { padding: 16px 16px 32px; }
+  .bk-stepper-card { margin-bottom: 20px; padding: 16px; }
+  .bk-stepper-item { gap: 4px; }
+  .bk-stepper-label { display: none; }
+  .bk-stepper-item.current .bk-stepper-label { display: block; font-size: 12px; }
+  .bk-stepper-item:not(:last-child)::after { left: calc(50% + 17px); right: calc(-50% + 17px); }
+  .bk-service-layout { grid-template-columns: minmax(0, 1fr); }
+  .bk-heading { font-size: 20px; }
+  .bk-svc { min-height: 0; gap: 11px; padding: 13px 12px; }
+  .bk-svc-icon { width: 42px; height: 42px; flex-basis: 42px; }
+  .bk-svc-body { gap: 4px; }
+  .bk-svc-name { font-size: 15px; }
+  .bk-svc-desc { font-size: 13px; }
+  .bk-svc-choice { flex-direction: column-reverse; gap: 7px; }
+  .bk-svc-price { font-size: 14px; }
+  .bk-svc-price small { font-size: 11px; }
+  .bk-summary {
+    position: fixed;
+    z-index: 9;
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: auto;
+    padding: 12px;
+    border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(15,42,51,.16);
+  }
+  .bk-summary-heading, .bk-summary-list, .bk-summary-details > .bk-summary-note { display: none; }
+  .bk-summary-empty, .bk-summary-service { min-height: 0; max-width: calc(100% - 130px); gap: 9px; }
+  .bk-summary-icon { display: none; }
+  .bk-summary-name { font-size: 14px; }
+  .bk-summary-price, .bk-summary-empty .bk-summary-note { font-size: 12px; }
+  .bk-summary-next {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: auto;
+    min-width: 118px;
+    height: 42px;
+    margin: 0;
+    padding: 0 12px;
+  }
+  .bk-summary-next-desktop { display: none; }
+  .bk-summary-next-mobile { display: inline; }
+  .bk-footer { margin-top: 20px; }
+  .bk-app:has(.bk-summary) .bk-content { padding-bottom: 112px; }
+  .bk-two { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 390px) {
+  .bk-svc { gap: 8px; padding: 11px 9px; }
+  .bk-svc-icon { width: 38px; height: 38px; flex-basis: 38px; }
+  .bk-svc-meta { gap: 8px; }
+  .bk-summary-next { min-width: 104px; }
+}
+
+/* Monthly drop-off calendar */
+.bk-schedule-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.bk-calendar-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 20px;
+  border: 1px solid #d5eef1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(15,42,51,.06);
+}
+.bk-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.bk-calendar-header h3 {
+  color: #0f2a33;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.bk-calendar-nav { display: flex; gap: 8px; }
+.bk-calendar-nav button {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d5eef1;
+  border-radius: 50%;
+  color: #147f89;
+  background: #fff;
+  cursor: pointer;
+}
+.bk-calendar-nav button:hover:not(:disabled) { background: #e5f5f6; }
+.bk-calendar-nav button:disabled { color: #9aadb2; cursor: not-allowed; }
+.bk-calendar-nav button:focus-visible,
+.bk-calendar-day:focus-visible {
+  outline: 3px solid rgba(20,127,137,.42);
+  outline-offset: 2px;
+}
+.bk-calendar-grid { display: flex; flex-direction: column; gap: 4px; }
+.bk-calendar-weekdays, .bk-calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+  align-items: center;
+}
+.bk-calendar-weekdays { margin-bottom: 4px; }
+.bk-calendar-weekdays > span {
+  color: #5e7780;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+.bk-calendar-cell, .bk-calendar-empty {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bk-calendar-day {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  color: #0f2a33;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease, box-shadow .16s ease;
+}
+.bk-calendar-day:hover:not([aria-disabled="true"]):not(.selected) { background: #e5f5f6; }
+.bk-calendar-day.today { box-shadow: inset 0 0 0 1px #147f89; }
+.bk-calendar-day.selected {
+  color: #fff;
+  background: #117983;
+  box-shadow: 0 3px 8px rgba(17,121,131,.24);
+  font-weight: 600;
+}
+.bk-calendar-day.unavailable {
+  color: #738990;
+  background: transparent;
+  cursor: not-allowed;
+}
+.bk-calendar-day.unavailable:hover { background: transparent; }
+.bk-calendar-selection {
+  min-height: 20px;
+  margin-top: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: #5e7780;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.bk-calendar-selection svg { flex: 0 0 auto; color: #147f89; }
+.bk-time-panel { min-width: 0; }
+.bk-time-panel .bk-label {
+  margin: 0 0 12px;
+  color: #0f2a33;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.bk-time-panel .bk-times { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bk-time-panel .bk-time {
+  min-height: 46px;
+  padding: 10px;
+  border: 1px solid #d5eef1;
+  border-radius: 10px;
+  color: #0f2a33;
+  background: #fff;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+.bk-time-panel .bk-time.selected { border-color: #117983; color: #fff; background: #117983; }
+.bk-time-panel .bk-time:disabled {
+  border-color: #e3eff0;
+  color: #627b84;
+  background: #edf5f6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.bk-time-panel .bk-time:focus-visible { outline: 3px solid rgba(20,127,137,.42); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .bk-schedule-layout { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .bk-calendar-card {
+    width: calc(100% + 16px);
+    max-width: none;
+    margin: 0 -8px;
+    padding: 16px 12px;
+  }
+  .bk-calendar-cell, .bk-calendar-empty { width: 100%; height: auto; aspect-ratio: 1; }
+  .bk-calendar-day { width: 100%; height: 100%; min-width: 40px; min-height: 40px; }
+  .bk-calendar-selection { margin-top: 12px; }
+  .bk-time-panel .bk-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.bk-flow-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 24px;
+  align-items: start;
+  width: 100%;
+}
+.bk-flow-main { width: 100%; min-width: 0; }
+.bk-service-section { width: 100%; }
+.bk-summary {
+  position: sticky;
+  top: 96px;
+  width: 100%;
+  min-width: 0;
+  padding: 20px;
+  border-radius: 12px;
+}
+.bk-summary-content { min-width: 0; }
+.bk-summary-service { min-width: 0; }
+.bk-summary-service > div { min-width: 0; }
+.bk-summary-name { overflow-wrap: anywhere; }
+.bk-summary-list { margin-top: 16px; }
+.bk-summary-list > div {
+  display: grid;
+  grid-template-columns: minmax(92px, .75fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+.bk-summary-list dd { overflow-wrap: anywhere; }
+.bk-summary-list .is-empty,
+.bk-summary-price.is-empty,
+.bk-summary-name.is-empty { color: #607982; font-weight: 400; }
+.bk-summary-costs { margin-top: 16px; padding-top: 12px; border-top: 1px solid #e3eff0; }
+.bk-summary-costs > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  color: #3b5560;
+  font-size: 13px;
+}
+.bk-summary-costs strong { color: #0f2a33; font-weight: 600; }
+.bk-summary-costs .bk-summary-estimate {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid #e3eff0;
+  color: #0f2a33;
+  font-size: 15px;
+  font-weight: 600;
+}
+.bk-summary-costs .bk-summary-estimate strong { color: #117983; font-size: 20px; }
+.bk-summary-note { color: #607982; }
+.bk-summary-next {
+  width: 100%;
+  max-width: none;
+  height: 48px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: #117983;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.bk-summary-next:hover:not(:disabled) { background: #0f6f78; box-shadow: 0 4px 12px rgba(22,141,152,.2); }
+.bk-summary-next:disabled { color: #fff; background: #a9d8dc; cursor: not-allowed; }
+.bk-summary-back {
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px;
+  border: 0;
+  color: #117983;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bk-summary-back:hover { text-decoration: underline; }
+.bk-summary-mobile-total { display: none; }
+
+.bk-schedule-layout {
+  grid-template-columns: minmax(360px, 400px) minmax(0, 1fr);
+  gap: 24px;
+  width: 100%;
+}
+.bk-calendar-card {
+  width: 100%;
+  min-width: 360px;
+  max-width: 400px;
+  margin: 0;
+}
+.bk-time-panel { min-width: 0; }
+.bk-time-panel .bk-label { margin: 0 0 12px; }
+.bk-time-panel .bk-times {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+.bk-time-panel .bk-time {
+  min-width: 0;
+  height: 48px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid #d5eef1;
+  border-radius: 10px;
+  color: #0f2a33;
+  background: #fff;
+  text-align: left;
+}
+.bk-time-panel .bk-time svg { flex: 0 0 auto; color: #117983; }
+.bk-time-panel .bk-time-value { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.bk-time-panel .bk-time-period { margin-left: auto; color: #607982; font-size: 12px; white-space: nowrap; }
+.bk-time-panel .bk-time.selected { border-color: #117983; color: #fff; background: #117983; }
+.bk-time-panel .bk-time.selected svg,
+.bk-time-panel .bk-time.selected .bk-time-period { color: #fff; }
+.bk-calendar-selection { color: #607982; }
+
+.bk-details-stack { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+.bk-details-stack .bk-card,
+.bk-review-card,
+.bk-before {
+  width: 100%;
+  padding: 20px;
+  border: 1px solid #d5eef1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(15,42,51,.06);
+}
+.bk-card-heading {
+  display: block;
+  margin: 0 0 4px;
+  color: #0f2a33;
+  font-size: 16px;
+  font-weight: 600;
+}
+.bk-card-helper { margin-bottom: 16px; color: #607982; font-size: 13px; line-height: 1.45; }
+.bk-counter-row { display: flex; align-items: center; gap: 12px; }
+.bk-counter { justify-content: flex-start; gap: 14px; }
+.bk-counter button { width: 36px; height: 36px; font-size: 20px; }
+.bk-counter output { min-width: 48px; color: #0f2a33; font-size: 24px; }
+.bk-counter-unit { color: #3b5560; font-size: 14px; }
+.bk-textarea-wrap { position: relative; }
+.bk-textarea { min-height: 96px; padding-bottom: 30px; border-color: #d5eef1; }
+.bk-character-count {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  color: #607982;
+  font-size: 12px;
+}
+.bk-addons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.bk-addon {
+  min-width: 0;
+  min-height: 82px;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #d5eef1;
+  border-radius: 12px;
+  background: #fff;
+}
+.bk-addon.selected { border: 2px solid #168d98; background: #f0f9fa; }
+.bk-addon-icon {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: #117983;
+  background: #e5f5f6;
+}
+.bk-addon-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.bk-addon-name { color: #0f2a33; font-size: 14px; font-weight: 600; }
+.bk-addon-price { color: #607982; font-size: 12px; }
+.bk-addon .bk-check {
+  width: 22px;
+  height: 22px;
+  border-color: #8da3aa;
+}
+.bk-addon.selected .bk-check { border-color: #117983; background: #117983; }
+
+.bk-note {
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid #117983;
+  border-radius: 10px;
+  background: #e5f5f6;
+}
+.bk-note-title { margin-bottom: 2px; color: #0f2a33; font-size: 14px; font-weight: 600; }
+.bk-note-text { color: #3b5560; font-size: 13px; line-height: 1.4; }
+.bk-pay-list { display: flex; flex-direction: column; gap: 12px; }
+.bk-pay {
+  width: 100%;
+  height: 72px;
+  min-height: 72px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid #d5eef1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(15,42,51,.04);
+}
+.bk-pay.selected { border: 2px solid #168d98; background: #f0f9fa; }
+.bk-pay-icon {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: #fff;
+  background: #117983;
+}
+.bk-pay-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.bk-pay-title { color: #0f2a33; font-size: 16px; font-weight: 600; }
+.bk-pay-desc {
+  overflow: hidden;
+  color: #607982;
+  font-size: 13px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bk-pay > .bk-radio { flex: 0 0 22px; align-self: center; order: initial; border-color: #718890; }
+.bk-pay.selected > .bk-radio { border-color: #117983; background: #117983; }
+
+.bk-review-card { display: flex; flex-direction: column; gap: 16px; }
+.bk-review-group { width: 100%; }
+.bk-review-group h3 {
+  margin-bottom: 8px;
+  color: #0f2a33;
+  font-size: 15px;
+  font-weight: 600;
+}
+.bk-review-group dl { width: 100%; max-width: 560px; }
+.bk-review-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid #eef2f5;
+}
+.bk-review-row dt { color: #607982; font-size: 13px; }
+.bk-review-row dd { color: #0f2a33; font-size: 13px; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.bk-review-row dd.is-empty { color: #607982; font-weight: 400; }
+.bk-notes-view { margin-top: 4px; color: #3b5560; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.bk-before { margin-top: 16px; padding: 16px 20px; background: #f5fbfb; }
+.bk-before-title { margin-bottom: 10px; color: #0f2a33; font-size: 15px; font-weight: 600; }
+.bk-before ul { display: flex; flex-direction: column; gap: 8px; }
+.bk-before li { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 0; color: #3b5560; font-size: 13px; line-height: 1.45; }
+.bk-before li::before { content: none; }
+.bk-before li svg { flex: 0 0 16px; margin-top: 1px; color: #117983; }
+
+@media (max-width: 900px) {
+  .bk-flow-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .bk-content { padding-bottom: 112px; }
+  .bk-summary {
+    position: fixed;
+    z-index: 20;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 12px;
+    width: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgba(15,42,51,.16);
+  }
+  .bk-summary-heading,
+  .bk-summary-content,
+  .bk-summary-back { display: none; }
+  .bk-summary-mobile-total { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .bk-summary-mobile-total span { color: #607982; font-size: 12px; }
+  .bk-summary-mobile-total strong { color: #0f2a33; font-size: 18px; }
+  .bk-summary-next { width: auto; min-width: 150px; height: 44px; margin: 0; padding: 0 14px; }
+  .bk-schedule-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .bk-calendar-card { width: 100%; min-width: 0; max-width: 400px; margin: 0; }
+}
+@media (max-width: 520px) {
+  .bk-addons { grid-template-columns: minmax(0, 1fr); }
+  .bk-summary-next { min-width: 132px; font-size: 13px; }
+  .bk-pay { gap: 10px; padding: 10px 12px; }
+  .bk-pay-icon { width: 36px; height: 36px; flex-basis: 36px; }
+}
+
+.bk-page-content:not(.is-service-step) {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.bk-page-content:not(.is-service-step) .bk-heading { font-size: 18px; }
+.bk-page-content:not(.is-service-step) .bk-two,
+.bk-page-content:not(.is-service-step) .bk-stack { gap: 12px; }
+.bk-page-content:not(.is-service-step) .bk-card,
+.bk-page-content:not(.is-service-step) .bk-before {
+  min-height: 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+}
+.bk-page-content:not(.is-service-step) .bk-label { font-size: 15px; }
+.bk-page-content:not(.is-service-step) .bk-hint,
+.bk-page-content:not(.is-service-step) .bk-lead { font-size: 13px; }
+
+.bk-schedule-layout { grid-template-columns: 340px minmax(0, 1fr); gap: 12px; }
+.bk-calendar-card {
+  width: 340px;
+  min-width: 0;
+  max-width: 340px;
+  padding: 14px;
+}
+.bk-calendar-nav button { width: 40px; height: 40px; }
+.bk-calendar-cell,
+.bk-calendar-empty,
+.bk-calendar-day {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+}
+.bk-calendar-selection { font-size: 13px; }
+.bk-time-panel .bk-times {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+.bk-time-panel .bk-time {
+  height: 40px;
+  min-height: 0;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.bk-counter { gap: 12px; }
+.bk-counter button { width: 32px; height: 32px; font-size: 18px; }
+.bk-counter output { min-width: 42px; font-size: 20px; }
+.bk-addons { display: flex; flex-direction: column; gap: 8px; }
+.bk-addon {
+  height: 44px;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1.5px solid #e1e9ee;
+  border-radius: 10px;
+  background: #f8fbfc;
+}
+.bk-addon.selected { border-color: #2fb3c8; background: #eefafc; }
+.bk-addon-name { flex: 1; min-width: 0; font-size: 14px; }
+.bk-addon-price { color: #1c8ea4; font-size: 13px; }
+.bk-addon .bk-check { width: 20px; height: 20px; border-color: #cdd8df; background: #fff; }
+.bk-addon.selected .bk-check { border-color: #2fb3c8; background: #2fb3c8; }
+.bk-textarea { min-height: 72px; }
+.bk-totals .bk-line { padding: 4px 0; }
+.bk-totals .bk-line.total { padding-top: 8px; }
+
+.bk-note { padding: 10px 14px; border-color: #c7e9ec; background: #e5f5f6; }
+.bk-note-title,
+.bk-note-text { font-size: 13px; }
+.bk-note-title,
+.bk-note-text { color: #285762; }
+.bk-pay-list { gap: 12px; }
+.bk-pay {
+  height: auto;
+  min-height: 0;
+  flex-direction: row;
+  align-items: center;
+  padding: 14px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  color: #1c2b36;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(20,50,70,.08);
+}
+.bk-pay.selected { border-color: #168d98; background: #f2fbfd; }
+.bk-pay-icon {
+  width: auto;
+  height: auto;
+  flex-basis: auto;
+  color: #147f89;
+  background: transparent;
+}
+.bk-pay-icon svg { width: 20px; height: 20px; }
+.bk-pay-body { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.bk-pay-title { font-size: 15px; }
+.bk-pay-desc { color: #6f7d89; font-size: 13px; }
+.bk-pay > .bk-radio { align-self: center; order: initial; }
+
+.bk-rows .bk-row { min-height: 40px; padding: 8px 0; }
+.bk-row dt,
+.bk-row dd { font-size: 14px; }
+.bk-before {
+  border: 1px solid #cfe9f0;
+  border-radius: 10px;
+  background: #eef8fb;
+  box-shadow: none;
+}
+.bk-before-title { margin-bottom: 8px; font-size: 15px; }
+.bk-before li {
+  position: relative;
+  display: block;
+  margin: 0 0 6px;
+  padding-left: 16px;
+  color: #4b6270;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.bk-before li::before {
+  content: "•";
+  position: absolute;
+  left: 3px;
+  color: #2fb3c8;
+  font-weight: 800;
+}
+.bk-before li svg { display: none; }
+.bk-footer .bk-next {
+  width: auto;
+  min-width: 200px;
+  max-width: none;
+  height: 44px;
+  font-size: 15px;
+}
+
+.bk-summary {
+  position: sticky;
+  top: 96px;
+  width: 380px;
+  padding: 20px;
+  border: 1px solid #d5eef1;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(15,42,51,.06);
+}
+.bk-summary-list > div { display: flex; justify-content: space-between; gap: 12px; }
+.bk-summary-note { color: #5e7780; }
+.bk-summary-next {
+  width: 100%;
+  max-width: none;
+  height: 48px;
+  margin-top: 20px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: #117983;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.bk-summary-next:hover:not(:disabled) { background: #0f6f78; box-shadow: 0 4px 12px rgba(22,141,152,.2); }
+.bk-summary-next:disabled { color: #fff; background: #a9d8dc; cursor: not-allowed; }
+
+@media (max-width: 900px) {
+  .bk-schedule-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .bk-calendar-card { width: 340px; max-width: 100%; margin: 0; }
+  .bk-calendar-cell,
+  .bk-calendar-empty,
+  .bk-calendar-day { width: 38px; height: 38px; }
+  .bk-content { padding-bottom: 32px; }
+  .bk-summary {
+    position: fixed;
+    z-index: 9;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 12px;
+    width: auto;
+    padding: 12px;
+    border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(15,42,51,.16);
+  }
+  .bk-summary-heading,
+  .bk-summary-list,
+  .bk-summary-details > .bk-summary-note { display: none; }
+  .bk-summary-empty,
+  .bk-summary-service { min-height: 0; max-width: calc(100% - 130px); gap: 9px; }
+  .bk-summary-icon { display: none; }
+  .bk-summary-name { font-size: 14px; }
+  .bk-summary-price,
+  .bk-summary-empty .bk-summary-note { font-size: 12px; }
+  .bk-summary-next {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: auto;
+    min-width: 118px;
+    height: 42px;
+    margin: 0;
+    padding: 0 12px;
+  }
+  .bk-summary-next-desktop { display: none; }
+  .bk-summary-next-mobile { display: inline; }
+}
+@media (min-width: 1024px) {
+  .bk-pay-list { display: grid; grid-template-columns: repeat(3, 1fr); align-items: stretch; }
+}
+
+.bk-page-content.is-schedule-step { max-width: none; }
+.bk-schedule-content {
+  width: 100%;
+  padding-left: calc(10% - 1px);
+  box-sizing: border-box;
+}
+.bk-schedule-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+  width: 100%;
+  margin: 0;
+}
+.bk-schedule-layout .bk-calendar-card {
+  flex: 0 0 460px;
+  width: 460px;
+  min-width: 460px;
+  max-width: 460px;
+  padding: 24px;
+}
+.bk-schedule-layout .bk-time-panel {
+  flex: 1;
+  min-width: 0;
+  max-width: 560px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.bk-calendar-header h3 { font-size: 18px; }
+.bk-calendar-grid { gap: 6px; }
+.bk-calendar-weekdays > span { font-size: 14px; }
+.bk-calendar-cell,
+.bk-calendar-empty { width: 52px; height: 52px; }
+.bk-calendar-day {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  font-size: 16px;
+}
+.bk-calendar-selection { font-size: 14px; }
+.bk-schedule-layout .bk-time-panel .bk-label { margin: 0 0 12px; }
+.bk-schedule-layout .bk-time-panel .bk-times {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.bk-schedule-layout .bk-time-panel .bk-time {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+}
+.bk-schedule-layout .bk-time-panel .bk-time svg { width: 15px; height: 15px; flex: 0 0 15px; }
+.bk-schedule-actions {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 10px;
+}
+.bk-schedule-next {
+  width: auto;
+  min-width: 160px;
+  max-width: 220px;
+  height: 44px;
+  margin-top: 0;
+  padding: 0 24px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.bk-schedule-next:disabled { color: #fff; background: #a9d8dc; box-shadow: none; }
+@media (max-width: 767px) {
+  .bk-schedule-layout { flex-direction: column; gap: 16px; }
+  .bk-schedule-content { padding-left: 0; }
+  .bk-schedule-layout .bk-calendar-card {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    padding: 12px 0;
+  }
+  .bk-schedule-layout .bk-calendar-header,
+  .bk-schedule-layout .bk-calendar-selection { padding-right: 16px; padding-left: 16px; }
+  .bk-schedule-layout .bk-calendar-cell,
+  .bk-schedule-layout .bk-calendar-empty { width: 100%; height: auto; aspect-ratio: 1; }
+  .bk-schedule-layout .bk-calendar-day { width: 40px; height: 40px; min-width: 40px; min-height: 40px; }
+  .bk-schedule-layout .bk-time-panel { flex: 0 0 auto; width: 100%; max-width: none; }
+  .bk-schedule-layout .bk-time-panel .bk-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.bk-payment-page {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+.bk-payment-page > .bk-heading { text-align: left; }
+.bk-payment-page .bk-note {
+  width: 100%;
+  max-width: 100%;
+  padding: 10px 14px;
+  box-sizing: border-box;
+}
+.bk-payment-page .bk-pay-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+.bk-payment-page .bk-pay {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 72px;
+  padding: 8px 14px;
+  box-sizing: border-box;
+  border: 1px solid #d5eef1;
+  border-radius: 10px;
+  color: #0f2a33;
+  background: #fff;
+  box-shadow: none;
+}
+.bk-payment-page .bk-pay:hover:not(.selected) { background: #e5f5f6; }
+.bk-payment-page .bk-pay.selected { border: 2px solid #168d98; background: #f0f9fa; }
+.bk-payment-page .bk-pay-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: #147f89;
+  background: #e5f5f6;
+}
+.bk-payment-page .bk-pay-icon svg { width: 20px; height: 20px; }
+.bk-payment-page .bk-pay-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.bk-payment-page .bk-pay-title { color: #0f2a33; font-size: 15px; font-weight: 600; }
+.bk-payment-page .bk-pay-desc {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  color: #6f7d89;
+  font-size: 13px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.bk-payment-page .bk-pay > .bk-radio {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  align-self: center;
+  order: initial;
+}
+.bk-payment-page .bk-payment-actions { display: flex; justify-content: flex-end; margin-top: 24px; }
+.bk-payment-page .bk-payment-next {
+  width: auto;
+  min-width: 200px;
+  max-width: none;
+  height: 44px;
+  font-size: 15px;
+}
+@media (max-width: 767px) {
+  .bk-payment-page { padding: 0; }
+  .bk-payment-page .bk-payment-next { width: 100%; }
+}
+@media (max-width: 767px) {
+  .bk-svc-grid { margin-left: 0; }
 }
 `;

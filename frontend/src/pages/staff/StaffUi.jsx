@@ -54,7 +54,7 @@ export function PanelHeading({ title, subtitle, action, onAction }) {
         {subtitle && <p>{subtitle}</p>}
       </div>
       {action && (
-        <button className="text-link" onClick={onAction}>
+        <button type="button" className="text-link" onClick={onAction}>
           {action}<Icon name="arrow" size={14} />
         </button>
       )}
@@ -68,7 +68,7 @@ export function PageHeading({ eyebrow, title, subtitle, action }) {
       <div>
         <span className="eyebrow">{eyebrow}</span>
         <h1>{title}</h1>
-        <p>{subtitle}</p>
+        {subtitle && <p>{subtitle}</p>}
       </div>
       {action}
     </div>
@@ -77,16 +77,16 @@ export function PageHeading({ eyebrow, title, subtitle, action }) {
 
 export function SearchBox({ value, onChange, placeholder = 'Search by order ID or customer name...' }) {
   return (
-    <label className="search-box">
+    <label className="search-box" aria-label={placeholder}>
       <Icon name="search" size={16} />
-      <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
+      <input type="search" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
     </label>
   );
 }
 
 export function Metric({ icon, tone, label, value, note }) {
   return (
-    <div className="metric-card">
+    <div className="metric-card" role="group" aria-label={`${label}: ${value}${note ? `. ${note}` : ''}`}>
       <span className={`metric-icon ${tone}`}><Icon name={icon} /></span>
       <span className="metric-label">{label}</span>
       <strong>{value}</strong>
@@ -107,7 +107,7 @@ export function Legend({ color, label, count }) {
 
 export function QuickAction({ icon, label, tone, onClick }) {
   return (
-    <button className="quick-action" onClick={onClick}>
+    <button type="button" className="quick-action" onClick={onClick}>
       <span className={`quick-icon ${tone}`}><Icon name={icon} /></span>
       <b>{label}</b>
       <Icon className="quick-arrow" name="arrow" size={15} />

@@ -21,13 +21,18 @@ export default function StaffAreaHeader({
 
         <div className="area-actions">
           {action && (
-            <button className="area-add-button" onClick={onAction}>
+            <button
+              type="button"
+              className="area-add-button"
+              onClick={onAction}
+            >
               <Icon name="plus" size={14} />
               {action}
             </button>
           )}
 
           <button
+            type="button"
             aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
             className="area-bell"
             onClick={onNotifications}
@@ -42,6 +47,7 @@ export default function StaffAreaHeader({
           </button>
 
           <button
+            type="button"
             className="area-owner"
             aria-label="Staff profile"
             onClick={onProfile}

@@ -1,0 +1,693 @@
+/* =========================================================
+   ADMIN IMPROVED LAYOUT - Fixes all layout issues
+   
+   FIXES:
+   1. Remove narrow max-width, use proper content width
+   2. Stat cards: 4 across on desktop, 2x2 on tablet
+   3. Two-column grid for dashboard sections
+   4. Header: title left, actions right
+   5. Consistent card padding, border-radius, shadows
+   6. Stat card polish with proper alignment
+   7. Order Status with colored dots
+   8. Sales Overview with better layout
+   9. Sidebar: 260px fixed, sticky, full height
+   10. Proper scroll behavior
+========================================================= */
+
+/* =====================================================================
+   LAYOUT IMPROVEMENTS
+   ===================================================================== */
+
+/* Fix sidebar width to 260px (was 220px) */
+.ad-sidebar {
+  width: 260px !important;
+  flex-shrink: 0;
+  background: #fff;
+  border-right: 1px solid #e3ecf1;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Fix content area - remove narrow max-width */
+.ad-content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  height: 100vh;
+  background: #f4fbfc;
+}
+
+.ad-page {
+  max-width: 1400px !important; /* Increased from 1300px */
+  margin: 0 auto;
+  padding: 32px 32px 80px !important; /* Increased from 20px 16px */
+}
+
+/* Page header: title left, actions right, same row */
+.ad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.ad-head > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.ad-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+/* Mobile: stack header */
+@media (max-width: 768px) {
+  .ad-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .ad-actions {
+    width: 100%;
+  }
+}
+
+/* =====================================================================
+   STAT CARDS - 4 across on desktop
+   ===================================================================== */
+
+.ad-dash-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+/* Mobile: 1 column */
+@media (min-width: 640px) {
+  .ad-dash-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Desktop: 4 columns */
+@media (min-width: 1024px) {
+  .ad-dash-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+}
+
+/* Stat card improvements */
+.ad-dash-tile {
+  background: #fff;
+  border-radius: 16px !important; /* Consistent radius */
+  padding: 24px !important; /* Consistent padding */
+  box-shadow: 0 1px 3px rgba(13, 27, 74, 0.08) !important; /* Subtle shadow */
+  border: 1px solid #e3ecf1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: all 0.2s;
+}
+
+.ad-dash-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(13, 27, 74, 0.12) !important;
+}
+
+.ad-dash-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ad-dash-chip {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ad-dash-chip.teal {
+  background: rgba(51, 181, 201, 0.1);
+  color: #33b5c9;
+}
+
+.ad-dash-chip.orange {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+}
+
+.ad-dash-chip.purple {
+  background: rgba(124, 58, 237, 0.1);
+  color: #7c3aed;
+}
+
+.ad-dash-chip.green {
+  background: rgba(31, 157, 85, 0.1);
+  color: #1f9d55;
+}
+
+.ad-dash-big {
+  font-size: 32px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  color: #0d1b4a !important;
+  margin: 0 !important;
+}
+
+.ad-dash-tile-title {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #52627f !important;
+  margin: 0 !important;
+}
+
+.ad-dash-tile-note {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  margin: 0 !important;
+  padding-top: 8px;
+  border-top: 1px solid #f0f4f8;
+}
+
+.ad-dash-tile-note.orange {
+  color: #f59e0b;
+}
+
+.ad-dash-tile-note.green {
+  color: #1f9d55;
+}
+
+.ad-dash-tile-note.purple {
+  color: #7c3aed;
+}
+
+/* =====================================================================
+   TWO-COLUMN GRID FOR DASHBOARD SECTIONS
+   ===================================================================== */
+
+.ad-dash-two-col {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+@media (min-width: 1024px) {
+  .ad-dash-two-col {
+    grid-template-columns: 1.2fr 1fr;
+  }
+}
+
+/* Card improvements */
+.ad-card {
+  background: #fff;
+  border-radius: 16px !important;
+  padding: 24px !important;
+  box-shadow: 0 1px 3px rgba(13, 27, 74, 0.08) !important;
+  border: 1px solid #e3ecf1;
+}
+
+.ad-card h2 {
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  color: #0d1b4a;
+  margin: 0 0 4px 0;
+}
+
+/* =====================================================================
+   ORDER STATUS - Colored dots per status
+   ===================================================================== */
+
+.ad-dash-stages {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #f0f4f8;
+}
+
+@media (max-width: 640px) {
+  .ad-dash-stages {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+}
+
+.ad-dash-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 12px;
+  background: #f8fafb;
+  border-radius: 12px;
+  border: 1px solid #e8ecf0;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.ad-dash-stage:hover {
+  background: #f0f4f8;
+  border-color: #33b5c9;
+  transform: translateY(-2px);
+}
+
+/* Colored dot indicator */
+.ad-dash-stage::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.ad-dash-stage:nth-child(1)::before {
+  background: #3b82f6;
+}
+
+.ad-dash-stage:nth-child(2)::before {
+  background: #33b5c9;
+}
+
+.ad-dash-stage:nth-child(3)::before {
+  background: #8b5cf6;
+}
+
+.ad-dash-stage:nth-child(4)::before {
+  background: #1f9d55;
+}
+
+.ad-dash-stage:nth-child(5)::before {
+  background: #64748b;
+}
+
+.ad-dash-stage.highlight {
+  background: rgba(31, 157, 85, 0.05);
+  border-color: #1f9d55;
+}
+
+.ad-dash-stage strong {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0d1b4a;
+  line-height: 1;
+}
+
+.ad-dash-stage span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #52627f;
+  text-align: center;
+}
+
+/* =====================================================================
+   SALES OVERVIEW - Better layout
+   ===================================================================== */
+
+.ad-dash-seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #f8fafb;
+  border-radius: 10px;
+}
+
+.ad-dash-seg button {
+  padding: 8px 16px;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.ad-dash-seg button:hover {
+  background: rgba(51, 181, 201, 0.1);
+  color: #33b5c9;
+}
+
+.ad-dash-seg button.is-active {
+  background: #fff;
+  color: #33b5c9;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.ad-dash-trend {
+  margin-top: 8px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #1f9d55 !important;
+}
+
+.ad-dash-totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 20px 0;
+  padding: 20px 0;
+  border-top: 1px solid #f0f4f8;
+  border-bottom: 1px solid #f0f4f8;
+}
+
+@media (max-width: 640px) {
+  .ad-dash-totals {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+.ad-dash-totals > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ad-dash-totals strong {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0d1b4a;
+}
+
+.ad-dash-totals span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+/* Chart bars */
+.ad-dash-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  height: 160px;
+  margin-top: 20px;
+}
+
+.ad-dash-bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.ad-dash-bar-track {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+}
+
+.ad-dash-bar {
+  width: 100%;
+  background: linear-gradient(to top, #33b5c9, #5ec9db);
+  border-radius: 6px 6px 0 0;
+  transition: all 0.3s;
+}
+
+.ad-dash-bar.is-peak {
+  background: linear-gradient(to top, #1f9d55, #34d399);
+}
+
+.ad-dash-bar-col span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+/* =====================================================================
+   RECENT ORDERS TABLE
+   ===================================================================== */
+
+.ad-dash-recent-orders {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ad-dash-recent-orders li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  background: #f8fafb;
+  border-radius: 12px;
+  border: 1px solid #e8ecf0;
+  transition: all 0.2s;
+}
+
+.ad-dash-recent-orders li:hover {
+  background: #fff;
+  border-color: #33b5c9;
+  box-shadow: 0 2px 8px rgba(51, 181, 201, 0.1);
+}
+
+.ad-dash-order-id {
+  font-size: 14px;
+  font-weight: 700;
+  color: #33b5c9;
+  margin: 0 0 4px 0;
+}
+
+.ad-dash-order-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ad-dash-order-side strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0d1b4a;
+}
+
+/* =====================================================================
+   SIDEBAR USER AVATAR FIX
+   ===================================================================== */
+
+.ad-avatar {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 10px;
+  background: rgba(51, 181, 201, 0.1);
+  color: #33b5c9;
+  font-size: 14px !important;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ad-sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f8fafb;
+}
+
+.ad-sidebar-user > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.ad-sidebar-user strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0d1b4a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ad-sidebar-user small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.ad-sidebar-logout {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  border: 1.5px solid #fecaca;
+  background: transparent;
+  border-radius: 10px;
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.ad-sidebar-logout:hover {
+  background: #fef2f2;
+}
+
+/* =====================================================================
+   MOBILE RESPONSIVE
+   ===================================================================== */
+
+@media (max-width: 1023px) {
+  /* Hide sidebar, show mobile nav */
+  .ad-sidebar {
+    display: none;
+  }
+  
+  .ad-content {
+    height: auto;
+  }
+  
+  .ad-page {
+    padding: 24px 16px 100px !important;
+  }
+}
+
+/* Mobile nav adjustments */
+.ad-mobile-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border-top: 1px solid #e3ecf1;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  z-index: 50;
+  box-shadow: 0 -2px 10px rgba(13, 27, 74, 0.06);
+}
+
+@media (min-width: 1024px) {
+  .ad-mobile-nav {
+    display: none;
+  }
+}
+
+/* =====================================================================
+   RESPONSIVENESS TEST POINTS
+   ===================================================================== */
+
+/* 390px - Mobile */
+@media (max-width: 390px) {
+  .ad-page {
+    padding: 16px 12px 100px !important;
+  }
+  
+  .ad-dash-grid {
+    gap: 12px;
+  }
+  
+  .ad-dash-tile {
+    padding: 16px !important;
+  }
+  
+  .ad-dash-big {
+    font-size: 28px !important;
+  }
+}
+
+/* 768px - Tablet */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .ad-page {
+    padding: 28px 24px 100px !important;
+  }
+}
+
+/* 1024px - Desktop */
+@media (min-width: 1024px) {
+  .ad-layout {
+    display: flex;
+  }
+  
+  .ad-sidebar {
+    display: flex;
+  }
+}
+
+/* 1440px - Large Desktop */
+@media (min-width: 1440px) {
+  .ad-page {
+    max-width: 1400px;
+    padding: 32px 40px 80px !important;
+  }
+}
+
+/* 1920px - Extra Large */
+@media (min-width: 1920px) {
+  .ad-page {
+    max-width: 1600px;
+  }
+}
+
+/* Prevent horizontal scroll */
+.ad,
+.ad-layout,
+.ad-content,
+.ad-page {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+/* =====================================================================
+   QUICK ACTIONS BUTTONS
+   ===================================================================== */
+
+.ad-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ad-btn.small {
+  padding: 10px 16px;
+  font-size: 13px;
+}
+
+.ad-btn.ghost {
+  background: #f8fafb;
+  border: 1px solid #e3ecf1;
+  color: #52627f;
+}
+
+.ad-btn.ghost:hover {
+  background: #fff;
+  border-color: #33b5c9;
+  color: #33b5c9;
+}
