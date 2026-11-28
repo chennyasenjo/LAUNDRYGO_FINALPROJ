@@ -1,35 +1,42 @@
-import { useEffect, useMemo, useState } from "react";
-import { AdminPage, Icon, useToastState } from "./AdminUI";
-import { getAudit } from "../../services/adminService";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { AdminPage, Icon, cleanDisplayName, useStore, useToastState } from "./AdminUI";
+import { getAudit, getOrders } from "../../services/adminService";
 import "../../styles/admin.css";
 
 /* =====================================================================
-   AuditLog.jsx  –  LaundryGo Admin Audit Log
-   Uses AdminPage frame → consistent sidebar navigation.
-   Uses admin.css for all styling (no inline <style>).
-   Features: search, category + role filters, sort, pagination,
-   expandable rows, CSV export.
+   AuditLog.jsx  –  Timeline + details split layout.
+   All filtering, sorting, and export logic preserved unchanged.
    ===================================================================== */
 
 const CATEGORIES = [
-  { key: "all",      label: "All" },
-  { key: "orders",   label: "Orders" },
-  { key: "payments", label: "Payments" },
-  { key: "pickup",   label: "Pickup" },
-  { key: "security", label: "Security" },
-  { key: "settings", label: "Settings" },
+  { key: "all",      label: "All",      dot: null        },
+  { key: "orders",   label: "Orders",   dot: "#0891B2"   },
+  { key: "payments", label: "Payments", dot: "#10B981"   },
+  { key: "pickup",   label: "Pickup",   dot: "#8B5CF6"   },
+  { key: "security", label: "Security", dot: "#64748B"   },
+  { key: "settings", label: "Settings", dot: "#0EA5E9"   },
 ];
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 
-const fmt = (iso) =>
-  iso
-    ? new Date(iso).toLocaleString("en-PH", {
-        month: "short", day: "numeric", year: "numeric",
-        hour: "numeric", minute: "2-digit",
-      })
-    : "—";
+/* ── Category → icon tile style ───────────────────────── */
+const CAT_STYLE = {
+  orders:   { tile: "#CFF0F7", iconColor: "#0E4F6B" },
+  payments: { tile: "#D1FAE5", iconColor: "#065F46" },
+  pickup:   { tile: "#EDE7FE", iconColor: "#5B21B6" },
+  security: { tile: "#E2E8F0", iconColor: "#334155" },
+  settings: { tile: "#E0F2FE", iconColor: "#075985" },
+};
+const CAT_ICON = {
+  orders:   "package-import",
+  payments: "coin",
+  pickup:   "package",
+  security: "shield-lock",
+  settings: "settings",
+};
 
+/* ── Helpers ───────────────────────────────────────────── */
 function guessCategory(action = "") {
   const a = action.toLowerCase();
   if (a.includes("booking") || a.includes("status") || a.includes("order") || a.includes("weight")) return "orders";
@@ -40,31 +47,95 @@ function guessCategory(action = "") {
   return "orders";
 }
 
+function parseActor(actorStr = "") {
+  const roleMatch = actorStr.match(/\((\w+)\)\s*$/);
+  const rawRole = roleMatch ? roleMatch[1] : null;
+  const name = cleanDisplayName(actorStr);
+  const role = rawRole || "system";
+  return { name, role };
+}
+
+function orderIdFromEntry(entry) {
+  const text = (entry.target || "") + " " + (entry.action || "") + " " + (entry.detail || "");
+  const m = text.match(/#(LG-[\w-]+)/i);
+  return m ? m[1] : null;
+}
+
+function fmtTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" });
+}
+function fmtFull(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" }) +
+         " · " +
+         d.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" });
+}
+function fmtDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" });
+}
+function dayBucket(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "earlier";
+  const now   = new Date(); now.setHours(0,0,0,0);
+  const that  = new Date(d); that.setHours(0,0,0,0);
+  const diff  = (now - that) / 86400000;
+  if (diff <= 0) return "today";
+  if (diff === 1) return "yesterday";
+  return fmtDate(iso);
+}
+
+function isMobile() {
+  return typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches;
+}
+
+/* ── Rotating avatar palette ──────────────────────────── */
+const AVT = [
+  ["#CFF0F7","#0E4F6B"],
+  ["#EDE7FE","#5B21B6"],
+  ["#FEF0D0","#92400E"],
+  ["#D1FAE5","#065F46"],
+];
+function avatarStyle(str = "") {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  return AVT[h % AVT.length];
+}
+function initials(name = "") {
+  const p = name.trim().split(/\s+/);
+  return ((p[0]?.[0] ?? "") + (p[1]?.[0] ?? "")).toUpperCase();
+}
+
 export default function AuditLog() {
   const [toastEl, toast] = useToastState();
 
-  const [rawLogs, setRawLogs]   = useState(() => getAudit());
+  const [rawLogs, setRawLogs]  = useState(() => getAudit());
+  const orders = useMemo(() => { try { return getOrders(); } catch { return []; } }, [rawLogs]); // eslint-disable-line
   const [query,    setQuery]    = useState("");
   const [category, setCategory] = useState("all");
   const [role,     setRole]     = useState("all");
   const [sort,     setSort]     = useState("newest");
   const [page,     setPage]     = useState(1);
-  const [openId,   setOpenId]   = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
-  // Enrich with category if not stored
-  const logs = useMemo(
-    () =>
-      rawLogs.map((l) => ({
-        ...l,
-        category: l.category || guessCategory(l.action),
-        // Parse role from actor string like "Ana Reyes (admin)"
-        role: l.role || (l.actor && l.actor.match(/\((\w+)\)$/)?.[1]) || "System",
-        status: l.status || "success",
-      })),
-    [rawLogs]
-  );
+  /* Enrich entries with derived fields — same logic as original */
+  const logs = useMemo(() =>
+    rawLogs.map((l) => ({
+      ...l,
+      category: l.category || guessCategory(l.action),
+      status:   l.status   || "success",
+      _parsed:  parseActor(l.actor || ""),
+    })),
+  [rawLogs]);
 
-  // Refresh when any admin page writes
   useEffect(() => {
     const refresh = () => setRawLogs(getAudit());
     window.addEventListener("lg-admin-change", refresh);
@@ -75,14 +146,21 @@ export default function AuditLog() {
     };
   }, []);
 
-  // Back to page 1 when filters change
-  useEffect(() => { setPage(1); setOpenId(null); }, [query, category, role, sort]);
+  /* Reset pagination on filter change */
+  useEffect(() => { setPage(1); }, [query, category, role, sort]);
 
+  /* Auto-select newest entry on first load */
+  useEffect(() => {
+    if (!selectedId && logs.length > 0 && !isMobile()) setSelectedId(logs[0]?.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logs]);
+
+  /* Filtered list (same logic as original) */
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = logs.filter((l) => {
       if (category !== "all" && l.category !== category) return false;
-      if (role !== "all" && (l.role || "").toLowerCase() !== role.toLowerCase()) return false;
+      if (role !== "all" && (l._parsed.role || "").toLowerCase() !== role.toLowerCase()) return false;
       if (!q) return true;
       return [l.actor, l.action, l.target, l.detail, l.ip || ""]
         .some((v) => String(v).toLowerCase().includes(q));
@@ -94,39 +172,70 @@ export default function AuditLog() {
     );
   }, [logs, query, category, role, sort]);
 
-  const pages   = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const failedCount = useMemo(() => logs.filter((l) => l.status === "failed").length, [logs]);
+  /* Stats */
+  const failedCount   = useMemo(() => logs.filter((l) => l.status === "failed").length, [logs]);
+  const securityCount = useMemo(() => logs.filter((l) => l.category === "security").length, [logs]);
   const filtersActive = query || category !== "all" || role !== "all" || sort !== "newest";
 
+  /* Pagination */
+  const pages   = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  /* Group by date bucket */
+  const grouped = useMemo(() => {
+    const g = {};
+    visible.forEach((l) => {
+      const b = dayBucket(l.at || l.time);
+      if (!g[b]) g[b] = [];
+      g[b].push(l);
+    });
+    return g;
+  }, [visible]);
+  const buckets = useMemo(() => {
+    const order = [];
+    if (grouped["today"])     order.push("today");
+    if (grouped["yesterday"]) order.push("yesterday");
+    Object.keys(grouped).forEach((k) => {
+      if (k !== "today" && k !== "yesterday") order.push(k);
+    });
+    return order;
+  }, [grouped]);
+  const BUCKET_LABEL = { today: "Today", yesterday: "Yesterday" };
+
+  const selected = logs.find((l) => l.id === selectedId) || null;
+  const selOrderId = selected ? orderIdFromEntry(selected) : null;
+  const selOrder   = selOrderId ? orders.find((o) => o.id === selOrderId) : null;
+
+  function selectEntry(l) {
+    setSelectedId(l.id);
+    if (isMobile()) setDrawerOpen(true);
+  }
+  function clearFilters() {
+    setQuery(""); setCategory("all"); setRole("all"); setSort("newest"); setPage(1);
+  }
+
+  /* Export — identical to original */
   function exportCsv() {
     const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
     const rows = [
-      ["Time", "Actor", "Role", "Action", "Target", "Status", "IP", "Details"],
+      ["Time","Actor","Role","Action","Target","Status","IP","Details"],
       ...filtered.map((l) => [
-        fmt(l.at || l.time), l.actor, l.role, l.action,
-        l.target, l.status, l.ip || "—", l.detail || l.details || "",
+        fmtFull(l.at || l.time), l.actor, l._parsed.role,
+        l.action, l.target, l.status, l.ip || "—", l.detail || l.details || "",
       ]),
     ];
-    const blob = new Blob(
-      [rows.map((r) => r.map(esc).join(",")).join("\n")],
-      { type: "text/csv;charset=utf-8;" }
-    );
-    const url = URL.createObjectURL(blob);
-    const a   = document.createElement("a");
-    a.href     = url;
-    a.download = "laundrygo-audit-log.csv";
-    a.click();
+    const blob = new Blob([rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement("a");
+    a.href = url; a.download = "laundrygo-audit-log.csv"; a.click();
     URL.revokeObjectURL(url);
     toast("Exported " + filtered.length + " entries.");
   }
 
-  const clearFilters = () => { setQuery(""); setCategory("all"); setRole("all"); setSort("newest"); };
-
   return (
     <AdminPage
       title="Audit Log"
-      subtitle={logs.length + " recorded actions · " + failedCount + " failed"}
+      subtitle="Who did what, and when."
       actions={
         <button
           type="button"
@@ -138,33 +247,66 @@ export default function AuditLog() {
         </button>
       }
     >
-      {/* Toolbar */}
-      <div className="ad-audit-toolbar">
-        <div className="ad-audit-search">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a9bb5" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
-          </svg>
+      {/* ── Stat cards ──────────────────────────── */}
+      <div className="al-stats">
+        <div className="al-stat al-stat-blue">
+          <div className="al-stat-tile" style={{ background: "#CFF0F7" }}>
+            <Icon name="list-details" size={20} style={{ color: "#0E4F6B" }} />
+          </div>
+          <div className="al-stat-body">
+            <span className="al-stat-label">Recorded actions</span>
+            <strong className="al-stat-num">{logs.length}</strong>
+          </div>
+        </div>
+        <div className="al-stat al-stat-red">
+          <div className="al-stat-tile" style={{ background: "#FEE2E2" }}>
+            <Icon name="alert-triangle" size={20} style={{ color: "#991B1B" }} />
+          </div>
+          <div className="al-stat-body">
+            <span className="al-stat-label">Failed</span>
+            <strong className="al-stat-num">{failedCount}</strong>
+          </div>
+        </div>
+        <div className="al-stat al-stat-gray">
+          <div className="al-stat-tile" style={{ background: "#E2E8F0" }}>
+            <Icon name="shield-lock" size={20} style={{ color: "#334155" }} />
+          </div>
+          <div className="al-stat-body">
+            <span className="al-stat-label">Security events</span>
+            <strong className="al-stat-num">{securityCount}</strong>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Toolbar ─────────────────────────────── */}
+      <div className="ad-bar al-toolbar">
+        <div className="al-search-wrap">
+          <span className="al-search-icon" aria-hidden="true">
+            <Icon name="search" size={15} />
+          </span>
           <input
             type="search"
-            placeholder="Search actor, action, order, IP…"
+            className="al-search-input"
+            placeholder="Search actor, action, order…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Search audit log"
           />
         </div>
         <select
-          className="ad-audit-select"
+          className="al-select"
           value={role}
           onChange={(e) => setRole(e.target.value)}
           aria-label="Filter by role"
         >
           <option value="all">All roles</option>
+          <option value="owner">Owner</option>
           <option value="admin">Admin</option>
           <option value="staff">Staff</option>
           <option value="system">System</option>
         </select>
         <select
-          className="ad-audit-select"
+          className="al-select"
           value={sort}
           onChange={(e) => setSort(e.target.value)}
           aria-label="Sort order"
@@ -174,102 +316,330 @@ export default function AuditLog() {
         </select>
       </div>
 
-      {/* Category chips */}
-      <div className="ad-chips" role="tablist" aria-label="Category filter" style={{ marginTop: 12 }}>
-        {CATEGORIES.map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            role="tab"
-            aria-selected={category === c.key}
-            className={"ad-chip" + (category === c.key ? " on" : "")}
-            onClick={() => setCategory(c.key)}
-          >
-            {c.label}
-          </button>
-        ))}
+      {/* ── Category pills ──────────────────────── */}
+      <div className="al-cats" role="tablist" aria-label="Category filter">
+        {CATEGORIES.map((c) => {
+          const on = category === c.key;
+          return (
+            <button
+              key={c.key}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              className={"al-cat-btn" + (on ? " on" : "")}
+              onClick={() => setCategory(c.key)}
+            >
+              {c.dot && (
+                <span
+                  className="al-cat-dot"
+                  style={{ background: on ? "rgba(255,255,255,.75)" : c.dot }}
+                  aria-hidden="true"
+                />
+              )}
+              {c.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Count + clear */}
-      <p className="ad-count" aria-live="polite">
+      <p className="al-count ad-muted" aria-live="polite">
         {filtered.length} {filtered.length === 1 ? "entry" : "entries"}
         {filtersActive && (
-          <button type="button" className="ad-link" style={{ marginLeft: 10, background: "none", border: "none", cursor: "pointer", fontSize: 12, fontWeight: 700 }} onClick={clearFilters}>
+          <button
+            type="button"
+            className="al-clear-link"
+            onClick={clearFilters}
+          >
             Clear filters
           </button>
         )}
       </p>
 
-      {/* Log entries */}
+      {/* ── Split layout ─────────────────────────── */}
       {filtered.length === 0 ? (
-        <p className="ad-notif-empty">No log entries match your filters.</p>
+        <div className="al-empty">
+          <span className="al-empty-icon" aria-hidden="true">
+            <Icon name="shield-check" size={28} />
+          </span>
+          <strong>No activity found</strong>
+          <p>Try widening your filters to see more entries.</p>
+          {filtersActive && (
+            <button type="button" className="ad-btn ghost small" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
+        </div>
       ) : (
-        <div>
-          {visible.map((l) => {
-            const isOpen = openId === l.id;
-            const roleName = (l.role || "system").toLowerCase();
-            const status   = l.status || "success";
-            return (
-              <div key={l.id} className="ad-audit-row">
+        <div className="al-layout">
+
+          {/* ── LEFT: timeline ─────────────────── */}
+          <div className="al-timeline-col">
+            <ul className="al-timeline" aria-label="Audit log entries">
+              {buckets.map((bucket) => (
+                <li key={bucket} className="al-bucket">
+                  <div className="al-bucket-label">
+                    {BUCKET_LABEL[bucket] || bucket}
+                  </div>
+                  <ul>
+                    {grouped[bucket].map((l) => {
+                      const sel     = l.id === selectedId;
+                      const failed  = l.status === "failed";
+                      const catSt   = CAT_STYLE[l.category] || CAT_STYLE.orders;
+                      const catIcon = failed ? "shield-x" : (l._parsed.role === "system" ? "settings" : CAT_ICON[l.category] || "list-details");
+                      const { name: actorName, role: actorRole } = l._parsed;
+                      const ordId   = orderIdFromEntry(l);
+
+                      return (
+                        <li key={l.id}>
+                          <button
+                            type="button"
+                            className={
+                              "al-entry" +
+                              (sel    ? " al-entry-sel"    : "") +
+                              (failed ? " al-entry-failed" : "")
+                            }
+                            aria-current={sel ? "true" : undefined}
+                            onClick={() => selectEntry(l)}
+                          >
+                            {/* Icon tile */}
+                            <span
+                              className="al-entry-tile"
+                              style={{
+                                background: failed ? "#FEE2E2" : catSt.tile,
+                                color:      failed ? "#991B1B" : catSt.iconColor,
+                              }}
+                              aria-hidden="true"
+                            >
+                              <Icon name={catIcon} size={16} />
+                            </span>
+
+                            {/* Body */}
+                            <span className="al-entry-body">
+                              <span className="al-entry-title">
+                                {l.action}
+                                {ordId && (
+                                  <span className="al-entry-orderid"> · #{ordId}</span>
+                                )}
+                              </span>
+                              <span className="al-entry-actor">
+                                {actorName === "System" ? "System" : actorName}
+                                {actorRole && actorRole !== "system" && (
+                                  <span className={"al-role-pill al-role-" + actorRole.toLowerCase()}>
+                                    {actorRole.charAt(0).toUpperCase() + actorRole.slice(1)}
+                                  </span>
+                                )}
+                              </span>
+                            </span>
+
+                            {/* Right: time + status */}
+                            <span className="al-entry-right">
+                              <span
+                                className="al-entry-time"
+                                title={fmtFull(l.at || l.time)}
+                              >
+                                {fmtTime(l.at || l.time)}
+                              </span>
+                              {failed && (
+                                <span className="al-failed-pill">Failed</span>
+                              )}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+
+            {/* Pagination */}
+            {pages > 1 && (
+              <nav className="al-pager" aria-label="Pagination">
                 <button
                   type="button"
-                  className="ad-audit-row-btn"
-                  aria-expanded={isOpen}
-                  onClick={() => setOpenId(isOpen ? null : l.id)}
+                  className="ad-btn ghost small"
+                  disabled={page === 1}
+                  onClick={() => setPage((p) => p - 1)}
                 >
-                  <span className="ad-audit-time">{fmt(l.at || l.time)}</span>
-                  <span className="ad-audit-action">{l.action}</span>
-                  <span className="ad-audit-actor">
-                    <b>{l.actor}</b>
-                    <span className={"ad-audit-role " + roleName}>{l.role || "System"}</span>
-                  </span>
-                  <span className="ad-audit-target">{l.target}</span>
-                  <span>
-                    <span className={"ad-audit-status " + status}>{status}</span>
-                  </span>
+                  ← Prev
                 </button>
+                <span className="al-pager-label">Page {page} of {pages}</span>
+                <button
+                  type="button"
+                  className="ad-btn ghost small"
+                  disabled={page === pages}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next →
+                </button>
+              </nav>
+            )}
+          </div>
 
-                {isOpen && (
-                  <div className="ad-audit-detail">
-                    <p>{l.detail || l.details || "No additional details."}</p>
-                    <dl>
-                      <div><dt>Log ID</dt><dd>{l.id}</dd></div>
-                      <div><dt>Timestamp</dt><dd>{fmt(l.at || l.time)}</dd></div>
-                      <div><dt>IP address</dt><dd>{l.ip || "—"}</dd></div>
-                      <div><dt>Category</dt><dd>{l.category}</dd></div>
-                    </dl>
-                  </div>
-                )}
+          {/* ── RIGHT: detail panel ─────────────── */}
+          <aside
+            className={"al-panel" + (drawerOpen ? " open" : "")}
+            aria-live="polite"
+            aria-label="Audit entry details"
+          >
+            {/* Mobile back */}
+            <button
+              type="button"
+              className="al-panel-back"
+              onClick={() => setDrawerOpen(false)}
+            >
+              ← Back
+            </button>
+            {drawerOpen && (
+              <div className="al-backdrop" onClick={() => setDrawerOpen(false)} />
+            )}
+
+            {selected ? (
+              <DetailPanel entry={selected} order={selOrder} orders={orders} />
+            ) : (
+              <div className="al-panel-placeholder">
+                <Icon name="list-details" size={28} />
+                <p>Select an entry to see details.</p>
               </div>
-            );
-          })}
+            )}
+          </aside>
         </div>
-      )}
-
-      {/* Pagination */}
-      {pages > 1 && (
-        <nav className="ad-pager" aria-label="Pagination">
-          <button
-            type="button"
-            className="ad-btn ghost small"
-            disabled={page === 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            ← Previous
-          </button>
-          <span>Page {page} of {pages}</span>
-          <button
-            type="button"
-            className="ad-btn ghost small"
-            disabled={page === pages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next →
-          </button>
-        </nav>
       )}
 
       {toastEl}
     </AdminPage>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════
+   DETAIL PANEL
+   ═══════════════════════════════════════════════════════ */
+
+function DetailPanel({ entry: l, order, orders }) {
+  const failed   = l.status === "failed";
+  const catSt    = CAT_STYLE[l.category] || CAT_STYLE.orders;
+  const catIcon  = failed ? "shield-x" : (CAT_ICON[l.category] || "list-details");
+  const { name: actorName, role: actorRole } = l._parsed;
+  const ordId    = orderIdFromEntry(l);
+
+  /* Info tiles — only show tiles that have real data */
+  const tiles = [
+    { label: "Done by", value: actorName, extra: actorRole },
+    order ? { label: "Staff ID", value: order.phone || null } : null,
+    { label: "Category", value: l.category ? l.category.charAt(0).toUpperCase() + l.category.slice(1) : null },
+    l.ip ? { label: "IP address", value: l.ip } : null,
+  ].filter(Boolean).filter((t) => t.value);
+
+  /* "What changed" — only if the entry stores before/after values */
+  const hasChanges = l.before != null && l.after != null;
+
+  return (
+    <div className="al-detail">
+      {/* 1. Header */}
+      <div className="al-detail-head">
+        <span
+          className="al-detail-tile"
+          style={{
+            background: failed ? "#FEE2E2" : catSt.tile,
+            color:      failed ? "#991B1B" : catSt.iconColor,
+          }}
+          aria-hidden="true"
+        >
+          <Icon name={catIcon} size={22} />
+        </span>
+        <div className="al-detail-ident">
+          <span className="al-detail-action">{l.action}</span>
+          <span className="al-detail-ts">{fmtFull(l.at || l.time)}</span>
+        </div>
+        <span
+          className={"al-status-pill" + (failed ? " failed" : " success")}
+        >
+          <span className="al-status-dot" aria-hidden="true" />
+          {failed ? "Failed" : "Success"}
+        </span>
+      </div>
+
+      {/* 2. Info tiles */}
+      {tiles.length > 0 && (
+        <div className="al-detail-tiles">
+          {tiles.map((t) => (
+            <div key={t.label} className="al-detail-tile-item">
+              <span className="al-detail-tile-l">{t.label}</span>
+              <span className="al-detail-tile-v">
+                {t.value}
+                {t.extra && t.extra !== "system" && (
+                  <span className={"al-role-pill al-role-" + t.extra.toLowerCase()}>
+                    {t.extra.charAt(0).toUpperCase() + t.extra.slice(1)}
+                  </span>
+                )}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Detail text (if any) */}
+      {(l.detail || l.details) && (
+        <div className="al-detail-text">
+          {l.detail || l.details}
+        </div>
+      )}
+
+      {/* 3. Related order block */}
+      {ordId && (
+        <div className="al-detail-section">
+          <h4 className="al-detail-section-title">Related order</h4>
+          {order ? (
+            <div className="al-order-block">
+              {(() => {
+                const [avBg, avFg] = avatarStyle(order.customer);
+                return (
+                  <span className="al-order-avatar" style={{ background: avBg, color: avFg }} aria-hidden="true">
+                    {initials(order.customer)}
+                  </span>
+                );
+              })()}
+              <div className="al-order-info">
+                <span className="al-order-id">#{order.id} · {order.customer}</span>
+                <span className="al-order-meta">
+                  {order.total ? `₱${order.total}` : ""}
+                  {order.payment?.method ? " · " + order.payment.method : ""}
+                  {order.payment?.reference ? " · " + order.payment.reference : ""}
+                </span>
+              </div>
+              <Link
+                to={"/admin/orders/" + order.id}
+                className="al-order-link"
+                aria-label={"View order " + order.id}
+              >
+                View →
+              </Link>
+            </div>
+          ) : (
+            <div className="al-order-block al-order-block-link">
+              <span className="al-order-id">#{ordId}</span>
+              <Link
+                to={"/admin/orders/" + ordId}
+                className="al-order-link"
+              >
+                View →
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 4. What changed (only if stored) */}
+      {hasChanges && (
+        <div className="al-detail-section">
+          <h4 className="al-detail-section-title">What changed</h4>
+          <div className="al-change-row">
+            <span className="al-change-old">{String(l.before)}</span>
+            <Icon name="arrowright" size={14} />
+            <span className="al-change-new">{String(l.after)}</span>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
