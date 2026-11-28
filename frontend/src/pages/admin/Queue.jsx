@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  AdminPage, Icon, Pill,
+  AdminPage, Icon, Pill, ServiceThumb,
   paymentLabel, paymentTone, statusTone, useStore,
 } from "./AdminUI";
 import {
@@ -407,6 +407,7 @@ export default function Queue() {
 
                   {/* Row 3: service + weight */}
                   <p className="oq-card-service">
+                    <ServiceThumb name={o.service} />
                     {o.service}
                     {" · "}
                     {o.weight

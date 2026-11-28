@@ -4,7 +4,7 @@ import {
   Package, DollarSign, PackageCheck, CheckCircle,
   AlertTriangle, Bell, X, Phone, ArrowLeft
 } from "lucide-react";
-import { AdminPage, useToastState } from "./AdminUI";
+import { AdminPage, ServiceThumb, useToastState } from "./AdminUI";
 import { peso } from "../../services/adminService";
 import "../../styles/notifications.css";
 
@@ -551,7 +551,10 @@ function NotificationDetail({ notification, onAction, onClose }) {
         </div>
         <div className="notif-detail-tile">
           <div className="notif-detail-tile-label">Service</div>
-          <div className="notif-detail-tile-value">{orderData.service}</div>
+          <div className="notif-detail-tile-value">
+            <ServiceThumb name={orderData.service} />
+            {orderData.service}
+          </div>
         </div>
         <div className="notif-detail-tile total">
           <div className="notif-detail-tile-label">Total</div>

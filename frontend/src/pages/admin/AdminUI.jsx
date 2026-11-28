@@ -108,10 +108,95 @@ export function cleanDisplayName(name = "") {
   return name.replace(/\s*\(.*?\)\s*$/, "").trim();
 }
 
+/* ── Image icon map (public/images/icon/) ──────────────── */
+const IMG_ICON_MAP = {
+  // navigation icons
+  grid:      "/images/icon/dashboard.png",
+  dashboard: "/images/icon/dashboard.png",
+  bell:      "/images/icon/bell.png",
+  clipboard: "/images/icon/board.png",
+  peso:      "/images/icon/peso.png",
+  users:     "/images/icon/user.png",
+  user:      "/images/icon/user.png",
+  services:  "/images/icon/services.png",
+  report:    "/images/icon/report.png",
+  audit:     "/images/icon/audit.png",
+  // general icons
+  package:   "/images/icon/order.jpg",
+  setting: "/images/icon/settings.jpg",
+};
+
 export function Icon({ name, size = 18 }) {
+  const imgSrc = IMG_ICON_MAP[name];
+  if (imgSrc) {
+    return (
+      <img
+        src={imgSrc}
+        alt=""
+        aria-hidden="true"
+        className="ad-icon"
+        width={size}
+        height={size}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+  // Fallback: lucide-react SVG
   const LucideIcon = ICON_MAP[name];
   if (!LucideIcon) return null;
   return <LucideIcon size={size} strokeWidth={1.75} />;
+}
+
+/* ── Service picture helpers ──────────────────────────────
+   Maps a service name to icons from /images/icon/ and
+   full photos from /images/. Returns null when no match.
+   ────────────────────────────────────────────────────── */
+const SERVICE_RULES = [
+  {
+    re:    /fold|wash/i,
+    icon:  "/images/icon/fold.png",
+    photo: "/images/service-wash-fold.jpg",
+  },
+  {
+    re:    /press|iron/i,
+    icon:  "/images/icon/press.png",
+    photo: "/images/service-wash-press.jpg",
+  },
+  {
+    re:    /heavy/i,
+    icon:  "/images/icon/heavy.png",
+    photo: "/images/service-heavy-laundry.jpg",
+  },
+  {
+    re:    /comforter|curtain|blanket/i,
+    icon:  "/images/icon/blanket.png",
+    photo: "/images/service-comforters-curtains.jpg",
+  },
+];
+
+/** Returns { icon: string|null, photo: string|null } for a service name. */
+export function getServicePicture(name = "") {
+  for (const rule of SERVICE_RULES) {
+    if (rule.re.test(name)) {
+      return { icon: rule.icon, photo: rule.photo };
+    }
+  }
+  return { icon: null, photo: null };
+}
+
+/** 32 px circle thumbnail for a service — renders nothing when no match. */
+export function ServiceThumb({ name = "", className = "" }) {
+  const { icon } = getServicePicture(name);
+  if (!icon) return null;
+  return (
+    <img
+      src={icon}
+      alt=""
+      aria-hidden="true"
+      className={"ad-service-thumb" + (className ? " " + className : "")}
+      title={name}
+    />
+  );
 }
 
 /* ╔═══════════════════════════════════════════════════╗
