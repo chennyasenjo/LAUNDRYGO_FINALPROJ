@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Home, FileText, Clock, Bell, User } from "lucide-react";
+import { Home, FileText, Clock, Bell, User, LogOut } from "lucide-react";
 
 const NAV_ITEMS = [
   { key: "home", label: "Home", icon: Home, path: "/dashboard" },
@@ -17,6 +17,16 @@ export default function CustomerLayout({ children }) {
   const isActive = (itemPath) => {
     if (itemPath === "/orders") return pathname.startsWith("/orders");
     return pathname === itemPath;
+  };
+
+  const handleLogout = () => {
+    // Clear user data
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('userRole');
+    
+    // Redirect to login
+    navigate('/login');
   };
 
   return (
@@ -74,6 +84,17 @@ export default function CustomerLayout({ children }) {
               );
             })}
           </nav>
+
+          {/* Logout Button - Fixed at bottom */}
+          <div className="absolute bottom-0 left-0 right-0 p-6 border-t border-gray-200">
+            <button
+              onClick={handleLogout}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50 transition-all duration-200"
+            >
+              <LogOut className="w-5 h-5" strokeWidth={2} />
+              <span>Logout</span>
+            </button>
+          </div>
         </div>
       </aside>
 
