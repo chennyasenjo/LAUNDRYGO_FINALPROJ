@@ -50,7 +50,7 @@ export default function Queue({
   };
 
   return (
-    <div className="orders-page">
+    <div className="orders-page staff-queue-improved">
       <StaffAreaHeader
         title="Laundry Orders"
         subtitle={`${orders.length} bookings`}
@@ -73,14 +73,16 @@ export default function Queue({
       </div>
 
       <div className="orders-content">
-        <label className="orders-search">
-          <Icon name="search" size={16} />
-          <input
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="Search ID, customer or service…"
-          />
-        </label>
+        <div className="staff-search-bar">
+          <label className="orders-search">
+            <Icon name="search" size={16} />
+            <input
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Search ID, customer or service…"
+            />
+          </label>
+        </div>
 
         <div className="orders-status-tabs" role="tablist">
           {TABS.map(t => (
@@ -91,13 +93,20 @@ export default function Queue({
               className={tab === t.key ? 'selected' : ''}
               onClick={() => setTab(t.key)}
             >
+              <Icon name={
+                t.key === 'Pending' ? 'clock' :
+                t.key === 'Accepted' ? 'check' :
+                t.key === 'Processing' ? 'package' :
+                t.key === 'Ready' ? 'pickup' :
+                t.key === 'Completed' ? 'check' : 'close'
+              } size={14} />
               {t.label}
               {count(t.key) > 0 && <i>{count(t.key)}</i>}
             </button>
           ))}
         </div>
 
-        <div className="orders-card-list">
+        <div className="staff-orders-grid">
           {visible.map(order => (
             <OrderCard
               key={order.id}
@@ -112,7 +121,10 @@ export default function Queue({
         </div>
 
         {visible.length === 0 && (
-          <div className="orders-empty">No {tab.toLowerCase()} bookings found.</div>
+          <div className="orders-empty">
+            <Icon name="package" size={48} />
+            <p>No {tab.toLowerCase()} bookings found.</p>
+          </div>
         )}
       </div>
 

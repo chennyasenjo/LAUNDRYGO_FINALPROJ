@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import "../../styles/admin.css";
+import "../../styles/admin-improved.css";
 import {
   PAYMENT_METHODS,
   PENDING,

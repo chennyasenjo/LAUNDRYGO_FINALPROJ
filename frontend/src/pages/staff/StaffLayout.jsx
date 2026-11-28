@@ -49,6 +49,7 @@ import Pickup        from './Pickup';
 import Notifications from './Notifications';
 import Icon          from './Icon';
 import '../../styles/staff.css';
+import '../../styles/staff-improved.css';
 
 /* ─── Routing map ───────────────────────────────────── */
 const pages = {

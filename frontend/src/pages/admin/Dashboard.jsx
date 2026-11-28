@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AdminPage, Icon, Pill, useStore } from "./AdminUI";
 import { getOrders, getNotifications, peso, fmtDateTime, FLOW, PENDING, REJECTED } from "../../services/adminService";
+import "../../styles/admin-improved.css";
 
 /* =====================================================================
    Dashboard.jsx  –  LaundryGo Admin Dashboard
@@ -99,79 +100,82 @@ export default function Dashboard() {
         ))}
       </div>
 
-      {/* Order Status */}
-      <section className="ad-card" style={{ marginTop: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <h2>Order Status</h2>
-          <Link to="/admin/orders" className="ad-link" style={{ fontSize: 12 }}>
-            View all →
-          </Link>
-        </div>
-        <p style={{ marginTop: 6, fontSize: 12.5, color: "#7c3aed", fontWeight: 700 }}>
-          {readyCount} order{readyCount !== 1 ? "s" : ""} ready for pickup
-        </p>
-        <p className="ad-muted" style={{ marginTop: 2 }}>
-          {orders.filter((o) => o.status !== REJECTED && o.status !== "Released").length} active orders total
-        </p>
+      {/* Two-column grid for Order Status and Sales Overview */}
+      <div className="ad-dash-two-col">
+        {/* Order Status */}
+        <section className="ad-card">
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <h2>Order Status</h2>
+            <Link to="/admin/orders" className="ad-link" style={{ fontSize: 12 }}>
+              View all →
+            </Link>
+          </div>
+          <p style={{ marginTop: 6, fontSize: 12.5, color: "#7c3aed", fontWeight: 700 }}>
+            {readyCount} order{readyCount !== 1 ? "s" : ""} ready for pickup
+          </p>
+          <p className="ad-muted" style={{ marginTop: 2 }}>
+            {orders.filter((o) => o.status !== REJECTED && o.status !== "Released").length} active orders total
+          </p>
 
-        <div className="ad-dash-stages">
-          {STAGES.map((s) => (
-            <div className={"ad-dash-stage" + (s.highlight ? " highlight" : "")} key={s.label}>
-              <strong>{s.value}</strong>
-              <span>{s.label}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Sales Overview */}
-      <section className="ad-card" style={{ marginTop: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <h2>Sales Overview</h2>
-          <div className="ad-dash-seg" role="tablist" aria-label="Sales period">
-            {Object.keys(CHARTS).map((p) => (
-              <button
-                key={p}
-                type="button"
-                role="tab"
-                aria-selected={period === p}
-                className={period === p ? "is-active" : ""}
-                onClick={() => setPeriod(p)}
-              >
-                {p}
-              </button>
+          <div className="ad-dash-stages">
+            {STAGES.map((s) => (
+              <div className={"ad-dash-stage" + (s.highlight ? " highlight" : "")} key={s.label}>
+                <strong>{s.value}</strong>
+                <span>{s.label}</span>
+              </div>
             ))}
           </div>
-        </div>
+        </section>
 
-        <p className="ad-dash-trend">↑ 8.4% vs yesterday</p>
-
-        <div className="ad-dash-totals">
-          {SALES_TOTALS.map((t) => (
-            <div key={t.label}>
-              <strong>{t.value}</strong>
-              <span>{t.label}</span>
+        {/* Sales Overview */}
+        <section className="ad-card">
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <h2>Sales Overview</h2>
+            <div className="ad-dash-seg" role="tablist" aria-label="Sales period">
+              {Object.keys(CHARTS).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  role="tab"
+                  aria-selected={period === p}
+                  className={period === p ? "is-active" : ""}
+                  onClick={() => setPeriod(p)}
+                >
+                  {p}
+                </button>
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
 
-        <div className="ad-dash-bars" role="img" aria-label={period + " sales chart"}>
-          {chart.values.map((v, i) => (
-            <div className="ad-dash-bar-col" key={i}>
-              <div className="ad-dash-bar-track">
-                <div
-                  className={"ad-dash-bar" + (i === peak ? " is-peak" : "")}
-                  style={{ height: (v / max) * 100 + "%" }}
-                />
+          <p className="ad-dash-trend">↑ 8.4% vs yesterday</p>
+
+          <div className="ad-dash-totals">
+            {SALES_TOTALS.map((t) => (
+              <div key={t.label}>
+                <strong>{t.value}</strong>
+                <span>{t.label}</span>
               </div>
-              <span>{chart.labels[i]}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+
+          <div className="ad-dash-bars" role="img" aria-label={period + " sales chart"}>
+            {chart.values.map((v, i) => (
+              <div className="ad-dash-bar-col" key={i}>
+                <div className="ad-dash-bar-track">
+                  <div
+                    className={"ad-dash-bar" + (i === peak ? " is-peak" : "")}
+                    style={{ height: (v / max) * 100 + "%" }}
+                  />
+                </div>
+                <span>{chart.labels[i]}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
 
       {/* Recent Orders */}
-      <section className="ad-card" style={{ marginTop: 16 }}>
+      <section className="ad-card">
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <h2>Recent Orders</h2>
           <Link to="/admin/orders" className="ad-link" style={{ fontSize: 12 }}>
@@ -207,7 +211,7 @@ export default function Dashboard() {
       </section>
 
       {/* Quick links */}
-      <section className="ad-card" style={{ marginTop: 16 }}>
+      <section className="ad-card">
         <h2>Quick Actions</h2>
         <div className="ad-btn-row" style={{ marginTop: 12 }}>
           <Link to="/admin/orders" className="ad-btn ghost small">
