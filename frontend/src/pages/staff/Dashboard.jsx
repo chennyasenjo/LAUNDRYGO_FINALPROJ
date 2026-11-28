@@ -1,4 +1,3 @@
-import React from 'react';
 import { Metric, StatusPill } from './StaffUi';
 import Icon from './Icon';
 
@@ -31,7 +30,7 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn, no
             <small>STAFF WORKSPACE</small>
             <h1>Staff dashboard</h1>
           </div>
-          <button aria-label={`Notifications${unread > 0 ? ` (${unread} unread)` : ''}`} className="dashboard-bell" onClick={() => go('notifications')}>
+          <button type="button" aria-label={`Notifications${unread > 0 ? ` (${unread} unread)` : ''}`} className="dashboard-bell" onClick={() => go('notifications')}>
             <Icon name="bell" size={19} />
             {unread > 0 && <i />}
           </button>
@@ -56,14 +55,14 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn, no
             <Icon name="dashboard" size={16} /> QUICK ACTIONS
           </div>
           <div className="staff-reference-quick-grid">
-            <button onClick={openWalkIn}>
+            <button type="button" onClick={openWalkIn}>
               <span className="reference-action-icon aqua"><Icon name="plus" size={21} /></span>
               <div>
                 <b>New walk-in</b>
                 <small>Create a counter order</small>
               </div>
             </button>
-            <button onClick={() => go('pickup')}>
+            <button type="button" onClick={() => go('pickup')}>
               <span className="reference-action-icon green"><Icon name="pickup" size={21} /></span>
               <div>
                 <b>Scan pickup QR</b>
@@ -79,13 +78,13 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn, no
               <Icon name="bell" size={16} />
               <b>NEEDS ATTENTION</b>
             </div>
-            <button onClick={() => go('orders')}>
+            <button type="button" onClick={() => go('orders')}>
               View all <Icon name="arrow" size={13} />
             </button>
           </div>
           <div className="staff-attention-list">
             {needsAttention.map(order => (
-              <button key={order.id} onClick={() => setSelected(order)}>
+              <button type="button" key={order.id} onClick={() => setSelected(order)}>
                 <span className="attention-order-icon"><Icon name="orders" size={16} /></span>
                 <span className="attention-order-info">
                   <b>#{order.id}</b>

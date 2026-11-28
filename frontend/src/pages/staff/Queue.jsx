@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PageHeading, StatusPill } from './StaffUi';
 import StaffAreaHeader from './StaffAreaHeader';
 import Icon from './Icon';
@@ -16,6 +16,7 @@ import Icon from './Icon';
  */
 
 const TABS = [
+  { key: 'All',        label: 'All',        statuses: null                                                },
   { key: 'Pending',    label: 'Pending',    statuses: ['Pending Approval']                              },
   { key: 'Accepted',   label: 'Accepted',   statuses: ['Received']                                       },
   { key: 'Processing', label: 'Processing', statuses: ['Weighed', 'Paid', 'Washing', 'Drying', 'Folding'] },
@@ -28,9 +29,9 @@ const STAGES = ['Received', 'Weighed', 'Paid', 'Washing', 'Drying', 'Folding', '
 
 export default function Queue({
   orders = [], query, setQuery, setSelected, openWalkIn,
-  updateOrder, go, flash, onNotifications, onProfile,
+  updateOrder, go, flash, onNotifications, onProfile, unreadCount = 0,
 }) {
-  const [tab,          setTab]          = useState('Pending');
+  const [tab,          setTab]          = useState('All');
   const [rejectTarget, setRejectTarget] = useState(null);
 
   const matching = useMemo(() => {
@@ -41,12 +42,15 @@ export default function Queue({
     );
   }, [orders, query]);
 
-  const currentTabStatuses = TABS.find(t => t.key === tab)?.statuses ?? [];
-  const visible = matching.filter(o => currentTabStatuses.includes(o.status));
+  const currentTab = TABS.find(t => t.key === tab);
+  const visible = currentTab?.key === 'All'
+    ? matching
+    : matching.filter(o => currentTab?.statuses?.includes(o.status));
 
   const count = tabKey => {
-    const statuses = TABS.find(t => t.key === tabKey)?.statuses ?? [];
-    return orders.filter(o => statuses.includes(o.status)).length;
+    const targetTab = TABS.find(t => t.key === tabKey);
+    if (targetTab?.key === 'All') return orders.length;
+    return orders.filter(o => targetTab?.statuses?.includes(o.status)).length;
   };
 
   return (
@@ -58,6 +62,7 @@ export default function Queue({
         onAction={openWalkIn}
         onNotifications={onNotifications}
         onProfile={onProfile}
+        unreadCount={unreadCount}
       />
       <div className="orders-desktop-heading">
         <PageHeading
@@ -65,7 +70,7 @@ export default function Queue({
           title="Laundry Orders"
           subtitle="Review bookings and keep every order moving."
           action={
-            <button className="button button-primary" onClick={openWalkIn}>
+            <button type="button" className="button button-primary" onClick={openWalkIn}>
               <Icon name="plus" size={15} /> New Walk-in Order
             </button>
           }
@@ -77,6 +82,8 @@ export default function Queue({
           <label className="orders-search">
             <Icon name="search" size={16} />
             <input
+              type="search"
+              aria-label="Search orders by ID, customer, or service"
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search ID, customer or service…"
@@ -84,12 +91,13 @@ export default function Queue({
           </label>
         </div>
 
-        <div className="orders-status-tabs" role="tablist">
+        <div className="orders-status-tabs" role="group" aria-label="Filter orders by status">
           {TABS.map(t => (
             <button
+              type="button"
               key={t.key}
-              role="tab"
-              aria-selected={tab === t.key}
+              aria-pressed={tab === t.key}
+              aria-label={`${t.label}${count(t.key) ? `, ${count(t.key)} orders` : ''}`}
               className={tab === t.key ? 'selected' : ''}
               onClick={() => setTab(t.key)}
             >
@@ -106,7 +114,7 @@ export default function Queue({
           ))}
         </div>
 
-        <div className="staff-orders-grid">
+        <div className="staff-orders-grid orders-card-list" aria-live="polite">
           {visible.map(order => (
             <OrderCard
               key={order.id}
@@ -128,7 +136,7 @@ export default function Queue({
         )}
       </div>
 
-      <button className="orders-fab" onClick={openWalkIn} aria-label="New walk-in order">
+      <button type="button" className="orders-fab" onClick={openWalkIn} aria-label="New walk-in order">
         <Icon name="plus" size={22} />
       </button>
 
@@ -177,7 +185,7 @@ function OrderCard({ order, onDetails, onAccept, onReject, onAdvance, onRelease 
     `${order.status} is in progress.`;
 
   return (
-    <article className="order-design-card">
+    <article className="order-design-card" data-status={order.status}>
       <div className="order-design-head">
         <div>
           <b className="order-design-id">#{order.id}</b>
@@ -278,12 +286,12 @@ function RejectOrder({ order, onCancel, onConfirm }) {
 
   return (
     <div className="release-backdrop" onMouseDown={e => e.target === e.currentTarget && onCancel()}>
-      <form className="release-dialog" onSubmit={submit}>
-        <button type="button" className="release-close" onClick={onCancel} aria-label="Close">
+      <form className="release-dialog" onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="reject-order-title">
+        <button type="button" className="release-close" onClick={onCancel} aria-label="Close reject booking dialog">
           <Icon name="close" size={15} />
         </button>
         <span className="eyebrow">BOOKING REVIEW</span>
-        <h2>Reject booking</h2>
+        <h2 id="reject-order-title">Reject booking</h2>
         <p>Choose a reason for <strong>#{order.id}</strong>. This will be saved with the booking.</p>
 
         <select

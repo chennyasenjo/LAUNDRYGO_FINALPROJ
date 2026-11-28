@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import StaffAreaHeader from './StaffAreaHeader';
+import { PageHeading } from './StaffUi';
 import Icon from './Icon';
 
-export default function Pickup({ onScan, scanHistory = [], orders = [], onNotifications, onProfile }) {
+export default function Pickup({ onScan, scanHistory = [], orders = [], onNotifications, onProfile, unreadCount = 0 }) {
   const [code, setCode] = useState('');
   const [result, setResult] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('Cash');
@@ -41,148 +42,110 @@ export default function Pickup({ onScan, scanHistory = [], orders = [], onNotifi
   }, [cameraOn]);
 
   const scan = event => { event.preventDefault(); setResult(onScanRef.current(code)); };
-  
+  const readyOrders = orders.filter(order => order.status === 'Ready for Pickup');
+  const resultTitle = result?.result === 'valid' ? 'Pickup verified'
+    : result?.result === 'used' ? 'Already released'
+      : result?.result === 'payment_required' ? 'Payment required'
+        : result?.result === 'not_ready' ? 'Order not ready'
+          : 'Invalid QR';
+
   return (
     <div className="pickup-page staff-pickup-improved">
-      <StaffAreaHeader 
-        title="Pickup" 
-        subtitle="Verify and release customer orders" 
-        onNotifications={onNotifications} 
+      <StaffAreaHeader
+        title="Pickup"
+        subtitle="Verify and release customer orders"
+        onNotifications={onNotifications}
         onProfile={onProfile}
+        unreadCount={unreadCount}
       />
-      
+      <div className="staff-screen-heading">
+        <PageHeading eyebrow="ORDER HANDOFF" title="Pickup" subtitle="Verify payment and release ready orders." />
+      </div>
       <div className="pickup-content">
         <div className="pickup-ready-banner">
-          <span><Icon name="package" size={17}/></span>
+          <span><Icon name="package" size={17} /></span>
           <div>
-            <b>{orders.filter(order => order.status === 'Ready for Pickup').length} orders ready</b>
+            <b>{readyOrders.length} orders ready</b>
             <small>Confirm payment and customer details before release.</small>
           </div>
-          <button onClick={() => {
-            const first = orders.find(order => order.status === 'Ready for Pickup');
-            if(first) { setCode(first.id); setResult(null); }
-          }}>
-            <Icon name="arrow" size={13} /> Use ready order
-          </button>
+          <button type="button" disabled={!readyOrders.length} onClick={() => {
+            if (readyOrders[0]) {
+              setCode(readyOrders[0].id);
+              setResult(null);
+            }
+          }}>Use ready order</button>
         </div>
-        
-        <div className="pickup-grid-layout">
-          <section className="panel pickup-scanner">
-            <div className="pickup-scanner-header">
-              <span className="pickup-icon"><Icon name="pickup" size={23}/></span>
-              <div>
-                <h2>Scan pickup QR</h2>
-                <p>Scan the customer's order QR or enter the order ID below.</p>
-              </div>
+
+        <section className="panel pickup-scanner" aria-labelledby="pickup-scanner-title">
+          <span className="pickup-icon"><Icon name="pickup" size={23} /></span>
+          <h2 id="pickup-scanner-title">Scan pickup QR</h2>
+          <p>Scan the customer’s order QR or enter the order ID below.</p>
+          <div className={`qr-camera-placeholder ${cameraOn ? 'camera-active' : ''}`}>
+            {cameraOn ? <video ref={videoRef} muted playsInline aria-label="Live QR camera view" /> : <span><Icon name="pickup" size={48} /></span>}
+            <small>{cameraOn ? 'Point the QR code inside the frame' : 'Camera scanner'}</small>
+          </div>
+          <button type="button" className="button button-secondary camera-toggle" onClick={() => {
+            setCameraMessage('');
+            setCameraOn(current => !current);
+          }}>
+            <Icon name={cameraOn ? 'close' : 'pickup'} size={15} />
+            {cameraOn ? 'Stop camera' : 'Start camera scan'}
+          </button>
+          {cameraMessage && <p className="camera-message" role="status">{cameraMessage}</p>}
+
+          <form onSubmit={scan}>
+            <label htmlFor="pickup-code">QR code or order ID</label>
+            <div className="pickup-code-row">
+              <input id="pickup-code" value={code} onChange={event => setCode(event.target.value)} placeholder="Enter order ID" required />
+              <button className="button button-primary"><Icon name="search" size={14} /> Verify pickup</button>
             </div>
-            
-            <div className={`qr-camera-placeholder ${cameraOn ? 'camera-active' : ''}`}>
-              {cameraOn ? (
-                <video ref={videoRef} muted playsInline/>
-              ) : (
-                <>
-                  <span><Icon name="pickup" size={48}/></span>
-                  <small>Camera scanner</small>
-                </>
+          </form>
+
+          {result && (
+            <div className={`pickup-result ${result.result}`} role="status">
+              <b>{resultTitle}</b>
+              <span>{result.message}</span>
+              {result.order && (
+                <div className="pickup-order-summary">
+                  <span>Customer<b>{result.order.name}</b></span>
+                  <span>Order<b>{result.order.id}</b></span>
+                  <span>Service<b>{result.order.service}</b></span>
+                </div>
+              )}
+              {result.result === 'payment_required' && (
+                <div className="pickup-payment">
+                  <label>Payment received via
+                    <select value={paymentMethod} onChange={event => setPaymentMethod(event.target.value)}>
+                      <option>Cash</option><option>GCash</option><option>Maya</option>
+                    </select>
+                  </label>
+                  <button type="button" className="button button-primary" onClick={() => setResult(onScanRef.current(code, paymentMethod, true))}>
+                    <Icon name="check" size={14} /> Confirm payment &amp; release
+                  </button>
+                </div>
               )}
             </div>
-            
-            <button 
-              className="button button-secondary camera-toggle" 
-              onClick={() => { setCameraMessage(''); setCameraOn(current => !current); }}
-            >
-              <Icon name={cameraOn ? 'close' : 'pickup'} size={15}/>
-              {cameraOn ? ' Stop camera' : ' Start camera scan'}
-            </button>
-            
-            {cameraMessage && <p className="camera-message" role="status">{cameraMessage}</p>}
-            
-            <form onSubmit={scan}>
-              <label htmlFor="pickup-code">QR code or order ID</label>
-              <div className="pickup-code-row">
-                <input 
-                  id="pickup-code" 
-                  value={code} 
-                  onChange={event => setCode(event.target.value)} 
-                  placeholder="Enter order ID" 
-                  required
-                />
-                <button className="button button-primary">
-                  <Icon name="search" size={14}/> Verify pickup
-                </button>
-              </div>
-            </form>
-            
-            {result && (
-              <div className={`pickup-result ${result.result}`} role="status">
-                <b>
-                  {result.result === 'valid' ? 'Pickup verified' : 
-                   result.result === 'used' ? 'Already released' : 
-                   result.result === 'payment_required' ? 'Payment required' : 
-                   result.result === 'not_ready' ? 'Order not ready' : 'Invalid QR'}
-                </b>
-                <span>{result.message}</span>
-                {result.order && (
-                  <div className="pickup-order-summary">
-                    <span>Customer<b>{result.order.name}</b></span>
-                    <span>Order<b>{result.order.id}</b></span>
-                    <span>Service<b>{result.order.service}</b></span>
-                  </div>
-                )}
-                {result.result === 'payment_required' && (
-                  <div className="pickup-payment">
-                    <label>
-                      Payment received via
-                      <select value={paymentMethod} onChange={event => setPaymentMethod(event.target.value)}>
-                        <option>Cash</option>
-                        <option>GCash</option>
-                        <option>Maya</option>
-                      </select>
-                    </label>
-                    <button 
-                      className="button button-primary" 
-                      onClick={() => setResult(onScanRef.current(code, paymentMethod, true))}
-                    >
-                      <Icon name="check" size={14}/> Confirm payment &amp; release
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </section>
-          
-          <section className="panel pickup-history">
-            <div className="pickup-section-title">
-              <span className="pickup-history-icon"><Icon name="clock" size={16}/></span>
-              <div>
-                <h2>Recent scans</h2>
-                <p>Pickup release and QR scan history</p>
-              </div>
+          )}
+        </section>
+
+        <section className="panel pickup-history" aria-labelledby="pickup-history-title">
+          <div className="pickup-section-title">
+            <span className="pickup-history-icon"><Icon name="clock" size={16} /></span>
+            <div><h2 id="pickup-history-title">Recent scans</h2><p>Pickup release and QR scan history</p></div>
+          </div>
+          {scanHistory.length ? scanHistory.map(item => (
+            <div className="pickup-history-row" key={item.id}>
+              <span className={`pickup-history-check ${item.result === 'valid' ? '' : 'scan-failed'}`}><Icon name={item.result === 'valid' ? 'check' : 'close'} size={15} /></span>
+              <span><b>{item.orderId || item.id}</b><small>{item.name} | {item.time}</small></span>
+              <em className={item.result === 'valid' ? '' : 'scan-failed-text'}>{item.result.replaceAll('_', ' ').replaceAll('-', ' ')}</em>
             </div>
-            
-            {scanHistory.length ? (
-              scanHistory.map(item => (
-                <div className="pickup-history-row" key={item.id}>
-                  <span className={`pickup-history-check ${item.result === 'valid' ? '' : 'scan-failed'}`}>
-                    <Icon name={item.result === 'valid' ? 'check' : 'close'} size={15}/>
-                  </span>
-                  <span>
-                    <b>{item.orderId || item.id}</b>
-                    <small>{item.name} | {item.time}</small>
-                  </span>
-                  <em className={item.result === 'valid' ? '' : 'scan-failed-text'}>
-                    {item.result.replaceAll('_', ' ').replaceAll('-', ' ')}
-                  </em>
-                </div>
-              ))
-            ) : (
-              <div className="pickup-history-empty">
-                <Icon name="clock" size={32} />
-                <p>No pickup scans yet.</p>
-              </div>
-            )}
-          </section>
-        </div>
+          )) : (
+            <div className="pickup-history-empty">
+              <Icon name="clock" size={32} />
+              <p>No pickup scans yet.</p>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

@@ -47,7 +47,7 @@ function StaffRoute() {
 }
 
 function AdminRoute({ children }) {
-  return <ProtectedRoute allow="staff">{children}</ProtectedRoute>;
+  return <ProtectedRoute allow="owner">{children}</ProtectedRoute>;
 }
 
 function CustomerRoute({ children }) {
@@ -77,7 +77,7 @@ export default function App() {
       <Route path="/staff"          element={<Navigate to="/staff/dashboard" replace />} />
       <Route path="/staff/:section" element={<StaffRoute />} />
 
-      {/* ── Admin / Owner (auth-guarded, role: staff or owner) ── */}
+      {/* ── Admin / Owner (auth-guarded, role: owner only) ── */}
       <Route path="/admin/dashboard"     element={<AdminRoute><DashboardPremium /></AdminRoute>} />
       <Route path="/admin/dashboard-old" element={<AdminRoute><Dashboard /></AdminRoute>} />
       <Route path="/admin/orders"        element={<AdminRoute><Queue /></AdminRoute>} />
