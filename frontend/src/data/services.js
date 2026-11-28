@@ -126,7 +126,7 @@ export function removeDuplicateImages(images) {
 export async function validateServiceImages(images, maxImages = 6) {
   const unique = removeDuplicateImages(images);
   const limited = unique.slice(0, maxImages);
-  
+
   // Filter out invalid or broken images
   const valid = [];
   for (const url of limited) {
@@ -134,7 +134,7 @@ export async function validateServiceImages(images, maxImages = 6) {
       valid.push(url);
     }
   }
-  
+
   return valid;
 }
 
@@ -147,7 +147,7 @@ function canLoadImage(url) {
     img.onload = () => resolve(true);
     img.onerror = () => resolve(false);
     img.src = url;
-    
+
     // Timeout after 5 seconds
     setTimeout(() => resolve(false), 5000);
   });

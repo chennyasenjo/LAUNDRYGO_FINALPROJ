@@ -129,16 +129,14 @@ body {
   color: #fff;
 }
 
+/* FIX: merged into one rule, object-fit is "cover" (was "fill") */
 .bg-video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-
-.bg-video {
   z-index: 0;
-  object-fit: fill;
+  object-fit: cover;
   object-position: center;
 }
 
@@ -272,9 +270,12 @@ body {
 }
 
 /* ============ STAGE (intro + panel) ============ */
+/* FIX: hero takes the video's shape. No max-height, so nothing gets cropped.
+   Change 16 / 9 to your video's real ratio if it is different. */
 .stage {
-  flex: 1;
-  min-height: 0;
+  flex: none;
+  aspect-ratio: 16 / 9;
+  min-height: 520px;
   isolation: isolate;
   overflow: hidden;
   display: grid;
@@ -598,7 +599,7 @@ h1 {
   outline-offset: 3px;
 }
 
-/* ============ DESKTOP: everything fits in ONE screen ============ */
+/* ============ DESKTOP ============ */
 @media (min-width: 960px) {
   .page {
     min-height: 100dvh;
@@ -644,7 +645,7 @@ h1 {
   }
 }
 
-/* shorter laptop screens: tighten spacing so nothing scrolls */
+/* shorter laptop screens: tighten spacing */
 @media (min-width: 960px) and (max-height: 780px) {
   .header { padding: 0 6%; }
   .badge { height: 26px; font-size: 10.5px; }
@@ -711,8 +712,6 @@ h1 {
 }
 
 /* ============ BLUE-THEMED PANEL ============ */
-
-/* soft blue tint blended into the glass, with a blue glow */
 .panel.glass {
   position: relative;
   border: 0;
@@ -779,7 +778,6 @@ h1 {
 }
 
 /* ============ SAME BLUE GRADIENT BORDER ON EVERY BOX ============ */
-
 .badge {
   position: relative;
   border: 0;
@@ -800,12 +798,10 @@ h1 {
   transition: background 0.18s ease;
 }
 
-/* badge gets a faint blue tint */
 .badge {
   background: rgba(47, 111, 214, 0.2);
 }
 
-/* header and footer divider lines fade from blue to transparent */
 .header {
   border-bottom: 1px solid #fff;
   border-image: none;

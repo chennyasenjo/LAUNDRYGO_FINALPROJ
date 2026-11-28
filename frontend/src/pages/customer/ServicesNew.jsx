@@ -25,13 +25,16 @@ const ICON_MAP = {
   "comforter-curtains": BedDouble,
 };
 
-const SERVICES = SERVICES_DATA.filter(s => s.active).map(service => ({
-  ...service,
-  icon: ICON_MAP[service.id] || Sparkles,
-  priceLabel: `₱${service.pricePerKg}/kg`,
-  image: getServiceCoverImage(service),
-  imageAlt: `${service.name} service`,
-}));
+const SERVICES = SERVICES_DATA.filter((service) => service.active).map(
+  (service) => ({
+    ...service,
+    icon: ICON_MAP[service.id] || Sparkles,
+    price: service.pricePerKg,
+    priceLabel: `₱${service.pricePerKg}/kg`,
+    image: getServiceCoverImage(service),
+    imageAlt: `${service.name} service`,
+  })
+);
 
 const PROCESS_STEPS = [
   { label: "Book", icon: CalendarCheck2 },

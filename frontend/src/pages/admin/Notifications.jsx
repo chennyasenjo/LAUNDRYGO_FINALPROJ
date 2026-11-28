@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Package, DollarSign, PackageCheck, CheckCircle, 
-  AlertTriangle, Bell, X, Phone, ArrowLeft 
+import {
+  Package, DollarSign, PackageCheck, CheckCircle,
+  AlertTriangle, Bell, X, Phone, ArrowLeft
 } from "lucide-react";
 import { AdminPage, useToastState } from "./AdminUI";
 import { peso } from "../../services/adminService";
@@ -168,7 +168,7 @@ function getDayGroup(iso) {
   const notifDate = new Date(date);
   notifDate.setHours(0, 0, 0, 0);
   const diff = (today - notifDate) / 86400000;
-  
+
   if (diff < 1) return "Today";
   if (diff < 2) return "Yesterday";
   return "Earlier";

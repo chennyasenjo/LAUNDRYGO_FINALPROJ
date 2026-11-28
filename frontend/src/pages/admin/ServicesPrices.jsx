@@ -134,12 +134,12 @@ export default function ServicesPrices() {
 /* ---------- Service photo (shows images from shared data or icon fallback) ---------- */
 function ServicePhoto({ url, serviceId }) {
   const [failed, setFailed] = useState(false);
-  
+
   // Try to get image from shared services data
   const { SERVICES_DATA } = require("../../data/services");
   const sharedService = SERVICES_DATA.find(s => s.id === serviceId);
   const imageUrl = url || (sharedService ? getServiceCoverImage(sharedService) : "");
-  
+
   return (
     <div className="ad-service-photo">
       {imageUrl && !failed ? (

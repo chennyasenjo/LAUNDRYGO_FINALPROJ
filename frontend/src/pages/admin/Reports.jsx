@@ -49,13 +49,13 @@ export default function Reports() {
   /* Close popover on Escape key */
   useEffect(() => {
     if (!showDatePopover) return;
-    
+
     const handleEscape = (e) => {
       if (e.key === 'Escape') {
         setShowDatePopover(false);
       }
     };
-    
+
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
   }, [showDatePopover]);
@@ -95,10 +95,10 @@ export default function Reports() {
     if (!popoverRef.current) {
       return { position: 'fixed', top: 100, right: 16, zIndex: 1000 };
     }
-    
+
     const rect = popoverRef.current.getBoundingClientRect();
     const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
-    
+
     if (isMobile) {
       return {
         position: 'fixed',
@@ -109,7 +109,7 @@ export default function Reports() {
         borderRadius: '16px 16px 0 0',
       };
     }
-    
+
     // Desktop: position below button, aligned to right
     return {
       position: 'fixed',
@@ -211,13 +211,13 @@ export default function Reports() {
           </button>
           {showDatePopover && createPortal(
             <>
-              <div 
-                className="rp-date-backdrop" 
+              <div
+                className="rp-date-backdrop"
                 onClick={() => setShowDatePopover(false)}
               />
-              <div 
-                className="rp-date-popover-portal" 
-                role="dialog" 
+              <div
+                className="rp-date-popover-portal"
+                role="dialog"
                 aria-label="Date range"
                 style={getPopoverStyle()}
                 onClick={(e) => e.stopPropagation()}
@@ -445,7 +445,7 @@ function BarChart({ title, buckets, valueOf, format, barColor, barColorPast, isP
     for (let i = 0; i < buckets.length; i += groupSize) {
       const chunk = buckets.slice(i, Math.min(i + groupSize, buckets.length));
       const totalValue = chunk.reduce((sum, b) => sum + valueOf(b), 0);
-      
+
       // Short label: just first item's short date
       let shortLabel = chunk[0].label;
       if (shortLabel.includes('*')) {
@@ -463,7 +463,7 @@ function BarChart({ title, buckets, valueOf, format, barColor, barColorPast, isP
       grouped.push({
         key: `group-${i}`,
         label: shortLabel,
-        fullLabel: chunk.length > 1 
+        fullLabel: chunk.length > 1
           ? `${chunk[0].label} - ${chunk[chunk.length - 1].label}`
           : chunk[0].label,
         value: totalValue,

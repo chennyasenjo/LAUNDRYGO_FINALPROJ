@@ -594,10 +594,10 @@ export default function Dashboard() {
     if (!iso) return "";
     const d = new Date(iso);
     if (isNaN(d.getTime())) return "";
-    
+
     const dateStr = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
     const timeStr = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-    
+
     return `${dateStr}, ${timeStr}`;
   }
 
@@ -806,12 +806,12 @@ export default function Dashboard() {
           <div className="ad-dash-recent-list">
             {recent.map((o, idx) => {
               const [avBg, avFg] = AVATAR_PALETTE[idx % AVATAR_PALETTE.length];
-              const statusTone = 
+              const statusTone =
                 o.status === PENDING            ? "amber"  :
                 o.status === "Ready for Pickup" ? "violet" :
                 o.status === REJECTED           ? "red"    :
                 o.status === "Released"         ? "green"  : "teal";
-              
+
               return (
                 <Link
                   key={o.id}
@@ -819,8 +819,8 @@ export default function Dashboard() {
                   className="ad-dash-recent-row"
                 >
                   {/* Avatar */}
-                  <span 
-                    className="ad-dash-recent-avatar" 
+                  <span
+                    className="ad-dash-recent-avatar"
                     style={{ background: avBg, color: avFg }}
                     aria-hidden="true"
                   >

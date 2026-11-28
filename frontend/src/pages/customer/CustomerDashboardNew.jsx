@@ -65,117 +65,117 @@ const ORDERS = [
 ];
 
 const SERVICES = [
-  { 
-    icon: Sparkles, 
-    name: "Wash, Dry & Fold", 
-    price: "₱30/kg", 
-    desc: "Everyday clothes washed, dried, and neatly folded.", 
+  {
+    icon: Sparkles,
+    name: "Wash, Dry & Fold",
+    price: "₱30/kg",
+    desc: "Everyday clothes washed, dried, and neatly folded.",
     est: "Est. 24 hours",
     gallery: [
-      { 
+      {
         url: "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?w=500&h=400&fit=crop&q=85",
         caption: "Neatly folded fresh laundry"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1582735689369-4fe89db7114c?w=500&h=400&fit=crop&q=85",
         caption: "Commercial washing machines"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1545173168-9f1947eebb7f?w=500&h=400&fit=crop&q=85",
         caption: "Laundry basket with clean clothes"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1610557892470-55d9e80c0bce?w=500&h=400&fit=crop&q=85",
         caption: "Stack of folded towels"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1604335399105-a0c585fd81a1?w=500&h=400&fit=crop&q=85",
         caption: "Fresh clean garments"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?w=500&h=400&fit=crop&q=85&sat=-100",
         caption: "Professional folding service"
       }
     ]
   },
-  { 
-    icon: Shirt, 
-    name: "Wash, Dry & Press", 
-    price: "₱50/kg", 
-    desc: "Clothes washed, dried, and pressed for a ready-to-wear finish.", 
+  {
+    icon: Shirt,
+    name: "Wash, Dry & Press",
+    price: "₱50/kg",
+    desc: "Clothes washed, dried, and pressed for a ready-to-wear finish.",
     est: "Est. 24–48 hours",
     gallery: [
-      { 
+      {
         url: "https://images.unsplash.com/photo-1489274495757-95c7c837b101?w=500&h=400&fit=crop&q=85",
         caption: "Pressed shirts on hangers"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=500&h=400&fit=crop&q=85",
         caption: "Steam ironing service"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1590330297626-d7aff25a0431?w=500&h=400&fit=crop&q=85",
         caption: "Crisp dress shirts"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=500&h=400&fit=crop&q=85",
         caption: "Ironing board setup"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1489274495757-95c7c837b101?w=500&h=400&fit=crop&q=85&sat=-50",
         caption: "Professional pressing"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=500&h=400&fit=crop&q=85&sat=-50",
         caption: "Garment care details"
       }
     ]
   },
-  { 
-    icon: Bed, 
-    name: "Heavy Laundry", 
-    price: "₱40/kg", 
-    desc: "For bedsheets, towels, tablecloths, and other heavier household laundry.", 
+  {
+    icon: Bed,
+    name: "Heavy Laundry",
+    price: "₱40/kg",
+    desc: "For bedsheets, towels, tablecloths, and other heavier household laundry.",
     est: "Est. 24–48 hours",
     gallery: [
-      { 
+      {
         url: "https://images.unsplash.com/photo-1631679706909-1844bbd07221?w=500&h=400&fit=crop&q=85",
         caption: "Fresh folded bedsheets"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=500&h=400&fit=crop&q=85",
         caption: "Stack of bath towels"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=500&h=400&fit=crop&q=85",
         caption: "Comforter and duvet care"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1562223246-af066700e62e?w=500&h=400&fit=crop&q=85",
         caption: "Household linen folding"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1631679706909-1844bbd07221?w=500&h=400&fit=crop&q=85&sat=-50",
         caption: "Bulk linens processing"
       },
-      { 
+      {
         url: "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=500&h=400&fit=crop&q=85&sat=-50",
         caption: "Towel stacking service"
       }
     ]
   },
-  { 
-    icon: Bed, 
-    name: "Comforters & Curtains", 
-    price: "₱70/kg", 
-    desc: "Special care for bulky bedding and curtains.", 
+  {
+    icon: Bed,
+    name: "Comforters & Curtains",
+    price: "₱70/kg",
+    desc: "Special care for bulky bedding and curtains.",
     est: "Confirm at booking",
     gallery: [
-      { 
+      {
         url: "/images/hero-commercial-laundry.jpg",
         caption: "Bulky laundry handled in a commercial washer"
       },
-      { 
+      {
         url: "/images/how-dropoff.jpg",
         caption: "Linens prepared for laundry"
       }
@@ -226,7 +226,7 @@ function GalleryPhoto({ photo, serviceName, photoIndex, delay }) {
           style={{ y }}
           className="w-full h-full"
         >
-          <img 
+          <img
             src={photo.url}
             alt={`${serviceName} - ${photo.caption}`}
             className={`w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] ${
@@ -366,7 +366,7 @@ export default function CustomerDashboardNew() {
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 md:py-4">
           {/* Mobile Nav */}
-          <motion.div 
+          <motion.div
             initial={{ y: -10, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.3 }}
@@ -403,7 +403,7 @@ export default function CustomerDashboardNew() {
                 <span className="text-xs font-semibold text-teal-700">Notification</span>
                 <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
               </motion.button>
-              
+
               <div className="relative">
                 <motion.button
                   whileHover={{ scale: 1.05 }}
@@ -443,7 +443,7 @@ export default function CustomerDashboardNew() {
           </motion.div>
 
           {/* Compact Welcome Section */}
-          <motion.div 
+          <motion.div
             initial={{ y: 10, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.1, duration: 0.3 }}
@@ -539,10 +539,10 @@ export default function CustomerDashboardNew() {
                     Book Now
                   </motion.button>
                 </div>
-                
+
                 {/* Real Laundry Image */}
                 <div className="hidden lg:block absolute right-0 top-0 bottom-0 w-5/12">
-                  <img 
+                  <img
                     src={promo.image}
                     alt={promo.title}
                     className="w-full h-full object-cover"
@@ -719,8 +719,8 @@ export default function CustomerDashboardNew() {
 
                   {o.ready && (
                     <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1.5 rounded-lg border border-green-100">
-                      <AnimatedIcon 
-                        icon={Sparkles} 
+                      <AnimatedIcon
+                        icon={Sparkles}
                         variant="pulse"
                         size="w-3.5 h-3.5"
                         containerClass="w-auto h-auto bg-transparent border-0 text-green-600"
@@ -744,8 +744,8 @@ export default function CustomerDashboardNew() {
         >
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base md:text-lg font-semibold text-slate-800">Services & Pricing</h2>
-            <button 
-              onClick={() => open("/services", "Services")} 
+            <button
+              onClick={() => open("/services", "Services")}
               className="text-teal-700 hover:text-teal-800 font-medium text-sm transition-colors"
             >
               See More
@@ -811,7 +811,7 @@ export default function CustomerDashboardNew() {
                         className="relative aspect-[4/3] rounded-lg overflow-hidden bg-slate-100 border border-slate-200 group cursor-pointer"
                         onClick={() => open("/services", "Services")}
                       >
-                        <img 
+                        <img
                           src={photo.url}
                           alt={`${service.name} preview ${photoIdx + 1}`}
                           className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
@@ -867,8 +867,8 @@ export default function CustomerDashboardNew() {
                 <QrCode className="w-20 h-20 text-teal-600" strokeWidth={1.5} />
               </div>
               <p className="text-sm text-slate-600 mb-4 leading-relaxed">Show this code at the counter to claim your laundry.</p>
-              <button 
-                onClick={() => setQrOrder(null)} 
+              <button
+                onClick={() => setQrOrder(null)}
                 className="w-full px-4 py-2.5 bg-teal-500 text-white font-semibold text-sm rounded-lg hover:bg-teal-600 transition-colors"
               >
                 Close

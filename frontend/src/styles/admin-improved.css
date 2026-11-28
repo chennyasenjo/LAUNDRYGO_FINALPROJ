@@ -1,6 +1,6 @@
 /* =========================================================
    ADMIN IMPROVED LAYOUT - Fixes all layout issues
-   
+
    FIXES:
    1. Remove narrow max-width, use proper content width
    2. Stat cards: 4 across on desktop, 2x2 on tablet
@@ -82,7 +82,7 @@
     flex-direction: column;
     align-items: flex-start;
   }
-  
+
   .ad-actions {
     width: 100%;
   }
@@ -577,11 +577,11 @@
   .ad-sidebar {
     display: none;
   }
-  
+
   .ad-content {
     height: auto;
   }
-  
+
   .ad-page {
     padding: 24px 16px 100px !important;
   }
@@ -615,15 +615,15 @@
   .ad-page {
     padding: 16px 12px 100px !important;
   }
-  
+
   .ad-dash-grid {
     gap: 12px;
   }
-  
+
   .ad-dash-tile {
     padding: 16px !important;
   }
-  
+
   .ad-dash-big {
     font-size: 28px !important;
   }
@@ -641,7 +641,7 @@
   .ad-layout {
     display: flex;
   }
-  
+
   .ad-sidebar {
     display: flex;
   }
@@ -738,7 +738,7 @@
     width: 100%;
     border-radius: 16px 16px 0 0 !important;
   }
-  
+
   .rp-date-backdrop {
     background: rgba(0, 0, 0, 0.3);
   }
@@ -804,7 +804,7 @@
     overflow-y: visible;
     -webkit-overflow-scrolling: touch;
   }
-  
+
   .rp-charts {
     grid-template-columns: 1fr;
   }
