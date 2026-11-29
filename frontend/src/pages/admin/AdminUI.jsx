@@ -47,7 +47,6 @@ export function cleanDisplayName(name = "") {
   return name.replace(/\s*\(.*?\)\s*$/, "").trim();
 }
 
-<<<<<<< HEAD
 /* ── Image icon map (public/images/icon/) ──────────────── */
 const IMG_ICON_MAP = {
   // sidebar navigation
@@ -91,11 +90,6 @@ export function Icon({ name, size = 18 }) {
   const LucideIcon = ICON_MAP[name];
   if (!LucideIcon) return null;
   return <LucideIcon size={size} strokeWidth={1.75} />;
-=======
-/* ── Icon component wrapper for AnimatedIcon ────────────── */
-export function Icon({ name, size = 18 }) {
-  return <AnimatedIcon name={name} size={size} />;
->>>>>>> 5def515c3b2ff1a00febde989b7191a9f2a32efe
 }
 
 function ImgIcon({ src, size, name }) {
