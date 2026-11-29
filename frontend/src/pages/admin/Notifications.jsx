@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Package, DollarSign, PackageCheck, CheckCircle,
-  AlertTriangle, Bell, X, Phone, ArrowLeft
-} from "lucide-react";
-import { AdminPage, useToastState } from "./AdminUI";
+import AnimatedIcon from "../../components/AnimatedIcon";
+import { AdminPage, ServiceThumb, useToastState } from "./AdminUI";
 import { peso } from "../../services/adminService";
 import "../../styles/notifications.css";
 
@@ -131,13 +128,13 @@ const SAMPLE_NOTIFICATIONS = [
 
 function getNotificationIcon(type) {
   const iconMap = {
-    order: Package,
-    payment: DollarSign,
-    completed: PackageCheck,
-    warning: AlertTriangle,
-    system: Bell,
+    order: "package",
+    payment: "wallet",
+    completed: "package-check",
+    warning: "triangle-alert",
+    system: "bell",
   };
-  return iconMap[type] || Bell;
+  return iconMap[type] || "bell";
 }
 
 function getNotificationColor(type) {
@@ -343,7 +340,7 @@ export default function Notifications() {
         <div className="notif-list-panel">
           {filtered.length === 0 ? (
             <div className="notif-empty">
-              <Bell size={32} strokeWidth={1.5} className="notif-empty-icon" />
+              <AnimatedIcon name="bell" size={32} className="notif-empty-icon" />
               <p className="notif-empty-text">No notifications</p>
             </div>
           ) : (
@@ -380,7 +377,7 @@ export default function Notifications() {
               className="notif-mobile-back"
               onClick={() => setMobileDetailOpen(false)}
             >
-              <ArrowLeft size={20} />
+              <AnimatedIcon name="back" size={20} />
               Back
             </button>
           )}
@@ -395,7 +392,7 @@ export default function Notifications() {
             />
           ) : (
             <div className="notif-detail-empty">
-              <Bell size={48} strokeWidth={1.5} className="notif-detail-empty-icon" />
+              <AnimatedIcon name="bell" size={48} className="notif-detail-empty-icon" />
               <p>Select a notification to see the order details</p>
             </div>
           )}
@@ -413,7 +410,7 @@ export default function Notifications() {
 
 function NotificationCard({ notification, isSelected, onSelect, onDismiss }) {
   const [isHovered, setIsHovered] = useState(false);
-  const Icon = getNotificationIcon(notification.type);
+  const iconName = getNotificationIcon(notification.type);
   const colors = getNotificationColor(notification.type);
   const needsAction = notification.needsAction && !notification.resolvedAt;
 
@@ -434,7 +431,7 @@ function NotificationCard({ notification, isSelected, onSelect, onDismiss }) {
         className="notif-card-icon"
         style={{ background: colors.bg, color: colors.icon }}
       >
-        <Icon size={20} strokeWidth={2} />
+        <AnimatedIcon name={iconName} size={20} />
       </div>
 
       <div className="notif-card-body">
@@ -463,7 +460,7 @@ function NotificationCard({ notification, isSelected, onSelect, onDismiss }) {
           }}
           aria-label="Dismiss notification"
         >
-          <X size={16} strokeWidth={2} />
+          <AnimatedIcon name="x" size={16} />
         </button>
       )}
     </button>
@@ -515,7 +512,7 @@ function NotificationDetail({ notification, onAction, onClose }) {
             onClick={onClose}
             aria-label="Close"
           >
-            <X size={20} strokeWidth={2} />
+            <AnimatedIcon name="x" size={20} />
           </button>
         </div>
       </div>
@@ -539,7 +536,7 @@ function NotificationDetail({ notification, onAction, onClose }) {
           className="notif-detail-phone-btn"
           aria-label={`Call ${customer}`}
         >
-          <Phone size={18} strokeWidth={2} />
+          <AnimatedIcon name="phone" size={18} />
         </a>
       </div>
 
@@ -551,7 +548,10 @@ function NotificationDetail({ notification, onAction, onClose }) {
         </div>
         <div className="notif-detail-tile">
           <div className="notif-detail-tile-label">Service</div>
-          <div className="notif-detail-tile-value">{orderData.service}</div>
+          <div className="notif-detail-tile-value">
+            <ServiceThumb name={orderData.service} />
+            {orderData.service}
+          </div>
         </div>
         <div className="notif-detail-tile total">
           <div className="notif-detail-tile-label">Total</div>
@@ -573,7 +573,7 @@ function NotificationDetail({ notification, onAction, onClose }) {
                     isComplete ? "complete" : isCurrent ? "current" : ""
                   }`}
                 >
-                  {isComplete && <CheckCircle size={16} strokeWidth={2.5} />}
+                  {isComplete && <AnimatedIcon name="circle-check" size={16} />}
                 </div>
                 <div className="notif-tracker-label">{step}</div>
                 {idx < STEPS.length - 1 && (
@@ -630,7 +630,7 @@ function NotificationDetail({ notification, onAction, onClose }) {
         </div>
       ) : resolvedAt ? (
         <div className="notif-detail-resolved">
-          <CheckCircle size={18} strokeWidth={2} />
+          <AnimatedIcon name="circle-check" size={18} />
           <div>
             <div className="notif-resolved-title">
               {notification.type === "payment"

@@ -8,16 +8,16 @@ import LoginPage    from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 
 // ── Customer pages ───────────────────────────────────
-import CustomerDashboard from "./pages/customer/CustomerDashboardNew.jsx";
+import DashboardPage from "./pages/customer/DashboardPage.jsx";
 import Services          from "./pages/customer/ServicesNew.jsx";
 import Booking           from "./pages/customer/Booking.jsx";
 import MyOrders          from "./pages/customer/MyOrdersNew.jsx";
-import TrackBooking      from "./pages/customer/TrackBooking.jsx";
+import OrderDetailsPage  from "./pages/customer/OrderDetailsPage.jsx";
 import Alerts            from "./pages/customer/Alerts.jsx";
 import Profile           from "./pages/customer/ProfileNew.jsx";
 
 // ── Staff pages ──────────────────────────────────────
-import StaffLayout from "./pages/staff/StaffLayout.jsx";
+import StaffLayoutNew from "./pages/staff/StaffLayoutNew.jsx";
 
 // ── Admin / Owner pages ──────────────────────────────
 import Dashboard          from "./pages/admin/Dashboard.jsx";
@@ -41,7 +41,7 @@ function StaffRoute() {
   }
   return (
     <ProtectedRoute allow="staff">
-      <StaffLayout />
+      <StaffLayoutNew />
     </ProtectedRoute>
   );
 }
@@ -64,12 +64,12 @@ export default function App() {
       <Route path="/register" element={<RegisterPage />} />
 
       {/* ── Customer (auth-guarded) ── */}
-      <Route path="/dashboard"  element={<CustomerRoute><CustomerDashboard /></CustomerRoute>} />
+      <Route path="/dashboard"  element={<CustomerRoute><DashboardPage /></CustomerRoute>} />
       <Route path="/services"   element={<CustomerRoute><Services /></CustomerRoute>} />
       <Route path="/book"       element={<CustomerRoute><Booking /></CustomerRoute>} />
       <Route path="/booking"    element={<CustomerRoute><Booking /></CustomerRoute>} />
       <Route path="/orders"     element={<CustomerRoute><MyOrders /></CustomerRoute>} />
-      <Route path="/orders/:id" element={<CustomerRoute><TrackBooking /></CustomerRoute>} />
+      <Route path="/orders/:id" element={<CustomerRoute><OrderDetailsPage /></CustomerRoute>} />
       <Route path="/alerts"     element={<CustomerRoute><Alerts /></CustomerRoute>} />
       <Route path="/profile"    element={<CustomerRoute><Profile /></CustomerRoute>} />
 

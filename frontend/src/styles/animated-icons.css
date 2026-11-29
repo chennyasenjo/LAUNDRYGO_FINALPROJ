@@ -1,0 +1,411 @@
+/* ═══════════════════════════════════════════════════════════════════
+   ANIMATED ICONS — Minimalist line icon hover animations
+   
+   - All animations trigger on parent hover (.nav-item:hover .icon)
+   - Transform-only animations (no layout shift)
+   - Respects prefers-reduced-motion
+   - 400-700ms duration, plays once per hover
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Base icon styles ──────────────────────────────────────────── */
+.icon {
+  color: currentColor;
+  transition: color 0.2s ease;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Idle color */
+.ad-nav-item .icon,
+.ad-mobile-nav-item .icon {
+  color: #3B5560;
+}
+
+/* Hover and active color */
+.ad-nav-item:hover .icon,
+.ad-nav-item:focus-visible .icon,
+.ad-nav-item.active .icon,
+.ad-mobile-nav-item:hover .icon,
+.ad-mobile-nav-item:focus-visible .icon,
+.ad-mobile-nav-item.active .icon {
+  color: #0E7490;
+}
+
+/* Active page "settle" animation */
+.ad-nav-item.active .icon {
+  animation: icon-settle 0.5s ease-out;
+}
+
+@keyframes icon-settle {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   SIDEBAR ANIMATIONS (triggered by .nav-item:hover)
+   ══════════════════════════════════════════════════════════════════ */
+
+/* Dashboard — Four tiles pop in staggered sequence */
+.ad-nav-item:hover [data-lucide="layout-dashboard"] {
+  animation: dashboard-tiles 600ms ease-out;
+}
+
+@keyframes dashboard-tiles {
+  0% { transform: scale(1); }
+  15% { transform: scale(0.85); }
+  30% { transform: scale(1); }
+  45% { transform: scale(0.85); }
+  60% { transform: scale(1); }
+  75% { transform: scale(0.85); }
+  90% { transform: scale(1); }
+}
+
+/* Bell — Swinging bell animation */
+.ad-nav-item:hover [data-lucide="bell"] {
+  animation: bell-ring 600ms ease-in-out;
+  transform-origin: 50% 10%;
+}
+
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(-15deg); }
+  30% { transform: rotate(12deg); }
+  45% { transform: rotate(-8deg); }
+  60% { transform: rotate(4deg); }
+  75% { transform: rotate(-2deg); }
+}
+
+/* Clipboard/Order queue — Tilt with slide effect */
+.ad-nav-item:hover [data-lucide="clipboard-list"] {
+  animation: clipboard-tilt 500ms ease-out;
+}
+
+@keyframes clipboard-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(6deg); }
+  75% { transform: rotate(-2deg); }
+}
+
+/* Wallet — Opening flap with card shift */
+.ad-nav-item:hover [data-lucide="wallet"] {
+  animation: wallet-open 500ms ease-out;
+}
+
+@keyframes wallet-open {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-3px); }
+  60% { transform: translateY(-3px); }
+}
+
+/* Users — Front person slides right */
+.ad-nav-item:hover [data-lucide="users"] {
+  animation: users-shift 400ms ease-out;
+}
+
+@keyframes users-shift {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(2px); }
+}
+
+/* Tags/Services — Swinging price tag */
+.ad-nav-item:hover [data-lucide="tags"] {
+  animation: tags-swing 500ms ease-in-out;
+  transform-origin: 50% 0%;
+}
+
+@keyframes tags-swing {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(12deg); }
+  50% { transform: rotate(-8deg); }
+  75% { transform: rotate(4deg); }
+}
+
+/* Bar chart — Bars grow from bottom */
+.ad-nav-item:hover [data-lucide="bar-chart-3"],
+.ad-nav-item:hover [data-lucide="chart-column"] {
+  animation: bars-grow 700ms ease-out;
+}
+
+@keyframes bars-grow {
+  0% { transform: scaleY(1); }
+  20% { transform: scaleY(0.5); }
+  40% { transform: scaleY(1); }
+  60% { transform: scaleY(0.5); }
+  80% { transform: scaleY(1); }
+}
+
+/* Scroll/Audit log — Drawing lines */
+.ad-nav-item:hover [data-lucide="scroll-text"],
+.ad-nav-item:hover [data-lucide="file-search"] {
+  animation: scroll-draw 500ms ease-out;
+}
+
+@keyframes scroll-draw {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* Settings — Gear rotation */
+.ad-nav-item:hover [data-lucide="settings"] {
+  animation: gear-rotate 600ms ease-in-out;
+}
+
+@keyframes gear-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(90deg); }
+}
+
+/* Logout — Arrow slides right */
+.ad-nav-item:hover [data-lucide="log-out"] {
+  animation: logout-slide 400ms ease-out;
+}
+
+@keyframes logout-slide {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(3px); }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   BUTTON & CARD ANIMATIONS
+   ══════════════════════════════════════════════════════════════════ */
+
+/* Plus button — Rotate on hover */
+.ad-btn:hover [data-lucide="plus"],
+button:hover [data-lucide="plus"] {
+  animation: plus-rotate 300ms ease-out;
+}
+
+@keyframes plus-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(90deg); }
+}
+
+/* Edit/Pencil — Small tilt */
+.ad-btn:hover [data-lucide="pencil"],
+button:hover [data-lucide="pencil"] {
+  animation: pencil-tilt 300ms ease-out;
+}
+
+@keyframes pencil-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-8deg); }
+}
+
+/* Trash — Lid lifts */
+.ad-btn:hover [data-lucide="trash-2"],
+button:hover [data-lucide="trash-2"] {
+  animation: trash-lift 300ms ease-out;
+}
+
+@keyframes trash-lift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+/* Download — Arrow moves down */
+.ad-btn:hover [data-lucide="download"],
+button:hover [data-lucide="download"] {
+  animation: download-drop 300ms ease-out;
+}
+
+@keyframes download-drop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(2px); }
+}
+
+/* Check — Draw in */
+.ad-btn:hover [data-lucide="check"],
+button:hover [data-lucide="check"] {
+  animation: check-draw 300ms ease-out;
+}
+
+@keyframes check-draw {
+  0% { transform: scale(0.8); opacity: 0.5; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* X/Close — Rotate */
+.ad-btn:hover [data-lucide="x"],
+button:hover [data-lucide="x"] {
+  animation: x-rotate 300ms ease-out;
+}
+
+@keyframes x-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(90deg); }
+}
+
+/* Chevron right — Nudge right on row hover */
+.ad-nav-item:hover [data-lucide="chevron-right"],
+tr:hover [data-lucide="chevron-right"],
+.oq-card:hover [data-lucide="chevron-right"] {
+  animation: chevron-nudge 300ms ease-out forwards;
+}
+
+@keyframes chevron-nudge {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(3px); }
+}
+
+/* Refresh — Rotate 180deg */
+.ad-btn:hover [data-lucide="refresh-cw"],
+button:hover [data-lucide="refresh-cw"] {
+  animation: refresh-spin 400ms ease-out;
+}
+
+@keyframes refresh-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(180deg); }
+}
+
+/* Back arrow — Slide left */
+.ad-btn:hover [data-lucide="arrow-left"],
+button:hover [data-lucide="arrow-left"] {
+  animation: back-slide 300ms ease-out;
+}
+
+@keyframes back-slide {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-3px); }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   CARD ICON ANIMATIONS
+   ══════════════════════════════════════════════════════════════════ */
+
+/* Card hover — Icon lifts */
+.ad-stat-card:hover .icon,
+.ad-card:hover .ad-card-icon .icon {
+  animation: card-icon-lift 300ms ease-out;
+}
+
+@keyframes card-icon-lift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   ORDER STATUS ICONS
+   ══════════════════════════════════════════════════════════════════ */
+
+/* Washing machine — Drum spin (when status is active) */
+.status-washing [data-lucide="washing-machine"],
+.ad-step.current [data-lucide="washing-machine"] {
+  animation: drum-spin 2s linear infinite;
+}
+
+@keyframes drum-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   EMPTY STATE & LOADING
+   ══════════════════════════════════════════════════════════════════ */
+
+/* Empty state — Gentle float */
+.ad-empty .icon {
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* Loading spinner */
+[data-lucide="loader-2"] {
+  animation: spinner-rotate 1s linear infinite;
+}
+
+@keyframes spinner-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   NOTIFICATION BADGE PULSE
+   ══════════════════════════════════════════════════════════════════ */
+
+.ad-nav-badge {
+  animation: badge-pulse 2s ease-in-out infinite;
+}
+
+@keyframes badge-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   REDUCED MOTION — Disable all animations
+   ══════════════════════════════════════════════════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  .icon,
+  [data-lucide],
+  .ad-nav-badge {
+    animation: none !important;
+    transition: color 0.2s ease;
+  }
+  
+  /* Keep only color transitions */
+  .ad-nav-item .icon,
+  .ad-mobile-nav-item .icon {
+    transition: color 0.2s ease;
+  }
+  
+  /* Pause washing machine spin */
+  .status-washing [data-lucide="washing-machine"],
+  .ad-step.current [data-lucide="washing-machine"] {
+    animation-play-state: paused;
+  }
+  
+  /* Pause badge pulse */
+  .ad-nav-badge {
+    animation-play-state: paused;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   FOCUS VISIBLE — Apply same animations as hover
+   ══════════════════════════════════════════════════════════════════ */
+
+.ad-nav-item:focus-visible .icon,
+.ad-btn:focus-visible .icon,
+button:focus-visible .icon {
+  /* Animations already defined above will trigger */
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   ICON SIZES BY CONTEXT
+   ══════════════════════════════════════════════════════════════════ */
+
+/* Sidebar: 20px */
+.ad-nav-item .icon,
+.ad-mobile-nav-item .icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* Buttons & tables: 18px */
+.ad-btn .icon,
+button .icon,
+td .icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Cards: 24px */
+.ad-stat-card__icon .icon,
+.ad-card-icon .icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* Empty states: 40px */
+.ad-empty .icon {
+  width: 40px;
+  height: 40px;
+  color: #0891B2;
+  opacity: 0.5;
+}

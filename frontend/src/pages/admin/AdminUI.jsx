@@ -1,17 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import {
-  ArrowRight, ArrowLeft, X, Check, Plus, Download, Eye, EyeOff,
-  LayoutGrid, ClipboardList, Users, DollarSign, Package, Bell, Settings,
-  CheckCircle, FileText, FileCheck, LogOut, CreditCard, Wallet, Clock,
-  AlertCircle, Edit, Scale, Phone, Crown, UserX, Key, User, Coins, Receipt,
-  Hourglass, Calendar, BarChart3, ChevronDown, Shield, ShieldAlert, ShieldCheck,
-  List, AlertTriangle, LogIn, PackageCheck, ChevronRight, Store, MapPin, Mail,
-  WashingMachine, Loader2
-} from "lucide-react";
 import AnimatedIcon from "../../components/AnimatedIcon";
 import "../../styles/admin.css";
 import "../../styles/admin-improved.css";
+import "../../styles/animated-icons.css";
 import {
   PAYMENT_METHODS,
   PENDING,
@@ -29,61 +21,8 @@ import {
 } from "../../services/adminService";
 
 /* ╔═══════════════════════════════════════════════════╗
-   ║  PART 1 — SHARED ICONS (LUCIDE REACT)             ║
+   ║  PART 1 — SHARED ICON WRAPPER                     ║
    ╚═══════════════════════════════════════════════════╝ */
-
-const ICON_MAP = {
-  search: null,
-  back: ArrowLeft,
-  x: X,
-  check: Check,
-  plus: Plus,
-  download: Download,
-  eye: Eye,
-  eyeOff: EyeOff,
-  grid: LayoutGrid,
-  clipboard: ClipboardList,
-  users: Users,
-  peso: DollarSign,
-  package: Package,
-  bell: Bell,
-  settings: Settings,
-  services: CheckCircle,
-  report: FileText,
-  audit: FileCheck,
-  logout: LogOut,
-  cash: CreditCard,
-  wallet: Wallet,
-  "clock-check": Clock,
-  "alert-circle": AlertCircle,
-  edit: Edit,
-  scale: Scale,
-  phone: Phone,
-  crown: Crown,
-  "user-off": UserX,
-  key: Key,
-  user: User,
-  coin: Coins,
-  receipt: Receipt,
-  hourglass: Hourglass,
-  calendar: Calendar,
-  "bar-chart": BarChart3,
-  chevron: ChevronDown,
-  "shield-lock": Shield,
-  "shield-x": ShieldAlert,
-  "shield-check": ShieldCheck,
-  "list-details": List,
-  "alert-triangle": AlertTriangle,
-  login: LogIn,
-  "package-import": PackageCheck,
-  arrowright: ArrowRight,
-  "building-store": Store,
-  clock: Clock,
-  "map-pin": MapPin,
-  envelope: Mail,
-  "wash-machine": WashingMachine,
-  spinner: Loader2,
-};
 
 /* ── Shared name helpers ─────────────────────────────────
    getInitials(name, role) — strips parenthetical suffixes,
@@ -108,10 +47,61 @@ export function cleanDisplayName(name = "") {
   return name.replace(/\s*\(.*?\)\s*$/, "").trim();
 }
 
+/* ── Icon component wrapper for AnimatedIcon ────────────── */
 export function Icon({ name, size = 18 }) {
-  const LucideIcon = ICON_MAP[name];
-  if (!LucideIcon) return null;
-  return <LucideIcon size={size} strokeWidth={1.75} />;
+  return <AnimatedIcon name={name} size={size} />;
+}
+
+/* ── Service picture helpers ──────────────────────────────
+   Maps a service name to icons from /images/icon/ and
+   full photos from /images/. Returns null when no match.
+   ────────────────────────────────────────────────────── */
+const SERVICE_RULES = [
+  {
+    re:    /fold|wash/i,
+    icon:  "/images/icon/fold.png",
+    photo: "/images/service-wash-fold.jpg",
+  },
+  {
+    re:    /press|iron/i,
+    icon:  "/images/icon/press.png",
+    photo: "/images/service-wash-press.jpg",
+  },
+  {
+    re:    /heavy/i,
+    icon:  "/images/icon/heavy.png",
+    photo: "/images/service-heavy-laundry.jpg",
+  },
+  {
+    re:    /comforter|curtain|blanket/i,
+    icon:  "/images/icon/blanket.png",
+    photo: "/images/service-comforters-curtains.jpg",
+  },
+];
+
+/** Returns { icon: string|null, photo: string|null } for a service name. */
+export function getServicePicture(name = "") {
+  for (const rule of SERVICE_RULES) {
+    if (rule.re.test(name)) {
+      return { icon: rule.icon, photo: rule.photo };
+    }
+  }
+  return { icon: null, photo: null };
+}
+
+/** 32 px circle thumbnail for a service — renders nothing when no match. */
+export function ServiceThumb({ name = "", className = "" }) {
+  const { icon } = getServicePicture(name);
+  if (!icon) return null;
+  return (
+    <img
+      src={icon}
+      alt=""
+      aria-hidden="true"
+      className={"ad-service-thumb" + (className ? " " + className : "")}
+      title={name}
+    />
+  );
 }
 
 /* ╔═══════════════════════════════════════════════════╗
@@ -122,7 +112,7 @@ const NAV_GROUPS = [
   {
     label: "Overview",
     items: [
-      { to: "/admin/dashboard",      label: "Dashboard",       icon: "grid" },
+      { to: "/admin/dashboard",      label: "Dashboard",       icon: "dashboard" },
       { to: "/admin/notifications",  label: "Notifications",   icon: "bell",      badge: true },
     ],
   },
@@ -130,7 +120,7 @@ const NAV_GROUPS = [
     label: "Operations",
     items: [
       { to: "/admin/orders",         label: "Order Queue",     icon: "clipboard" },
-      { to: "/admin/payments",       label: "Payments",        icon: "peso" },
+      { to: "/admin/payments",       label: "Payments",        icon: "wallet" },
     ],
   },
   {
@@ -194,7 +184,7 @@ function SidebarNav() {
               to={item.to}
               className={({ isActive }) => "ad-nav-item" + (isActive ? " active" : "")}
             >
-              <Icon name={item.icon} size={16} />
+              <Icon name={item.icon} size={20} />
               {item.label}
               {item.badge && unread > 0 && (
                 <span className="ad-nav-badge">{unread}</span>
@@ -206,7 +196,7 @@ function SidebarNav() {
 
       <div className="ad-sidebar-footer">
         <button type="button" className="ad-sidebar-logout" onClick={handleLogout}>
-          <Icon name="logout" size={15} />
+          <Icon name="logout" size={18} />
           Log Out
         </button>
       </div>
@@ -375,7 +365,7 @@ export function PasswordField({ id, label, error, hint, ...props }) {
           tabIndex={-1}
           onClick={() => setShow((s) => !s)}
         >
-          <Icon name={show ? "eyeOff" : "eye"} size={16} />
+          <Icon name={show ? "eye-off" : "eye"} size={16} />
         </button>
       </div>
       {error ? (

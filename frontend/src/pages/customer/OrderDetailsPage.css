@@ -1,0 +1,919 @@
+/* =====================================================================
+   OrderDetailsPage.css – Clean, modern styling for order details
+   Theme: Teal (#14B8A6 family), Inter font, sentence case
+   ===================================================================== */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.order-page {
+  min-height: 100vh;
+  background: #F0F9FA;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #0F2A33;
+}
+
+/* =====================================================================
+   HEADER (Slim, 72px height)
+   ===================================================================== */
+.order-header {
+  height: 72px;
+  background: linear-gradient(135deg, #14B8A6 0%, #0D9488 100%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  border-radius: 0 0 16px 16px;
+  box-shadow: 0 4px 16px rgba(20, 184, 166, 0.15);
+}
+
+.header-back-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  flex-shrink: 0;
+}
+
+.header-back-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.header-back-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.header-title-group {
+  flex: 1;
+  min-width: 0;
+}
+
+.header-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: normal;
+  line-height: 1.3;
+}
+
+.header-subtitle {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.header-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.header-icon-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.header-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: #fff;
+  color: #14B8A6;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.header-avatar:hover {
+  transform: scale(1.05);
+}
+
+.header-avatar:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* =====================================================================
+   LAYOUT (Two-column grid)
+   ===================================================================== */
+.order-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  align-items: start;
+}
+
+.order-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.order-sidebar {
+  position: sticky;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* =====================================================================
+   SHARED CARD STYLES
+   ===================================================================== */
+.status-card,
+.activity-card,
+.details-card,
+.payment-card,
+.help-card {
+  background: #fff;
+  border: 1px solid #D5EEF1;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(15, 42, 51, 0.04);
+}
+
+.card-heading {
+  font-size: 14px;
+  font-weight: 600;
+  color: #3B5560;
+  margin-bottom: 16px;
+  letter-spacing: normal;
+}
+
+/* =====================================================================
+   STATUS CARD
+   ===================================================================== */
+.status-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.status-icon-tile {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(20, 184, 166, 0.1);
+  color: #14B8A6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.status-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.status-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #0F2A33;
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+
+.status-message {
+  font-size: 14px;
+  color: #7A929B;
+  line-height: 1.4;
+}
+
+.status-ready {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.status-ready-label {
+  font-size: 12px;
+  color: #7A929B;
+}
+
+.status-ready-time {
+  font-size: 14px;
+  font-weight: 600;
+  color: #14B8A6;
+}
+
+/* =====================================================================
+   ORDER STEPPER
+   ===================================================================== */
+.stepper-wrapper {
+  border-top: 1px solid #E5F2F4;
+  padding-top: 20px;
+}
+
+.stepper-label {
+  font-size: 12px;
+  color: #7A929B;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.stepper {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #D5EEF1 transparent;
+  padding-bottom: 8px;
+}
+
+.stepper::-webkit-scrollbar {
+  height: 4px;
+}
+
+.stepper::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.stepper::-webkit-scrollbar-thumb {
+  background: #D5EEF1;
+  border-radius: 2px;
+}
+
+.stepper-item {
+  flex: 1;
+  min-width: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+
+.stepper-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #D5EEF1;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+  transition: all 0.3s ease;
+}
+
+.stepper-circle.done {
+  background: #10B981;
+  border-color: #10B981;
+  color: #fff;
+}
+
+.stepper-circle.current {
+  border-color: #14B8A6;
+  border-width: 3px;
+  background: #fff;
+}
+
+.stepper-pulse {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #14B8A6;
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.stepper-line {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  right: -50%;
+  height: 2px;
+  background: #D5EEF1;
+  z-index: 1;
+  transition: background 0.3s ease;
+}
+
+.stepper-item:last-child .stepper-line {
+  display: none;
+}
+
+.stepper-line.done {
+  background: #14B8A6;
+}
+
+.stepper-step-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #7A929B;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.stepper-item:has(.current) .stepper-step-label,
+.stepper-item:has(.done) .stepper-step-label {
+  color: #3B5560;
+  font-weight: 600;
+}
+
+/* =====================================================================
+   ACTIVITY TIMELINE
+   ===================================================================== */
+.activity-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.activity-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #14B8A6;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.activity-content {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  min-width: 0;
+}
+
+.activity-event {
+  font-size: 14px;
+  font-weight: 500;
+  color: #0F2A33;
+  line-height: 1.4;
+}
+
+.activity-time {
+  font-size: 13px;
+  color: #7A929B;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.activity-toggle {
+  margin-top: 12px;
+  padding: 8px 0;
+  background: none;
+  border: none;
+  color: #14B8A6;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  width: 100%;
+  text-align: center;
+}
+
+.activity-toggle:hover {
+  color: #0D9488;
+}
+
+.activity-toggle:focus-visible {
+  outline: 2px solid #14B8A6;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* =====================================================================
+   ORDER DETAILS
+   ===================================================================== */
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.detail-label {
+  font-size: 13px;
+  color: #7A929B;
+  line-height: 1.3;
+}
+
+.detail-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0F2A33;
+  line-height: 1.3;
+}
+
+.detail-muted {
+  color: #7A929B;
+  font-weight: 500;
+}
+
+/* =====================================================================
+   PAYMENT SUMMARY (Sidebar)
+   ===================================================================== */
+.payment-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.payment-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.payment-label {
+  font-size: 13px;
+  color: #3B5560;
+  line-height: 1.4;
+}
+
+.payment-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0F2A33;
+}
+
+.payment-muted {
+  color: #7A929B;
+  font-weight: 500;
+}
+
+.weight-comparison {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #F0F9FA;
+  border-radius: 8px;
+  color: #3B5560;
+  font-size: 12px;
+}
+
+.weight-comparison svg {
+  color: #14B8A6;
+  flex-shrink: 0;
+}
+
+.weight-est {
+  color: #7A929B;
+}
+
+.weight-arrow {
+  color: #7A929B;
+}
+
+.weight-final {
+  font-weight: 600;
+  color: #0F2A33;
+}
+
+.payment-divider {
+  height: 1px;
+  background: #E5F2F4;
+  margin: 16px 0;
+}
+
+.payment-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 16px;
+}
+
+.payment-total-label {
+  font-size: 16px;
+  font-weight: 600;
+  color: #3B5560;
+}
+
+.payment-total-value {
+  font-size: 22px;
+  font-weight: 600;
+  color: #14B8A6;
+}
+
+.payment-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  flex-wrap: wrap;
+}
+
+.payment-status.paid {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10B981;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.payment-status.unpaid {
+  background: rgba(245, 158, 11, 0.1);
+  color: #F59E0B;
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.payment-status svg {
+  flex-shrink: 0;
+}
+
+.payment-status-method,
+.payment-status-date {
+  font-size: 12px;
+  font-weight: 500;
+  color: #7A929B;
+}
+
+.payment-status-amount {
+  font-size: 14px;
+  font-weight: 600;
+  margin-left: auto;
+}
+
+.download-btn {
+  margin-top: 12px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 1px solid #D5EEF1;
+  border-radius: 8px;
+  background: #fff;
+  color: #3B5560;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.download-btn:hover {
+  background: #F0F9FA;
+  border-color: #14B8A6;
+  color: #14B8A6;
+}
+
+.download-btn:focus-visible {
+  outline: 2px solid #14B8A6;
+  outline-offset: 2px;
+}
+
+/* =====================================================================
+   HELP CARD (Sidebar)
+   ===================================================================== */
+.help-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.help-shop-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0F2A33;
+  line-height: 1.3;
+}
+
+.help-shop-address {
+  font-size: 13px;
+  color: #7A929B;
+  line-height: 1.4;
+}
+
+.help-shop-hours {
+  font-size: 13px;
+  color: #7A929B;
+  line-height: 1.4;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #E5F2F4;
+}
+
+.contact-btn {
+  margin-top: 4px;
+  padding: 10px 16px;
+  border: 1px solid #D5EEF1;
+  border-radius: 8px;
+  background: #fff;
+  color: #3B5560;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.contact-btn:hover {
+  background: #F0F9FA;
+  border-color: #14B8A6;
+  color: #14B8A6;
+}
+
+.contact-btn:focus-visible {
+  outline: 2px solid #14B8A6;
+  outline-offset: 2px;
+}
+
+.report-link {
+  padding: 8px 0;
+  background: none;
+  border: none;
+  color: #7A929B;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+  transition: color 0.2s ease;
+}
+
+.report-link:hover {
+  color: #3B5560;
+  text-decoration: underline;
+}
+
+.report-link:focus-visible {
+  outline: 2px solid #14B8A6;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.cancel-booking-btn {
+  padding: 10px 16px;
+  border: 1px solid #EF4444;
+  border-radius: 8px;
+  background: #fff;
+  color: #EF4444;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cancel-booking-btn:hover {
+  background: rgba(239, 68, 68, 0.05);
+}
+
+.cancel-booking-btn:focus-visible {
+  outline: 2px solid #EF4444;
+  outline-offset: 2px;
+}
+
+/* =====================================================================
+   DIALOG
+   ===================================================================== */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 42, 51, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 24px;
+}
+
+.dialog {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 400px;
+  width: 100%;
+  box-shadow: 0 20px 40px rgba(15, 42, 51, 0.2);
+}
+
+.dialog-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #0F2A33;
+  margin-bottom: 8px;
+}
+
+.dialog-text {
+  font-size: 14px;
+  color: #7A929B;
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.dialog-btn-secondary,
+.dialog-btn-danger {
+  flex: 1;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.dialog-btn-secondary {
+  background: #F0F9FA;
+  border: 1px solid #D5EEF1;
+  color: #3B5560;
+}
+
+.dialog-btn-secondary:hover {
+  background: #fff;
+  border-color: #14B8A6;
+  color: #14B8A6;
+}
+
+.dialog-btn-danger {
+  background: #EF4444;
+  border: 1px solid #EF4444;
+  color: #fff;
+}
+
+.dialog-btn-danger:hover {
+  background: #DC2626;
+  border-color: #DC2626;
+}
+
+.dialog-btn-secondary:focus-visible,
+.dialog-btn-danger:focus-visible {
+  outline: 2px solid #14B8A6;
+  outline-offset: 2px;
+}
+
+/* =====================================================================
+   MOBILE (< 900px)
+   ===================================================================== */
+@media (max-width: 900px) {
+  .order-container {
+    grid-template-columns: 1fr;
+    padding: 16px;
+    gap: 20px;
+  }
+
+  .order-sidebar {
+    position: static;
+    order: 2;
+  }
+
+  .order-main {
+    order: 1;
+    gap: 20px;
+  }
+
+  /* Reorder for mobile: status, payment, activity, details, help */
+  .status-card {
+    order: 1;
+  }
+
+  .payment-card {
+    order: 2;
+  }
+
+  .activity-card {
+    order: 3;
+  }
+
+  .details-card {
+    order: 4;
+  }
+
+  .help-card {
+    order: 5;
+  }
+
+  .order-main,
+  .order-sidebar {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .header-title {
+    font-size: 18px;
+  }
+
+  .header-subtitle {
+    font-size: 12px;
+  }
+
+  .status-title {
+    font-size: 16px;
+  }
+
+  .status-ready {
+    align-items: flex-start;
+  }
+
+  .details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .activity-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .activity-time {
+    font-size: 12px;
+  }
+}
+
+/* =====================================================================
+   ACCESSIBILITY
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Focus visible styles for keyboard navigation */
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #14B8A6;
+  outline-offset: 2px;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .order-page {
+    border: 1px solid currentColor;
+  }
+
+  .status-card,
+  .activity-card,
+  .details-card,
+  .payment-card,
+  .help-card {
+    border-width: 2px;
+  }
+}
