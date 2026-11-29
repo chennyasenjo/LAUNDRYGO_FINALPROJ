@@ -1,0 +1,106 @@
+using LaundryGo.Api.Data;
+using LaundryGo.Api.Endpoints;
+using LaundryGo.Api.Models;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("LaundryGo");
+if (string.IsNullOrWhiteSpace(connectionString) && builder.Environment.IsDevelopment())
+{
+    // Local-only fallback so a fresh checkout can run migrations without committing credentials.
+    connectionString = "Server=(localdb)\\MSSQLLocalDB;Database=LaundryGoDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True";
+}
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("Connection string 'LaundryGo' must be configured outside Development.");
+}
+
+builder.Services.AddDbContext<LaundryGoDbContext>(options =>
+    options.UseSqlServer(connectionString));
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "LaundryGo.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.IsEssential = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
+        options.ExpireTimeSpan = TimeSpan.FromHours(12);
+        options.SlidingExpiration = true;
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            var principal = context.Principal;
+            var idValue = principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var stampValue = principal?.FindFirstValue("security_stamp");
+            if (!long.TryParse(idValue, out var userId) || !Guid.TryParse(stampValue, out var securityStamp))
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
+            }
+
+            var db = context.HttpContext.RequestServices.GetRequiredService<LaundryGoDbContext>();
+            var valid = await db.Users.AsNoTracking().AnyAsync(user =>
+                user.UserId == userId && user.IsActive && user.SecurityStamp == securityStamp,
+                context.HttpContext.RequestAborted);
+            if (!valid)
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+        };
+    });
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("Staff", policy => policy.RequireRole("staff", "owner"));
+    options.AddPolicy("Owner", policy => policy.RequireRole("owner"));
+});
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger(options => options.SerializeAsV2 = true);
+    app.UseSwaggerUI();
+}
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }))
+    .WithName("HealthCheck")
+    .WithOpenApi();
+
+app.MapAuthEndpoints();
+app.MapOrderEndpoints();
+app.MapStaffOrderEndpoints();
+app.MapAccountProvisioningEndpoints();
+app.MapNotificationEndpoints();
+
+app.Run();
