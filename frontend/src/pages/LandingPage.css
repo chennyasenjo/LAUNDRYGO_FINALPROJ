@@ -2611,3 +2611,59 @@ border-color: rgba(80, 190, 205, 0.35);
     transition: none;
   }
 }
+
+.landing-production .features-section,
+.landing-production .how-it-works-section,
+.landing-production .showcase-section,
+.landing-production .pricing-section,
+.landing-production .testimonials-section,
+.landing-production .faq-section {
+  background: linear-gradient(90deg, #11a1b5 0%, #18a9bb 50%, #29b0c0 100%) !important;
+}
+
+.landing-production .features-section .section-eyebrow,
+.landing-production .how-it-works-section .section-eyebrow,
+.landing-production .showcase-section .section-eyebrow,
+.landing-production .pricing-section .section-eyebrow,
+.landing-production .testimonials-section .section-eyebrow,
+.landing-production .faq-section .section-eyebrow {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.12);
+  color: #05242a;
+}
+
+.landing-production .features-section .section-heading,
+.landing-production .how-it-works-section .section-heading,
+.landing-production .showcase-section .section-heading,
+.landing-production .pricing-section .section-heading,
+.landing-production .testimonials-section .section-heading,
+.landing-production .faq-section .section-heading {
+  color: #05242a;
+}
+
+.landing-production .features-section .heading-accent,
+.landing-production .how-it-works-section .heading-accent,
+.landing-production .showcase-section .heading-accent,
+.landing-production .pricing-section .heading-accent,
+.landing-production .testimonials-section .heading-accent,
+.landing-production .faq-section .heading-accent {
+  color: #05242a;
+}
+
+.landing-production .features-section .section-subheading,
+.landing-production .how-it-works-section .section-subheading,
+.landing-production .showcase-section .section-subheading,
+.landing-production .pricing-section .section-subheading,
+.landing-production .testimonials-section .section-subheading,
+.landing-production .faq-section .section-subheading,
+.landing-production .pricing-note {
+  color: #05242a;
+}
+
+.landing-production button,
+.landing-production .cta-nav-button,
+.landing-production .hero-cta-btn,
+.landing-production .pricing-cta,
+.landing-production .final-cta-button {
+  border-radius: 999px !important;
+}

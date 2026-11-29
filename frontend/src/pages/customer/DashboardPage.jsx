@@ -24,6 +24,7 @@ import {
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import { SERVICES_DATA } from "../../data/services.js";
 import { SAMPLE_ORDERS } from "../../data/sampleOrders.js";
+import { getCurrentCustomer } from "../../services/authService.js";
 import "./DashboardPage.css";
 
 /* =====================================================================
@@ -125,13 +126,6 @@ const LOYALTY_DATA = {
   reward: "free 1 kg wash",
 };
 
-function getGreeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
 function getTimeBasedReady(timestamp, isReady, readyTimestamp) {
   const date = new Date(timestamp);
   const now = new Date();
@@ -195,8 +189,38 @@ function isPromoActive(promo) {
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const [user] = useState({ name: "Chenny", address: "Danao, Balud, Dalaguete, Cebu" });
+  const [user, setUser] = useState({
+    name: "Customer",
+    address: "Location not provided",
+  });
   const [unreadCount] = useState(3);
+
+  useEffect(() => {
+    let active = true;
+
+    getCurrentCustomer()
+      .then((account) => {
+        if (!active || !account) return;
+
+        const name =
+          account.name?.trim().split(/\s+/)[0] ||
+          account.firstName?.trim() ||
+          account.email?.split("@")[0] ||
+          "Customer";
+        const address = account.address?.trim() || "Location not provided";
+
+        setUser((currentUser) => ({ ...currentUser, name, address }));
+      })
+      .catch((error) => {
+        if (active) {
+          console.error("Unable to load the signed-in customer details.", error);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
   
   const focusOrder = selectFocusOrder(SAMPLE_ORDERS);
   const activePromos = PROMOS.filter(isPromoActive);
@@ -273,13 +297,11 @@ export default function DashboardPage() {
    DASHBOARD HEADER - WHITE
    ===================================================================== */
 function DashboardHeader({ user, unreadCount, onBookClick, onNotificationClick, onProfileClick }) {
-  const greeting = getGreeting();
-  
   return (
     <header className="dashboard-header-white">
       <div className="dashboard-header-left">
         <div>
-          <h1 className="dashboard-greeting-white">{greeting}, {user.name}</h1>
+          <h1 className="dashboard-greeting-white">Hello, {user.name}!</h1>
           <div className="dashboard-address-white">
             <MapPin size={13} />
             <span>{user.address}</span>

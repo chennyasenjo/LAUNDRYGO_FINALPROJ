@@ -217,7 +217,13 @@ export default function ProfileNew() {
 
   return (
     <CustomerLayout>
-      <div className="min-h-screen bg-gradient-to-br from-[#F0F9FA] to-white flex flex-col">
+      <div
+        className="min-h-screen flex flex-col"
+        style={{
+          background: "var(--customer-page-background)",
+          backgroundAttachment: "fixed",
+        }}
+      >
         <div className="flex-1 pt-3 md:pt-4 px-4 md:px-6 pb-4 md:pb-6 w-full">
           {/* Page Title */}
           <h1 className="text-[22px] font-semibold text-[#0F2A33] tracking-normal leading-tight m-0 mb-3">My profile</h1>

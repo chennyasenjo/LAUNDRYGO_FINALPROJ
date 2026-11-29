@@ -1,6 +1,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import {
+  BedDouble,
+  CalendarPlus,
+  Package,
+  Search,
+  Shirt,
+  Sparkles,
+  Tag,
+} from "lucide-react";
 import { getCurrentCustomer, logoutCustomer } from "../../services/authService.js";
 
 export default function CustomerDashboard() {
@@ -151,26 +160,60 @@ export default function CustomerDashboard() {
     <div className="lg-dash">
       <style>{css}</style>
 
-      {/* HERO */}
-      <header className="hero">
-        <span className="bubble b1" />
-        <span className="bubble b2" />
-        <span className="bubble b3" />
-
-        <div className="hero-inner">
-          <div className="topbar">
-            <div className="brand">
-              <div className="brand-logo">
-                <LogoIcon />
-              </div>
-
-              <div>
-                <div className="brand-name">LaundryGo</div>
-                <div className="brand-tag">
-                  Fresh Clothes. Easy Tracking.
-                </div>
-              </div>
+      <div className="dashboard-shell">
+        <aside className="sidebar">
+          <div className="sidebar-brand">
+            <div className="brand-logo"><LogoIcon /></div>
+            <div>
+              <div className="brand-name">LaundryGo</div>
+              <div className="brand-tag">Fresh Clothes. Easy Tracking.</div>
             </div>
+          </div>
+
+          <nav className="side-nav" aria-label="Customer navigation">
+            {TABS.map(({ key, label, Icon }) => (
+              <button
+                key={key}
+                type="button"
+                className={"side-link" + (tab === key ? " on" : "")}
+                aria-current={tab === key ? "page" : undefined}
+                onClick={() => goTab(key)}
+              >
+                <Icon />
+                <span>{key === "home" ? "Dashboard" : label}</span>
+              </button>
+            ))}
+          </nav>
+
+          <div className="sidebar-footer">
+            <button type="button" className="side-link logout-link" onClick={logout}>
+              <LogoutIcon />
+              <span>Log Out</span>
+            </button>
+          </div>
+        </aside>
+
+        <div className="dashboard-main">
+          <header className="main-topbar">
+            <div className="mobile-brand">
+              <div className="brand-logo"><LogoIcon /></div>
+              <span>LaundryGo</span>
+            </div>
+
+            <nav className="toolbar-quick" aria-label="Quick actions">
+              {QUICK.map(({ key, label, path, Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={"toolbar-action" + (key === "book" ? " primary" : "")}
+                  aria-label={label}
+                  onClick={() => open(path, label)}
+                >
+                  <Icon />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </nav>
 
             <div className="top-actions">
               <button
@@ -233,49 +276,20 @@ export default function CustomerDashboard() {
                 )}
               </div>
             </div>
-          </div>
-
-          <div className="hero-body">
-            <div className="greeting">
-              <p className="hello">{greeting()},</p>
-              <h1>{user.firstName}! <span>👋</span></h1>
-
-              <p className="where">
-                <PinIcon />
-                <span>{user.address}</span>
-              </p>
-
-              <div className="hero-caption">
-                Your laundry day, made easier.
-              </div>
-            </div>
-
-            <nav className="quick" aria-label="Quick actions">
-              {QUICK.map(({ key, label, path, Icon }) => (
-                <button
-                  key={key}
-                  type="button"
-                  className="quick-item"
-                  onClick={() => open(path, label)}
-                >
-                  <span className={"quick-icon " + key}>
-                    <Icon />
-                  </span>
-                  <span className="quick-label">{label}</span>
-                </button>
-              ))}
-            </nav>
-          </div>
-        </div>
-      </header>
+          </header>
 
       {/* MAIN CONTENT */}
       <main className="content">
         <div className="welcome-line">
           <div>
             <span className="section-kicker">CUSTOMER OVERVIEW</span>
-            <h2>Your Dashboard</h2>
-            <p>Here's what's happening with your laundry today.</p>
+            <h2>Dashboard</h2>
+            <p className="dashboard-greeting">Hello, {user.firstName}! 👋</p>
+            <p className="dashboard-location">
+              <PinIcon />
+              <span>{user.address}</span>
+            </p>
+            <p className="dashboard-caption">Your laundry day, made easier.</p>
           </div>
 
           <div className="today-chip">
@@ -284,10 +298,9 @@ export default function CustomerDashboard() {
           </div>
         </div>
 
-        <div className="top-grid">
-          <div className="col">
-            {/* PROMOTIONS */}
-            <section aria-label="Promotions">
+        <div className="top-grid dashboard-card-row">
+          {/* PROMOTIONS */}
+          <section aria-label="Promotions">
               <div
                 className="promo"
                 onTouchStart={onTouchStart}
@@ -316,8 +329,8 @@ export default function CustomerDashboard() {
                 <div className="promo-photo">
                   {!imageFailed ? (
                     <img
-                      src="/images/promo.jpg"
-                      alt="LaundryGo promotion"
+                      src="/images/laundry.jpg"
+                      alt="Laundry basket and washing machine"
                       onError={() => setImageFailed(true)}
                     />
                   ) : (
@@ -343,10 +356,10 @@ export default function CustomerDashboard() {
                   />
                 ))}
               </div>
-            </section>
+          </section>
 
-            {/* CURRENT ORDER */}
-            <section className="progress card" aria-label="Laundry in progress">
+          {/* CURRENT ORDER */}
+          <section className="progress card" aria-label="Laundry in progress">
               <div className="section-heading">
                 <div>
                   <span className="section-kicker">LIVE ORDER UPDATE</span>
@@ -391,45 +404,51 @@ export default function CustomerDashboard() {
                 />
               </div>
 
-              <ol className="stages">
-                {STAGES.map((label, i) => {
-                  const state =
-                    i < CURRENT_STAGE
-                      ? "done"
-                      : i === CURRENT_STAGE
-                        ? "current"
-                        : "todo";
+              <details className="stage-details">
+                <summary>View all order stages</summary>
+                <ol className="stages">
+                  {STAGES.map((label, i) => {
+                    const state =
+                      i < CURRENT_STAGE
+                        ? "done"
+                        : i === CURRENT_STAGE
+                          ? "current"
+                          : "todo";
 
-                  return (
-                    <li key={label} className={"stage " + state}>
-                      <span className="stage-dot">
-                        {state === "done" && <CheckIcon />}
-                        {state === "current" && <i />}
-                      </span>
+                    return (
+                      <li key={label} className={"stage " + state}>
+                        <span className="stage-dot">
+                          {state === "done" && <CheckIcon />}
+                          {state === "current" && <i />}
+                        </span>
 
-                      <span className="stage-label">{label}</span>
-                    </li>
-                  );
-                })}
-              </ol>
+                        <span className="stage-label">{label}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
 
-              <div className="current">
-                <div className="current-info">
-                  <span className="current-icon">
-                    <WashingIcon />
-                  </span>
+                <div className="current-status">
+                  <div className="current-info">
+                    <span className="current-icon">
+                      <WashingIcon />
+                    </span>
 
-                  <div>
-                    <p className="current-eyebrow">CURRENT STATUS</p>
-                    <p className="current-name">
-                      {STAGES[CURRENT_STAGE].toUpperCase()}
-                    </p>
-                    <p className="current-note">
-                      Order details update automatically
-                    </p>
+                    <div>
+                      <p className="current-eyebrow">CURRENT STATUS</p>
+                      <p className="current-name">
+                        {STAGES[CURRENT_STAGE].toUpperCase()}
+                      </p>
+                      <p className="current-note">
+                        Order details update automatically
+                      </p>
+                    </div>
                   </div>
                 </div>
+              </details>
 
+              <div className="progress-action-row">
+                <span>Current status: {STAGES[CURRENT_STAGE]}</span>
                 <button
                   type="button"
                   className="track-btn"
@@ -440,16 +459,58 @@ export default function CustomerDashboard() {
                   Track Order <ArrowIcon />
                 </button>
               </div>
-            </section>
-          </div>
+          </section>
 
-          {/* MY ORDERS */}
-          <section className="block orders-block">
+          <section className="card order-summary" aria-label="Order summary">
+            <div className="summary-top">
+              <span className="section-kicker">YOUR LAUNDRY</span>
+              <span className="summary-icon"><OrdersIcon /></span>
+            </div>
+
+            <p className="summary-label">Active orders</p>
+            <strong className="summary-count">{TOTAL_ORDERS}</strong>
+
+            <div className="summary-details">
+              <div>
+                <span className="summary-dot ready" />
+                <strong>{ORDERS.filter((order) => order.ready).length}</strong>
+                <span>Ready for pickup</span>
+              </div>
+              <div>
+                <span className="summary-dot pending" />
+                <strong>
+                  {ORDERS.filter((order) => order.status === "Pending Approval").length}
+                </strong>
+                <span>Pending approval</span>
+              </div>
+              <div>
+                <span className="summary-dot active" />
+                <strong>
+                  {ORDERS.filter(
+                    (order) => !order.ready && order.status !== "Pending Approval",
+                  ).length}
+                </strong>
+                <span>In progress</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="summary-link"
+              onClick={() => open("/orders", "Orders")}
+            >
+              View all orders <ArrowIcon />
+            </button>
+          </section>
+        </div>
+
+        {/* ACTIVE ORDERS */}
+        <section className="block orders-block">
             <div className="block-head">
               <div>
                 <span className="section-kicker">YOUR LAUNDRY</span>
                 <h2>
-                  My Orders <span className="count">{TOTAL_ORDERS}</span>
+                Active Orders <span className="count">{TOTAL_ORDERS}</span>
                 </h2>
               </div>
 
@@ -463,6 +524,13 @@ export default function CustomerDashboard() {
             </div>
 
             <p className="label">Active Orders</p>
+
+            <div className="orders-table-head" aria-hidden="true">
+              <span>Order</span>
+              <span>Service</span>
+              <span>Status</span>
+              <span>Total</span>
+            </div>
 
             <div className="orders">
               {ORDERS.map((o) => (
@@ -510,8 +578,7 @@ export default function CustomerDashboard() {
             >
               Manage all your orders <ArrowIcon />
             </button>
-          </section>
-        </div>
+        </section>
 
         {/* SERVICES */}
         <section className="block">
@@ -546,7 +613,9 @@ export default function CustomerDashboard() {
           <div className="services">
             {SERVICES.map((s) => (
               <article className="service-card card" key={s.name}>
-                <div className="service-card-icon">{s.emoji}</div>
+                <div className="service-card-icon">
+                  <s.Icon size={25} strokeWidth={2.2} aria-hidden="true" />
+                </div>
 
                 <div className="service-card-content">
                   <div className="service-top">
@@ -580,7 +649,9 @@ export default function CustomerDashboard() {
             {TIPS.map((t, i) => (
               <article className="tip card" key={t.title}>
                 <div className="tip-top">
-                  <span className="tip-icon">{t.emoji}</span>
+                  <span className="tip-icon">
+                    <t.Icon size={23} strokeWidth={2.2} aria-hidden="true" />
+                  </span>
                   <span className="tip-number">
                     0{i + 1}
                   </span>
@@ -651,6 +722,8 @@ export default function CustomerDashboard() {
           </button>
         ))}
       </nav>
+        </div>
+      </div>
 
       {/* QR MODAL */}
       {qrOrder && (
@@ -783,19 +856,6 @@ const base = {
   strokeLinejoin: "round",
   "aria-hidden": true,
 };
-
-const PlusIcon = () => (
-  <svg {...base}>
-    <path d="M12 5v14M5 12h14" />
-  </svg>
-);
-
-const ClipboardIcon = () => (
-  <svg {...base}>
-    <rect x="5" y="4" width="14" height="17" rx="2.5" />
-    <path d="M9 4.5h6M9 11h6M9 15h4" />
-  </svg>
-);
 
 const CardIcon = () => (
   <svg {...base}>
@@ -957,8 +1017,7 @@ const READY_ROUTES = [
 ];
 
 const QUICK = [
-  { key: "book", label: "Book Now", path: "/book", Icon: PlusIcon },
-  { key: "orders", label: "My Orders", path: "/orders", Icon: ClipboardIcon },
+  { key: "book", label: "Book Now", path: "/book", Icon: CalendarPlus },
   { key: "payment", label: "Payment", path: "/payment", Icon: CardIcon },
   { key: "alerts", label: "Notifications", path: "/alerts", Icon: BellIcon },
 ];
@@ -1058,21 +1117,21 @@ const ORDERS = [
 
 const SERVICES = [
   {
-    emoji: "✨",
+    Icon: Sparkles,
     name: "Wash, Dry & Fold",
     price: "₱30/kg",
     desc: "Everyday clothes washed, dried, and neatly folded.",
     est: "Est. 24 hours",
   },
   {
-    emoji: "👔",
+    Icon: Shirt,
     name: "Wash, Dry & Press",
     price: "₱50/kg",
     desc: "Clothes washed, dried, and pressed for a ready-to-wear finish.",
     est: "Est. 24–48 hours",
   },
   {
-    emoji: "🛏️",
+    Icon: BedDouble,
     name: "Heavy Laundry",
     price: "₱40/kg",
     desc: "For bedsheets, towels, tablecloths, and other heavier household laundry.",
@@ -1082,22 +1141,22 @@ const SERVICES = [
 
 const TIPS = [
   {
-    emoji: "👕",
+    Icon: Shirt,
     title: "Sort by Color",
     text: "Separate darks, lights, and whites to prevent color bleeding.",
   },
   {
-    emoji: "🔍",
+    Icon: Search,
     title: "Check Pockets",
     text: "Remove all items from pockets before drop-off.",
   },
   {
-    emoji: "🏷️",
+    Icon: Tag,
     title: "Read Care Labels",
     text: "Flag delicate items so our team handles them with care.",
   },
   {
-    emoji: "📦",
+    Icon: Package,
     title: "Use a Laundry Bag",
     text: "Pack items in a bag for easy drop-off and pickup.",
   },
@@ -1118,15 +1177,6 @@ const PICKUP_STEPS = [
   },
 ];
 
-function greeting() {
-  const hour = new Date().getHours();
-
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-
-  return "Good evening";
-}
-
 /* PREMIUM RESPONSIVE DESIGN */
 
 const css = `
@@ -1139,16 +1189,19 @@ const css = `
   --teal: #16a6b9;
   --teal-dark: #087f91;
   --teal-light: #e7f8fa;
+  --lg-border: #b9dce2;
   --navy: #15334b;
   --muted: #8395a7;
   --text: #63788b;
-  --bg: #f4f8fb;
-  --border: #e8eff3;
+  --bg: #fff;
+  --border: #c6e3e7;
   --green: #15966a;
   --blue: #3979d7;
 
   min-height: 100vh;
-  background: var(--bg);
+  position: relative;
+  background: var(--customer-page-background);
+  background-attachment: fixed;
   color: var(--navy);
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 14px;
@@ -1273,7 +1326,7 @@ const css = `
 .lg-dash .brand-logo {
   width: 46px;
   height: 46px;
-  border-radius: 15px;
+  border-radius: 12px;
   background: #fff;
   display: grid;
   place-items: center;
@@ -1317,6 +1370,12 @@ const css = `
   transform: translateY(-2px);
 }
 
+.lg-dash .round-btn svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.2;
+}
+
 .lg-dash .round-btn.avatar {
   border-radius: 50%;
   background: #fff;
@@ -1348,7 +1407,7 @@ const css = `
 
 .lg-dash .menu {
   position: absolute;
-  top: 52px;
+  top: 40px;
   right: 0;
   z-index: 31;
   width: 225px;
@@ -1422,6 +1481,7 @@ const css = `
   margin-top: 5px;
   color: #fff;
   font-size: clamp(28px, 5vw, 39px);
+  line-height: 1.15;
   font-weight: 850;
   letter-spacing: -1.3px;
 }
@@ -1456,10 +1516,10 @@ const css = `
 
 .lg-dash .quick {
   display: grid;
-  grid-template-columns: repeat(4,1fr);
+  grid-template-columns: repeat(3,minmax(0,1fr));
   gap: 5px;
   padding: 15px 7px;
-  border: 1px solid rgba(255,255,255,.6);
+  border: 1px solid #b8e2e7;
   border-radius: 19px;
   background: rgba(255,255,255,.96);
   box-shadow: 0 12px 32px rgba(12,70,88,.13);
@@ -1480,13 +1540,32 @@ const css = `
   background: #f3fafb;
 }
 
+.lg-dash .quick-item-primary {
+  border: 1px solid #c3e6eb;
+  background: linear-gradient(145deg, #f3fcfd, #e6f7f9);
+  box-shadow: 0 5px 14px rgba(8,137,156,.1);
+}
+
+.lg-dash .quick-item-primary:hover {
+  border-color: #82cbd4;
+  background: linear-gradient(145deg, #eafafb, #dff4f6);
+}
+
 .lg-dash .quick-icon {
   display: grid;
   place-items: center;
   width: 47px;
   height: 47px;
-  border-radius: 15px;
+  border: 1px solid rgba(22,166,185,.13);
+  border-radius: 13px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.72);
   transition: transform .2s ease;
+}
+
+.lg-dash .quick-icon svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.3;
 }
 
 .lg-dash .quick-item:hover .quick-icon {
@@ -1494,13 +1573,10 @@ const css = `
 }
 
 .lg-dash .quick-icon.book {
-  background: #e2f7f8;
-  color: #0794a8;
-}
-
-.lg-dash .quick-icon.orders {
-  background: #edf1ff;
-  color: #586fc7;
+  border-color: #138fa1;
+  background: linear-gradient(145deg,#29bac6,#07889b);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(8,137,156,.25), inset 0 1px 0 rgba(255,255,255,.24);
 }
 
 .lg-dash .quick-icon.payment {
@@ -1518,6 +1594,12 @@ const css = `
   font-size: 10px;
   font-weight: 750;
   text-align: center;
+}
+
+.lg-dash .quick-item-primary .quick-label {
+  color: #087f91;
+  font-size: 10px;
+  font-weight: 850;
 }
 
 /* CONTENT */
@@ -1541,6 +1623,7 @@ const css = `
 
 .lg-dash .welcome-line h2 {
   margin-top: 5px;
+  color: var(--navy);
   font-size: 25px;
   font-weight: 850;
   letter-spacing: -.8px;
@@ -1566,13 +1649,14 @@ const css = `
   align-items: center;
   gap: 7px;
   padding: 8px 12px;
-  border: 1px solid #e2eeee;
+  border: 1px solid #c1e1e5;
   border-radius: 999px;
   background: #fff;
   color: #587181;
   font-size: 10px;
   font-weight: 750;
   white-space: nowrap;
+  box-shadow: 0 3px 12px rgba(16,123,143,.07);
 }
 
 .lg-dash .online-dot {
@@ -1599,10 +1683,10 @@ const css = `
 }
 
 .lg-dash .card {
-  border: 1px solid #eaf0f3;
+  border: 1px solid #bfdfe4;
   border-radius: 20px;
   background: #fff;
-  box-shadow: 0 5px 22px rgba(23,56,77,.045);
+  box-shadow: 0 6px 20px rgba(10,108,128,.075), 0 0 0 1px rgba(22,166,185,.05);
 }
 
 .lg-dash .block-head {
@@ -1617,6 +1701,7 @@ const css = `
   align-items: center;
   gap: 9px;
   margin-top: 5px;
+  color: var(--navy);
   font-size: 19px;
   font-weight: 850;
   letter-spacing: -.45px;
@@ -1667,9 +1752,10 @@ const css = `
   grid-template-columns: 58% 42%;
   min-height: 205px;
   overflow: hidden;
+  border: 1px solid rgba(8,127,145,.38);
   border-radius: 20px;
   background: #078da3;
-  box-shadow: 0 10px 25px rgba(11,142,162,.16);
+  box-shadow: 0 10px 25px rgba(11,142,162,.17), 0 0 0 1px rgba(22,166,185,.1);
 }
 
 .lg-dash .promo-text {
@@ -1724,21 +1810,36 @@ const css = `
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
-  margin-top: 15px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 9px;
-  background: #fff;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 19px;
+  border: 1px solid rgba(255,255,255,.82);
+  border-radius: 999px;
+  background: linear-gradient(135deg,#fff,#e7f8fa);
   color: #087f91;
-  font-size: 10px;
-  font-weight: 850;
+  font-size: 12px;
+  font-weight: 900;
+  box-shadow: 0 6px 16px rgba(0,55,68,.2);
   transition: .2s ease;
+}
+
+.lg-dash .promo-btn svg {
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #dff3f5;
+  stroke-width: 2.3;
+  transition: transform .2s ease;
 }
 
 .lg-dash .promo-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 5px 12px rgba(0,0,0,.12);
+  box-shadow: 0 9px 20px rgba(0,55,68,.26);
+}
+
+.lg-dash .promo-btn:hover svg {
+  transform: translateX(2px);
 }
 
 .lg-dash .promo-photo {
@@ -1755,6 +1856,7 @@ const css = `
   position: absolute;
   inset: 0;
   object-fit: cover;
+  object-position: left center;
 }
 
 .lg-dash .promo-photo-overlay {
@@ -1765,6 +1867,8 @@ const css = `
 
 .lg-dash .promo-emoji {
   font-size: 64px;
+  filter: drop-shadow(0 10px 8px rgba(37, 91, 103, .3));
+  transform: perspective(180px) rotateX(-8deg) rotateY(-10deg);
 }
 
 .lg-dash .promo-count {
@@ -1818,6 +1922,7 @@ const css = `
 
 .lg-dash .section-heading h2 {
   margin-top: 5px;
+  color: var(--navy);
   font-size: 17px;
   font-weight: 850;
 }
@@ -2029,16 +2134,17 @@ const css = `
   color: #327dc3;
 }
 
-.lg-dash .current {
+.lg-dash .current-status {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   margin-top: 22px;
   padding: 14px;
-  border: 1px solid #d9f0f1;
+  border: 1px solid #b8e0e4;
   border-radius: 15px;
   background: #f0fafb;
+  box-shadow: 0 4px 14px rgba(16,142,160,.08);
 }
 
 .lg-dash .current-info {
@@ -2053,9 +2159,11 @@ const css = `
   width: 38px;
   height: 38px;
   place-items: center;
+  border: 1px solid #b9e1e6;
   border-radius: 12px;
-  background: #dff4f5;
+  background: linear-gradient(145deg,#effcfd,#d8f1f3);
   color: #1199aa;
+  box-shadow: 0 4px 11px rgba(15,126,144,.12);
 }
 
 .lg-dash .current-eyebrow {
@@ -2109,15 +2217,16 @@ const css = `
 
 .lg-dash .order {
   padding: 15px;
-  border: 1px solid #eaf0f3;
+  border: 1px solid #c2e1e5;
   border-radius: 15px;
   background: #fff;
+  box-shadow: 0 4px 14px rgba(10,108,128,.07);
   transition: .2s ease;
 }
 
 .lg-dash .order:hover {
-  border-color: #c9e9ed;
-  box-shadow: 0 6px 18px rgba(19,77,93,.06);
+  border-color: #98d0d8;
+  box-shadow: 0 7px 20px rgba(19,77,93,.11);
   transform: translateY(-2px);
 }
 
@@ -2238,20 +2347,23 @@ const css = `
   gap: 11px;
   margin-bottom: 14px;
   padding: 13px 15px;
-  border: 1px solid #dceef2;
+  border: 1px solid #bedfe5;
   border-radius: 13px;
   background: #eef8fa;
+  box-shadow: 0 4px 14px rgba(10,108,128,.06);
 }
 
 .lg-dash .info-icon {
   display: grid;
   flex-shrink: 0;
-  width: 29px;
-  height: 29px;
+  width: 34px;
+  height: 34px;
   place-items: center;
-  border-radius: 9px;
-  background: #d9f0f3;
+  border: 1px solid #bfe2e7;
+  border-radius: 11px;
+  background: linear-gradient(145deg,#f8ffff,#d9f1f4);
   color: #128da0;
+  box-shadow: 0 4px 10px rgba(15,126,144,.1);
 }
 
 .lg-dash .info strong {
@@ -2279,11 +2391,12 @@ const css = `
   align-items: flex-start;
   gap: 13px;
   padding: 17px;
+  border-color: #b9dce2;
   transition: .2s ease;
 }
 
 .lg-dash .service-card:hover {
-  border-color: #c9e9ed;
+  border-color: #7fc7d1;
   transform: translateY(-2px);
   box-shadow: 0 8px 20px rgba(19,77,93,.06);
 }
@@ -2291,12 +2404,20 @@ const css = `
 .lg-dash .service-card-icon {
   display: grid;
   flex-shrink: 0;
-  width: 45px;
-  height: 45px;
+  width: 49px;
+  height: 49px;
   place-items: center;
-  border-radius: 13px;
-  background: #eaf7f8;
-  font-size: 22px;
+  border: 1px solid #c1e3e8;
+  border-radius: 15px;
+  background: radial-gradient(circle at 30% 20%, #fff, #dff4f6);
+  color: #078fa3;
+  box-shadow: 0 5px 13px rgba(15,126,144,.12);
+}
+
+.lg-dash .service-card-icon svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 2.15;
 }
 
 .lg-dash .service-card-content {
@@ -2355,10 +2476,12 @@ const css = `
 
 .lg-dash .tip {
   padding: 15px;
+  border-color: #bfdce6;
   transition: .2s ease;
 }
 
 .lg-dash .tip:hover {
+  border-color: #8bc6d4;
   transform: translateY(-3px);
   box-shadow: 0 9px 22px rgba(19,77,93,.07);
 }
@@ -2371,12 +2494,20 @@ const css = `
 
 .lg-dash .tip-icon {
   display: grid;
-  width: 41px;
-  height: 41px;
+  width: 44px;
+  height: 44px;
   place-items: center;
-  border-radius: 12px;
-  background: #e9f7f8;
-  font-size: 21px;
+  border: 1px solid #c3e3e8;
+  border-radius: 14px;
+  background: linear-gradient(145deg,#fff,#e2f5f7);
+  color: #078fa3;
+  box-shadow: 0 4px 11px rgba(15,126,144,.12);
+}
+
+.lg-dash .tip-icon svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.15;
 }
 
 .lg-dash .tip-number {
@@ -2409,6 +2540,7 @@ const css = `
 
 .lg-dash .steps {
   padding: 18px;
+  border-color: #bddfe4;
 }
 
 .lg-dash .steps .label {
@@ -2461,7 +2593,7 @@ const css = `
   align-items: flex-start;
   gap: 13px;
   padding: 19px;
-  border: 1px solid #dceef2;
+  border: 1px solid #b9dce2;
   border-radius: 19px;
   background: linear-gradient(135deg,#effafa,#e8f5fa);
 }
@@ -2472,10 +2604,11 @@ const css = `
   width: 45px;
   height: 45px;
   place-items: center;
-  border-radius: 14px;
-  background: #fff;
+  border: 1px solid #c5e4e8;
+  border-radius: 15px;
+  background: linear-gradient(145deg,#fff,#eaf8f9);
   color: #1097a8;
-  box-shadow: 0 3px 10px rgba(19,77,93,.06);
+  box-shadow: 0 5px 13px rgba(19,77,93,.1);
 }
 
 .lg-dash .help h3 {
@@ -2502,9 +2635,9 @@ const css = `
   display: grid;
   grid-template-columns: repeat(5,1fr);
   width: 100%;
-  max-width: 540px;
-  padding: 9px 8px calc(9px + env(safe-area-inset-bottom));
-  border: 1px solid #edf1f3;
+  max-width: 560px;
+  padding: 11px 8px calc(11px + env(safe-area-inset-bottom));
+  border: 1px solid #cbe4e8;
   border-bottom: 0;
   border-radius: 20px 20px 0 0;
   background: rgba(255,255,255,.97);
@@ -2518,24 +2651,27 @@ const css = `
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 5px 2px;
+  gap: 5px;
+  padding: 6px 2px;
   border: 0;
   border-radius: 11px;
   background: transparent;
-  color: #91a1ae;
-  font-size: 9px;
+  color: #637f8e;
+  font-size: 10px;
   font-weight: 750;
   transition: .2s ease;
 }
 
 .lg-dash .tab svg {
-  width: 21px;
-  height: 21px;
+  width: 23px;
+  height: 23px;
+  stroke-width: 2.1;
+  transition: transform .2s ease;
 }
 
 .lg-dash .tab.on {
   color: #078fa2;
+  background: #e8f7f8;
 }
 
 .lg-dash .tab.on svg {
@@ -2547,6 +2683,9 @@ const css = `
   background: #f0f9fa;
 }
 
+.lg-dash .tab:hover svg {
+  transform: translateY(-1px);
+}
 /* QR MODAL */
 
 .lg-dash .overlay {
@@ -2670,20 +2809,20 @@ const css = `
   }
 
   .lg-dash .hero {
-    padding-top: 28px;
-    padding-bottom: 45px;
+    padding-top: 12px;
+    padding-bottom: 14px;
   }
 
   .lg-dash .hero-body {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 25px;
-    margin-top: 38px;
+    gap: 12px;
+    margin-top: 14px;
   }
 
   .lg-dash .quick {
-    width: min(480px,55%);
+    width: min(430px,55%);
     flex-shrink: 0;
   }
 
@@ -2705,7 +2844,7 @@ const css = `
 
 @media (min-width: 960px) {
   .lg-dash .hero {
-    padding: 30px 0 55px;
+    padding: 8px 0 10px;
   }
 
   .lg-dash .hero-inner,
@@ -2716,16 +2855,16 @@ const css = `
 
   .lg-dash .hero-body {
     grid-template-columns: 1fr 520px;
-    gap: 40px;
-    margin-top: 45px;
+    gap: 18px;
+    margin-top: 8px;
   }
 
   .lg-dash .greeting h1 {
-    font-size: 42px;
+    font-size: 18px;
   }
 
   .lg-dash .quick {
-    width: 520px;
+    width: 400px;
   }
 
   .lg-dash .content {
@@ -2759,16 +2898,17 @@ const css = `
   }
 
   .lg-dash .tabbar {
-    top: 0;
-    right: 35px;
+    position: absolute;
+    top: 4px;
+    right: calc(max(0px, (100vw - 1280px) / 2) + 155px);
     left: auto;
     bottom: auto;
     display: flex;
     justify-content: flex-end;
-    gap: 7px;
+    gap: 4px;
     width: auto;
     max-width: none;
-    padding: 12px 0;
+    padding: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -2778,10 +2918,17 @@ const css = `
   }
 
   .lg-dash .tab {
-    min-width: 75px;
-    padding: 9px 12px;
-    border-radius: 12px;
-    color: rgba(255,255,255,.83);
+    min-width: 64px;
+    padding: 6px 9px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.2);
+    color: rgba(255,255,255,.96);
+    font-size: 10px;
+  }
+
+  .lg-dash .tab svg {
+    width: 21px;
+    height: 21px;
   }
 
   .lg-dash .tab.on,
@@ -2789,6 +2936,7 @@ const css = `
     background: rgba(255,255,255,.17);
     color: #fff;
   }
+
 }
 
 /* LARGE DESKTOP */
@@ -2847,12 +2995,12 @@ const css = `
     padding: 15px 12px;
   }
 
-  .lg-dash .current {
+  .lg-dash .current-status {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .lg-dash .current .track-btn {
+  .lg-dash .current-status .track-btn {
     width: 100%;
   }
 
@@ -2882,6 +3030,822 @@ const css = `
 
   .lg-dash .tip {
     padding: 12px;
+  }
+}
+
+/* SIDEBAR DASHBOARD LAYOUT */
+
+.lg-dash {
+  min-height: 100vh;
+  padding: 16px;
+}
+
+.dashboard-shell {
+  display: block;
+  width: 100%;
+  max-width: 1600px;
+  min-height: calc(100vh - 32px);
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background: transparent;
+  box-shadow: 0 18px 48px rgba(10, 108, 128, .12);
+}
+
+.sidebar {
+  position: fixed;
+  top: 16px;
+  left: max(16px, calc(50vw - 800px));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 228px;
+  height: calc(100vh - 32px);
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 15px 18px;
+  border-radius: 27px 0 0 27px;
+  background: linear-gradient(160deg, #087f91 0%, #16a6b9 100%);
+  color: #fff;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 6px 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, .2);
+}
+
+.sidebar-brand .brand-logo {
+  flex: 0 0 auto;
+}
+
+.sidebar .brand-name {
+  color: #fff;
+}
+
+.sidebar .brand-tag {
+  color: rgba(255, 255, 255, .8);
+}
+
+.side-nav {
+  display: grid;
+  gap: 7px;
+  margin-top: 21px;
+}
+
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, .8);
+  font-size: 13px;
+  font-weight: 750;
+  text-align: left;
+  transition: .2s ease;
+}
+
+.side-link svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  stroke-width: 2;
+}
+
+.side-link:hover,
+.side-link.on {
+  border-color: rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, .2);
+}
+
+.logout-link:hover {
+  background: rgba(255, 255, 255, .12);
+}
+
+.dashboard-main {
+  min-width: 0;
+  min-height: calc(100vh - 32px);
+  margin-left: 228px;
+  border-radius: 0 27px 27px 0;
+  background: transparent;
+}
+
+.main-topbar {
+  position: sticky;
+  top: 16px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 76px;
+  padding: 12px 27px;
+  border-bottom: 1px solid #e5f0f2;
+  border-radius: 0 27px 0 0;
+  background: rgba(255, 255, 255, .97);
+  box-shadow: 0 5px 16px rgba(18, 68, 84, .04);
+  backdrop-filter: blur(12px);
+}
+
+.mobile-brand {
+  display: none;
+}
+
+.toolbar-quick {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.toolbar-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #c6e3e7;
+  border-radius: 11px;
+  background: #fff;
+  color: #345166;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: .2s ease;
+}
+
+.toolbar-action svg {
+  width: 17px;
+  height: 17px;
+  color: #128fa1;
+}
+
+.toolbar-action:hover {
+  border-color: #83cbd4;
+  background: #f3fbfc;
+  transform: translateY(-1px);
+}
+
+.toolbar-action.primary {
+  border-color: #078fa3;
+  background: linear-gradient(135deg, #19adbd, #07869c);
+  color: #fff;
+  box-shadow: 0 5px 13px rgba(9, 148, 165, .16);
+}
+
+.toolbar-action.primary svg {
+  color: #fff;
+}
+
+.main-topbar .round-btn {
+  border-color: #c6e3e7;
+  background: #eff9fa;
+  color: #087f91;
+}
+
+.main-topbar .round-btn:hover {
+  background: #ddf2f4;
+}
+
+.main-topbar .round-btn.avatar {
+  border-color: #c6e3e7;
+  background: linear-gradient(145deg, #fff, #e4f6f7);
+  color: #087f91;
+}
+
+.dashboard-main .content {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 24px 27px 78px;
+}
+
+.dashboard-main .welcome-line {
+  align-items: flex-start;
+  margin: 0 0 20px;
+}
+
+.dashboard-main .welcome-line h2 {
+  font-size: 25px;
+}
+
+.dashboard-main .welcome-line .dashboard-greeting {
+  margin-top: 5px;
+  color: #38586a;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.dashboard-main .welcome-line .dashboard-location {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: #718998;
+  font-size: 11px;
+}
+
+.dashboard-location svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: #128fa1;
+}
+
+.dashboard-main .welcome-line .dashboard-caption {
+  margin-top: 4px;
+  color: #8295a1;
+  font-size: 10px;
+}
+
+.dashboard-main .dashboard-card-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+
+.dashboard-card-row > section {
+  min-width: 0;
+}
+
+.dashboard-card-row .promo {
+  grid-template-columns: 36% 64%;
+  min-height: 205px;
+  height: 250px;
+}
+
+.dashboard-card-row .promo-text {
+  padding: 14px 8px 12px;
+  overflow: hidden;
+}
+
+.dashboard-card-row .promo-label {
+  gap: 4px;
+  font-size: 7.5px;
+}
+
+.dashboard-card-row .promo-text h2 {
+  margin-top: 7px;
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+
+.dashboard-card-row .promo-text p {
+  margin-top: 5px;
+  font-size: 8.5px;
+  line-height: 1.35;
+}
+
+.dashboard-card-row .promo-big {
+  margin-top: 7px;
+  font-size: clamp(16px, 1.4vw, 20px);
+}
+
+.dashboard-card-row .promo-dates {
+  margin-top: 3px;
+  font-size: 8px;
+  line-height: 1.25;
+}
+
+.dashboard-card-row .promo-btn {
+  gap: 5px;
+  min-height: 32px;
+  margin-top: 8px;
+  padding: 0 9px;
+  font-size: 10px;
+}
+
+.dashboard-card-row .promo-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dashboard-card-row .promo-photo img {
+  object-fit: contain;
+  object-position: center;
+}
+
+.dashboard-card-row .progress {
+  height: auto;
+  padding: 17px;
+}
+
+.dashboard-card-row .progress-top {
+  margin-top: 13px;
+}
+
+.dashboard-card-row .progress-divider {
+  margin: 13px 0 10px;
+}
+
+.dashboard-card-row .progress-bar {
+  margin-top: 7px;
+}
+
+.dashboard-card-row .stage-details {
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px solid #e6f0f2;
+}
+
+.dashboard-card-row .stage-details summary {
+  color: #078fa3;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.dashboard-card-row .stage-details[open] .stages {
+  gap: 10px 4px;
+  margin-top: 12px;
+}
+
+.dashboard-card-row .stage-details .current-status {
+  margin-top: 14px;
+}
+
+.progress-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid #e6f0f2;
+  color: #718998;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.progress-action-row .track-btn {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 9px;
+}
+
+.order-summary {
+  display: flex;
+  flex-direction: column;
+  min-height: 225px;
+  padding: 19px;
+}
+
+.summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.summary-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #b9e1e6;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #effcfd, #d8f1f3);
+  color: #1199aa;
+  box-shadow: 0 4px 11px rgba(15, 126, 144, .12);
+}
+
+.summary-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.summary-label {
+  margin-top: 14px;
+  color: #718998;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.summary-count {
+  margin-top: 2px;
+  color: #15334b;
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.summary-details {
+  display: grid;
+  gap: 10px;
+  margin-top: 13px;
+}
+
+.summary-details > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #718998;
+  font-size: 10px;
+}
+
+.summary-details strong {
+  color: #29485c;
+  font-size: 11px;
+}
+
+.summary-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.summary-dot.ready {
+  background: #15966a;
+}
+
+.summary-dot.active {
+  background: #3292dc;
+}
+
+.summary-dot.pending {
+  background: #e5a331;
+}
+
+.summary-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-top: auto;
+  padding: 11px 0 0;
+  border: 0;
+  background: transparent;
+  color: #078fa3;
+  font-size: 10px;
+  font-weight: 850;
+  text-align: left;
+}
+
+.summary-link svg {
+  width: 15px;
+  height: 15px;
+}
+
+.summary-link:hover {
+  color: #075f70;
+}
+
+.dashboard-main .orders-block {
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid #bfdfe4;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(10, 108, 128, .075), 0 0 0 1px rgba(22, 166, 185, .05);
+}
+
+.orders-table-head {
+  display: none;
+}
+
+@media (min-width: 640px) and (max-width: 959px) {
+  .lg-dash {
+    padding: 12px;
+  }
+
+  .dashboard-shell {
+    display: block;
+    min-height: calc(100vh - 24px);
+    border-radius: 22px;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .dashboard-main {
+    margin-left: 0;
+    border-radius: 21px;
+  }
+
+  .main-topbar {
+    top: 12px;
+    padding: 12px 22px;
+    border-radius: 21px 21px 0 0;
+  }
+
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #15334b;
+    font-size: 15px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+
+  .mobile-brand .brand-logo {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #c6e3e7;
+    border-radius: 11px;
+  }
+
+  .toolbar-quick {
+    margin-left: auto;
+  }
+
+  .dashboard-main .content {
+    padding: 22px 22px 92px;
+  }
+
+  .dashboard-main .dashboard-card-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-card-row .order-summary {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+
+  .summary-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .lg-dash {
+    padding: 16px;
+  }
+
+  .dashboard-main .tabbar {
+    display: none;
+  }
+
+  .dashboard-main .orders {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid #c6e3e7;
+    border-radius: 15px;
+    background: #fff;
+  }
+
+  .orders-table-head,
+  .dashboard-main .order {
+    display: grid;
+    grid-template-columns: minmax(130px, 1.2fr) minmax(180px, 1.7fr) minmax(170px, 1.3fr) minmax(75px, .6fr);
+    align-items: center;
+    column-gap: 14px;
+  }
+
+  .orders-table-head {
+    padding: 11px 16px;
+    border-bottom: 1px solid #dcecef;
+    background: #f3fbfc;
+    color: #718998;
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+  }
+
+  .dashboard-main .order {
+    padding: 14px 16px;
+    border: 0;
+    border-bottom: 1px solid #e8f1f3;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .dashboard-main .order:last-child {
+    border-bottom: 0;
+  }
+
+  .dashboard-main .order:hover {
+    background: #f8fcfc;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .dashboard-main .order-top {
+    display: contents;
+  }
+
+  .dashboard-main .order-id {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .dashboard-main .order-meta {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dashboard-main .order-bottom {
+    grid-column: 3;
+    grid-row: 1;
+    margin-top: 0;
+  }
+
+  .dashboard-main .order-price {
+    grid-column: 4;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .dashboard-main .ready-note {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 639px) {
+  .lg-dash {
+    padding: 0;
+  }
+
+  .dashboard-shell {
+    display: block;
+    min-height: 100vh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .dashboard-main {
+    min-height: 100vh;
+    margin-left: 0;
+    border-radius: 0;
+  }
+
+  .main-topbar {
+    position: sticky;
+    top: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand actions"
+      "quick quick";
+    gap: 11px;
+    padding: 11px 14px;
+    border-radius: 0;
+  }
+
+  .mobile-brand {
+    display: flex;
+    grid-area: brand;
+    align-items: center;
+    gap: 8px;
+    color: #15334b;
+    font-size: 14px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+
+  .mobile-brand .brand-logo {
+    width: 32px;
+    height: 32px;
+    border: 1px solid #c6e3e7;
+    border-radius: 10px;
+  }
+
+  .mobile-brand .brand-name {
+    color: #15334b;
+    font-size: 14px;
+  }
+
+  .mobile-brand .brand-tag {
+    display: none;
+  }
+
+  .main-topbar .top-actions {
+    grid-area: actions;
+    gap: 6px;
+  }
+
+  .main-topbar .round-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .toolbar-quick {
+    grid-area: quick;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .toolbar-action {
+    min-width: 0;
+    min-height: 35px;
+    gap: 5px;
+    padding: 0 6px;
+    font-size: 9px;
+  }
+
+  .toolbar-action svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
+  }
+
+  .dashboard-main .content {
+    padding: 18px 14px 112px;
+  }
+
+  .dashboard-main .welcome-line {
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 17px;
+  }
+
+  .dashboard-main .welcome-line h2 {
+    font-size: 22px;
+  }
+
+  .dashboard-main .today-chip {
+    padding: 7px 9px;
+    font-size: 9px;
+  }
+
+  .dashboard-main .dashboard-card-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .dashboard-card-row .promo {
+    min-height: 205px;
+    height: auto;
+  }
+
+  .dashboard-card-row .progress,
+  .dashboard-card-row .order-summary {
+    min-height: 0;
+    height: auto;
+  }
+
+  .dashboard-main .orders-block {
+    margin-top: 20px;
+    padding: 14px;
+  }
+
+  .orders-table-head {
+    display: none;
+  }
+
+  .dashboard-main .orders {
+    gap: 10px;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .dashboard-main .order {
+    display: block;
+    padding: 14px;
+    border: 1px solid #c2e1e5;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(10, 108, 128, .07);
+  }
+
+  .dashboard-main .order-top {
+    display: flex;
+  }
+
+  .dashboard-main .order-meta {
+    margin-top: 8px;
+    white-space: normal;
+  }
+
+  .dashboard-main .order-bottom {
+    margin-top: 12px;
+  }
+
+  .dashboard-main .ready-note {
+    margin-top: 11px;
   }
 }
 

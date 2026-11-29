@@ -16,7 +16,6 @@ namespace LaundryGo.API.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-[EnableRateLimiting("auth")]
 public sealed class AuthController(
     IConfiguration configuration,
     IHttpClientFactory httpClientFactory,
@@ -31,6 +30,7 @@ public sealed class AuthController(
         configuration.GetConnectionString("AuthDatabase")
         ?? throw new InvalidOperationException("Auth database connection is not configured.");
 
+    [EnableRateLimiting("auth")]
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest request)
     {
@@ -73,6 +73,7 @@ public sealed class AuthController(
         }
     }
 
+    [EnableRateLimiting("auth")]
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest request)
     {
@@ -146,6 +147,7 @@ public sealed class AuthController(
         return Ok(new { message = "Signed out." });
     }
 
+    [EnableRateLimiting("auth")]
     [HttpPost("password-reset/request")]
     public async Task<IActionResult> RequestPasswordReset(ResetRequest request)
     {
@@ -246,6 +248,7 @@ public sealed class AuthController(
         return Ok(new { message = "If the account and selected contact method match, a verification code will be sent." });
     }
 
+    [EnableRateLimiting("auth")]
     [HttpPost("password-reset/complete")]
     public async Task<IActionResult> CompletePasswordReset(CompleteResetRequest request)
     {

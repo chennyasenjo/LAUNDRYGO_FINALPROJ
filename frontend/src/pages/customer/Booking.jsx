@@ -941,7 +941,8 @@ html, body, #root {
 .bk-app {
   min-height: 100vh;
   width: 100%;
-  background: #f0f9fa;
+  background: var(--customer-page-background);
+  background-attachment: fixed;
   color: #0f2a33;
   font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
 }

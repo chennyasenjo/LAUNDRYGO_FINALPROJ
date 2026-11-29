@@ -11,7 +11,8 @@
 
 .order-page {
   min-height: 100vh;
-  background: #F0F9FA;
+  background: var(--customer-page-background);
+  background-attachment: fixed;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: #0F2A33;
 }

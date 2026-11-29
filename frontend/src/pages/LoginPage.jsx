@@ -57,8 +57,9 @@ export default function LoginPage({ onLogin }) {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [currentCustomer, setCurrentCustomer] = useState(null);
+  const [checkingCustomerSession, setCheckingCustomerSession] = useState(true);
   const [heroFailed, setHeroFailed] = useState(false);
-  const [user, setUser] = useState(null);
   const [hasAdminAccounts] = useState(() => hasAccounts());
 
   const [forgotStep, setForgotStep] = useState(null);
@@ -80,14 +81,24 @@ export default function LoginPage({ onLogin }) {
 
     getCurrentCustomer()
       .then((acct) => {
-        if (active && acct) setUser(acct);
+        if (active) setCurrentCustomer(acct);
       })
-      .catch(() => {});
+      .catch((error) => {
+        if (active) {
+          setNotice({
+            type: "error",
+            text: error.message || "Unable to verify your sign-in session.",
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setCheckingCustomerSession(false);
+      });
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [navigate]);
 
   const errors = useMemo(
     () => validateForm(form.identifier, form.password, role),
@@ -119,7 +130,6 @@ export default function LoginPage({ onLogin }) {
         const account = await loginCustomer(id, form.password, remember);
         const customer = { ...account, id: String(account.id) };
 
-        setUser(customer);
         if (onLogin) onLogin(customer);
         navigate("/dashboard");
       } else {
@@ -139,6 +149,7 @@ export default function LoginPage({ onLogin }) {
               : "/staff/dashboard"
           );
         }
+
       }
     } catch (err) {
       setNotice({
@@ -150,14 +161,18 @@ export default function LoginPage({ onLogin }) {
     }
   }
 
-  async function handleLogout() {
+  async function handleCustomerSignOut() {
     setLoading(true);
+    setNotice(null);
 
     try {
       await logoutCustomer();
-      setUser(null);
-    } catch (err) {
-      setNotice({ type: "error", text: err.message });
+      setCurrentCustomer(null);
+    } catch (error) {
+      setNotice({
+        type: "error",
+        text: error.message || "Unable to sign out. Please try again.",
+      });
     } finally {
       setLoading(false);
     }
@@ -335,42 +350,61 @@ export default function LoginPage({ onLogin }) {
 
         {/* RIGHT LOGIN AREA */}
         <div className="lg-right">
+          {checkingCustomerSession ? (
+            <div className="lg-session-check" role="status">
+              Checking your sign-in…
+            </div>
+          ) : currentCustomer ? (
+            <div className="lg-welcome">
+              <div className="lg-logo-card">
+                <LogoIcon />
+              </div>
 
+              <section className="lg-welcome-card" aria-labelledby="welcome-title">
+                <p className="lg-welcome-eyebrow">CUSTOMER ACCOUNT</p>
+                <h2 id="welcome-title">
+                  Welcome back,{" "}
+                  {currentCustomer.name ||
+                    currentCustomer.fullName ||
+                    currentCustomer.email?.split("@")[0] ||
+                    "Customer"}
+                  !
+                </h2>
+                <p className="lg-welcome-copy">
+                  Your account is ready. Continue to your dashboard to check
+                  your laundry orders and updates.
+                </p>
+
+                {notice && (
+                  <div className={"notice " + notice.type} role="alert">
+                    {notice.text}
+                  </div>
+                )}
+
+                <button
+                  className="btn lg-welcome-primary"
+                  type="button"
+                  onClick={() => navigate("/dashboard")}
+                >
+                  Go to dashboard
+                  <ArrowIcon />
+                </button>
+                <button
+                  className="btn-ghost lg-welcome-signout"
+                  type="button"
+                  onClick={handleCustomerSignOut}
+                  disabled={loading}
+                >
+                  {loading ? "Signing out…" : "Sign out"}
+                </button>
+              </section>
+            </div>
+          ) : (
+            <>
           <div className="lg-logo-card">
             <LogoIcon />
           </div>
 
-          {user ? (
-            <div className="lg-card welcome">
-              <p className="welcome-name">
-                Welcome back, <strong>{user.name?.split(" ")[0]}</strong>!
-              </p>
-
-              {notice && (
-                <div className={"notice " + notice.type} role="alert">
-                  {notice.text}
-                </div>
-              )}
-
-              <button
-                type="button"
-                className="btn"
-                onClick={() => navigate("/dashboard")}
-              >
-                Go to dashboard
-              </button>
-
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={handleLogout}
-                disabled={loading}
-              >
-                {loading ? "Please wait…" : "Sign out"}
-              </button>
-            </div>
-          ) : (
-            <>
               <h2 className="lg-title">
                 {forgotStep ? "Reset your password" : "Welcome to LaundryGo"}
               </h2>
@@ -1081,6 +1115,78 @@ const css = `
   box-shadow: 0 12px 25px rgba(27, 138, 159, .16);
 }
 
+.lg-welcome {
+  width: 100%;
+  max-width: 460px;
+}
+
+.lg-welcome .lg-logo-card {
+  width: 82px;
+  height: 82px;
+  margin-bottom: 18px;
+  border-radius: 23px !important;
+}
+
+.lg-welcome-card {
+  width: 100%;
+  padding: 38px;
+  border: 1px solid #d8e9ef;
+  border-radius: 26px !important;
+  background: linear-gradient(155deg, #ffffff 0%, #f5fbfc 100%);
+  box-shadow:
+    0 20px 48px rgba(24, 76, 91, .12),
+    0 4px 12px rgba(24, 76, 91, .05);
+  text-align: left;
+}
+
+.lg-welcome-eyebrow {
+  margin: 0 0 12px;
+  color: #168da2;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+.lg-welcome-card h2 {
+  margin: 0;
+  color: #14294c;
+  font-size: clamp(26px, 2.4vw, 34px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.2;
+}
+
+.lg-welcome-copy {
+  margin: 14px 0 0;
+  color: #687e94;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.lg-login .lg-welcome-primary {
+  width: 100%;
+  max-width: none;
+  min-height: 56px;
+  margin: 25px 0 0;
+  padding: 14px 20px;
+  border-radius: 14px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.lg-welcome-signout {
+  min-height: 52px;
+  margin: 12px 0 0;
+  border-radius: 14px !important;
+}
+
+.lg-session-check {
+  color: #687e94;
+  font-size: 14px;
+}
+
 /* HEADINGS */
 
 .lg-title {
@@ -1641,6 +1747,18 @@ const css = `
   .lg-logo-card svg {
     width: 46px;
     height: 46px;
+  }
+
+  .lg-welcome-card {
+    padding: 28px 24px;
+  }
+
+  .lg-welcome-card h2 {
+    font-size: 26px;
+  }
+
+  .lg-welcome-copy {
+    font-size: 14px;
   }
 
   .lg-title {
