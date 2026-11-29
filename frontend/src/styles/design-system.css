@@ -1,0 +1,229 @@
+/**
+ * LaundryGo Design System Base Styles
+ * 
+ * Professional, enterprise-grade, calm aesthetic.
+ * Flat, structured, slim, information-dense.
+ * 
+ * Key principles:
+ * - Border radius is 0 everywhere (strict)
+ * - Inter font only
+ * - Base 13px, labels 12px
+ * - Muted colors, teal accent only
+ * - Minimal shadows
+ * - Tabular numbers for data
+ */
+
+/* Import Inter font from Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+/* CSS Variables (design tokens) */
+:root {
+  /* Colors */
+  --color-primary: #0F5C66;
+  --color-primary-dark: #092A30;
+  --color-primary-tint: #E8F3F4;
+  --color-page-bg: #F8FAFA;
+  --color-card-bg: #FFFFFF;
+  --color-border: #DCE6E8;
+  --color-text: #132326;
+  --color-text-muted: #5A6F73;
+  --color-text-faint: #8A9BA0;
+  --color-dark-bg: #092A30;
+  --color-dark-text: #C9D8DB;
+  --color-hover-bg: #E8F3F4;
+  --color-hover-text: #0F5C66;
+  --color-table-hover: #F3F8F8;
+  --color-focus: #0F5C66;
+  --color-shadow: rgba(0, 0, 0, 0.04);
+  
+  /* Layout */
+  --sidebar-width: 220px;
+  --topbar-height: 48px;
+  --logo-height: 28px;
+  --nav-item-height: 32px;
+  --table-row-height: 40px;
+  
+  /* Typography */
+  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-size-base: 13px;
+  --font-size-label: 12px;
+  --font-size-heading: 14px;
+  --font-size-section: 11px;
+  --font-size-kpi: 24px;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-section: 0.02em;
+  
+  /* Shape */
+  --radius: 0;
+  --border-width: 1px;
+  --focus-width: 2px;
+  
+  /* Animation */
+  --duration-fast: 150ms;
+  --duration-normal: 200ms;
+  --duration-slow: 300ms;
+  --easing: ease;
+}
+
+/* Base reset and defaults */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-text);
+  background-color: var(--color-page-bg);
+  line-height: 1.5;
+}
+
+/* Remove all border radius globally */
+* {
+  border-radius: 0 !important;
+}
+
+/* Typography */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-tight);
+  line-height: 1.4;
+}
+
+h1 { font-size: 24px; }
+h2 { font-size: 20px; }
+h3 { font-size: 16px; }
+h4 { font-size: 14px; }
+h5 { font-size: 13px; }
+h6 { font-size: 12px; }
+
+p {
+  margin: 0;
+}
+
+/* Links */
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--easing);
+}
+
+a:hover {
+  color: var(--color-hover-text);
+}
+
+/* Focus styles */
+:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Remove browser defaults */
+button {
+  border: none;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
+  font-size: inherit;
+  border: var(--border-width) solid var(--color-border);
+  padding: 8px 12px;
+  transition: border-color var(--duration-fast) var(--easing);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--color-focus);
+}
+
+/* Tabular numbers for data */
+.tabular-nums,
+[data-numeric="true"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Utility classes */
+.text-muted {
+  color: var(--color-text-muted);
+}
+
+.text-faint {
+  color: var(--color-text-faint);
+}
+
+.font-medium {
+  font-weight: var(--font-weight-medium);
+}
+
+.font-semibold {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 0;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Print styles */
+@media print {
+  * {
+    background: white !important;
+    color: black !important;
+  }
+}

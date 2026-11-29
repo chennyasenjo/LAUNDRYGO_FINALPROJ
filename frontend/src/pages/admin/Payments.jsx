@@ -1,10 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  Banknote, CreditCard, Smartphone, AlertCircle, Clock,
-  CheckCircle, TrendingUp, Wallet, Search, MoreHorizontal,
-  Eye, Edit2, XCircle, ChevronLeft, ChevronRight
-} from "lucide-react";
+import AnimatedIcon from "../../components/AnimatedIcon";
 import { AdminPage, PaymentModal, useStore, useToastState } from "./AdminUI";
 import {
   PAYMENT_METHODS, PENDING, REJECTED,
@@ -78,9 +74,9 @@ function fmtCompactDateTime(iso) {
 }
 
 function getPaymentIcon(method) {
-  if (method === "Cash") return Banknote;
-  if (method === "GCash" || method === "Maya") return Smartphone;
-  return CreditCard;
+  if (method === "Cash") return "cash";
+  if (method === "GCash" || method === "Maya") return "gcash";
+  return "cash";
 }
 
 function getPaymentStatusConfig(status) {
@@ -266,7 +262,7 @@ export default function Payments() {
             className="pay-summary-icon"
             style={{ background: "#FED7AA", color: "#EA580C" }}
           >
-            <Clock size={20} strokeWidth={1.75} />
+            <AnimatedIcon name="clock" size={20} />
           </div>
           <div className="pay-summary-content">
             <div className="pay-summary-label">Needs confirmation</div>
@@ -288,7 +284,7 @@ export default function Payments() {
             className="pay-summary-icon"
             style={{ background: "#FEE2E2", color: "#DC2626" }}
           >
-            <AlertCircle size={20} strokeWidth={1.75} />
+            <AnimatedIcon name="alert-circle" size={20} />
           </div>
           <div className="pay-summary-content">
             <div className="pay-summary-label">Unpaid</div>
@@ -308,7 +304,7 @@ export default function Payments() {
             className="pay-summary-icon"
             style={{ background: "#CFF0F7", color: "#0E7490" }}
           >
-            <TrendingUp size={20} strokeWidth={1.75} />
+            <AnimatedIcon name="trending-up" size={20} />
           </div>
           <div className="pay-summary-content">
             <div className="pay-summary-label">Collected today</div>
@@ -327,7 +323,7 @@ export default function Payments() {
             className="pay-summary-icon"
             style={{ background: "#CFF0F7", color: "#0E7490" }}
           >
-            <Wallet size={20} strokeWidth={1.75} />
+            <AnimatedIcon name="wallet" size={20} />
           </div>
           <div className="pay-summary-content">
             <div className="pay-summary-label">Total collected</div>
@@ -366,7 +362,7 @@ export default function Payments() {
             onChange={handleSearch}
             className="pay-search-input"
           />
-          <Search size={18} strokeWidth={2} className="pay-search-icon" />
+          <AnimatedIcon name="search" size={18} className="pay-search-icon" />
         </div>
 
         <select
@@ -386,7 +382,7 @@ export default function Payments() {
       {/* Table or empty state */}
       {filtered.length === 0 ? (
         <div className="pay-empty-state">
-          <Wallet size={48} strokeWidth={1.5} className="pay-empty-icon" />
+          <AnimatedIcon name="wallet" size={48} className="pay-empty-icon" />
           <div className="pay-empty-title">No payments found</div>
           <div className="pay-empty-subtitle">
             {hasActiveFilters
@@ -425,7 +421,7 @@ export default function Payments() {
                 <tbody>
                   {paginatedList.map((order) => {
                     const { bg, fg } = avatarColor(order.customer);
-                    const PaymentIcon = getPaymentIcon(order.payment.method);
+                    const paymentIconName = getPaymentIcon(order.payment.method);
                     const statusConfig = getPaymentStatusConfig(
                       order.payment.state
                     );
@@ -469,7 +465,7 @@ export default function Payments() {
                         <td>
                           <div className="pay-method-cell">
                             <span className="pay-method-chip">
-                              <PaymentIcon size={14} strokeWidth={2} />
+                              <AnimatedIcon name={paymentIconName} size={14} />
                               {order.payment.method}
                             </span>
                             {order.payment.reference && (
@@ -524,7 +520,7 @@ export default function Payments() {
                                     (window.location.href = `/admin/orders/${order.id}`)
                                   }
                                 >
-                                  <Eye size={14} strokeWidth={2} />
+                                  <AnimatedIcon name="eye" size={14} />
                                   View
                                 </button>
                                 <button
@@ -532,7 +528,7 @@ export default function Payments() {
                                   className="pay-action-more"
                                   aria-label="More actions"
                                 >
-                                  <MoreHorizontal size={16} strokeWidth={2} />
+                                  <AnimatedIcon name="more-horizontal" size={16} />
                                 </button>
                               </>
                             ) : order.isEstimate ? (
@@ -576,7 +572,7 @@ export default function Payments() {
                 onClick={() => setCurrentPage(currentPage - 1)}
                 aria-label="Previous page"
               >
-                <ChevronLeft size={16} strokeWidth={2} />
+                <AnimatedIcon name="back" size={16} />
               </button>
               {Array.from({ length: totalPages }, (_, i) => i + 1).map(
                 (page) => (
@@ -599,7 +595,7 @@ export default function Payments() {
                 onClick={() => setCurrentPage(currentPage + 1)}
                 aria-label="Next page"
               >
-                <ChevronRight size={16} strokeWidth={2} />
+                <AnimatedIcon name="chevron-right" size={16} />
               </button>
             </div>
           </div>

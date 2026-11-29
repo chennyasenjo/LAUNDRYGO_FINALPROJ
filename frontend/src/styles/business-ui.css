@@ -1,0 +1,465 @@
+/* LaundryGo deployment polish
+   Shared visual system for public, customer, staff, and owner screens.
+   This file intentionally only adjusts presentation; routes and behavior remain unchanged.
+*/
+
+:root {
+  --lg-teal: #178ca0;
+  --lg-teal-dark: #116e7e;
+  --lg-teal-soft: #eaf7f8;
+  --lg-navy: #14333d;
+  --lg-muted: #667985;
+  --lg-border: #dde8eb;
+  --lg-surface: #ffffff;
+  --lg-bg: #f3f7f8;
+  --lg-shadow: 0 10px 28px rgba(23, 69, 79, 0.09);
+  --lg-shadow-lg: 0 18px 44px rgba(23, 69, 79, 0.14);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #b9cbd0 transparent;
+}
+
+body,
+button,
+input,
+textarea,
+select {
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background: var(--lg-bg) !important;
+  color: var(--lg-navy) !important;
+}
+
+button,
+a,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid rgba(23, 140, 160, 0.22) !important;
+  outline-offset: 2px;
+}
+
+/* Shared surfaces */
+.lg-card,
+.bk-card,
+.bk-selbox,
+.service-card,
+.staff-card,
+.ad-card,
+.ad-dash-tile,
+.ad-panel,
+.staff-metric-card,
+.staff-page-header,
+.notifications-card,
+.profile-card {
+  border-color: var(--lg-border) !important;
+  box-shadow: var(--lg-shadow) !important;
+}
+
+.lg-card,
+.bk-card,
+.bk-selbox,
+.service-card,
+.staff-card,
+.ad-card,
+.ad-panel,
+.staff-metric-card,
+.profile-card,
+.notifications-card {
+  border-radius: 16px !important;
+}
+
+/* Customer shell */
+.CustomerLayout aside,
+.customer-sidebar {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border-right: 1px solid var(--lg-border) !important;
+  box-shadow: 8px 0 30px rgba(23, 69, 79, 0.04);
+}
+
+.lg-shell,
+.lg-reg-shell {
+  box-shadow: 0 24px 60px rgba(10, 54, 64, 0.16);
+}
+
+/* Auth screens */
+.lg-login,
+.lg-reg {
+  background:
+    radial-gradient(circle at 8% 12%, rgba(92, 195, 209, 0.14), transparent 28rem),
+    linear-gradient(135deg, #eef8f9 0%, #f8fbfc 100%) !important;
+}
+
+.lg-shell {
+  border: 1px solid rgba(201, 223, 227, 0.9);
+  border-radius: 24px !important;
+  overflow: hidden;
+}
+
+.lg-card,
+.lg-reg .field {
+  border: 1px solid #dfeaec;
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.lg-login .btn,
+.lg-reg .btn {
+  min-height: 48px;
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, var(--lg-teal), var(--lg-teal-dark)) !important;
+  box-shadow: 0 10px 24px rgba(23, 140, 160, 0.22);
+  font-weight: 800;
+}
+
+.lg-login .btn:hover,
+.lg-reg .btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px rgba(23, 140, 160, 0.28);
+}
+
+.lg-login input,
+.lg-reg input {
+  border-radius: 10px !important;
+  background: #fbfdfd;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.lg-login input:focus,
+.lg-reg input:focus {
+  background: #fff;
+  border-color: #45aabd !important;
+  box-shadow: 0 0 0 4px rgba(69, 170, 189, 0.12);
+}
+
+.role-tabs {
+  padding: 5px;
+  border: 1px solid #dcebec;
+  border-radius: 12px;
+  background: #f5fafa;
+}
+
+.role-tab {
+  border-radius: 8px !important;
+}
+
+/* Public landing and services */
+.landing-production .nav-container,
+.landing-production .landing-nav,
+.landing-header {
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.landing-production section {
+  scroll-margin-top: 88px;
+}
+
+.landing-production .container {
+  width: min(calc(100% - 48px), 1280px);
+}
+
+.landing-production .hero-section,
+.landing-production .cta-section {
+  position: relative;
+}
+
+.landing-production .service-card,
+.landing-production .testimonial-card,
+.landing-production .feature-card,
+.landing-production .step-card {
+  border: 1px solid #dfeaed !important;
+  border-radius: 18px !important;
+  box-shadow: 0 12px 34px rgba(30, 83, 94, 0.08) !important;
+}
+
+.landing-production .service-card:hover,
+.landing-production .testimonial-card:hover,
+.landing-production .feature-card:hover,
+.landing-production .step-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 18px 40px rgba(30, 83, 94, 0.14) !important;
+}
+
+.services-header {
+  background:
+    linear-gradient(135deg, rgba(30, 159, 180, 0.98), rgba(20, 132, 151, 0.98)) !important;
+  box-shadow: 0 8px 28px rgba(23, 140, 160, 0.16);
+}
+
+.services-header__inner {
+  min-height: 104px;
+}
+
+.service-card {
+  border-radius: 18px !important;
+  box-shadow: 0 12px 32px rgba(31, 78, 88, 0.09) !important;
+}
+
+.service-card__media {
+  border-radius: 18px 18px 0 0 !important;
+}
+
+.service-card__book {
+  min-height: 44px;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #1e9fb4, #178ca0) !important;
+  box-shadow: 0 8px 18px rgba(23, 140, 160, 0.16);
+}
+
+.services-process {
+  border: 1px solid #dfeaed;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--lg-shadow);
+}
+
+/* Booking */
+.bk-header {
+  background: linear-gradient(135deg, #1e9fb4 0%, #147f92 100%) !important;
+  box-shadow: 0 12px 28px rgba(23, 140, 160, 0.18);
+}
+
+.bk-content {
+  padding-bottom: 56px;
+}
+
+.bk-svc,
+.bk-date,
+.bk-time,
+.bk-pay,
+.bk-card,
+.bk-selbox {
+  border-color: #dce9ec;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.bk-svc:hover,
+.bk-date:hover,
+.bk-time:hover,
+.bk-pay:hover {
+  border-color: #75bdc9;
+  box-shadow: 0 8px 20px rgba(31, 78, 88, 0.09);
+  transform: translateY(-1px);
+}
+
+.bk-primary,
+.bk-next,
+.bk-confirm {
+  min-height: 48px;
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #1e9fb4, #178ca0) !important;
+  box-shadow: 0 10px 22px rgba(23, 140, 160, 0.18);
+}
+
+/* Admin and staff workspaces */
+.ad-sidebar,
+.staff-sidebar {
+  background: #fff !important;
+  border-right-color: #e1eaed !important;
+  box-shadow: 10px 0 34px rgba(23, 69, 79, 0.04);
+}
+
+.ad-content,
+.staff-main,
+.staff-content {
+  background: #f4f7f8 !important;
+}
+
+.ad-page {
+  width: 100%;
+  max-width: 1440px !important;
+  margin: 0 auto;
+}
+
+.ad-head {
+  border-bottom: 1px solid #e7eef0;
+  padding-bottom: 18px;
+}
+
+.ad-card,
+.ad-panel,
+.ad-dash-tile,
+.ad-table-wrap,
+.staff-card,
+.staff-metric-card,
+.staff-page-header {
+  border: 1px solid #e0e9ec !important;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 24px rgba(30, 83, 94, 0.07) !important;
+}
+
+.ad-dash-tile:hover,
+.staff-metric-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 32px rgba(30, 83, 94, 0.11) !important;
+}
+
+.ad-nav-item,
+.staff-nav-item,
+.area-nav button,
+.area-nav a {
+  border-radius: 10px !important;
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.ad-nav-item:hover,
+.staff-nav-item:hover,
+.area-nav button:hover,
+.area-nav a:hover {
+  transform: translateX(2px);
+}
+
+.ad-table,
+.staff-table,
+.area-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.ad-table th,
+.staff-table th,
+.area-table th {
+  background: #f7fafb;
+  color: #5d7077;
+  font-size: 11px;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.ad-table tbody tr,
+.staff-table tbody tr,
+.area-table tbody tr {
+  transition: background 140ms ease;
+}
+
+.ad-table tbody tr:hover,
+.staff-table tbody tr:hover,
+.area-table tbody tr:hover {
+  background: #f7fbfc;
+}
+
+.ad-table td,
+.staff-table td,
+.area-table td {
+  border-bottom-color: #edf2f3;
+}
+
+.ad-btn-primary,
+.staff-btn-primary,
+.area-primary,
+.staff-primary {
+  background: linear-gradient(135deg, #1e9fb4, #178ca0) !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 8px 18px rgba(23, 140, 160, 0.16);
+}
+
+.ad-btn-secondary,
+.staff-btn-secondary,
+.area-secondary {
+  border-radius: 10px !important;
+  border: 1px solid #dce7ea !important;
+  background: #fff !important;
+}
+
+/* Status and badges */
+.status-pill,
+.ad-pill,
+.bk-status,
+.staff-status,
+.ad-status {
+  border-radius: 999px !important;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+/* Forms and tables across all workspaces */
+input,
+textarea,
+select {
+  border-radius: 10px;
+}
+
+table {
+  width: 100%;
+}
+
+::selection {
+  background: rgba(55, 176, 194, 0.22);
+  color: #14333d;
+}
+
+/* Responsive deployment polish */
+@media (max-width: 1024px) {
+  .ad-sidebar {
+    width: 220px !important;
+  }
+
+  .ad-page {
+    padding: 24px 20px 64px !important;
+  }
+
+  .landing-production .container {
+    width: min(calc(100% - 32px), 1280px);
+  }
+}
+
+@media (max-width: 768px) {
+  .lg-shell,
+  .lg-reg-shell {
+    border-radius: 18px !important;
+  }
+
+  .lg-card,
+  .bk-card,
+  .bk-selbox,
+  .service-card,
+  .ad-card,
+  .ad-panel,
+  .staff-card {
+    border-radius: 14px !important;
+  }
+
+  .services-header__inner {
+    min-height: 88px;
+    padding-inline: 20px;
+  }
+
+  .services-page__content {
+    padding-inline: 20px;
+  }
+
+  .ad-page {
+    padding: 20px 14px 56px !important;
+  }
+
+  .ad-table-wrap,
+  .staff-table-wrap,
+  .area-table-wrap {
+    border-radius: 14px;
+  }
+
+  .landing-production .container {
+    width: min(calc(100% - 28px), 1280px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}

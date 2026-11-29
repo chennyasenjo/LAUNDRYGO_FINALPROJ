@@ -17,7 +17,7 @@ import Alerts            from "./pages/customer/Alerts.jsx";
 import Profile           from "./pages/customer/ProfileNew.jsx";
 
 // ── Staff pages ──────────────────────────────────────
-import StaffLayout from "./pages/staff/StaffLayout.jsx";
+import StaffLayoutNew from "./pages/staff/StaffLayoutNew.jsx";
 
 // ── Admin / Owner pages ──────────────────────────────
 import Dashboard          from "./pages/admin/Dashboard.jsx";
@@ -30,6 +30,7 @@ import UserManagement     from "./pages/admin/UserManagement.jsx";
 import ServicesPrices     from "./pages/admin/ServicesPrices.jsx";
 import Reports            from "./pages/admin/Reports.jsx";
 import ShopSettings       from "./pages/admin/ShopSettings.jsx";
+import "./styles/business-ui.css";
 
 const STAFF_SECTIONS = ["dashboard", "orders", "pickup", "customers", "more", "notifications"];
 
@@ -40,7 +41,7 @@ function StaffRoute() {
   }
   return (
     <ProtectedRoute allow="staff">
-      <StaffLayout />
+      <StaffLayoutNew />
     </ProtectedRoute>
   );
 }
