@@ -1,17 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import {
-  ArrowRight, ArrowLeft, X, Check, Plus, Download, Eye, EyeOff,
-  LayoutGrid, ClipboardList, Users, DollarSign, Package, Bell, Settings,
-  CheckCircle, FileText, FileCheck, LogOut, CreditCard, Wallet, Clock,
-  AlertCircle, Edit, Scale, Phone, Crown, UserX, Key, User, Coins, Receipt,
-  Hourglass, Calendar, BarChart3, ChevronDown, Shield, ShieldAlert, ShieldCheck,
-  List, AlertTriangle, LogIn, PackageCheck, ChevronRight, Store, MapPin, Mail,
-  WashingMachine, Loader2
-} from "lucide-react";
 import AnimatedIcon from "../../components/AnimatedIcon";
 import "../../styles/admin.css";
 import "../../styles/admin-improved.css";
+import "../../styles/animated-icons.css";
 import {
   PAYMENT_METHODS,
   PENDING,
@@ -29,61 +21,8 @@ import {
 } from "../../services/adminService";
 
 /* ╔═══════════════════════════════════════════════════╗
-   ║  PART 1 — SHARED ICONS (LUCIDE REACT)             ║
+   ║  PART 1 — SHARED ICON WRAPPER                     ║
    ╚═══════════════════════════════════════════════════╝ */
-
-const ICON_MAP = {
-  search: null,
-  back: ArrowLeft,
-  x: X,
-  check: Check,
-  plus: Plus,
-  download: Download,
-  eye: Eye,
-  eyeOff: EyeOff,
-  grid: LayoutGrid,
-  clipboard: ClipboardList,
-  users: Users,
-  peso: DollarSign,
-  package: Package,
-  bell: Bell,
-  settings: Settings,
-  services: CheckCircle,
-  report: FileText,
-  audit: FileCheck,
-  logout: LogOut,
-  cash: CreditCard,
-  wallet: Wallet,
-  "clock-check": Clock,
-  "alert-circle": AlertCircle,
-  edit: Edit,
-  scale: Scale,
-  phone: Phone,
-  crown: Crown,
-  "user-off": UserX,
-  key: Key,
-  user: User,
-  coin: Coins,
-  receipt: Receipt,
-  hourglass: Hourglass,
-  calendar: Calendar,
-  "bar-chart": BarChart3,
-  chevron: ChevronDown,
-  "shield-lock": Shield,
-  "shield-x": ShieldAlert,
-  "shield-check": ShieldCheck,
-  "list-details": List,
-  "alert-triangle": AlertTriangle,
-  login: LogIn,
-  "package-import": PackageCheck,
-  arrowright: ArrowRight,
-  "building-store": Store,
-  clock: Clock,
-  "map-pin": MapPin,
-  envelope: Mail,
-  "wash-machine": WashingMachine,
-  spinner: Loader2,
-};
 
 /* ── Shared name helpers ─────────────────────────────────
    getInitials(name, role) — strips parenthetical suffixes,
@@ -108,43 +47,9 @@ export function cleanDisplayName(name = "") {
   return name.replace(/\s*\(.*?\)\s*$/, "").trim();
 }
 
-/* ── Image icon map (public/images/icon/) ──────────────── */
-const IMG_ICON_MAP = {
-  // navigation icons
-  grid:      "/images/icon/dashboard.png",
-  dashboard: "/images/icon/dashboard.png",
-  bell:      "/images/icon/bell.png",
-  clipboard: "/images/icon/board.png",
-  peso:      "/images/icon/peso.png",
-  users:     "/images/icon/user.png",
-  user:      "/images/icon/user.png",
-  services:  "/images/icon/services.png",
-  report:    "/images/icon/report.png",
-  audit:     "/images/icon/audit.png",
-  // general icons
-  package:   "/images/icon/order.jpg",
-  setting: "/images/icon/settings.jpg",
-};
-
+/* ── Icon component wrapper for AnimatedIcon ────────────── */
 export function Icon({ name, size = 18 }) {
-  const imgSrc = IMG_ICON_MAP[name];
-  if (imgSrc) {
-    return (
-      <img
-        src={imgSrc}
-        alt=""
-        aria-hidden="true"
-        className="ad-icon"
-        width={size}
-        height={size}
-        style={{ width: size, height: size }}
-      />
-    );
-  }
-  // Fallback: lucide-react SVG
-  const LucideIcon = ICON_MAP[name];
-  if (!LucideIcon) return null;
-  return <LucideIcon size={size} strokeWidth={1.75} />;
+  return <AnimatedIcon name={name} size={size} />;
 }
 
 /* ── Service picture helpers ──────────────────────────────
@@ -207,7 +112,7 @@ const NAV_GROUPS = [
   {
     label: "Overview",
     items: [
-      { to: "/admin/dashboard",      label: "Dashboard",       icon: "grid" },
+      { to: "/admin/dashboard",      label: "Dashboard",       icon: "dashboard" },
       { to: "/admin/notifications",  label: "Notifications",   icon: "bell",      badge: true },
     ],
   },
@@ -215,7 +120,7 @@ const NAV_GROUPS = [
     label: "Operations",
     items: [
       { to: "/admin/orders",         label: "Order Queue",     icon: "clipboard" },
-      { to: "/admin/payments",       label: "Payments",        icon: "peso" },
+      { to: "/admin/payments",       label: "Payments",        icon: "wallet" },
     ],
   },
   {
@@ -279,7 +184,7 @@ function SidebarNav() {
               to={item.to}
               className={({ isActive }) => "ad-nav-item" + (isActive ? " active" : "")}
             >
-              <Icon name={item.icon} size={16} />
+              <Icon name={item.icon} size={20} />
               {item.label}
               {item.badge && unread > 0 && (
                 <span className="ad-nav-badge">{unread}</span>
@@ -291,7 +196,7 @@ function SidebarNav() {
 
       <div className="ad-sidebar-footer">
         <button type="button" className="ad-sidebar-logout" onClick={handleLogout}>
-          <Icon name="logout" size={15} />
+          <Icon name="logout" size={18} />
           Log Out
         </button>
       </div>
@@ -460,7 +365,7 @@ export function PasswordField({ id, label, error, hint, ...props }) {
           tabIndex={-1}
           onClick={() => setShow((s) => !s)}
         >
-          <Icon name={show ? "eyeOff" : "eye"} size={16} />
+          <Icon name={show ? "eye-off" : "eye"} size={16} />
         </button>
       </div>
       {error ? (

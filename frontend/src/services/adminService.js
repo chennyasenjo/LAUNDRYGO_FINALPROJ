@@ -250,7 +250,18 @@ export function validateServiceForm(f, services, editingId) {
   if (!EST_OPTIONS.includes(f.est)) e.est = "Choose the estimated time.";
 
   const photo = f.photo.trim();
-  if (photo && (!/^https?:\/\/\S+$/i.test(photo) || photo.length > 300)) e.photo = "Enter a link that starts with http:// or https://";
+  // Accept both URLs and Base64 data URLs
+  if (photo) {
+    const isUrl = /^https?:\/\/\S+$/i.test(photo);
+    const isBase64 = /^data:image\/(png|jpg|jpeg|gif|webp);base64,/.test(photo);
+    if (!isUrl && !isBase64) {
+      e.photo = "Invalid image format.";
+    } else if (isUrl && photo.length > 300) {
+      e.photo = "URL is too long.";
+    } else if (isBase64 && photo.length > 10 * 1024 * 1024) {
+      e.photo = "Image is too large. Maximum 10MB.";
+    }
+  }
   return e;
 }
 
@@ -791,6 +802,16 @@ export function setServiceActive(id, active) {
   if (!active && services.filter((s) => s.active).length <= 1) return fail("Keep at least one active service.");
   write(KEY.services, services.map((s) => (s.id === id ? { ...s, active } : s)));
   log(active ? "Service activated" : "Service deactivated", target.name);
+  return OK;
+}
+
+export function deleteService(id) {
+  const services = getServices();
+  const target = services.find((s) => s.id === id);
+  if (!target) return fail("Service not found.");
+  if (services.length <= 1) return fail("Cannot delete the last service. Keep at least one service.");
+  write(KEY.services, services.filter((s) => s.id !== id));
+  log("Service deleted", target.name);
   return OK;
 }
 

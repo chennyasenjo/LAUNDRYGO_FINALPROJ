@@ -556,6 +556,36 @@
 }
 .ad-icon-btn:hover { background: var(--primary); color: #fff; }
 
+/* Icon-only button (used for inline actions like delete) */
+.ad-btn-icon {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1.5px solid var(--card-border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-muted);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+.ad-btn-icon:hover {
+  border-color: var(--primary);
+  background: var(--primary-tint);
+  color: var(--primary);
+}
+.ad-btn-icon.danger {
+  border-color: rgba(239, 68, 68, 0.2);
+  color: var(--danger);
+}
+.ad-btn-icon.danger:hover {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
 /* Status pills: leading dot via ::before */
 .ad-pill {
   display: inline-flex;
@@ -2887,16 +2917,17 @@
 }
 .pay-search-icon {
   position: absolute;
-  left: 11px;
+  right: 12px;
   color: var(--text-muted);
   pointer-events: none;
   display: flex;
   align-items: center;
+  z-index: 1;
 }
 .pay-search-input {
   width: 100%;
   height: 38px;
-  padding: 0 12px 0 36px;   /* left-padding clears the icon */
+  padding: 0 38px 0 12px;   /* right-padding clears the icon */
   border: 1px solid var(--card-border);
   border-radius: 10px;
   background: var(--surface);
@@ -3188,16 +3219,17 @@
 }
 .oq-search-icon {
   position: absolute;
-  left: 11px;
+  right: 12px;
   color: var(--text-muted);
   pointer-events: none;
   display: flex;
   align-items: center;
+  z-index: 1;
 }
 .oq-search-input {
   width: 100%;
   height: 38px;
-  padding: 0 12px 0 36px;
+  padding: 0 38px 0 12px;
   border: 1px solid var(--card-border);
   border-radius: 10px;
   background: var(--surface);
@@ -3767,14 +3799,17 @@
   display: flex; align-items: center;
 }
 .um-search-icon {
-  position: absolute; left: 12px;
+  position: absolute; 
+  right: 12px;
   color: var(--text-muted);
   pointer-events: none;
-  display: flex; align-items: center;
+  display: flex; 
+  align-items: center;
+  z-index: 1;
 }
 .um-search-input {
   width: 100%; height: 38px;
-  padding: 0 12px 0 36px;
+  padding: 0 38px 0 12px;
   border: 1px solid var(--card-border);
   border-radius: 10px;
   background: var(--surface);
@@ -4606,13 +4641,17 @@
   display: flex; align-items: center;
 }
 .al-search-icon {
-  position: absolute; left: 12px;
-  color: var(--text-muted); pointer-events: none;
-  display: flex; align-items: center;
+  position: absolute; 
+  right: 12px;
+  color: var(--text-muted); 
+  pointer-events: none;
+  display: flex; 
+  align-items: center;
+  z-index: 1;
 }
 .al-search-input {
   width: 100%; height: 38px;
-  padding: 0 12px 0 36px;
+  padding: 0 38px 0 12px;
   border: 1px solid var(--card-border);
   border-radius: 10px;
   background: var(--surface);
@@ -5325,3 +5364,112 @@
 .notif-detail-tile-value .ad-service-thumb {
   margin-right: 6px;
 }
+
+
+/* ══════════════════════════════════════════════════════════════════
+   SERVICE PHOTO UPLOAD
+   ══════════════════════════════════════════════════════════════════ */
+
+.ad-service-photo-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F1F5F9;
+  color: #94A3B8;
+}
+
+.ad-photo-upload-area {
+  border: 2px dashed #D5EEF1;
+  border-radius: 12px;
+  background: #F8FCFD;
+  transition: all 0.2s ease;
+}
+
+.ad-photo-upload-area:hover {
+  border-color: #0891B2;
+  background: #F0F9FA;
+}
+
+.ad-photo-upload-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 24px;
+  cursor: pointer;
+  color: #0F2A33;
+}
+
+.ad-photo-upload-label:hover {
+  color: #0891B2;
+}
+
+.ad-photo-upload-label span {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ad-photo-upload-label small {
+  font-size: 12px;
+  color: #7A929B;
+}
+
+.ad-photo-upload-preview {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #F1F5F9;
+}
+
+.ad-photo-upload-preview img {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  display: block;
+}
+
+.ad-photo-remove {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.95);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #EF4444;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.ad-photo-remove:hover {
+  background: #FEE2E2;
+  transform: scale(1.1);
+}
+
+.ad-photo-remove:active {
+  transform: scale(0.95);
+}
+
+.ad-field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   SERVICE DELETE BUTTON
+   ══════════════════════════════════════════════════════════════════ */
+
+.ad-service {
+  position: relative;
+}
+

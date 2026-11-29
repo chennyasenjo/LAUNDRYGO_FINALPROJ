@@ -200,7 +200,6 @@
 .pay-search-icon {
   position: absolute;
   right: 14px;
-  left: auto;
   top: 50%;
   transform: translateY(-50%);
   width: 18px;
@@ -208,6 +207,7 @@
   color: #7A929B;
   pointer-events: none;
   transition: color 0.15s ease;
+  z-index: 1;
 }
 
 .pay-search-wrap:focus-within .pay-search-icon {
@@ -217,7 +217,7 @@
 .pay-search-input {
   width: 100%;
   height: 40px;
-  padding: 0 42px 0 14px;
+  padding: 0 42px 0 14px; /* Right padding for icon */
   background: white;
   border: 1px solid #D5EEF1;
   border-radius: 8px;
