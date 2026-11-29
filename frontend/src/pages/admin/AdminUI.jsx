@@ -47,9 +47,76 @@ export function cleanDisplayName(name = "") {
   return name.replace(/\s*\(.*?\)\s*$/, "").trim();
 }
 
+<<<<<<< HEAD
+/* ── Image icon map (public/images/icon/) ──────────────── */
+const IMG_ICON_MAP = {
+  // sidebar navigation
+  grid:      "/images/icon/dashboard.png",
+  dashboard: "/images/icon/dashboard.png",
+  bell:      "/images/icon/bell.png",
+  clipboard: "/images/icon/order.jpg",   // board.png removed; order.jpg exists
+  orders:    "/images/icon/order.jpg",
+  queue:     "/images/icon/order.jpg",
+  peso:      "/images/icon/peso.png",
+  users:     "/images/icon/user.png",
+  user:      "/images/icon/user.png",
+  services:  "/images/icon/services.png",
+  report:    "/images/icon/report.png",
+  audit:     "/images/icon/audit.png",
+  settings:  "/images/icon/settings.jpg",
+  // general
+  package:   "/images/icon/order.jpg",
+};
+
+// names with no picture file — stay as lucide SVG fallback:
+// plus, download, eye, eyeOff, x, check, logout, edit, scale, phone,
+// crown, user-off, key, coin, receipt, hourglass, calendar, bar-chart,
+// chevron, shield-lock, shield-x, shield-check, list-details,
+// alert-triangle, login, package-import, arrowright, building-store,
+// clock, map-pin, envelope, wash-machine, spinner
+
+export function Icon({ name, size = 18 }) {
+  const imgSrc = IMG_ICON_MAP[name];
+
+  if (!imgSrc && process.env.NODE_ENV !== "production" && !ICON_MAP[name]) {
+    // eslint-disable-next-line no-console
+    console.warn(`[Icon] no picture or SVG mapped for "${name}"`);
+  }
+
+  if (imgSrc) {
+    return <ImgIcon src={imgSrc} size={size} name={name} />;
+  }
+
+  // Fallback: lucide-react SVG
+  const LucideIcon = ICON_MAP[name];
+  if (!LucideIcon) return null;
+  return <LucideIcon size={size} strokeWidth={1.75} />;
+=======
 /* ── Icon component wrapper for AnimatedIcon ────────────── */
 export function Icon({ name, size = 18 }) {
   return <AnimatedIcon name={name} size={size} />;
+>>>>>>> 5def515c3b2ff1a00febde989b7191a9f2a32efe
+}
+
+function ImgIcon({ src, size, name }) {
+  const [errored, setErrored] = useState(false);
+  if (errored) {
+    const LucideIcon = ICON_MAP[name];
+    if (!LucideIcon) return null;
+    return <LucideIcon size={size} strokeWidth={1.75} />;
+  }
+  return (
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      className="ad-icon"
+      width={size}
+      height={size}
+      style={{ width: size, height: size }}
+      onError={() => setErrored(true)}
+    />
+  );
 }
 
 /* ── Service picture helpers ──────────────────────────────
