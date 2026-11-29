@@ -95,6 +95,8 @@ const css = `
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 
 :root {
+  --muted: #68798b;
+}
   --navy: #0d1b4a;
   --deep: #071a33;
   --teal: #36b4c8;

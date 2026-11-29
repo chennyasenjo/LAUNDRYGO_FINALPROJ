@@ -12,6 +12,7 @@ import {
   FLOW, PENDING, REJECTED,
 } from "../../services/adminService";
 import "../../styles/admin-improved.css";
+import "../../styles/portal.css";
 
 /* =====================================================================
    Dashboard.jsx  –  LaundryGo Admin Dashboard

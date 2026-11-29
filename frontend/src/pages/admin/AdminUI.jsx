@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
+import {
+  LayoutDashboard, Bell, ClipboardList, Wallet, Users, Tags,
+  BarChart3, ScrollText, Settings, LogOut, Clock, CircleAlert,
+  TrendingUp, Package, Scale, Receipt, Plus, Pencil, Trash2,
+  Download, Eye, EyeOff, Check, X, Search, Filter, Calendar, Phone,
+  MoreHorizontal, ChevronRight, ChevronDown, RefreshCw, Camera, ImagePlus,
+  Banknote, Smartphone, PackageCheck, WashingMachine, Wind,
+  Shirt, CircleCheck, TriangleAlert, Loader2, ArrowLeft, ArrowRight,
+  FileSearch, Sparkles, ChartColumn, Crown, UserX, Key, User, Coins, Hourglass,
+  List, Shield, ShieldAlert, ShieldCheck, Store, MapPin, Mail
+} from "lucide-react";
 import "../../styles/admin.css";
 import "../../styles/admin-improved.css";
 import "../../styles/animated-icons.css";
@@ -47,6 +58,73 @@ export function cleanDisplayName(name = "") {
   return name.replace(/\s*\(.*?\)\s*$/, "").trim();
 }
 
+/* ── Lucide icon map (SVG fallback when no picture exists) ── */
+const ICON_MAP = {
+  dashboard: LayoutDashboard,
+  bell: Bell,
+  clipboard: ClipboardList,
+  orders: ClipboardList,
+  queue: ClipboardList,
+  wallet: Wallet,
+  peso: Wallet,
+  users: Users,
+  user: Users,
+  services: Tags,
+  report: BarChart3,
+  audit: ScrollText,
+  settings: Settings,
+  logout: LogOut,
+  clock: Clock,
+  "alert-circle": CircleAlert,
+  "trending-up": TrendingUp,
+  package: Package,
+  scale: Scale,
+  receipt: Receipt,
+  plus: Plus,
+  edit: Pencil,
+  trash: Trash2,
+  download: Download,
+  eye: Eye,
+  "eye-off": EyeOff,
+  check: Check,
+  x: X,
+  search: Search,
+  filter: Filter,
+  calendar: Calendar,
+  phone: Phone,
+  "more-horizontal": MoreHorizontal,
+  "chevron-right": ChevronRight,
+  "chevron-down": ChevronDown,
+  refresh: RefreshCw,
+  camera: Camera,
+  "image-plus": ImagePlus,
+  banknote: Banknote,
+  smartphone: Smartphone,
+  "package-check": PackageCheck,
+  "wash-machine": WashingMachine,
+  wind: Wind,
+  shirt: Shirt,
+  "circle-check": CircleCheck,
+  "alert-triangle": TriangleAlert,
+  spinner: Loader2,
+  "arrow-left": ArrowLeft,
+  "arrow-right": ArrowRight,
+  "file-search": FileSearch,
+  sparkles: Sparkles,
+  "chart-column": ChartColumn,
+  crown: Crown,
+  "user-off": UserX,
+  key: Key,
+  coins: Coins,
+  hourglass: Hourglass,
+  list: List,
+  shield: Shield,
+  "shield-alert": ShieldAlert,
+  "shield-check": ShieldCheck,
+  store: Store,
+  "map-pin": MapPin,
+  mail: Mail,
+};
 /* ── Image icon map (public/images/icon/) ──────────────── */
 const IMG_ICON_MAP = {
   // ── sidebar / nav ───────────────────────────────────

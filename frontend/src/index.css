@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Global responsive rules */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 :root {
   --text: #6b6375;
   --text-h: #08060d;

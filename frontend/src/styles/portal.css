@@ -1,9 +1,12 @@
 /* ================================================================
    portal.css — shared design tokens and table styles
    Used by all three portals (admin, staff, customer).
+   VERIFICATION MARKER: --ui-check: "2026-11-29-portal"
+   To verify in DevTools: select :root, check Computed > --ui-check
    ================================================================ */
 
 :root {
+  --ui-check: "2026-11-29-portal";
   /* ── Brand palette ── */
   --portal-primary:        #0891B2;
   --portal-primary-dark:   #0E7490;

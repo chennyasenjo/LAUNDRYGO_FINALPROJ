@@ -22,7 +22,7 @@
 .ad-sidebar {
   width: 260px !important;
   flex-shrink: 0;
-  background: #fff;
+  /* background removed — portal.css controls sidebar color */
   border-right: 1px solid #e3ecf1;
   display: flex;
   flex-direction: column;
