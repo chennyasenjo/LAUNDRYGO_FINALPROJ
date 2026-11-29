@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create LaundryGo Owner Account</title>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #EEF3F4;
+        }
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #0F5C66;
+            margin-top: 0;
+        }
+        button {
+            background: #0F5C66;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 4px;
+            margin-top: 20px;
+        }
+        button:hover {
+            background: #0A4A52;
+        }
+        .success {
+            background: #E6F4EE;
+            color: #1E7E62;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 20px;
+        }
+        .info {
+            background: #E8F3F4;
+            color: #0F5C66;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 20px;
+        }
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🧺 LaundryGo Admin Setup</h1>
+        <p>Click the button below to create a default owner account.</p>
+        
+        <div class="info">
+            <strong>Default Credentials:</strong><br>
+            Email: <code>admin@laundrygo.com</code><br>
+            Password: <code>admin123</code>
+        </div>
+        
+        <button onclick="createOwner()">Create Owner Account</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function hashPassword(password) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(password + 'laundrygo-salt');
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+            return {
+                salt: 'laundrygo-salt',
+                hash: hashHex,
+                iterations: 1000
+            };
+        }
+
+        async function createOwner() {
+            try {
+                // Check if already exists
+                const existing = JSON.parse(localStorage.getItem('laundrygo_admin_accounts') || '[]');
+                if (existing.length > 0) {
+                    document.getElementById('result').innerHTML = `
+                        <div class="info">
+                            <strong>Account already exists!</strong><br>
+                            Found ${existing.length} account(s).<br><br>
+                            If you need to reset, clear localStorage first:
+                            <pre style="margin-top: 10px; padding: 10px; background: #f5f5f5; border-radius: 4px; font-size: 12px;">localStorage.clear();</pre>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const credential = await hashPassword('admin123');
+                
+                const account = {
+                    id: 'owner-001',
+                    staffId: 'OW-001',
+                    name: 'Admin Owner',
+                    email: 'admin@laundrygo.com',
+                    phone: '+639123456789',
+                    role: 'owner',
+                    active: true,
+                    createdAt: new Date().toISOString(),
+                    ...credential
+                };
+
+                localStorage.setItem('laundrygo_admin_accounts', JSON.stringify([account]));
+                
+                // Create audit log entry
+                const auditLog = [{
+                    id: 'A-001',
+                    at: new Date().toISOString(),
+                    actor: 'System',
+                    action: 'Owner account created',
+                    target: 'OW-001',
+                    detail: 'Admin Owner (owner)'
+                }];
+                localStorage.setItem('laundrygo_admin_audit', JSON.stringify(auditLog));
+
+                document.getElementById('result').innerHTML = `
+                    <div class="success">
+                        <strong>✓ Owner account created successfully!</strong><br><br>
+                        You can now login with:<br>
+                        Email: <code>admin@laundrygo.com</code><br>
+                        Password: <code>admin123</code><br><br>
+                        <a href="http://localhost:5173/login" style="color: #0F5C66; font-weight: 500;">Go to Login Page →</a>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('result').innerHTML = `
+                    <div style="background: #FDECEA; color: #B42318; padding: 12px; border-radius: 4px; margin-top: 20px;">
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

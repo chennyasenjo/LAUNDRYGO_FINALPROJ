@@ -29,7 +29,7 @@ export default function StatusTag({
         color: statusColors.text,
         fontSize: typography.size.label,
         fontWeight: typography.weight.medium,
-        borderRadius: 0,
+        borderRadius: '8px',
         lineHeight: 1,
       }}
     >

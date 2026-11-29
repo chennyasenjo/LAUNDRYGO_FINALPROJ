@@ -23,7 +23,7 @@ export default function Card({
   const baseStyles = {
     backgroundColor: colors.cardBg,
     border: `1px solid ${colors.border}`,
-    borderRadius: 0,
+    borderRadius: '8px',
     transition: clickable ? 'border-color 150ms ease' : 'none',
     cursor: clickable ? 'pointer' : 'default',
   };

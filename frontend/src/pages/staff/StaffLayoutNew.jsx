@@ -233,7 +233,6 @@ export default function StaffLayoutNew() {
   }, []);
 
   const unreadCount = notifications.filter(n => n.unread).length;
-  const pendingCount = orders.filter(o => o.status === 'Pending Approval').length;
 
   const sharedProps = {
     orders,
@@ -241,7 +240,6 @@ export default function StaffLayoutNew() {
     customers,
     notifications,
     unreadCount,
-    pendingCount,
     go,
     setSelected,
     updateOrder,
@@ -260,16 +258,134 @@ export default function StaffLayoutNew() {
   };
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#EEF3F4' }}>
+    <div className="staff-portal-layout">
+      <style>{`
+        /* Global fluid layout */
+        .staff-portal-layout {
+          display: flex;
+          width: 100%;
+          max-width: 100vw;
+          overflow-x: hidden;
+          background-color: #EEF3F4;
+        }
+        
+        /* Sidebar responsive behavior */
+        .staff-sidebar {
+          position: fixed;
+          left: 0;
+          top: 0;
+          bottom: 0;
+          z-index: 30;
+          display: flex;
+          flex-direction: column;
+          background: #092A30 !important;
+          padding: ${layout.sidebarPadding}px;
+          transition: transform 0.3s ease, width 0.3s ease;
+        }
+        
+        /* Desktop: Full sidebar */
+        @media (min-width: 1024px) {
+          .staff-sidebar {
+            width: 240px;
+            transform: translateX(0);
+          }
+          .staff-main-content {
+            margin-left: 240px;
+            width: calc(100% - 240px);
+          }
+        }
+        
+        /* Tablet: Icon-only rail (hidden for now, can implement later) */
+        @media (min-width: 768px) and (max-width: 1023px) {
+          .staff-sidebar {
+            width: 240px;
+            transform: translateX(0);
+          }
+          .staff-main-content {
+            margin-left: 240px;
+            width: calc(100% - 240px);
+          }
+        }
+        
+        /* Mobile: Off-canvas drawer */
+        @media (max-width: 767px) {
+          .staff-sidebar {
+            width: 280px;
+            transform: translateX(-100%);
+          }
+          .staff-sidebar.mobile-open {
+            transform: translateX(0);
+          }
+          .staff-main-content {
+            margin-left: 0;
+            width: 100%;
+          }
+          .mobile-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 29;
+          }
+          .mobile-overlay.active {
+            display: block;
+          }
+        }
+        
+        /* Main content area */
+        .staff-main-content {
+          min-width: 0;
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          min-height: 100vh;
+        }
+        
+        /* Top bar */
+        .staff-top-bar {
+          height: 48px;
+          background-color: #FFFFFF;
+          border-bottom: 1px solid #E3EFF0;
+          border-top: 2px solid #0F5C66;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0 clamp(12px, 2vw, 16px);
+          gap: 1rem;
+          flex-shrink: 0;
+        }
+        
+        /* Hamburger button (mobile only) */
+        .mobile-menu-btn {
+          display: none;
+          width: 32px;
+          height: 32px;
+          align-items: center;
+          justify-content: center;
+          border: none;
+          background: none;
+          color: #132326;
+          cursor: pointer;
+        }
+        
+        @media (max-width: 767px) {
+          .mobile-menu-btn {
+            display: flex;
+          }
+        }
+        
+        /* Hide search on mobile/tablet */
+        @media (min-width: 1024px) {
+          .search-desktop-only {
+            display: block !important;
+          }
+        }
+      `}</style>
+      {/* Mobile overlay */}
+      <div className="mobile-overlay" onClick={() => {/* close sidebar */}} />
+      
       {/* Sidebar - Dark Teal */}
-      <aside 
-        className="fixed left-0 top-0 bottom-0 z-30 hidden lg:flex flex-col"
-        style={{
-          width: `${layout.sidebarWidth}px`,
-          backgroundColor: '#092A30',
-          padding: `${layout.sidebarPadding}px`,
-        }}
-      >
+      <aside className="staff-sidebar">
         {/* Logo + Subtitle */}
         <div style={{ marginBottom: '16px' }}>
           <div style={{ padding: `${layout.logoPadding}px 0 0 ${layout.logoPadding}px` }}>
@@ -309,7 +425,7 @@ export default function StaffLayoutNew() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: `${layout.sidebarItemGap}px` }}>
             {[
               { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-              { key: 'orders', label: 'Orders', icon: ClipboardList, badge: pendingCount },
+              { key: 'orders', label: 'Orders', icon: ClipboardList },
               { key: 'pickup', label: 'Pickup', icon: Package },
               { key: 'customers', label: 'Customers', icon: Users },
               { key: 'more', label: 'More', icon: MoreHorizontal },
@@ -350,25 +466,6 @@ export default function StaffLayoutNew() {
                 >
                   <Icon size={16} strokeWidth={1.5} style={{ marginRight: '10px', color: isActive ? '#FFFFFF' : '#8FA9AE' }} aria-hidden="true" />
                   <span className="flex-1">{item.label}</span>
-                  
-                  {item.badge > 0 && (
-                    <div
-                      style={{
-                        width: `${layout.badgeSize}px`,
-                        height: `${layout.badgeSize}px`,
-                        backgroundColor: '#7FD1D9',
-                        color: '#092A30',
-                        fontSize: typography.size.badge,
-                        fontWeight: typography.weight.medium,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderRadius: 0,
-                      }}
-                    >
-                      {item.badge > 9 ? '9+' : item.badge}
-                    </div>
-                  )}
                 </button>
               );
             })}
@@ -415,36 +512,36 @@ export default function StaffLayoutNew() {
       </aside>
 
       {/* Main Content */}
-      <main
-        style={{
-          marginLeft: `${layout.sidebarWidth}px`,
-          minHeight: '100vh',
-        }}
-      >
+      <main className="staff-main-content">
         {/* Top Bar with brand accent */}
-        <div
-          style={{
-            height: `${layout.topBarHeight}px`,
-            backgroundColor: colors.cardBg,
-            borderBottom: `1px solid ${colors.border}`,
-            borderTop: '2px solid #0F5C66',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 16px',
-          }}
-        >
+        <div className="staff-top-bar">
+          {/* Mobile menu button */}
+          <button className="mobile-menu-btn" onClick={() => {/* toggle sidebar */}}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          
           {/* Breadcrumb */}
-          <div style={{ fontSize: typography.size.base, fontWeight: typography.weight.medium }}>
+          <div style={{ 
+            fontSize: typography.size.base, 
+            fontWeight: typography.weight.medium,
+            minWidth: 0,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}>
             <span style={{ color: '#5A6F73' }}>Shop Management</span>
-            <span style={{ color: colors.textFaint, margin: '0 8px' }}>/</span>
+            <span style={{ color: '#C9D8DB', margin: '0 8px' }}>/</span>
             <span style={{ color: '#0F5C66', fontWeight: typography.weight.medium }}>{pageTitles[section]}</span>
           </div>
 
           {/* Right Actions */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
             {/* Search */}
-            <div style={{ position: 'relative' }}>
+            <div style={{ position: 'relative', display: 'none' }} className="search-desktop-only">
               <Search 
                 size={16} 
                 strokeWidth={1.5}
@@ -530,15 +627,15 @@ export default function StaffLayoutNew() {
         />
       )}
 
-      {/* Walk-in booking modal */}
-      {showWalkIn && (
+      {/* Walk-in booking modal - REMOVED */}
+      {/* {showWalkIn && (
         <WalkInBooking
           initialCustomer={walkInCustomer}
           services={services}
           onClose={() => { setShowWalkIn(false); setWalkInCustomer(null); }}
           onCreate={handleCreateWalkIn}
         />
-      )}
+      )} */}
 
       {/* Toast notification */}
       {notice && (
