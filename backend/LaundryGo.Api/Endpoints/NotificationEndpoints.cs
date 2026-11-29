@@ -1,0 +1,121 @@
+using System.Security.Claims;
+using System.Text.Json;
+using LaundryGo.Api.Contracts;
+using LaundryGo.Api.Data;
+using LaundryGo.Api.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace LaundryGo.Api.Endpoints;
+
+public static class NotificationEndpoints
+{
+    public static IEndpointRouteBuilder MapNotificationEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        var notifications = endpoints.MapGroup("/api/notifications")
+            .WithTags("Notifications")
+            .RequireAuthorization();
+
+        notifications.MapGet("/mine", GetMineAsync);
+        notifications.MapPatch("/{notificationId:long}/read", MarkReadAsync);
+        notifications.MapPost("/read-all", MarkAllReadAsync);
+        return endpoints;
+    }
+
+    private static async Task<IResult> GetMineAsync(
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(principal, out var userId)) return Results.Unauthorized();
+
+        var unreadCount = await db.Notifications.AsNoTracking()
+            .CountAsync(notification => notification.UserId == userId && notification.ReadAt == null, cancellationToken);
+
+        var items = await db.Notifications.AsNoTracking()
+            .Where(notification => notification.UserId == userId)
+            .OrderByDescending(notification => notification.CreatedAt)
+            .ThenByDescending(notification => notification.NotificationId)
+            .Take(100)
+            .Select(notification => new NotificationResponse(
+                notification.NotificationId,
+                notification.Title,
+                notification.Message,
+                notification.Order == null ? null : notification.Order.OrderCode,
+                notification.CreatedAt,
+                notification.ReadAt))
+            .ToListAsync(cancellationToken);
+
+        return Results.Ok(new NotificationListResponse(items, unreadCount));
+    }
+
+    private static async Task<IResult> MarkReadAsync(
+        long notificationId,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(principal, out var userId)) return Results.Unauthorized();
+
+        var now = DateTimeOffset.UtcNow;
+        var changed = await db.Notifications
+            .Where(notification => notification.NotificationId == notificationId
+                && notification.UserId == userId
+                && notification.ReadAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(notification => notification.ReadAt, now), cancellationToken);
+
+        if (changed == 0)
+        {
+            var ownedNotification = await db.Notifications.AsNoTracking()
+                .Where(notification => notification.NotificationId == notificationId && notification.UserId == userId)
+                .Select(notification => new { notification.NotificationId, notification.ReadAt })
+                .SingleOrDefaultAsync(cancellationToken);
+            if (ownedNotification is null) return Results.NotFound(new { error = "Notification not found." });
+            return Results.Ok(new { id = ownedNotification.NotificationId, readAt = ownedNotification.ReadAt });
+        }
+
+        db.AuditLogs.Add(new AuditLog
+        {
+            ActorUserId = userId,
+            ActionCode = "notification.read",
+            EntityType = "Notification",
+            EntityId = notificationId.ToString(),
+            AfterJson = JsonSerializer.Serialize(new { readAt = now }),
+            CreatedAt = now,
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.Ok(new { id = notificationId, readAt = now });
+    }
+
+    private static async Task<IResult> MarkAllReadAsync(
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(principal, out var userId)) return Results.Unauthorized();
+
+        var now = DateTimeOffset.UtcNow;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var changed = await db.Notifications
+            .Where(notification => notification.UserId == userId && notification.ReadAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(notification => notification.ReadAt, now), cancellationToken);
+
+        if (changed > 0)
+        {
+            db.AuditLogs.Add(new AuditLog
+            {
+                ActorUserId = userId,
+                ActionCode = "notification.read_all",
+                EntityType = "Notification",
+                AfterJson = JsonSerializer.Serialize(new { count = changed, readAt = now }),
+                CreatedAt = now,
+            });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return Results.Ok(new { updatedCount = changed, readAt = now });
+    }
+
+    private static bool TryGetUserId(ClaimsPrincipal principal, out long userId) =>
+        long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
+}
