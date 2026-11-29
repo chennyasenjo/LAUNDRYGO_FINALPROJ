@@ -1381,28 +1381,24 @@ const css = `
 
 /* SIGN IN BUTTON */
 
-.btn {
-  display: flex;
-  align-items: center;
+/* SIGN IN BUTTON — NARROWER THAN LOGIN CARD */
+
+.lg-login .lg-right form > .btn {
+  width: 45% !important;
+  max-width: 550px !important;
+  margin: 13px auto 0 !important;
+  box-sizing: border-box !important;
+  display: flex !important;
   justify-content: center;
-  gap: 12px;
-  width: 100%;
-  max-width: 100%;
-  min-height: 48px;
-  margin: 13px auto 0;
-  padding: 0 20px;
-  border: 1px solid rgba(27, 138, 159, .4);
-  border-radius: 11px;
-  background: linear-gradient(110deg, #33b5c9, #167e91);
-  color: #fff;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: .045em;
-  text-transform: uppercase;
-  cursor: pointer;
-  box-shadow: 0 6px 16px rgba(27, 138, 159, .16);
-  transition: all .23s ease;
+  align-items: center;
+}
+
+/* MOBILE */
+@media (max-width: 650px) {
+  .lg-login .lg-right form > .btn {
+    width: 90% !important;
+    max-width: 420px !important;
+  }
 }
 
 .btn:hover:not(:disabled) {
