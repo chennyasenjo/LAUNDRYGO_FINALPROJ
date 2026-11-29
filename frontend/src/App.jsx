@@ -17,7 +17,7 @@ import Alerts            from "./pages/customer/Alerts.jsx";
 import Profile           from "./pages/customer/ProfileNew.jsx";
 
 // ── Staff pages ──────────────────────────────────────
-import StaffLayout from "./pages/staff/StaffLayout.jsx";
+import StaffLayoutNew from "./pages/staff/StaffLayoutNew.jsx";
 
 // ── Admin / Owner pages ──────────────────────────────
 import Dashboard          from "./pages/admin/Dashboard.jsx";
@@ -40,7 +40,7 @@ function StaffRoute() {
   }
   return (
     <ProtectedRoute allow="staff">
-      <StaffLayout />
+      <StaffLayoutNew />
     </ProtectedRoute>
   );
 }
