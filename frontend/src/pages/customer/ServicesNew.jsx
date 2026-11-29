@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import {
@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import AnimatedIcon from "../../components/AnimatedIcon.jsx";
-import { SERVICES_DATA, getServiceCoverImage } from "../../data/services.js";
+import { getServices, peso } from "../../services/adminService.js";
+import { useStore } from "../admin/AdminUI.jsx";
 import "./ServicesNew.css";
 
 const ICON_MAP = {
@@ -25,17 +26,6 @@ const ICON_MAP = {
   "comforter-curtains": BedDouble,
 };
 
-const SERVICES = SERVICES_DATA.filter((service) => service.active).map(
-  (service) => ({
-    ...service,
-    icon: ICON_MAP[service.id] || Sparkles,
-    price: service.pricePerKg,
-    priceLabel: `₱${service.pricePerKg}/kg`,
-    image: getServiceCoverImage(service),
-    imageAlt: `${service.name} service`,
-  })
-);
-
 const PROCESS_STEPS = [
   { label: "Book", icon: CalendarCheck2 },
   { label: "We pick up and weigh", icon: Scale },
@@ -44,7 +34,8 @@ const PROCESS_STEPS = [
 ];
 
 function ServiceCard({ service, index, navigate }) {
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedImage, setFailedImage] = useState(null);
+  const imageFailed = failedImage === service.image;
   const Icon = service.icon;
 
   return (
@@ -76,7 +67,7 @@ function ServiceCard({ service, index, navigate }) {
             alt={service.imageAlt}
             loading="lazy"
             decoding="async"
-            onError={() => setImageFailed(true)}
+            onError={() => setFailedImage(service.image)}
           />
         )}
 
@@ -133,6 +124,24 @@ function ServiceCard({ service, index, navigate }) {
 
 export default function ServicesNew() {
   const navigate = useNavigate();
+  const serviceRecords = useStore(getServices);
+  const services = useMemo(() => serviceRecords.filter(service => service.active).map(service => {
+    const name = service.name.toLowerCase();
+    const icon = name.includes("heavy") || name.includes("comforter")
+      ? BedDouble
+      : name.includes("press") ? Shirt : ICON_MAP[service.id] || Sparkles;
+    return {
+      ...service,
+      icon,
+      price: service.pricePerKg,
+      priceLabel: `${peso(service.pricePerKg)}/kg`,
+      minWeight: 0.5,
+      turnaround: service.est || "Turnaround varies",
+      included: [service.description].filter(Boolean),
+      image: service.photo || "",
+      imageAlt: `${service.name} service`,
+    };
+  }), [serviceRecords]);
 
   return (
     <CustomerLayout>
@@ -155,7 +164,7 @@ export default function ServicesNew() {
 
         <main className="services-page__content">
           <section className="services-grid" aria-label="Laundry services">
-            {SERVICES.map((service, index) => (
+            {services.map((service, index) => (
               <ServiceCard
                 key={service.id}
                 service={service}

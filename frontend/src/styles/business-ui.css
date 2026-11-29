@@ -266,9 +266,77 @@ select:focus-visible {
 /* Admin and staff workspaces */
 .ad-sidebar,
 .staff-sidebar {
+  background: #092A30 !important;
+  border-right-color: #16464F !important;
+  box-shadow: 10px 0 34px rgba(9, 42, 48, 0.12);
+}
+
+.ad-sidebar .ad-nav-label {
+  color: #9dbbc1 !important;
+  font-size: 12px !important;
+}
+
+.ad-sidebar .ad-sidebar-logo > div:first-child {
   background: #fff !important;
-  border-right-color: #e1eaed !important;
-  box-shadow: 10px 0 34px rgba(23, 69, 79, 0.04);
+  border-color: rgba(8, 145, 178, 0.4) !important;
+}
+
+.ad-sidebar .ad-sidebar-logo > div:first-child svg {
+  stroke: #0E7490 !important;
+}
+
+.ad-sidebar .ad-sidebar-logo small {
+  color: #9bbdc4 !important;
+  font-size: 11px !important;
+}
+
+.ad-sidebar .ad-nav-item {
+  min-height: 44px;
+  gap: 12px;
+  color: #c2d5d8 !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+.ad-sidebar .ad-nav-item svg {
+  width: 21px;
+  height: 21px;
+  color: currentColor !important;
+  opacity: 1 !important;
+}
+
+.ad-sidebar .ad-nav-item img.ad-icon,
+.ad-mobile-nav-item img.ad-icon {
+  mix-blend-mode: normal !important;
+  background: #fff !important;
+  border-radius: 5px;
+  padding: 2px;
+  box-sizing: content-box;
+}
+
+.ad-mobile-nav {
+  background: #092A30 !important;
+  border-top-color: #16464F !important;
+  box-shadow: 0 -4px 14px rgba(9, 42, 48, 0.16);
+}
+
+.ad-mobile-nav-item {
+  min-width: 70px;
+  gap: 5px;
+  color: #c2d5d8 !important;
+  font-size: 11px !important;
+  font-weight: 600;
+}
+
+.ad-mobile-nav-item svg {
+  width: 22px;
+  height: 22px;
+  color: currentColor !important;
+}
+
+.ad-mobile-nav-item.active {
+  color: #fff !important;
+  background: rgba(8, 145, 178, 0.28);
 }
 
 .ad-content,
@@ -449,6 +517,210 @@ table {
   .staff-table-wrap,
   .area-table-wrap {
     border-radius: 14px;
+  }
+}
+
+/* Shared desktop navigation sizing; customer bottom navigation stays unchanged. */
+@media (min-width: 1024px) {
+  .ad-sidebar {
+    width: 248px !important;
+    flex: 0 0 248px !important;
+    padding: 24px 16px 8px !important;
+  }
+
+  .ad-sidebar-logo {
+    padding-bottom: 18px !important;
+  }
+
+  .ad-sidebar .ad-sidebar-logo > div:first-child {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 8px !important;
+  }
+
+  .ad-sidebar .ad-sidebar-logo small {
+    font-size: 11px !important;
+  }
+
+  .ad-sidebar .ad-nav-label {
+    padding: 10px 10px 8px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em;
+  }
+
+  .ad-sidebar .ad-nav-item {
+    min-height: 44px;
+    padding: 0 10px !important;
+    gap: 10px;
+    font-size: 14px !important;
+  }
+
+  .ad-sidebar .ad-nav-item svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  .ad-sidebar .ad-nav-item img.ad-icon {
+    padding: 3px !important;
+  }
+
+  .ad-sidebar .ad-nav-badge {
+    min-width: 20px;
+    height: 20px;
+    padding: 0;
+    border-radius: 0;
+    font-size: 11px;
+  }
+
+  .ad-sidebar-footer {
+    padding-top: 16px;
+  }
+
+  .ad-sidebar-logout {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 0 !important;
+    font-size: 13px;
+  }
+
+  .portal-sidebar {
+    width: 248px !important;
+    padding: 16px !important;
+  }
+
+  .portal-sidebar-brand {
+    padding: 4px 8px 18px !important;
+    margin-bottom: 0 !important;
+  }
+
+  .portal-sidebar .portal-sidebar-logo {
+    height: 32px !important;
+  }
+
+  .portal-sidebar .portal-sidebar-logo svg {
+    height: 32px !important;
+  }
+
+  .portal-sidebar-role {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.02em;
+  }
+
+  .portal-sidebar nav {
+    margin-bottom: 16px !important;
+  }
+
+  .portal-sidebar .portal-nav-label {
+    color: #9dbbc1 !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em;
+  }
+
+  .portal-sidebar .portal-nav-item {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 10px !important;
+    gap: 0;
+    border-radius: 10px;
+    color: #c2d5d8 !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    text-decoration: none;
+  }
+
+  .portal-sidebar .portal-nav-item:hover {
+    background: rgba(255, 255, 255, 0.09) !important;
+    color: #fff !important;
+  }
+
+  .portal-sidebar .portal-nav-item.active {
+    position: relative;
+    background: rgba(8, 145, 178, 0.28) !important;
+    color: #fff !important;
+  }
+
+  .portal-sidebar .portal-nav-item.active::before {
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 0;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: #42c3d4;
+    content: "";
+  }
+
+  .portal-sidebar .portal-sidebar-icon--dark .ad-icon {
+    padding: 3px;
+    border-radius: 4px;
+  }
+
+  .portal-sidebar .portal-sidebar-footer {
+    padding-top: 16px !important;
+  }
+
+  .portal-sidebar .portal-sidebar-logout {
+    height: 44px !important;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid rgba(239, 68, 68, 0.4) !important;
+    border-radius: 0 !important;
+    color: #fca5a5 !important;
+    font-size: 13px !important;
+    justify-content: flex-start;
+  }
+
+  .portal-sidebar .portal-sidebar-logout:hover {
+    background: rgba(239, 68, 68, 0.15) !important;
+  }
+
+  .portal-sidebar-logout-icon {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    place-items: center;
+    color: #092a30;
+    background: #fff;
+    border-radius: 4px;
+  }
+}
+
+@media (min-width: 768px) {
+  .st .st-sidebar {
+    width: 248px;
+    flex: 0 0 248px;
+    padding: 24px 16px 8px;
+  }
+
+  .st .st-brand {
+    gap: 10px;
+    padding-bottom: 18px;
+  }
+
+  .st .st-sidebar-nav {
+    gap: 4px;
+  }
+
+  .st .st-sidebar-nav button {
+    min-height: 44px;
+    padding: 0 10px;
+    gap: 10px;
+    font-size: 14px;
+  }
+
+  .st .st-sidebar-nav button svg {
+    width: 20px;
+    height: 20px;
+    flex-basis: 20px;
+  }
+
+  .st .st-sidebar-account button {
+    min-height: 44px;
+    border-radius: 0;
   }
 
   .landing-production .container {

@@ -217,17 +217,17 @@ export default function ProfileNew() {
 
   return (
     <CustomerLayout>
-      <div className="min-h-screen bg-gradient-to-br from-[#F0F9FA] to-white flex flex-col">
-        <div className="flex-1 pt-3 md:pt-4 px-4 md:px-6 pb-4 md:pb-6 w-full">
+      <div className="portal-profile portal-profile--customer min-h-screen bg-gradient-to-br from-[#F0F9FA] to-white flex flex-col">
+        <div className="portal-profile__container flex-1 pt-3 md:pt-4 px-4 md:px-6 pb-4 md:pb-6 w-full">
           {/* Page Title */}
-          <h1 className="text-[22px] font-semibold text-[#0F2A33] tracking-normal leading-tight m-0 mb-3">My profile</h1>
+          <h1 className="portal-profile__page-title text-[22px] font-semibold text-[#0F2A33] tracking-normal leading-tight m-0 mb-3">My profile</h1>
 
           {/* Main Card - Full Width */}
-          <div className="bg-white rounded-xl shadow-[0_4px_16px_rgba(14,116,144,0.08)] border border-[#D5EEF1] flex flex-col h-full">
+          <div className="portal-profile__surface bg-white rounded-xl shadow-[0_4px_16px_rgba(14,116,144,0.08)] border border-[#D5EEF1] flex flex-col h-full">
             {/* Header Banner with Avatar */}
-            <div>
+            <div className="portal-profile__top">
               {/* Gradient Banner with Pattern */}
-              <div className="relative h-24 bg-gradient-to-br from-[#0E7490] to-[#22A6B3] rounded-t-xl overflow-hidden">
+              <div className="portal-profile__cover relative h-24 bg-gradient-to-br from-[#0E7490] to-[#22A6B3] rounded-t-xl overflow-hidden">
                 {/* Subtle Circle Pattern */}
                 <div className="absolute inset-0 opacity-10">
                   <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
@@ -244,7 +244,7 @@ export default function ProfileNew() {
 
                 {/* Camera Button */}
                 <button
-                  className="absolute top-3 right-3 w-8 h-8 bg-white/95 hover:bg-white rounded-full flex items-center justify-center transition-all shadow-md hover:shadow-lg z-10"
+                  className="portal-profile__cover-action absolute top-3 right-3 w-8 h-8 bg-white/95 hover:bg-white rounded-full flex items-center justify-center transition-all shadow-md hover:shadow-lg z-10"
                   aria-label="Change cover photo"
                   onClick={() => showToast("Change cover photo coming soon")}
                 >
@@ -253,12 +253,12 @@ export default function ProfileNew() {
               </div>
 
               {/* Avatar, Name and Action Buttons Row */}
-              <div className="relative px-6 pt-3 pb-4">
-                <div className="flex items-end justify-between gap-4">
+              <div className="portal-profile__identity-row relative px-6 pt-3 pb-4">
+                <div className="flex items-end gap-4">
                   <div className="flex items-end gap-4">
                     {/* Avatar - white with teal ring */}
                     <div className="relative -mt-12 z-10">
-                      <div className="w-20 h-20 rounded-full bg-white border-4 border-[#0E7490] shadow-lg flex items-center justify-center">
+                      <div className="portal-profile__avatar w-20 h-20 rounded-full bg-white border-4 border-[#0E7490] shadow-lg flex items-center justify-center">
                         <span className="text-xl font-bold text-[#0E7490]">
                           {getInitials(user.name)}
                         </span>
@@ -266,25 +266,25 @@ export default function ProfileNew() {
                     </div>
 
                     {/* Name and Since */}
-                    <div className="pb-0.5">
-                      <h2 className="text-lg font-semibold text-[#0F2A33] leading-tight tracking-normal">{user.name}</h2>
-                      <p className="text-xs text-[#7A929B] mt-0.5">Customer since {user.since}</p>
+                    <div className="portal-profile__identity pb-0.5">
+                      <h2 className="portal-profile__name text-lg font-semibold text-[#0F2A33] leading-tight tracking-normal">{user.name}</h2>
+                      <p className="portal-profile__meta text-xs text-[#7A929B] mt-0.5">Customer since {user.since}</p>
                     </div>
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="flex gap-2 pb-0.5">
+                  <div className="portal-profile__actions flex gap-2 pb-0.5">
                     <button
                       onClick={handleDiscard}
                       disabled={!isDirty}
-                      className="px-3 py-1.5 border-2 border-[#0E7490] text-[#0E7490] text-xs font-semibold rounded-lg hover:bg-[#F0F9FA] transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                      className="portal-profile__button portal-profile__button--secondary px-3 py-1.5 border-2 border-[#0E7490] text-[#0E7490] text-xs font-semibold rounded-lg hover:bg-[#F0F9FA] transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                     >
                       Discard
                     </button>
                     <button
                       onClick={handleSave}
                       disabled={!isDirty}
-                      className="px-3 py-1.5 bg-gradient-to-r from-[#0E7490] to-[#22A6B3] hover:from-[#0c5f79] hover:to-[#1e8c97] text-white text-xs font-semibold rounded-lg transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-md"
+                      className="portal-profile__button portal-profile__button--primary px-3 py-1.5 bg-gradient-to-r from-[#0E7490] to-[#22A6B3] hover:from-[#0c5f79] hover:to-[#1e8c97] text-white text-xs font-semibold rounded-lg transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-md"
                     >
                       Save changes
                     </button>
@@ -294,21 +294,21 @@ export default function ProfileNew() {
             </div>
 
             {/* Stats Row - With Teal Tiles */}
-            <div className="px-6 py-3 border-y border-[#D5EEF1]">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="bg-[#E6F6F8] rounded-lg p-3 text-center">
+            <div className="portal-profile__stats-wrap px-6 py-3 border-y border-[#D5EEF1]">
+              <div className="portal-profile__stats grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="portal-profile__stat bg-[#E6F6F8] rounded-lg p-3 text-center">
                   <p className="text-xl font-bold text-[#0E7490] tabular-nums">{sampleStats.orders}</p>
                   <p className="text-xs font-medium text-[#3B5560] mt-0.5">Orders</p>
                 </div>
-                <div className="bg-[#E6F6F8] rounded-lg p-3 text-center">
+                <div className="portal-profile__stat bg-[#E6F6F8] rounded-lg p-3 text-center">
                   <p className="text-xl font-bold text-[#0E7490] tabular-nums">{sampleStats.active}</p>
                   <p className="text-xs font-medium text-[#3B5560] mt-0.5">Active</p>
                 </div>
-                <div className="bg-[#E6F6F8] rounded-lg p-3 text-center">
+                <div className="portal-profile__stat bg-[#E6F6F8] rounded-lg p-3 text-center">
                   <p className="text-xl font-bold text-[#0E7490] tabular-nums">{sampleStats.completed}</p>
                   <p className="text-xs font-medium text-[#3B5560] mt-0.5">Completed</p>
                 </div>
-                <div className="bg-gradient-to-br from-[#E6F6F8] to-[#D5EEF1] rounded-lg p-3 text-center shadow-sm">
+                <div className="portal-profile__stat portal-profile__stat--highlight bg-gradient-to-br from-[#E6F6F8] to-[#D5EEF1] rounded-lg p-3 text-center shadow-sm">
                   <p className="text-xl font-bold text-[#0E7490] tabular-nums">{sampleStats.spent}</p>
                   <p className="text-xs font-medium text-[#3B5560] mt-0.5">Total spent</p>
                 </div>
@@ -316,18 +316,18 @@ export default function ProfileNew() {
             </div>
 
             {/* Two Column Grid */}
-            <div className="p-6 grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-6">
+            <div className="portal-profile__content p-6 grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-6">
               {/* LEFT: Personal Details */}
-              <div className="bg-white rounded-xl border border-[#D5EEF1] shadow-[0_2px_8px_rgba(14,116,144,0.06)] p-5">
+              <div className="portal-profile__card bg-white rounded-xl border border-[#D5EEF1] shadow-[0_2px_8px_rgba(14,116,144,0.06)] p-5">
                 <div className="flex items-center gap-2 mb-4">
                   <div className="w-1 h-5 bg-gradient-to-b from-[#0E7490] to-[#22A6B3] rounded-full"></div>
-                  <h3 className="text-sm font-semibold text-[#0F2A33]">Personal details</h3>
+                  <h3 className="portal-profile__card-title text-sm font-semibold text-[#0F2A33]">Personal details</h3>
                 </div>
                 
                 {/* 2x2 Grid Form */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="portal-profile__form-grid grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Full Name */}
-                  <div>
+                  <div className="portal-profile__field">
                     <label className="block text-xs font-medium text-[#3B5560] mb-1.5">Full name</label>
                     <input
                       type="text"
@@ -338,7 +338,7 @@ export default function ProfileNew() {
                   </div>
 
                   {/* Phone Number */}
-                  <div>
+                  <div className="portal-profile__field">
                     <label className="block text-xs font-medium text-[#3B5560] mb-1.5">Phone number</label>
                     <input
                       type="tel"
@@ -349,7 +349,7 @@ export default function ProfileNew() {
                   </div>
 
                   {/* Email Address */}
-                  <div>
+                  <div className="portal-profile__field">
                     <label className="block text-xs font-medium text-[#3B5560] mb-1.5">Email address</label>
                     <input
                       type="email"
@@ -360,7 +360,7 @@ export default function ProfileNew() {
                   </div>
 
                   {/* Address */}
-                  <div>
+                  <div className="portal-profile__field">
                     <label className="block text-xs font-medium text-[#3B5560] mb-1.5">Address</label>
                     <input
                       type="text"
@@ -373,9 +373,9 @@ export default function ProfileNew() {
               </div>
 
               {/* RIGHT: Loyalty + More */}
-              <div className="space-y-4">
+              <div className="portal-profile__side">
                 {/* Loyalty Rewards - Teal Gradient Card */}
-                <div className="bg-gradient-to-br from-[#0E7490] to-[#22A6B3] rounded-xl shadow-lg p-5 relative overflow-hidden">
+                <div className="portal-profile__highlight bg-gradient-to-br from-[#0E7490] to-[#22A6B3] rounded-xl shadow-lg p-5 relative overflow-hidden">
                   {/* Subtle pattern overlay */}
                   <div className="absolute inset-0 opacity-5">
                     <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
@@ -391,7 +391,7 @@ export default function ProfileNew() {
                   <div className="relative z-10">
                     <div className="flex items-center gap-2 mb-3">
                       <div className="w-1 h-5 bg-white rounded-full"></div>
-                      <h3 className="text-sm font-semibold text-white">Loyalty rewards</h3>
+                      <h3 className="portal-profile__highlight-title text-sm font-semibold text-white">Loyalty rewards</h3>
                     </div>
                     
                     <div className="flex items-center gap-3 mb-2">
@@ -416,10 +416,10 @@ export default function ProfileNew() {
                 </div>
 
                 {/* More - With hover effects */}
-                <div className="bg-white rounded-xl border border-[#D5EEF1] shadow-[0_2px_8px_rgba(14,116,144,0.06)] p-5">
+                <div className="portal-profile__card bg-white rounded-xl border border-[#D5EEF1] shadow-[0_2px_8px_rgba(14,116,144,0.06)] p-5">
                   <div className="flex items-center gap-2 mb-3">
                     <div className="w-1 h-5 bg-gradient-to-b from-[#0E7490] to-[#22A6B3] rounded-full"></div>
-                    <h3 className="text-sm font-semibold text-[#0F2A33]">More</h3>
+                    <h3 className="portal-profile__card-title text-sm font-semibold text-[#0F2A33]">More</h3>
                   </div>
                   
                   <div className="space-y-1">
@@ -429,7 +429,7 @@ export default function ProfileNew() {
                         <button
                           key={item.id}
                           onClick={() => handleMoreClick(item.id)}
-                          className="w-full flex items-center gap-2.5 py-2 text-left hover:bg-[#F0F9FA] transition-all -mx-2 px-2 rounded-lg group"
+                          className="portal-profile__row w-full flex items-center gap-2.5 py-2 text-left hover:bg-[#F0F9FA] transition-all -mx-2 px-2 rounded-lg group"
                         >
                           <div className="w-8 h-8 rounded-lg bg-[#E6F6F8] flex items-center justify-center flex-shrink-0 group-hover:bg-[#D5EEF1] transition-colors">
                             <Icon className="w-4 h-4 text-[#0E7490]" strokeWidth={2} />
@@ -443,7 +443,7 @@ export default function ProfileNew() {
                     {/* Log Out */}
                     <button
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-2.5 py-2 text-left hover:bg-[#FEF2F2] transition-colors -mx-2 px-2 rounded-lg group"
+                      className="portal-profile__row w-full flex items-center gap-2.5 py-2 text-left hover:bg-[#FEF2F2] transition-colors -mx-2 px-2 rounded-lg group"
                     >
                       <div className="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center flex-shrink-0 group-hover:bg-red-100 transition-colors">
                         <LogOut className="w-4 h-4 text-red-600" strokeWidth={2} />

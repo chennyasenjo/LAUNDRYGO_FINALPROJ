@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { createCustomerOrder, getServices } from "../../services/adminService.js";
+import { getCurrentCustomer } from "../../services/authService.js";
+import { useStore } from "../admin/AdminUI.jsx";
 import {
   ArrowLeft,
   Banknote,
@@ -41,13 +44,6 @@ const NEXT_LABEL = [
   "Submit booking",
 ];
 
-const SERVICES = [
-  { id: "wash-dry-fold", name: "Wash, dry & fold", price: 30, eta: "24 hours", desc: "Everyday clothes washed, dried, and neatly folded." },
-  { id: "wash-dry-press", name: "Wash, dry & press", price: 50, eta: "24–48 hours", desc: "Clothes washed, dried, and pressed for a ready-to-wear finish." },
-  { id: "heavy-laundry", name: "Heavy laundry", price: 40, eta: "24–48 hours", desc: "For bedsheets, towels, tablecloths, and other household laundry." },
-  { id: "comforter-curtains", name: "Comforters & curtains", price: 70, eta: "", desc: "Special care for bulky bedding and curtains." },
-];
-
 const TIME_SLOTS = ["8:00 AM", "10:00 AM", "12:00 PM", "2:00 PM", "4:00 PM"];
 
 const ADDONS = [
@@ -62,7 +58,7 @@ const PAYMENTS = [
   { id: "maya", label: "Maya", title: "Pay via Maya.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
 ];
 
-const MIN_WEIGHT = 3;
+const MIN_WEIGHT = 0.5;
 const peso = (n) => `₱${Number(n).toLocaleString("en-PH", { maximumFractionDigits: 2 })}`;
 const getDateKey = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -89,8 +85,19 @@ export default function Booking() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const days = useMemo(() => buildDays(), []);
+  const serviceRecords = useStore(getServices);
+  const services = useMemo(() => serviceRecords.filter(service => service.active).map(service => ({
+    id: service.id,
+    name: service.name,
+    price: service.pricePerKg,
+    eta: service.est,
+    desc: service.description,
+    photo: service.photo || "",
+  })), [serviceRecords]);
 
   const [step, setStep] = useState(0); // 0–4
+  const [submitting, setSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState("");
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
@@ -98,7 +105,7 @@ export default function Booking() {
   const [focusedDate, setFocusedDate] = useState("");
   const dayButtonRefs = useRef({});
   const [form, setForm] = useState(() => ({
-    serviceId: SERVICES.some((service) => service.id === state?.serviceId)
+    serviceId: services.some((service) => service.id === state?.serviceId)
       ? state.serviceId
       : "",
     date: "",
@@ -127,7 +134,7 @@ export default function Booking() {
   }, [calendarMonth, focusedDate]);
 
   /* ---------- Derived values ---------- */
-  const service = SERVICES.find((s) => s.id === form.serviceId);
+  const service = services.find((s) => s.id === form.serviceId);
   const dateObj = days.find((d) => d.key === form.date);
   const availableDateKeys = useMemo(() => new Set(days.map((day) => day.key)), [days]);
   const firstAvailableDate = getDateFromKey(days[0].key);
@@ -164,12 +171,6 @@ export default function Booking() {
     : "";
   const payment = PAYMENTS.find((p) => p.id === form.payment);
   const chosenAddons = ADDONS.filter((a) => form.addons.includes(a.id));
-  const serviceIcons = {
-    "wash-dry-fold": Sparkles,
-    "wash-dry-press": Shirt,
-    "heavy-laundry": BedDouble,
-    "comforter-curtains": Layers,
-  };
   const paymentIcons = {
     cash: Banknote,
     gcash: Smartphone,
@@ -184,7 +185,7 @@ export default function Booking() {
   }, [service, form.weight, form.addons]);
 
   const canNext = [
-    !!form.serviceId,
+    !!service,
     !!form.date && !!form.time,
     form.weight >= MIN_WEIGHT,
     !!form.payment,
@@ -221,24 +222,41 @@ export default function Booking() {
   const next = () => {
     if (!canNext) return;
     if (step < 4) return setStep((s) => s + 1);
-    submit();
+    void submit();
   };
 
-  const submit = () => {
-    // TODO: send to your API, e.g. const { id } = await api.createBooking(form);
-    const id = `LG-${String(Date.now()).slice(-4)}`;
-    navigate("/orders", {
-      state: {
-        newBooking: {
-          id,
-          price: `~${peso(total)}`,
-          details: `~${form.weight} kg · ${service.name}`,
-          status: "Pending Approval",
-          statusClass: "pending",
-          completed: false,
-        },
-      },
-    });
+  const submit = async () => {
+    if (!service || submitting) return;
+    setSubmitting(true);
+    setBookingError("");
+    try {
+      const customer = await getCurrentCustomer();
+      if (!customer) {
+        setBookingError("Your customer session expired. Please sign in again.");
+        return;
+      }
+      const result = createCustomerOrder({
+        customerId: customer.id,
+        name: customer.name,
+        phone: customer.phone,
+        serviceId: service.id,
+        service: service.name,
+        weight: Number(form.weight),
+        paymentMethod: form.payment === "gcash" ? "GCash" : form.payment === "maya" ? "Maya" : "Cash",
+        scheduledAt: `${form.date} ${form.time}`,
+        notes: form.notes,
+        addons: chosenAddons,
+      });
+      if (!result.ok) {
+        setBookingError(result.error || (result.errors ? Object.values(result.errors).filter(Boolean).join(" ") : "Could not submit booking."));
+        return;
+      }
+      navigate(`/orders/${encodeURIComponent(result.order.id)}`);
+    } catch (error) {
+      setBookingError(error instanceof Error ? error.message : "Could not submit booking.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const paymentNote = payment
@@ -251,14 +269,21 @@ export default function Booking() {
     <>
       <style>{css}</style>
       <BookingLayout step={step} onBack={back} onProfile={() => navigate("/profile")}>
+        {bookingError && <p className="bk-note" role="alert">{bookingError}</p>}
         {step === 0 && (
           <div className="bk-service-layout">
             <section className="bk-service-section">
               <h2 className="bk-heading">Choose a service</h2>
               <div className="bk-svc-grid" role="radiogroup" aria-label="Choose a laundry service">
-                {SERVICES.map((s) => {
+                {services.map((s) => {
                   const on = form.serviceId === s.id;
-                  const ServiceIcon = serviceIcons[s.id];
+                  const ServiceIcon = s.name.toLowerCase().includes("heavy")
+                    ? BedDouble
+                    : s.name.toLowerCase().includes("comforter")
+                      ? Layers
+                      : s.name.toLowerCase().includes("press")
+                        ? Shirt
+                        : Sparkles;
                   return (
                     <button
                       type="button"
@@ -271,11 +296,20 @@ export default function Booking() {
                     >
                       <span className="bk-svc-icon" aria-hidden="true">
                         <ServiceIcon size={23} strokeWidth={1.8} />
+                        {s.photo && (
+                          <img
+                            key={`${s.id}-${s.photo}`}
+                            className="bk-svc-photo"
+                            src={s.photo}
+                            alt=""
+                            onError={(event) => { event.currentTarget.hidden = true; }}
+                          />
+                        )}
                       </span>
                       <span className="bk-svc-body">
                         <span className="bk-svc-title-row">
                           <span className="bk-svc-name">{s.name}</span>
-                          {s.id === "wash-dry-fold" && <span className="bk-popular">Most popular</span>}
+                          {s.name.toLowerCase().includes("fold") && <span className="bk-popular">Most popular</span>}
                         </span>
                         <span className="bk-svc-desc">{s.desc}</span>
                         <span className="bk-svc-meta">
@@ -298,7 +332,17 @@ export default function Booking() {
               {service ? (
                 <div className="bk-summary-details">
                   <div className="bk-summary-service">
-                    <span className="bk-summary-icon" aria-hidden="true"><WashingMachine size={20} /></span>
+                    <span className="bk-summary-icon" aria-hidden="true">
+                      <WashingMachine size={20} />
+                      {service.photo && (
+                        <img
+                          key={`${service.id}-${service.photo}`}
+                          src={service.photo}
+                          alt=""
+                          onError={(event) => { event.currentTarget.hidden = true; }}
+                        />
+                      )}
+                    </span>
                     <div>
                       <p className="bk-summary-name">{service.name}</p>
                       <p className="bk-summary-price">{peso(service.price)} / kg</p>
@@ -319,7 +363,7 @@ export default function Booking() {
                   </div>
                 </div>
               )}
-              <button type="button" className="bk-next bk-summary-next" disabled={!canNext} onClick={next}>
+              <button type="button" className="bk-next bk-summary-next" disabled={!canNext || submitting} onClick={next}>
                 <span className="bk-summary-next-desktop">Continue to schedule</span>
                 <span className="bk-summary-next-mobile">Continue</span>
               </button>
@@ -608,8 +652,8 @@ export default function Booking() {
 
           {step !== 0 && step !== 1 && step !== 3 && (
             <div className="bk-footer">
-              <button type="button" className="bk-next" disabled={!canNext} onClick={next}>
-                {NEXT_LABEL[step]}
+              <button type="button" className="bk-next" disabled={!canNext || submitting} onClick={next}>
+                {submitting ? "Submitting…" : NEXT_LABEL[step]}
               </button>
             </div>
           )}
@@ -1092,6 +1136,8 @@ html, body, #root {
   outline-offset: 3px;
 }
 .bk-svc-icon {
+  position: relative;
+  overflow: hidden;
   width: 48px;
   height: 48px;
   flex: 0 0 48px;
@@ -1102,6 +1148,16 @@ html, body, #root {
   color: #147f89;
   background: #e5f5f6;
 }
+.bk-svc-photo,
+.bk-summary-icon img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.bk-summary-icon { position: relative; overflow: hidden; }
 .bk-svc-body {
   flex: 1;
   min-width: 0;

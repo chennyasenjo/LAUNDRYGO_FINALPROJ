@@ -1,6 +1,8 @@
 
 import { Link } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
+import { getServices, peso } from '../services/adminService.js';
+import { useStore } from './admin/AdminUI.jsx';
 import {
   Clock, Shield, Award, DollarSign, Bell, ChevronRight,
   ChevronDown, Menu, X, MapPin, Phone, Mail, Sparkles,
@@ -198,6 +200,7 @@ function TestimonialCard({ name, role, photo, rating, text }) {
 // ============================================
 
 export default function LandingPage() {
+  const serviceRecords = useStore(getServices);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [openFAQ, setOpenFAQ] = useState(null);
@@ -303,69 +306,35 @@ export default function LandingPage() {
     }
   ];
 
-  const pricingPlans = [
-    {
-      name: 'Wash, Dry & Fold',
-      price: 30,
-      unit: '/kg',
-      description: 'Everyday clothes washed, dried, and neatly folded.',
-      features: [
-        'Professional washing & drying',
-        'Neatly folded and packaged',
-        'Estimated 24-hour turnaround',
-        'Order status notifications',
-        'Digital weighing & receipt'
-      ],
-      highlighted: false,
-      icon: Shirt
-    },
-    {
-      name: 'Wash, Dry & Press',
-      price: 50,
-      unit: '/kg',
-      description: 'Clothes washed, dried, and pressed for a ready-to-wear finish.',
-      features: [
-        'Everything in Wash & Fold',
-        'Professional pressing service',
-        'Ready-to-wear finish',
-        'Estimated 24–48 hours',
-        'Ideal for work clothes'
-      ],
-      highlighted: true,
-      badge: 'Most Popular',
-      icon: Sparkles
-    },
-    {
-      name: 'Heavy Laundry',
-      price: 40,
-      unit: '/kg',
-      description: 'For bedsheets, towels, tablecloths, and other heavy items.',
-      features: [
-        'Heavy-duty washing',
-        'Large-capacity machines',
-        'Estimated 24–48 hours',
-        'Ideal for household linens',
-        'Ask about bulk orders'
-      ],
-      highlighted: false,
-      icon: Wind
-    },
-    {
-      name: 'Comforter & Curtains',
-      price: 70,
-      unit: '/kg',
-      description: 'Special care for bulky bedding and curtains.',
-      features: [
-        'Specialized cleaning process',
-        'Extra-large capacity machines',
-        'Gentle fabric treatment',
-        'Turnaround depends on item',
-        'Careful handling'
-      ],
-      highlighted: false,
-      icon: BedDouble
-    }
-  ];
+  const pricingPlans = serviceRecords
+    .filter((service) => service.active)
+    .map((service) => {
+      const name = service.name.toLowerCase();
+      const icon = name.includes('heavy') ? Wind
+        : name.includes('comforter') || name.includes('curtain') ? BedDouble
+          : name.includes('press') ? Shirt : Sparkles;
+      return {
+        id: service.id,
+        name: service.name,
+        price: service.pricePerKg,
+        unit: '/kg',
+        description: service.description,
+        turnaround: service.est || 'Turnaround varies',
+        photo: service.photo || '',
+        features: [
+          `Estimated turnaround: ${service.est || 'Turnaround varies'}`,
+          'Price is set per kilogram',
+          'Final total confirmed after weighing'
+        ],
+        icon
+      };
+    });
+  const servicePriceSummary = pricingPlans
+    .map((service) => `${service.name}: ${peso(service.price)}/kg`)
+    .join('; ');
+  const turnaroundSummary = pricingPlans
+    .map((service) => `${service.name}: ${service.turnaround}`)
+    .join('; ');
 
   const testimonials = [
     {
@@ -398,11 +367,15 @@ export default function LandingPage() {
     },
     {
       question: 'How do you charge for laundry services?',
-      answer: 'Services are priced per kilogram. Laundry is weighed and the total is calculated based on the selected service. Wash, Dry & Fold: ₱30/kg; Wash, Dry & Press: ₱50/kg; Heavy Laundry: ₱40/kg; Comforter & Curtains: ₱70/kg.'
+      answer: servicePriceSummary
+        ? `Services are priced per kilogram. Current prices: ${servicePriceSummary}. The final amount is confirmed after weighing.`
+        : 'There are no active services available at the moment.'
     },
     {
       question: 'How long does laundry processing take?',
-      answer: 'Estimated processing times depend on the selected service and order volume. Wash, Dry & Fold is estimated at 24 hours. Wash, Dry & Press and Heavy Laundry are estimated at 24–48 hours. Special items may require additional time.'
+      answer: turnaroundSummary
+        ? `Estimated turnaround times: ${turnaroundSummary}. Actual processing time may vary with order volume.`
+        : 'Estimated processing times will appear when services are available.'
     },
     {
       question: 'What payment methods do you accept?',
@@ -745,22 +718,31 @@ export default function LandingPage() {
           </div>
 
           <div className="pricing-grid">
-            {pricingPlans.map((plan, index) => {
+            {pricingPlans.length ? pricingPlans.map((plan, index) => {
               const PlanIcon = plan.icon;
               return (
                 <article
-                  key={plan.name}
+                  key={plan.id}
                   className={`pricing-card ${plan.highlighted ? 'highlighted' : ''} ${pricingVisible ? 'visible' : ''}`}
                   style={{ transitionDelay: `${index * 0.08}s` }}
                 >
                   {plan.badge && <div className="pricing-badge">{plan.badge}</div>}
-                  <div className="pricing-icon">
-                    <PlanIcon size={27} strokeWidth={1.7} />
+                  <div className={`pricing-icon${plan.photo ? ' has-photo' : ''}`}>
+                    <PlanIcon size={27} strokeWidth={1.7} aria-hidden="true" />
+                    {plan.photo && (
+                      <img
+                        key={plan.photo}
+                        className="pricing-service-photo"
+                        src={plan.photo}
+                        alt=""
+                        loading="lazy"
+                        onError={(event) => { event.currentTarget.hidden = true; }}
+                      />
+                    )}
                   </div>
                   <h3 className="pricing-name">{plan.name}</h3>
                   <div className="pricing-price">
-                    <span className="price-currency">₱</span>
-                    <span className="price-amount">{plan.price}</span>
+                    <span className="price-amount">{peso(plan.price)}</span>
                     <span className="price-unit">{plan.unit}</span>
                   </div>
                   <p className="pricing-description">{plan.description}</p>
@@ -781,7 +763,9 @@ export default function LandingPage() {
                   </Link>
                 </article>
               );
-            })}
+            }) : (
+              <p className="pricing-empty">There are no active services available right now.</p>
+            )}
           </div>
 
           <p className="pricing-note">
@@ -927,10 +911,9 @@ export default function LandingPage() {
             <div className="footer-column">
               <h4 className="footer-heading">Our Services</h4>
               <ul className="footer-links">
-                <li><Link to="/login">Wash & Fold</Link></li>
-                <li><Link to="/login">Wash & Press</Link></li>
-                <li><Link to="/login">Heavy Laundry</Link></li>
-                <li><Link to="/login">Comforter Care</Link></li>
+                {pricingPlans.map((service) => (
+                  <li key={service.id}><Link to="/login">{service.name}</Link></li>
+                ))}
               </ul>
             </div>
 

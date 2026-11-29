@@ -1,4 +1,4 @@
-import { colors, layout, typography } from '../../theme/tokens';
+import { colors, typography } from '../../theme/tokens';
 
 /**
  * Table Component
@@ -15,8 +15,8 @@ import { colors, layout, typography } from '../../theme/tokens';
  * - Header has one cell for EVERY body column (including empty headers for unlabeled columns)
  * - Header and body use same column widths (same grid template)
  * 
- * ROWS: Slim (40px), no zebra stripes, 1px #E3EFF0 divider between rows
- * HEADER: white text on #2B7F8A, 12px weight 500, 40px high
+ * ROWS: Compact (52px), no zebra stripes, 1px #E3EFF0 divider between rows
+ * HEADER: white text on #2B7F8A, 12px weight 600, 36px high
  * HOVER: background #F1F8F9 with 2px #2B7F8A left inset border (inside frame, not over frame border)
  * SELECTED: background #E3F1F3
  */
@@ -33,7 +33,7 @@ export default function Table({
   
   return (
     <div 
-      className={`${className}`}
+      className={`ptbl-wrap ${className}`}
       style={{
         // Continuous soft teal frame: 1px all sides + 2px mid teal on top
         border: `1px solid #8CC3C9`,
@@ -58,7 +58,7 @@ export default function Table({
       )}
       
       <div style={{ overflowX: 'auto', width: '100%', backgroundColor: '#2B7F8A' }}>
-        <table style={{ 
+        <table className="ptbl-table" style={{
           width: '100%', 
           minWidth: '100%',
           borderCollapse: 'collapse', 
@@ -69,7 +69,6 @@ export default function Table({
           <thead>
             <tr
               style={{
-                height: `${layout.tableHeaderHeight}px`,
                 backgroundColor: '#2B7F8A', // Background on the row itself
                 borderBottom: `1px solid #E3EFF0`,
               }}
@@ -78,9 +77,9 @@ export default function Table({
                 <th
                   key={idx}
                   style={{
-                    padding: '0 12px',
+                    padding: '8px 10px',
                     fontSize: typography.size.label,
-                    fontWeight: typography.weight.medium,
+                    fontWeight: typography.weight.semibold,
                     color: '#FFFFFF', // White text on mid teal header
                     textAlign: col.align || 'left',
                     whiteSpace: 'nowrap',
@@ -119,7 +118,6 @@ export default function Table({
                     key={row.id || rowIdx}
                     onClick={hasClickableRows ? () => onRowClick(row) : undefined}
                     style={{
-                      height: `${layout.tableRowHeight}px`,
                       borderBottom: rowIdx < data.length - 1 ? `1px solid #E3EFF0` : 'none',
                       cursor: hasClickableRows ? 'pointer' : 'default',
                       transition: 'all 150ms ease',
@@ -166,7 +164,7 @@ export default function Table({
                       <td
                         key={colIdx}
                         style={{
-                          padding: '0 12px',
+                          padding: '8px 10px',
                           fontSize: typography.size.base,
                           fontWeight: typography.weight.normal,
                           color: colors.text,

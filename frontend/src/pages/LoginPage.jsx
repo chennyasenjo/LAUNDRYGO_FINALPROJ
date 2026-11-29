@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   completePasswordReset,
   getCurrentCustomer,
@@ -48,9 +48,13 @@ function validateForm(raw, password, role) {
 
 export default function LoginPage({ onLogin }) {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [form, setForm] = useState({ identifier: "", password: "" });
-  const [role, setRole] = useState("customer");
+  const [role, setRole] = useState(() => {
+    const requestedRole = new URLSearchParams(location.search).get("role");
+    return requestedRole === "staff" || requestedRole === "owner" ? requestedRole : "customer";
+  });
   const [remember, setRemember] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [touched, setTouched] = useState({});

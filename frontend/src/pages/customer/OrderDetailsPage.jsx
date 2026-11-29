@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   PackageCheck,
@@ -12,12 +12,13 @@ import {
   ArrowLeft,
   Bell,
   Phone,
-  MessageSquare,
   Download,
   AlertCircle,
   Check,
 } from "lucide-react";
-import { SAMPLE_ORDERS } from "../../data/sampleOrders.js";
+import { confirmPayment, FLOW, getOrder, getOrders, validatePaymentForm } from "../../services/adminService.js";
+import { getCurrentCustomer } from "../../services/authService.js";
+import { useStore } from "../admin/AdminUI.jsx";
 import "./OrderDetailsPage.css";
 
 /* =====================================================================
@@ -73,16 +74,11 @@ const STATUS_MESSAGES = {
     title: "Order completed",
     message: "Thank you for choosing LaundryGo!",
   },
+  rejected: {
+    title: "Booking rejected",
+    message: "Please contact the shop if you need more information.",
+  },
 };
-
-// Navigation items (kept from original)
-const navItems = [
-  { label: "Home", path: "/dashboard" },
-  { label: "Orders", path: "/orders" },
-  { label: "Services", path: "/services" },
-  { label: "Alerts", path: "/alerts" },
-  { label: "Profile", path: "/profile" },
-];
 
 function formatDateTime(timestamp) {
   const date = new Date(timestamp);
@@ -112,13 +108,52 @@ function formatEstimatedReady(timestamp) {
 export default function OrderDetailsPage() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const order = SAMPLE_ORDERS[id] || SAMPLE_ORDERS["LG-2001"];
-
+  const storedOrder = useStore(() => getOrder(id), [id]);
+  const [customer, setCustomer] = useState(null);
   const [showAllActivity, setShowAllActivity] = useState(false);
-  const [showCancelDialog, setShowCancelDialog] = useState(false);
 
-  const statusInfo = STATUS_MESSAGES[order.status];
-  const StepIcon = STEP_CONFIG[order.currentStep]?.icon || PackageCheck;
+  useEffect(() => {
+    let active = true;
+    getCurrentCustomer().then(account => { if (active) setCustomer(account); });
+    return () => { active = false; };
+  }, []);
+
+  const ownsOrder = Boolean(storedOrder && customer && (
+    storedOrder.customerId
+      ? storedOrder.customerId === customer.id
+      : (customer.phone && storedOrder.phone === customer.phone) || storedOrder.customer === customer.name
+  ));
+  const statusKey = storedOrder?.status === "Ready for Pickup"
+    ? "ready"
+    : storedOrder?.status === "Pending Approval"
+      ? "received"
+      : storedOrder?.status === "Rejected"
+        ? "rejected"
+        : String(storedOrder?.status || "received").toLowerCase();
+  const flowIndex = FLOW.indexOf(storedOrder?.status);
+  const order = storedOrder && ownsOrder ? {
+    ...storedOrder,
+    status: statusKey,
+    currentStep: Math.max(0, flowIndex),
+    isBooking: storedOrder.status === "Pending Approval",
+    estimatedWeight: storedOrder.estWeight,
+    finalWeight: storedOrder.weight || 0,
+    paymentStatus: storedOrder.payment?.state || "unpaid",
+    paymentMethod: storedOrder.payment?.method || "",
+    paymentDate: storedOrder.payment?.paidAt || "",
+    activity: (storedOrder.history || []).map(item => ({ event: item.text, timestamp: item.at })),
+    dropOffDate: storedOrder.scheduledAt || storedOrder.createdAt,
+    dropOffTime: "",
+    bags: storedOrder.bags || "Not specified",
+    addOns: storedOrder.addOns || [],
+    specialInstructions: storedOrder.notes || "",
+  } : null;
+  const statusInfo = storedOrder?.status === "Pending Approval"
+    ? { title: "Booking awaiting approval", message: "The shop will review your booking shortly." }
+    : order && STATUS_MESSAGES[order.status];
+  const StepIcon = order ? STEP_CONFIG[order.currentStep]?.icon || PackageCheck : PackageCheck;
+  if (!customer || !storedOrder) return <div className="order-page"><main className="order-container"><p role="status">Loading order details…</p></main></div>;
+  if (!ownsOrder) return <div className="order-page"><main className="order-container"><section className="details-card"><h1>Order not found</h1><p>This order is not linked to your customer account.</p><button type="button" className="dialog-btn-secondary" onClick={() => navigate("/orders")}>Back to my orders</button></section></main></div>;
 
   return (
     <div className="order-page">
@@ -202,50 +237,71 @@ export default function OrderDetailsPage() {
             paymentMethod={order.paymentMethod}
             paymentDate={order.paymentDate}
           />
+          {storedOrder.status === "Weighed" && storedOrder.payment?.state !== "paid" && (
+            <CustomerPaymentForm
+              key={`${storedOrder.id}-${storedOrder.total}-${storedOrder.payment?.method || ""}`}
+              order={storedOrder}
+            />
+          )}
 
           <HelpCard
             shopName={order.shopName}
             shopAddress={order.shopAddress}
             shopHours={order.shopHours}
-            shopPhone={order.shopPhone}
           />
 
-          {order.isBooking && (
-            <button
-              type="button"
-              className="cancel-booking-btn"
-              onClick={() => setShowCancelDialog(true)}
-            >
-              Cancel booking
-            </button>
-          )}
         </aside>
       </div>
-
-      {/* Cancel Dialog */}
-      {showCancelDialog && (
-        <div className="dialog-overlay" onClick={() => setShowCancelDialog(false)}>
-          <div className="dialog" onClick={(e) => e.stopPropagation()}>
-            <h2 className="dialog-title">Cancel booking?</h2>
-            <p className="dialog-text">
-              Are you sure you want to cancel this booking? This action cannot be undone.
-            </p>
-            <div className="dialog-actions">
-              <button
-                type="button"
-                className="dialog-btn-secondary"
-                onClick={() => setShowCancelDialog(false)}
-              >
-                Keep booking
-              </button>
-              <button type="button" className="dialog-btn-danger" onClick={() => {}}>
-                Cancel booking
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
+  );
+}
+
+function CustomerPaymentForm({ order }) {
+  const [method, setMethod] = useState(order.payment?.method || "Cash");
+  const [amount, setAmount] = useState(String(order.total));
+  const [reference, setReference] = useState("");
+  const [touched, setTouched] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+  const [errors, setErrors] = useState({});
+  const formErrors = validatePaymentForm({ method, amount, reference }, order, getOrders());
+  const showError = field => ((touched[field] || submitted) && formErrors[field]) || errors[field] || "";
+
+  function submit(event) {
+    event.preventDefault();
+    setSubmitted(true);
+    if (Object.keys(formErrors).length) return;
+    const result = confirmPayment(order.id, { method, amount, reference });
+    if (!result.ok) {
+      setErrors(result.errors || { form: result.error || "Could not confirm payment." });
+      return;
+    }
+    setErrors({});
+    setSubmitted(false);
+  }
+
+  return (
+    <section className="payment-card">
+      <h2 className="card-heading">Pay this order</h2>
+      <p>Amount due: ₱{Number(order.total).toFixed(2)}</p>
+      <form className="customer-payment-form" onSubmit={submit} noValidate>
+        <label>Payment method
+          <select value={method} onChange={event => { setMethod(event.target.value); setErrors({}); }} onBlur={() => setTouched(value => ({ ...value, method: true }))}>
+            <option>Cash</option><option>GCash</option><option>Maya</option>
+          </select>
+          {showError("method") && <small role="alert">{showError("method")}</small>}
+        </label>
+        <label>Amount paid
+          <input inputMode="decimal" value={amount} onChange={event => { setAmount(event.target.value); setErrors({}); }} onBlur={() => setTouched(value => ({ ...value, amount: true }))} />
+          {showError("amount") && <small role="alert">{showError("amount")}</small>}
+        </label>
+        {method !== "Cash" && <label>Reference number
+          <input value={reference} maxLength={20} onChange={event => { setReference(event.target.value); setErrors({}); }} onBlur={() => setTouched(value => ({ ...value, reference: true }))} />
+          {showError("reference") && <small role="alert">{showError("reference")}</small>}
+        </label>}
+        {errors.form && <p role="alert">{errors.form}</p>}
+        <button type="submit" className="dialog-btn-secondary">Confirm payment</button>
+      </form>
+    </section>
   );
 }
 
@@ -287,7 +343,6 @@ function OrderStepper({ currentStep, steps }) {
         {steps.map((step, index) => {
           const isDone = index < currentStep;
           const isCurrent = index === currentStep;
-          const StepIcon = step.icon;
 
           return (
             <div key={step.key} className="stepper-item">
@@ -384,7 +439,6 @@ function PaymentSummary({
   paymentDate,
 }) {
   const basePrice = finalWeight * pricePerKg;
-  const addOnsTotal = addOns.reduce((sum, addon) => sum + addon.price, 0);
 
   return (
     <section className="payment-card">
@@ -455,7 +509,7 @@ function PaymentSummary({
 /* =====================================================================
    HELP CARD (Sidebar)
    ===================================================================== */
-function HelpCard({ shopName, shopAddress, shopHours, shopPhone }) {
+function HelpCard({ shopName, shopAddress, shopHours }) {
   return (
     <section className="help-card">
       <h2 className="card-heading">Need help?</h2>

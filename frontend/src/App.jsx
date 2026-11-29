@@ -1,5 +1,6 @@
-import { Navigate, Route, Routes, useParams } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
+import { currentAccount } from "./services/adminService.js";
 import "./styles/portal.css";
 
 // ── Shared pages ─────────────────────────────────────
@@ -18,7 +19,7 @@ import Alerts            from "./pages/customer/Alerts.jsx";
 import Profile           from "./pages/customer/ProfileNew.jsx";
 
 // ── Staff pages ──────────────────────────────────────
-import StaffLayoutNew from "./pages/staff/StaffLayoutNew.jsx";
+import StaffLayout from "./pages/staff/StaffLayout.jsx";
 
 // ── Admin / Owner pages ──────────────────────────────
 import Dashboard          from "./pages/admin/Dashboard.jsx";
@@ -31,23 +32,19 @@ import UserManagement     from "./pages/admin/UserManagement.jsx";
 import ServicesPrices     from "./pages/admin/ServicesPrices.jsx";
 import Reports            from "./pages/admin/Reports.jsx";
 import ShopSettings       from "./pages/admin/ShopSettings.jsx";
+import AdminProfile       from "./pages/admin/AdminProfile.jsx";
 import "./styles/business-ui.css";
 
-const STAFF_SECTIONS = ["dashboard", "orders", "pickup", "customers", "more", "notifications"];
-
 function StaffRoute() {
-  const { section } = useParams();
-  if (!STAFF_SECTIONS.includes(section)) {
-    return <Navigate to="/staff/dashboard" replace />;
-  }
-  return (
-    <ProtectedRoute allow="staff">
-      <StaffLayoutNew />
-    </ProtectedRoute>
-  );
+  const account = currentAccount();
+  if (!account) return <Navigate to="/login?role=staff" replace />;
+  if (!["staff", "owner"].includes(account.role)) return <Navigate to="/login?role=staff" replace />;
+  return <StaffLayout />;
 }
 
 function AdminRoute({ children }) {
+  const account = currentAccount();
+  if (account?.role === "staff") return <Navigate to="/staff" replace />;
   return <ProtectedRoute allow="owner">{children}</ProtectedRoute>;
 }
 
@@ -74,8 +71,9 @@ export default function App() {
       <Route path="/alerts"     element={<CustomerRoute><Alerts /></CustomerRoute>} />
       <Route path="/profile"    element={<CustomerRoute><Profile /></CustomerRoute>} />
 
-      {/* ── Staff (auth-guarded, role: staff or owner) ── */}
-      <Route path="/staff"          element={<Navigate to="/staff/dashboard" replace />} />
+      {/* ── Staff (role-guarded, role: staff or owner) ── */}
+      <Route path="/staff" element={<Navigate to="/staff/dashboard" replace />} />
+      <Route path="/staff/orders/:id" element={<StaffRoute />} />
       <Route path="/staff/:section" element={<StaffRoute />} />
 
       {/* ── Admin / Owner (auth-guarded, role: owner only) ── */}
@@ -88,6 +86,7 @@ export default function App() {
       <Route path="/admin/users"         element={<AdminRoute><UserManagement /></AdminRoute>} />
       <Route path="/admin/services"      element={<AdminRoute><ServicesPrices /></AdminRoute>} />
       <Route path="/admin/reports"       element={<AdminRoute><Reports /></AdminRoute>} />
+      <Route path="/admin/profile"       element={<AdminRoute><AdminProfile /></AdminRoute>} />
       <Route path="/admin/settings"      element={<AdminRoute><ShopSettings /></AdminRoute>} />
 
       {/* ── Fallback ── */}

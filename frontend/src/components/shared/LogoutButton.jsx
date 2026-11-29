@@ -1,6 +1,6 @@
 import { LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { colors, layout } from '../../theme/tokens';
+import { layout } from '../../theme/tokens';
 
 /**
  * LogoutButton Component
@@ -68,8 +68,14 @@ export default function LogoutButton({
       }}
       aria-label="Logout"
     >
-      <LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
-      <span>Logout</span>
+      {fullWidth && isDark ? (
+        <span className="portal-sidebar-logout-icon">
+          <LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
+        </span>
+      ) : (
+        <LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
+      )}
+      <span>Log Out</span>
     </button>
   );
 }

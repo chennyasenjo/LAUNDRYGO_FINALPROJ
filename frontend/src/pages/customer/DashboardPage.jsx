@@ -6,7 +6,6 @@ import {
   MapPin,
   ChevronRight,
   Clock,
-  X,
   Gift,
   Check,
   Sparkles,
@@ -18,12 +17,12 @@ import {
   WashingMachine,
   Package as PackageIcon,
   CheckCircle,
-  Zap,
   Bed,
 } from "lucide-react";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
-import { SERVICES_DATA } from "../../data/services.js";
-import { SAMPLE_ORDERS } from "../../data/sampleOrders.js";
+import { getOrders, getServices, FLOW, peso } from "../../services/adminService.js";
+import { getCurrentCustomer } from "../../services/authService.js";
+import { useStore } from "../admin/AdminUI.jsx";
 import "./DashboardPage.css";
 
 /* =====================================================================
@@ -65,39 +64,6 @@ const PROMOS = [
     badge: "Limited offer",
     sticker: { text: "FREE", subtext: "1 kg wash" },
   },
-  {
-    id: "heavy-laundry-week",
-    headline: "Heavy laundry week: ₱35/kg",
-    description: "Special rate for bedsheets, towels, and tablecloths",
-    validUntil: "2026-09-30",
-    validFrom: "2026-09-01",
-    coverImage: "https://images.unsplash.com/photo-1631679706909-1844bbd07221?auto=format&fit=crop&w=1600&q=85",
-    accent: "#F59E0B", // amber
-    badge: "This week only",
-    sticker: { text: "₱35/kg", subtext: "was ₱40" },
-  },
-  {
-    id: "morning-discount",
-    headline: "Drop off 8 to 10 AM and save 10%",
-    description: "Early bird special for morning drop-offs",
-    validUntil: "2026-09-30",
-    validFrom: "2026-09-01",
-    coverImage: "https://images.unsplash.com/photo-1582735689369-4fe89db7114c?auto=format&fit=crop&w=1600&q=85",
-    accent: "#0EA5E9", // sky blue
-    badge: "Limited offer",
-    sticker: { text: "10%", subtext: "OFF" },
-  },
-  {
-    id: "press-special",
-    headline: "Wash, dry & press at ₱45/kg",
-    description: "Professional pressing for a polished look",
-    validUntil: "2026-09-30",
-    validFrom: "2026-09-01",
-    coverImage: "https://images.unsplash.com/photo-1489274495757-95c7c837b101?auto=format&fit=crop&w=1600&q=85",
-    accent: "#EC4899", // rose
-    badge: "This week only",
-    sticker: { text: "₱45/kg", subtext: "was ₱50" },
-  },
 ];
 
 // Sample shop data
@@ -132,28 +98,6 @@ function getGreeting() {
   return "Good evening";
 }
 
-function getTimeBasedReady(timestamp, isReady, readyTimestamp) {
-  const date = new Date(timestamp);
-  const now = new Date();
-  
-  // For ready orders, show "Ready since..."
-  if (isReady && readyTimestamp) {
-    const readyDate = new Date(readyTimestamp);
-    const isToday = readyDate.toDateString() === now.toDateString();
-    const time = readyDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
-    
-    if (isToday) return `Ready since Today, ${time}`;
-    return `Ready since ${readyDate.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}, ${time}`;
-  }
-  
-  // For in-progress orders, show estimated ready time
-  const isToday = date.toDateString() === now.toDateString();
-  const time = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
-  
-  if (isToday) return `Today, ${time}`;
-  return date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + `, ${time}`;
-}
-
 // Select the order to highlight (priority: ready, in-progress, pending)
 function selectFocusOrder(orders) {
   const orderList = Object.values(orders);
@@ -173,6 +117,39 @@ function selectFocusOrder(orders) {
   if (pending) return pending;
   
   return null;
+}
+
+function toCustomerOrder(order) {
+  const statusMap = {
+    "Pending Approval": "received",
+    Received: "received",
+    Weighed: "weighed",
+    Paid: "paid",
+    Washing: "washing",
+    Drying: "drying",
+    Folding: "folding",
+    "Ready for Pickup": "ready",
+    Released: "released",
+    Rejected: "rejected",
+  };
+  const status = statusMap[order.status] || "received";
+  const stageIndex = FLOW.indexOf(order.status);
+  return {
+    ...order,
+    status,
+    currentStep: Math.max(0, stageIndex),
+    isBooking: order.status === "Pending Approval",
+    estimatedWeight: order.estWeight,
+    finalWeight: order.weight || 0,
+    paymentStatus: order.payment?.state || "unpaid",
+    paymentMethod: order.payment?.method || "",
+    paymentDate: order.payment?.paidAt || "",
+    activity: (order.history || []).map(item => ({ event: item.text, timestamp: item.at })),
+    addOns: order.addOns || [],
+    specialInstructions: order.notes || "",
+    dropOffDate: order.scheduledAt || order.createdAt,
+    dropOffTime: "",
+  };
 }
 
 // Check if promo is active (startDate <= today <= endDate)
@@ -195,14 +172,32 @@ function isPromoActive(promo) {
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const [user] = useState({ name: "Chenny", address: "Danao, Balud, Dalaguete, Cebu" });
+  const storedOrders = useStore(getOrders);
+  const services = useStore(getServices).filter(service => service.active);
+  const [customer, setCustomer] = useState(null);
+  const [user, setUser] = useState({ name: "", address: "" });
   const [unreadCount] = useState(3);
-  
-  const focusOrder = selectFocusOrder(SAMPLE_ORDERS);
+  useEffect(() => {
+    let active = true;
+    getCurrentCustomer().then(account => {
+      if (active && account) {
+        setCustomer(account);
+        setUser({ name: account.name, address: account.address || "" });
+      }
+    });
+    return () => { active = false; };
+  }, []);
+
+  const customerOrders = storedOrders.filter(order =>
+    customer && (order.customerId
+      ? order.customerId === customer.id
+      : (customer.phone && order.phone === customer.phone) || order.customer === customer.name),
+  ).filter(order => order.status !== "Rejected").map(toCustomerOrder);
+  const focusOrder = selectFocusOrder(customerOrders);
   const activePromos = PROMOS.filter(isPromoActive);
   
   // Get all orders except the focus order
-  const otherOrders = Object.values(SAMPLE_ORDERS)
+  const otherOrders = customerOrders
     .filter(o => o.id !== focusOrder?.id)
     .slice(0, 4);
 
@@ -259,7 +254,7 @@ export default function DashboardPage() {
 
           {/* Services Row */}
           <ServicesRow 
-            services={SERVICES_DATA}
+            services={services}
             onBook={(serviceId) => navigate(`/book?service=${serviceId}`)}
             onViewAll={() => navigate("/services")}
           />
@@ -336,9 +331,6 @@ function PromoCarousel({ promos, onBook }) {
   const activePromos = promos.filter(isPromoActive);
   const hasPromos = activePromos.length > 0;
   const displayPromos = hasPromos ? activePromos : [];
-  
-  if (displayPromos.length === 0) return null;
-  
   const hasMultiple = displayPromos.length > 1;
   
   // Auto-play with progress
@@ -351,6 +343,8 @@ function PromoCarousel({ promos, onBook }) {
     
     return () => clearInterval(interval);
   }, [hasMultiple, isPaused, displayPromos.length, prefersReducedMotion, currentIndex]);
+
+  if (displayPromos.length === 0) return null;
   
   const goToSlide = (index) => {
     setCurrentIndex(index);
@@ -526,7 +520,7 @@ function OrderInFocus({ order, onTrack }) {
   };
   
   const statusChip = getStatusChipData(order);
-  const serviceName = SERVICES_DATA.find(s => s.name.toLowerCase() === order.service.toLowerCase())?.name || order.service;
+  const serviceName = order.service;
   const StepIcon = STEP_CONFIG[order.currentStep]?.icon || PackageCheck;
   
   return (
@@ -638,7 +632,7 @@ function ActiveOrdersCard({ orders, onOrderClick, onViewAll }) {
         {orders.map((order) => {
           const StatusIcon = getStatusIcon(order);
           const statusColor = getStatusColor(order.status);
-          const serviceName = SERVICES_DATA.find(s => s.name.toLowerCase() === order.service.toLowerCase())?.name || order.service;
+          const serviceName = order.service;
           
           return (
             <button
@@ -782,8 +776,8 @@ function ShopInfoCard({ shop, onDirections }) {
 function ServicesRow({ services, onBook, onViewAll }) {
   const [imageErrors, setImageErrors] = useState({});
   
-  const handleImageError = (serviceId) => {
-    setImageErrors(prev => ({ ...prev, [serviceId]: true }));
+  const handleImageError = (serviceId, imageSource) => {
+    setImageErrors(prev => ({ ...prev, [serviceId]: imageSource }));
   };
   
   return (
@@ -798,7 +792,8 @@ function ServicesRow({ services, onBook, onViewAll }) {
       <div className="services-grid">
         {services.map((service) => {
           const ServiceIcon = SERVICE_ICONS[service.id] || Sparkles;
-          const hasImageError = imageErrors[service.id];
+          const imageSource = service.photo || "";
+          const hasImageError = imageErrors[service.id] === imageSource;
           
           return (
             <div key={service.id} className="service-card">
@@ -809,22 +804,22 @@ function ServicesRow({ services, onBook, onViewAll }) {
                   </div>
                 ) : (
                   <img 
-                    src={service.coverImage}
+                    src={imageSource}
                     alt={service.name}
                     className="service-image"
-                    onError={() => handleImageError(service.id)}
+                    onError={() => handleImageError(service.id, imageSource)}
                     loading="lazy"
                   />
                 )}
                 <div className="service-image-overlay"></div>
-                <span className="service-price-chip">₱{service.pricePerKg} / kg</span>
+                <span className="service-price-chip">{peso(service.pricePerKg)} / kg</span>
               </div>
               
               <div className="service-content">
                 <h3 className="service-name">{service.name}</h3>
                 <div className="service-turnaround">
                   <Clock size={14} />
-                  <span>{service.turnaround}</span>
+                  <span>{service.est || "Turnaround varies"}</span>
                 </div>
                 
                 <button 

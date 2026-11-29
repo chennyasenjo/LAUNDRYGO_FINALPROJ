@@ -917,3 +917,36 @@ a:focus-visible {
     border-width: 2px;
   }
 }
+
+.customer-payment-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.customer-payment-form label {
+  display: grid;
+  gap: 6px;
+  color: #3B5560;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.customer-payment-form input,
+.customer-payment-form select {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #C8DDE1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0F2A33;
+  font: inherit;
+}
+
+.customer-payment-form small,
+.customer-payment-form [role="alert"] {
+  color: #B42318;
+  font-size: 12px;
+  font-weight: 500;
+}

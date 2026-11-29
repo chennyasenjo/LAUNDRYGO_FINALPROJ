@@ -30,6 +30,7 @@ const KEY = {
   audit: "laundrygo_admin_audit",
   notes: "laundrygo_admin_notifications",
   settings: "laundrygo_admin_settings",
+  rewards: "laundrygo_admin_rewards",
 };
 
 const HASH_ITERATIONS = 150000;
@@ -164,7 +165,7 @@ const nameError = (value) => {
   if (!name) return "Enter the full name.";
   if (name.length < 2) return "The name is too short.";
   if (name.length > 60) return "The name must be 60 characters or less.";
-  if (!/^[\p{L}\s.'-]+$/u.test(name)) return "Use letters, spaces, . ' or - only.";
+  if (!/^\p{L}+(?:\s+\p{L}+)*$/u.test(name)) return "Use letters and spaces only.";
   return "";
 };
 
@@ -213,7 +214,7 @@ export function validateProfile(f) {
   const e = {};
   const n = nameError(f.name);
   if (n) e.name = n;
-  if (f.phone.trim() && !PHONE_RE.test(normalizePhone(f.phone))) e.phone = "Enter a valid mobile number (09XX XXX XXXX).";
+  if (f.phone.trim() && !PHONE_RE.test(f.phone.trim())) e.phone = "Enter an 11-digit mobile number starting with 09.";
   return e;
 }
 
@@ -287,7 +288,7 @@ export function validateWeight(value) {
   const v = String(value).trim();
   if (!v) return "Enter the weight in kg.";
   if (!/^\d+(\.\d{1,2})?$/.test(v)) return "Use a number like 4.5";
-  if (Number(v) <= 0) return "The weight must be more than 0.";
+  if (Number(v) < 0.5) return "The weight must be at least 0.5 kg.";
   if (Number(v) > 50) return "The weight must be 50 kg or less.";
   return "";
 }
@@ -398,15 +399,18 @@ export const getTeam = () => getAccounts().map(publicAccount);
 /* ---------- Session ---------- */
 export function getSession() {
   try {
-    return JSON.parse(localStorage.getItem(KEY.session) || sessionStorage.getItem(KEY.session));
+    const raw = sessionStorage.getItem(KEY.session) || localStorage.getItem(KEY.session);
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
 }
 function clearSession() {
   try {
-    localStorage.removeItem(KEY.session);
+    const session = getSession();
+    const remembered = JSON.parse(localStorage.getItem(KEY.session) || "null");
     sessionStorage.removeItem(KEY.session);
+    if (!session || remembered?.id === session.id) localStorage.removeItem(KEY.session);
   } catch {
     /* ignore */
   }
@@ -451,10 +455,16 @@ export function notify(title, text, link = "") {
   write(KEY.notes, list.slice(0, 100));
 }
 export function markRead(id) {
-  write(KEY.notes, getNotifications().map((n) => (n.id === id ? { ...n, read: true } : n)));
+  const notes = getNotifications();
+  if (!notes.some((n) => n.id === id && !n.read)) return;
+  write(KEY.notes, notes.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  log("Notification marked read", id);
 }
 export function markAllRead() {
-  write(KEY.notes, getNotifications().map((n) => ({ ...n, read: true })));
+  const notes = getNotifications();
+  if (!notes.some((n) => !n.read)) return;
+  write(KEY.notes, notes.map((n) => ({ ...n, read: true })));
+  log("All notifications marked read");
 }
 
 /* ---------- Setup and login ---------- */
@@ -491,9 +501,9 @@ export async function loginAdmin(identifier, password, remember) {
   if (!account.active) return fail("This account is deactivated. Please ask the owner.");
   if (!(await checkPassword(password, account))) return generic;
 
-  clearSession();
   const session = { id: account.id, role: account.role, name: account.name, at: Date.now() };
-  (remember ? localStorage : sessionStorage).setItem(KEY.session, JSON.stringify(session));
+  sessionStorage.setItem(KEY.session, JSON.stringify(session));
+  if (remember) localStorage.setItem(KEY.session, JSON.stringify(session));
   write(KEY.accounts, accounts.map((a) => (a.id === account.id ? { ...a, lastLoginAt: nowIso() } : a)));
   log("Logged in", account.staffId, "", account.name + " (" + account.role + ")");
   return { ok: true, account: publicAccount(account) };
@@ -565,6 +575,8 @@ export async function resetPassword(id, password) {
 export function updateProfile({ name, phone }) {
   const me = currentAccount();
   if (!me) return fail("Please sign in again.");
+  const errors = validateProfile({ name, phone });
+  if (Object.keys(errors).length) return { ok: false, errors };
   write(
     KEY.accounts,
     getAccounts().map((a) => (a.id === me.id ? { ...a, name: name.trim(), phone: phone.trim() ? normalizePhone(phone) : "" } : a))
@@ -576,6 +588,8 @@ export function updateProfile({ name, phone }) {
 export async function changeOwnPassword(current, next) {
   const me = currentAccount();
   if (!me) return fail("Please sign in again.");
+  const error = passwordError(next);
+  if (error) return fail(error);
   const accounts = getAccounts();
   const account = accounts.find((a) => a.id === me.id);
   if (!(await checkPassword(current, account))) return fail("Your current password is not correct.");
@@ -592,6 +606,96 @@ export async function changeOwnPassword(current, next) {
 /* ---------- Orders ---------- */
 export const getOrders = () => ensure(KEY.orders, seedOrders);
 export const getOrder = (id) => getOrders().find((o) => o.id === id) || null;
+
+function createOrderRecord(form, source) {
+  const name = String(form.name || "").trim();
+  const phone = String(form.phone || "").trim();
+  const nameError = !name
+    ? "Enter the customer name."
+    : !/^\p{L}+(?:\s+\p{L}+)*$/u.test(name)
+      ? "Use letters and spaces only."
+      : "";
+  const phoneError = source === "walk-in" && !PHONE_RE.test(phone)
+    ? "Enter a valid mobile number (09XXXXXXXXX)."
+    : phone && !PHONE_RE.test(phone)
+      ? "Enter a valid mobile number (09XXXXXXXXX)."
+      : "";
+  const weightError = validateWeight(form.weight);
+  if (nameError || phoneError || weightError) {
+    return { ok: false, errors: { name: nameError, phone: phoneError, weight: weightError } };
+  }
+
+  const service = getServices().find(
+    (item) => item.active && (item.id === form.serviceId || item.name === form.service),
+  );
+  if (!service) return fail("Choose an active service.");
+  if (!PAYMENT_METHODS.includes(form.paymentMethod || "Cash")) return fail("Choose a valid payment method.");
+  if (source === "walk-in") {
+    const me = currentAccount();
+    if (!me || !["staff", "owner"].includes(me.role)) return fail("A staff session is required to create a walk-in order.");
+  }
+
+  const now = nowIso();
+  const id = uid("LG-");
+  const estWeight = Number(form.weight);
+  const addOns = Array.isArray(form.addons)
+    ? form.addons.filter(item => item && Number.isFinite(Number(item.price)) && Number(item.price) >= 0)
+      .map(item => ({ name: String(item.name || "").trim(), price: round2(item.price) }))
+    : [];
+  const addOnsTotal = round2(addOns.reduce((total, item) => total + item.price, 0));
+  const order = {
+    id,
+    customerId: form.customerId || "",
+    customer: name,
+    phone,
+    service: service.name,
+    serviceId: service.id,
+    pricePerKg: service.pricePerKg,
+    estWeight,
+    weight: null,
+    total: round2(estWeight * service.pricePerKg + addOnsTotal),
+    addOns,
+    addOnsTotal,
+    status: source === "walk-in" ? "Received" : PENDING,
+    rejectReason: "",
+    payment: {
+      method: form.paymentMethod || "Cash",
+      state: "unpaid",
+      amount: 0,
+      reference: "",
+      paidAt: null,
+    },
+    createdAt: now,
+    updatedAt: now,
+    receivedAt: source === "walk-in" ? now : null,
+    releasedAt: null,
+    scheduledAt: form.scheduledAt || null,
+    notes: String(form.notes || "").trim(),
+    source,
+    history: [{
+      at: now,
+      by: source === "walk-in" ? actorName() : "Customer",
+      text: source === "walk-in" ? "Walk-in order created" : "Customer booking placed",
+    }],
+  };
+
+  write(KEY.orders, [order, ...getOrders()]);
+  log(source === "walk-in" ? "Walk-in order created" : "Customer booking placed", "#" + id, name);
+  notify(
+    source === "walk-in" ? "New Walk-in Order" : "New Customer Booking",
+    `Order #${id} for ${name} was created.`,
+    "/admin/orders/" + id,
+  );
+  return { ok: true, order };
+}
+
+export function createCustomerOrder(form) {
+  return createOrderRecord(form, "customer");
+}
+
+export function createWalkInOrder(form) {
+  return createOrderRecord(form, "walk-in");
+}
 
 function patchOrder(id, change) {
   const list = getOrders();
@@ -661,13 +765,14 @@ export function recordWeight(id, kg) {
   if (!o) return notFound;
   const error = validateWeight(kg);
   if (error) return { ok: false, errors: { weight: error } };
-  if (!FLOW.includes(o.status) || o.status === "Released") return fail("The weight cannot be changed at this step.");
+  if (!["Received", "Weighed"].includes(o.status)) return fail("Weight can only be recorded before payment.");
   if (o.payment.state === "paid") return fail("The payment is already confirmed. Undo the payment first (Payments page).");
   const weight = Number(kg);
   patchOrder(id, (x) => {
     x.weight = weight;
-    x.total = round2(weight * x.pricePerKg);
+    x.total = round2(weight * x.pricePerKg + Number(x.addOnsTotal || 0));
     x.payment.amount = 0;
+    if (x.status === "Received") x.status = "Weighed";
     addHistory(x, "Final weight recorded: " + weight + " kg (" + peso(x.total) + ")");
   });
   log("Weight recorded", "#" + id, weight + " kg");
@@ -715,10 +820,12 @@ export function confirmPayment(id, form) {
   const o = orders.find((x) => x.id === id);
   if (!o) return notFound;
   if (!(o.weight > 0)) return fail("Record the final weight before confirming payment.");
+  if (o.status !== "Weighed") return fail("Payment can only be confirmed after weighing and before washing.");
   if (o.payment.state === "paid") return fail("This order is already paid.");
   const errors = validatePaymentForm(form, o, orders);
   if (Object.keys(errors).length) return { ok: false, errors };
   patchOrder(id, (x) => {
+    x.status = "Paid";
     x.payment = {
       method: form.method,
       state: "paid",
@@ -727,9 +834,73 @@ export function confirmPayment(id, form) {
       paidAt: nowIso(),
     };
     addHistory(x, "Payment confirmed: " + peso(x.total) + " via " + form.method);
+    addHistory(x, "Status changed: Weighed → Paid");
   });
   log("Payment confirmed", "#" + id, peso(o.total) + " via " + form.method);
   notify("Payment Confirmed", "Payment for order #" + id + " (" + peso(o.total) + ") was confirmed.", "/admin/payments");
+  return OK;
+}
+
+export function releasePickupOrder(rawCode) {
+  const code = String(rawCode || "").trim();
+  const isOrderId = /^(?:LG|WI)-[A-Z0-9]{3,30}$/i.test(code);
+  let id = code;
+  if (!isOrderId) {
+    try {
+      const url = new URL(code);
+      const match = url.pathname.match(/^\/orders\/((?:LG|WI)-[A-Z0-9]{3,30})\/?$/i);
+      if (url.origin !== window.location.origin || !match) {
+        return { ok: false, result: "invalid", message: "Enter a valid LaundryGo order QR code." };
+      }
+      id = match[1];
+    } catch {
+      return { ok: false, result: "invalid", message: "Enter a valid LaundryGo order QR code." };
+    }
+  }
+
+  const order = getOrder(id.toUpperCase());
+  if (!order) return { ok: false, result: "invalid", message: "This QR code is not linked to an order." };
+  if (order.status === "Released") {
+    return { ok: false, result: "used", order, message: "This order has already been released." };
+  }
+  if (order.status !== "Ready for Pickup") {
+    return { ok: false, result: "not_ready", order, message: `Order ${order.id} is currently ${order.status}.` };
+  }
+  if (order.payment.state !== "paid") {
+    return { ok: false, result: "payment_required", order, message: "Confirm the exact payment before releasing this order." };
+  }
+
+  const result = advanceOrder(order.id);
+  if (!result.ok) return { ...result, result: "error", order, message: result.error || "Could not release this order." };
+  return {
+    ...result,
+    result: "valid",
+    order: getOrder(order.id),
+    message: `${order.id} released to ${order.customer}.`,
+  };
+}
+
+export const getRewardClaims = () => ensure(KEY.rewards, () => []);
+
+export function claimReward(customerId) {
+  const customerKey = String(customerId || "").trim();
+  if (!customerKey) return fail("Customer not found.");
+  const customers = ensure("laundrygo_customers", () => []);
+  const customer = customers.find((item) => item.id === customerKey);
+  if (!customer) return fail("Customer not found.");
+
+  const claims = getRewardClaims();
+  if (claims.some((claim) => claim.customerId === customerKey)) return fail("This reward has already been claimed.");
+
+  const customerOrders = getOrders().filter((order) =>
+    order.customerId
+      ? order.customerId === customerKey
+      : (customer.phone && order.phone === customer.phone) || order.customer === customer.name,
+  );
+  if (customerOrders.length < 10) return fail("The customer needs at least 10 orders to claim this reward.");
+
+  write(KEY.rewards, [{ customerId: customerKey, claimedAt: nowIso(), claimedBy: actorName() }, ...claims]);
+  log("Customer reward claimed", customerKey, customer.name);
   return OK;
 }
 

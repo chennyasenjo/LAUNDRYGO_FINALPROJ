@@ -311,6 +311,7 @@ const NAV_GROUPS = [
   {
     label: "Configuration",
     items: [
+      { to: "/admin/profile",        label: "Profile",         icon: "profile" },
       { to: "/admin/settings",       label: "Shop Settings",   icon: "settings" },
     ],
   },
@@ -319,7 +320,7 @@ const NAV_GROUPS = [
 /* Logo SVG */
 function LogoMark({ size = 28 }) {
   return (
-    <svg viewBox="0 0 48 48" width={size} height={size} fill="none" stroke="#2a9fc2" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 48 48" width={size} height={size} fill="none" stroke="#0E7490" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="24" cy="24" r="16" />
       <circle cx="24" cy="25" r="8" />
       <path d="M17 25c2-3 5-3 7 0s5 3 7 0" />
@@ -341,20 +342,20 @@ function SidebarNav() {
 
   /* ── dark sidebar colour tokens (staff-portal palette) ── */
   const SB = {
-    bg:        "#17364a",
-    border:    "#1f4259",
+    bg:        "#092A30",
+    border:    "#16464F",
     logoText:  "#ffffff",
-    logoTile:  "rgba(8,145,178,0.25)",
-    logoSub:   "#7db8c5",
-    label:     "#5a8a99",
-    itemFg:    "#9abbc6",
-    activeBg:  "rgba(8,145,178,0.20)",
+    logoTile:  "#ffffff",
+    logoSub:   "#9bbdc4",
+    label:     "#9dbbc1",
+    itemFg:    "#c2d5d8",
+    activeBg:  "rgba(8,145,178,0.28)",
     activeFg:  "#ffffff",
-    activeBar: "#0891B2",
-    hoverBg:   "rgba(255,255,255,0.07)",
-    hoverFg:   "#e2f4f7",
-    footerTop: "#1f4259",
-    logoutFg:  "#9abbc6",
+    activeBar: "#42c3d4",
+    hoverBg:   "rgba(255,255,255,0.09)",
+    hoverFg:   "#ffffff",
+    footerTop: "#16464F",
+    logoutFg:  "#c2d5d8",
     badgeBg:   "#f59e0b",
   };
 
@@ -368,8 +369,8 @@ function SidebarNav() {
         className="ad-sidebar-logo"
         style={{ color: SB.logoText }}
       >
-        <div style={{ width: 36, height: 36, background: SB.logoTile, borderRadius: 10, border: `1px solid rgba(8,145,178,0.4)`, display: "grid", placeItems: "center" }}>
-          <LogoMark size={22} />
+        <div style={{ width: 32, height: 32, background: SB.logoTile, borderRadius: 8, border: `1px solid rgba(8,145,178,0.4)`, display: "grid", placeItems: "center" }}>
+          <LogoMark size={20} />
         </div>
         <span>
           LaundryGo
@@ -445,10 +446,10 @@ function MobileNav() {
           type="button"
           className="ad-mobile-nav-item"
           onClick={() => { logout(); navigate("/login"); }}
-          style={{ color: "#d93a4a" }}
+          style={{ color: "#fca5a5" }}
         >
-          <Icon name="logout" size={20} />
-          Out
+          <Icon name="logout" size={22} />
+          Logout
         </button>
       </div>
     </nav>
@@ -459,13 +460,13 @@ function MobileNav() {
    ║  PART 3 — PAGE FRAME                              ║
    ╚═══════════════════════════════════════════════════╝ */
 
-export function AdminPage({ title, subtitle, actions, children }) {
+export function AdminPage({ title, subtitle, actions, children, className = "" }) {
   return (
     <div className="ad">
       <div className="ad-layout">
         <SidebarNav />
         <div className="ad-content">
-          <main className="ad-page">
+          <main className={`ad-page ${className}`.trim()}>
             <div className="ad-head">
               <div>
                 <h1 className="ad-title">{title}</h1>

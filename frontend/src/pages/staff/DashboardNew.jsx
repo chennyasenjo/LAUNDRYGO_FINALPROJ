@@ -1189,45 +1189,42 @@ export default function DashboardNew({
         <div 
           style={{ 
             overflowX: 'auto',
-            borderLeft: '1px solid #0F5C66',
-            borderRight: '1px solid #0F5C66',
-            borderBottom: '1px solid #0F5C66',
             WebkitOverflowScrolling: 'touch',
           }}
-          className="recent-orders-scroll"
+          className="recent-orders-scroll st-table-wrap"
         >
-          <table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', fontFamily: 'Inter, system-ui, sans-serif' }}>
-            <thead style={{ backgroundColor: '#0F5C66' }}>
+          <table className="st-table" style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', fontFamily: 'Inter, system-ui, sans-serif' }}>
+            <thead style={{ backgroundColor: '#2B7F8A' }}>
               <tr>
                 <th style={{ 
-                  padding: '10px 16px', 
+                  padding: '8px 10px',
                   textAlign: 'left', 
                   fontSize: '12px', 
                   fontWeight: 600, 
                   color: '#FFFFFF', 
                   textTransform: 'uppercase', 
-                  letterSpacing: '0.05em',
+                  letterSpacing: '0.02em',
                   position: 'sticky',
                   left: 0,
-                  backgroundColor: '#0F5C66',
+                  backgroundColor: '#2B7F8A',
                   zIndex: 1,
                   whiteSpace: 'nowrap',
                 }}>
                   Order ID
                 </th>
-                <th style={{ padding: '10px 16px', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>
+                <th style={{ padding: '8px 10px', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: '#FFFFFF', backgroundColor: '#2B7F8A', textTransform: 'uppercase', letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>
                   Customer
                 </th>
-                <th style={{ padding: '10px 16px', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>
+                <th style={{ padding: '8px 10px', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: '#FFFFFF', backgroundColor: '#2B7F8A', textTransform: 'uppercase', letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>
                   Service
                 </th>
-                <th style={{ padding: '10px 16px', textAlign: 'right', fontSize: '12px', fontWeight: 600, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>
+                <th style={{ padding: '8px 10px', textAlign: 'right', fontSize: '12px', fontWeight: 600, color: '#FFFFFF', backgroundColor: '#2B7F8A', textTransform: 'uppercase', letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>
                   Weight
                 </th>
-                <th style={{ padding: '10px 16px', textAlign: 'right', fontSize: '12px', fontWeight: 600, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>
+                <th style={{ padding: '8px 10px', textAlign: 'right', fontSize: '12px', fontWeight: 600, color: '#FFFFFF', backgroundColor: '#2B7F8A', textTransform: 'uppercase', letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>
                   Total
                 </th>
-                <th style={{ padding: '10px 16px', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>
+                <th style={{ padding: '8px 10px', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: '#FFFFFF', backgroundColor: '#2B7F8A', textTransform: 'uppercase', letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>
                   Status
                 </th>
               </tr>
@@ -1246,14 +1243,14 @@ export default function DashboardNew({
                     transition: 'background-color 150ms',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = '#F8FAFB';
+                    e.currentTarget.style.backgroundColor = '#F1F8F9';
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.backgroundColor = 'transparent';
                   }}
                 >
                   <td style={{ 
-                    padding: '12px 16px',
+                    padding: '8px 10px',
                     position: 'sticky',
                     left: 0,
                     backgroundColor: 'inherit',
@@ -1264,19 +1261,19 @@ export default function DashboardNew({
                       #{order.id}
                     </span>
                   </td>
-                  <td style={{ padding: '12px 16px', fontSize: '13px', color: '#132326', whiteSpace: 'nowrap' }}>
+                  <td style={{ padding: '8px 10px', fontSize: '13px', color: '#132326', whiteSpace: 'nowrap' }}>
                     {order.customer}
                   </td>
-                  <td style={{ padding: '12px 16px', fontSize: '13px', color: '#132326', whiteSpace: 'nowrap' }}>
+                  <td style={{ padding: '8px 10px', fontSize: '13px', color: '#132326', whiteSpace: 'nowrap' }}>
                     {order.service}
                   </td>
-                  <td style={{ padding: '12px 16px', fontSize: '13px', color: '#132326', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                  <td style={{ padding: '8px 10px', fontSize: '13px', color: '#132326', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                     {order.weight ? `${Number(order.weight).toFixed(1)} kg` : '—'}
                   </td>
-                  <td style={{ padding: '12px 16px', fontSize: '13px', color: '#132326', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                  <td style={{ padding: '8px 10px', fontSize: '13px', color: '#132326', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                     ₱{Number(order.total).toFixed(2)}
                   </td>
-                  <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
+                  <td style={{ padding: '8px 10px', whiteSpace: 'nowrap' }}>
                     <StatusTag status={order.status} showDot />
                   </td>
                 </motion.tr>

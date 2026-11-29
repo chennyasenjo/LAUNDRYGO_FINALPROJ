@@ -89,13 +89,13 @@ export const spacing = {
 
 export const layout = {
   // Sidebar
-  sidebarWidth: 220,
-  sidebarPadding: 12,
-  sidebarItemHeight: 32,
-  sidebarItemPadding: 12,
-  sidebarItemGap: 2,
+  sidebarWidth: 248,
+  sidebarPadding: 16,
+  sidebarItemHeight: 44,
+  sidebarItemPadding: 10,
+  sidebarItemGap: 4,
   sidebarSectionMarginTop: 16,
-  sidebarSectionMarginBottom: 4,
+  sidebarSectionMarginBottom: 8,
   
   // Top bar
   topBarHeight: 48,

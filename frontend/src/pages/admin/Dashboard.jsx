@@ -604,6 +604,7 @@ export default function Dashboard() {
 
   return (
     <AdminPage
+      className="ad-page--dashboard"
       title="Dashboard"
       subtitle="Overview of your laundry shop today."
       actions={

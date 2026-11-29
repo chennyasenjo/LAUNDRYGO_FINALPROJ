@@ -4,24 +4,7 @@ import LogoutButton from './LogoutButton';
 import { Icon as PortalIcon } from '../../pages/admin/AdminUI';
 import { colors, layout, typography } from '../../theme/tokens';
 
-/**
- * Sidebar Component
- * 
- * Unified sidebar for admin, staff, and customer portals.
- * Same component, different nav items passed as props.
- * 
- * Width: 220px fixed, padding 12px, never wider
- * Background: #FFFFFF with 1px #DCE6E8 right border (or #092A30 dark variant)
- * Nav items: 32px high, 12px horizontal padding, 2px gap between
- * Nav label: 13px, weight 500, color #5A6F73
- * Icons: 16px, 1.5px stroke, 10px gap before label
- * 
- * Section labels: 11px, weight 500, color #8A9BA0, letter-spacing 0.02em max
- * Active item: background #E8F3F4, text #0F5C66, weight 500, 2px left border
- * Notification badge: square 16px, #0F5C66 background, white 11px text
- * 
- * Role tag: square, 10px text, #E8F3F4 background, #0F5C66 text
- */
+/** Shared role-aware desktop sidebar; mobile navigation is supplied by each layout. */
 
 export default function Sidebar({ 
   navGroups = [], 
@@ -32,12 +15,12 @@ export default function Sidebar({
 }) {
   const isDark = variant === 'dark';
   const bgColor = isDark ? colors.darkBg : colors.cardBg;
-  const borderColor = isDark ? 'rgba(255,255,255,0.1)' : colors.border;
-  const sectionColor = isDark ? colors.darkText : colors.textFaint;
+  const borderColor = isDark ? '#16464F' : colors.border;
+  const sectionColor = isDark ? '#9dbbc1' : colors.textFaint;
   
   return (
     <aside 
-      className="fixed left-0 top-0 bottom-0 z-30 hidden lg:flex flex-col"
+      className={`fixed left-0 top-0 bottom-0 z-30 hidden lg:flex flex-col${isDark ? ' portal-sidebar' : ''}`}
       style={{
         width: `${layout.sidebarWidth}px`,
         backgroundColor: bgColor,
@@ -46,17 +29,18 @@ export default function Sidebar({
       }}
     >
       {/* Logo */}
-      <div style={{ padding: `${layout.logoPadding}px 0`, marginBottom: '16px' }}>
-        <Logo variant={isDark ? 'light' : 'teal'} />
+      <div className={isDark ? 'portal-sidebar-brand' : ''} style={{ padding: `${layout.logoPadding}px 0`, marginBottom: '16px' }}>
+        <Logo variant={isDark ? 'light' : 'teal'} className={isDark ? 'portal-sidebar-logo' : ''} />
       </div>
       
       {/* Role badge / subtitle (if provided) */}
       {role && (
         <div
+          className={isDark ? 'portal-sidebar-role' : ''}
           style={{
             fontSize: typography.size.section,   /* 11px */
             fontWeight: typography.weight.medium, /* 500  */
-            color: isDark ? '#7db8c5' : colors.textMuted,
+            color: isDark ? '#9dbbc1' : colors.textMuted,
             letterSpacing: '0.02em',
             paddingLeft: `${layout.sidebarItemPadding}px`,
             marginTop: '-12px',   /* pull up under the logo */
@@ -74,6 +58,7 @@ export default function Sidebar({
             {/* Section label */}
             {group.label && (
               <div 
+                className={isDark ? 'portal-nav-label' : ''}
                 style={{
                   fontSize: typography.size.section,
                   fontWeight: typography.weight.medium,
@@ -99,38 +84,35 @@ export default function Sidebar({
                   <NavLink
                     key={item.to}
                     to={item.to}
-                    className={({ isActive }) => {
-                      const base = 'relative flex items-center transition-all duration-150';
+                        className={({ isActive }) => {
+                          const base = `relative flex items-center transition-all duration-150${isDark ? ' portal-nav-item' : ''}`;
                       if (isActive) {
                         return isDark
-                          ? `${base} text-white`           /* dark: white text, bg via style */
+                          ? `${base} active text-white`
                           : `${base} bg-primary-tint text-hover-text`;
                       }
                       return isDark
                         ? `${base} text-dark-text hover:bg-white hover:bg-opacity-8 hover:text-white`
                         : `${base} text-text-muted hover:bg-hover-bg hover:text-hover-text`;
                     }}
-                    style={({ isActive }) => ({
+                    style={({ isActive }) => isDark ? {} : ({
                       height: `${layout.sidebarItemHeight}px`,
                       padding: `0 ${layout.sidebarItemPadding}px`,
                       fontSize: typography.size.base,
                       fontWeight: typography.weight.medium,
                       borderLeft: '2px solid transparent',
-                      ...(isActive && isDark ? {
-                        backgroundColor: 'rgba(8, 145, 178, 0.18)',
-                        borderLeftColor: '#0891B2',
-                      } : isActive ? {
+                      ...(isActive ? {
                         borderLeftColor: colors.primary,
                       } : {}),
                     })}
                   >
-                    {({ isActive }) => (
+                    {() => (
                       <>
                         {/* Icon — string → image-based PortalIcon, component → Lucide */}
                         {Icon && (
                           typeof Icon === 'string'
-                            ? <span style={{ marginRight: '10px', flexShrink: 0, display: 'inline-flex' }}>
-                                <PortalIcon name={Icon} size={18} />
+                            ? <span className={`portal-sidebar-icon${isDark ? ' portal-sidebar-icon--dark' : ''}`} style={{ marginRight: '10px', flexShrink: 0, display: 'inline-flex' }}>
+                                <PortalIcon name={Icon} size={20} />
                               </span>
                             : <Icon
                                 size={16}
@@ -150,10 +132,10 @@ export default function Sidebar({
                             style={{
                               width: `${layout.badgeSize}px`,
                               height: `${layout.badgeSize}px`,
-                              backgroundColor: colors.primary,
+                              backgroundColor: isDark ? '#f59e0b' : colors.primary,
                               color: '#FFFFFF',
                               fontSize: typography.size.badge,
-                              fontWeight: typography.weight.medium,
+                              fontWeight: isDark ? 700 : typography.weight.medium,
                             }}
                             aria-label={`${unreadCount} unread`}
                           >
@@ -171,7 +153,7 @@ export default function Sidebar({
       </nav>
       
       {/* Logout button - pinned at bottom */}
-      <div 
+      <div className={isDark ? 'portal-sidebar-footer' : ''}
         style={{
           borderTop: `1px solid ${borderColor}`,
           paddingTop: `${layout.sidebarPadding}px`,
@@ -180,6 +162,7 @@ export default function Sidebar({
         <LogoutButton 
           variant={isDark ? 'dark' : 'default'}
           fullWidth 
+          className={isDark ? 'portal-sidebar-logout' : ''}
           onLogout={onLogout}
         />
       </div>

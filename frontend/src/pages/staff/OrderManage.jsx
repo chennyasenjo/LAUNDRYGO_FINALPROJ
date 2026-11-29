@@ -1,326 +1,158 @@
-import React, { useState } from 'react';
-import { StatusPill } from './StaffUi';
-import Icon from './Icon';
+import { useState } from 'react';
+import { getOrders, validatePaymentForm, validateReject, validateWeight } from '../../services/adminService.js';
 
-/**
- * OrderManage — detail drawer.
- *
- * Uses the unified admin status/stage vocabulary.
- * All mutations go through the onUpdate(id, changes) callback which
- * routes to the correct adminService function in StaffLayout.
- */
-
-const STAGES = [
-  'Received', 'Weighed', 'Paid',
-  'Washing', 'Drying', 'Folding',
-  'Ready for Pickup', 'Released',
-];
-
-const REJECT_REASONS = [
-  'Fully booked on that date',
-  'Service not available',
-  'Drop-off slot unavailable',
-  'Outside service area',
-  'Other',
-];
+const FLOW = ['Received', 'Weighed', 'Paid', 'Washing', 'Drying', 'Folding', 'Ready for Pickup', 'Released'];
+const REASONS = ['Fully booked on that date', 'Service not available', 'Drop-off slot unavailable', 'Outside service area', 'Other'];
 
 export default function OrderManage({ order, onClose, onUpdate, flash }) {
-  const [weight,       setWeight]       = useState(order.estWeight || 1);
-  const [payMethod,    setPayMethod]    = useState('Cash');
-  const [payRef,       setPayRef]       = useState('');
-  const [rejectReason, setRejectReason] = useState('');
-  const [rejectNote,   setRejectNote]   = useState('');
-  const [errors,       setErrors]       = useState({});
+  const [weight, setWeight] = useState(order.weight ? String(order.weight) : '');
+  const [method, setMethod] = useState(order.payment?.method || 'Cash');
+  const [amount, setAmount] = useState(String(order.total));
+  const [reference, setReference] = useState('');
+  const [reason, setReason] = useState('');
+  const [note, setNote] = useState('');
+  const [touched, setTouched] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+  const [serverErrors, setServerErrors] = useState({});
 
-  const currentIndex = STAGES.indexOf(order.status);
-  const nextStage    = currentIndex >= 0 && currentIndex < STAGES.length - 1
-    ? STAGES[currentIndex + 1]
-    : null;
+  const currentIndex = FLOW.indexOf(order.status);
+  const next = currentIndex >= 0 ? FLOW[currentIndex + 1] : null;
+  const weightError = validateWeight(weight);
+  const paymentErrors = validatePaymentForm({ method, amount, reference }, order, getOrders());
+  const rejectErrors = validateReject({ reason, note });
+  const showError = (key, error) => ((touched[key] || submitted) && error) || serverErrors[key] || '';
 
-  const isPending   = order.status === 'Pending Approval';
-  const isReceived  = order.status === 'Received';
-  const isWeighed   = order.status === 'Weighed';
-  const isDone      = ['Released', 'Rejected'].includes(order.status);
-  const pricePerKg  = order.pricePerKg || 0;
-  const amount      = Math.round(Number(weight) * pricePerKg * 100) / 100;
-
-  /* ── Validation helpers ── */
-  function validateWeight() {
-    const v = String(weight).trim();
-    if (!v || isNaN(Number(v))) return 'Enter the weight in kg (e.g. 4.5).';
-    if (Number(v) <= 0)         return 'Weight must be more than 0 kg.';
-    if (Number(v) > 50)         return 'Weight must be 50 kg or less.';
-    return '';
-  }
-
-  function validatePayment() {
-    const e = {};
-    if (!['Cash', 'GCash', 'Maya'].includes(payMethod)) e.payMethod = 'Choose a payment method.';
-    if (payMethod !== 'Cash') {
-      if (!payRef.trim()) e.payRef = 'Enter the reference number.';
-      else if (!/^[A-Za-z0-9-]{6,20}$/.test(payRef.trim())) e.payRef = 'Use 6–20 letters, numbers or dashes.';
+  function run(changes, message) {
+    const result = onUpdate(order.id, changes);
+    if (result?.ok) {
+      setServerErrors({});
+      if (message) flash(message);
+    } else if (result?.errors) {
+      setServerErrors(result.errors);
+    } else {
+      flash(result?.error || 'The order could not be updated.');
     }
-    return e;
+    return result;
   }
 
-  /* ── Accept ── */
-  function handleAccept() {
-    onUpdate(order.id, { acceptIt: true });
-    flash('Order accepted.');
-    onClose();
+  function saveWeight(event) {
+    event.preventDefault();
+    setSubmitted(true);
+    if (weightError) return;
+    if (run({ weightKg: Number(weight) }, 'Final weight saved.').ok) setSubmitted(false);
   }
 
-  /* ── Reject ── */
-  function handleReject() {
-    const e = {};
-    if (!rejectReason) e.rejectReason = 'Choose a reason.';
-    if (rejectReason === 'Other' && rejectNote.trim().length < 5)
-      e.rejectNote = 'Please explain (at least 5 characters).';
-    if (Object.keys(e).length) { setErrors(e); return; }
-    onUpdate(order.id, {
-      rejectIt:         true,
-      rejectReason,
-      rejectNote:       rejectReason === 'Other' ? rejectNote.trim() : '',
-      rejectReasonText: rejectReason === 'Other' ? rejectNote.trim() : '',
-    });
-    flash('Booking rejected with reason.');
-    onClose();
+  function savePayment(event) {
+    event.preventDefault();
+    setSubmitted(true);
+    if (Object.keys(paymentErrors).length) return;
+    const result = run({
+      confirmPayIt: true,
+      paymentMethod: method,
+      paymentAmount: Number(amount),
+      paymentRef: reference.trim(),
+    }, 'Payment confirmed.');
+    if (result?.ok) setSubmitted(false);
   }
 
-  /* ── Confirm weight (Received → Weighed) ── */
-  function handleConfirmWeight() {
-    const err = validateWeight();
-    if (err) { setErrors({ weight: err }); return; }
-    onUpdate(order.id, { weightKg: Number(weight) });
-    flash(`Final weight confirmed: ${weight} kg.`);
+  function reject(event) {
+    event.preventDefault();
+    setSubmitted(true);
+    if (Object.keys(rejectErrors).length) return;
+    const result = run({ rejectIt: true, rejectReason: reason, rejectNote: note.trim() }, 'Booking rejected.');
+    if (result?.ok) setSubmitted(false);
   }
 
-  /* ── Confirm payment (Weighed → Paid) ── */
-  function handleConfirmPayment() {
-    const e = validatePayment();
-    if (Object.keys(e).length) { setErrors(e); return; }
-    onUpdate(order.id, {
-      confirmPayIt:   true,
-      paymentMethod:  payMethod,
-      paymentAmount:  order.total,
-      paymentRef:     payRef.trim(),
-    });
-    flash(`Payment confirmed via ${payMethod}.`);
-  }
-
-  /* ── Advance to next stage (Paid and beyond) ── */
-  function handleAdvance() {
-    onUpdate(order.id, { advanceIt: true });
-    if (nextStage) flash(`Order moved to ${nextStage}.`);
+  function updateStage() {
+    if (!next || next === 'Released') return;
+    run({ advanceIt: true }, `Order moved to ${next}.`);
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      onMouseDown={e => e.target === e.currentTarget && onClose()}
-    >
-      <section className="order-drawer" data-order-status={order.status} role="dialog" aria-modal="true" aria-labelledby="order-drawer-title">
-        <header className="drawer-header">
-          <div>
-            <span className="eyebrow">BOOKING DETAILS</span>
-            <h2 id="order-drawer-title">#{order.id}</h2>
-          </div>
-          <button className="close-button" onClick={onClose} aria-label="Close">
-            <Icon name="close" size={17} />
-          </button>
+    <div className="st-dialog-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+      <section className="st-dialog st-order-dialog" role="dialog" aria-modal="true" aria-labelledby="st-order-title">
+        <header className="st-dialog-heading">
+          <div><p className="st-eyebrow">ORDER DETAILS</p><h2 id="st-order-title">#{order.id}</h2></div>
+          <button type="button" className="st-icon-button" onClick={onClose} aria-label="Close order details">×</button>
         </header>
-
-        <div className="drawer-body">
-          <StatusPill status={order.status} />
-
-          {/* ── Customer & order summary ── */}
-          <div className="drawer-card">
-            <div className="drawer-card-heading">
-              <span>
-                <b>{order.customer}</b>
-                <small>
-                  {order.phone ? `${order.phone} · ` : ''}
-                  {new Date(order.createdAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}
-                </small>
-              </span>
-              <span className="customer-avatar">
-                {order.customer.split(' ').map(n => n[0]).slice(0, 2).join('')}
-              </span>
-            </div>
-            <div className="info-line"><span>Service</span><b>{order.service}</b></div>
-            <div className="info-line">
-              <span>Weight</span>
-              <b>{order.weight ? `${order.weight} kg` : order.estWeight ? `~${order.estWeight} kg (est.)` : '—'}</b>
-            </div>
-            <div className="info-line"><span>Price per kg</span><b>₱{pricePerKg}</b></div>
-            <div className="info-line"><span>Total</span><b>₱{order.total}</b></div>
-            <div className="info-line">
-              <span>Payment</span>
-              <b>
-                {order.payment.state === 'paid'
-                  ? `Paid via ${order.payment.method}`
-                  : order.payment.state === 'pending'
-                    ? `Pending (${order.payment.method})`
-                    : 'Unpaid'}
-              </b>
-            </div>
-            {order.rejectReason && (
-              <div className="info-line"><span>Rejection reason</span><b>{order.rejectReason}</b></div>
-            )}
-          </div>
-
-          {/* ── Progress timeline ── */}
-          <div className="drawer-section-title">
-            <b>Order progress</b>
-          </div>
-          <div className="timeline">
-            {STAGES.map((stage, i) => (
-              <div
-                key={stage}
-                className={`timeline-step ${i < currentIndex || order.status === 'Released' ? 'done' : ''} ${i === currentIndex && !isDone ? 'current' : ''}`}
-              >
-                <span>
-                  {(i < currentIndex || order.status === 'Released')
-                    ? <Icon name="check" size={12} />
-                    : i === currentIndex && !isDone
-                      ? <Icon name="clock" size={11} />
-                      : null}
-                </span>
-                <div>
-                  <b>{stage}</b>
-                  <small>
-                    {(i < currentIndex || order.status === 'Released') ? 'Completed'
-                      : i === currentIndex && !isDone ? 'Current stage'
-                        : 'Not started'}
-                  </small>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* ── Contextual action forms ── */}
-
-          {/* Reject reason (while pending) */}
-          {isPending && (
-            <div className="weight-entry">
-              <label htmlFor="reject-reason">Reason if rejecting</label>
-              <select
-                id="reject-reason"
-                className={errors.rejectReason ? 'has-error' : ''}
-                value={rejectReason}
-                onChange={e => { setRejectReason(e.target.value); setErrors(x => ({ ...x, rejectReason: '' })); }}
-              >
-                <option value="">Select reason (required to reject)</option>
-                {REJECT_REASONS.map(r => <option key={r} value={r}>{r}</option>)}
-              </select>
-              {errors.rejectReason && <p className="field-error">{errors.rejectReason}</p>}
-
-              {rejectReason === 'Other' && (
-                <>
-                  <label htmlFor="reject-note" style={{ marginTop: 8 }}>Explain (required)</label>
-                  <input
-                    id="reject-note"
-                    className={errors.rejectNote ? 'has-error' : ''}
-                    value={rejectNote}
-                    onChange={e => { setRejectNote(e.target.value); setErrors(x => ({ ...x, rejectNote: '' })); }}
-                    placeholder="Briefly explain…"
-                    maxLength={200}
-                  />
-                  {errors.rejectNote && <p className="field-error">{errors.rejectNote}</p>}
-                </>
-              )}
-            </div>
-          )}
-
-          {/* Weight entry (at Received) */}
-          {isReceived && (
-            <div className="weight-entry">
-              <label htmlFor="final-weight">Confirm final weight (kg)</label>
-              <input
-                id="final-weight"
-                type="number"
-                className={errors.weight ? 'has-error' : ''}
-                value={weight}
-                onChange={e => { setWeight(e.target.value); setErrors(x => ({ ...x, weight: '' })); }}
-                min="0.1"
-                step="0.1"
-              />
-              {errors.weight
-                ? <p className="field-error">{errors.weight}</p>
-                : <small>Calculated amount: ₱{amount}</small>}
-            </div>
-          )}
-
-          {/* Payment confirmation (at Weighed) */}
-          {isWeighed && (
-            <div className="weight-entry">
-              <label htmlFor="pay-method">Payment method</label>
-              <select
-                id="pay-method"
-                className={errors.payMethod ? 'has-error' : ''}
-                value={payMethod}
-                onChange={e => { setPayMethod(e.target.value); setErrors(x => ({ ...x, payMethod: '', payRef: '' })); }}
-              >
-                <option>Cash</option>
-                <option>GCash</option>
-                <option>Maya</option>
-              </select>
-              {errors.payMethod && <p className="field-error">{errors.payMethod}</p>}
-
-              {payMethod !== 'Cash' && (
-                <>
-                  <label htmlFor="pay-ref" style={{ marginTop: 8 }}>Reference number</label>
-                  <input
-                    id="pay-ref"
-                    className={errors.payRef ? 'has-error' : ''}
-                    value={payRef}
-                    onChange={e => { setPayRef(e.target.value); setErrors(x => ({ ...x, payRef: '' })); }}
-                    placeholder="6–20 characters"
-                    maxLength={20}
-                  />
-                  {errors.payRef && <p className="field-error">{errors.payRef}</p>}
-                </>
-              )}
-              <small>Amount due: ₱{order.total}</small>
-            </div>
-          )}
+        <div className="st-order-summary">
+          <span className={`st-status st-status--${order.status.toLowerCase().replaceAll(' ', '-')}`}>{order.status}</span>
+          <p><b>{order.customer}</b><span>{order.phone || 'No phone recorded'}</span></p>
+          <p><b>{order.service}</b><span>₱{order.pricePerKg}/kg · Total ₱{Number(order.total || 0).toFixed(2)}</span></p>
+          <p><b>{order.weight ? `${order.weight} kg final weight` : `~${order.estWeight || '—'} kg estimated`}</b><span>Payment: {order.payment?.state === 'paid' ? `Paid (${order.payment.method})` : 'Unpaid'}</span></p>
+          {order.rejectReason && <p><b>Rejection reason</b><span>{order.rejectReason}</span></p>}
         </div>
+        <ol className="st-timeline">{FLOW.map((stage, index) => (
+          <li key={stage} className={index <= currentIndex ? 'is-done' : ''}><span aria-hidden="true" />{stage}</li>
+        ))}</ol>
 
-        {/* ── Footer actions ── */}
-        <footer className="drawer-footer">
-          {isPending ? (
-            <>
-              <button
-                className="button button-danger-ghost"
-                disabled={!rejectReason}
-                onClick={handleReject}
-              >
-                Reject booking
-              </button>
-              <button className="button button-primary" onClick={handleAccept}>
-                Accept booking
-              </button>
-            </>
-          ) : isDone ? (
-            <button className="button button-secondary full-button" onClick={onClose}>
-              Close record
-            </button>
-          ) : isReceived ? (
-            <button className="button button-primary full-button" onClick={handleConfirmWeight}>
-              Confirm final weight <Icon name="arrow" size={14} />
-            </button>
-          ) : isWeighed ? (
-            <button className="button button-primary full-button" onClick={handleConfirmPayment}>
-              Confirm payment <Icon name="arrow" size={14} />
-            </button>
-          ) : nextStage ? (
-            <button className="button button-primary full-button" onClick={handleAdvance}>
-              Update to {nextStage} <Icon name="arrow" size={14} />
-            </button>
-          ) : (
-            <button className="button button-secondary full-button" onClick={onClose}>Close</button>
-          )}
-        </footer>
+        {order.status === 'Pending Approval' && (
+          <section className="st-form-section">
+            <h3>Review booking</h3>
+            <form onSubmit={reject} noValidate>
+              <label className="st-field">Reason for rejection
+                <select value={reason} onChange={event => setReason(event.target.value)} onBlur={() => setTouched(state => ({ ...state, reason: true }))}>
+                  <option value="">Select a reason</option>{REASONS.map(item => <option key={item}>{item}</option>)}
+                </select>
+                {showError('reason', rejectErrors.reason) && <small className="st-error">{showError('reason', rejectErrors.reason)}</small>}
+              </label>
+              {reason === 'Other' && <label className="st-field">Explain the reason
+                <input value={note} maxLength={200} onChange={event => setNote(event.target.value)} onBlur={() => setTouched(state => ({ ...state, note: true }))} />
+                {showError('note', rejectErrors.note) && <small className="st-error">{showError('note', rejectErrors.note)}</small>}
+              </label>}
+              <div className="st-button-row">
+                <button type="submit" className="st-button st-button--danger">Reject booking</button>
+                <button type="button" className="st-button st-button--primary" onClick={() => run({ acceptIt: true }, 'Booking accepted.')}>Accept booking</button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        {order.status === 'Received' && (
+          <section className="st-form-section">
+            <h3>Record final weight</h3>
+            <form onSubmit={saveWeight} noValidate>
+              <label className="st-field">Weight (kg)
+                <input inputMode="decimal" type="number" min="0.5" max="50" step="0.1" value={weight} onChange={event => setWeight(event.target.value)} onBlur={() => setTouched(state => ({ ...state, weight: true }))} />
+                {showError('weight', weightError) && <small className="st-error">{showError('weight', weightError)}</small>}
+              </label>
+              <button type="submit" className="st-button st-button--primary">Save weight</button>
+            </form>
+          </section>
+        )}
+
+        {order.status === 'Weighed' && order.payment?.state !== 'paid' && (
+          <section className="st-form-section">
+            <h3>Confirm payment</h3>
+            <form onSubmit={savePayment} noValidate>
+              <label className="st-field">Payment method
+                <select value={method} onChange={event => { setMethod(event.target.value); setServerErrors({}); }} onBlur={() => setTouched(state => ({ ...state, method: true }))}>
+                  <option>Cash</option><option>GCash</option><option>Maya</option>
+                </select>
+                {showError('method', paymentErrors.method) && <small className="st-error">{showError('method', paymentErrors.method)}</small>}
+              </label>
+              <label className="st-field">Amount received (₱)
+                <input inputMode="decimal" value={amount} onChange={event => { setAmount(event.target.value); setServerErrors({}); }} onBlur={() => setTouched(state => ({ ...state, amount: true }))} />
+                {showError('amount', paymentErrors.amount) && <small className="st-error">{showError('amount', paymentErrors.amount)}</small>}
+              </label>
+              {method !== 'Cash' && <label className="st-field">GCash / Maya reference number
+                <input value={reference} maxLength={20} onChange={event => { setReference(event.target.value); setServerErrors({}); }} onBlur={() => setTouched(state => ({ ...state, reference: true }))} />
+                {showError('reference', paymentErrors.reference) && <small className="st-error">{showError('reference', paymentErrors.reference)}</small>}
+              </label>}
+              <button type="submit" className="st-button st-button--primary">Confirm ₱{Number(order.total).toFixed(2)} payment</button>
+            </form>
+          </section>
+        )}
+
+        {order.status === 'Ready for Pickup' && <p className="st-callout">Payment must be confirmed before release. Use Scan to verify the customer QR code.</p>}
+        {order.status !== 'Pending Approval' && order.status !== 'Received' && order.status !== 'Weighed' && order.status !== 'Ready for Pickup' && next && (
+          <section className="st-form-section">
+            <h3>Next stage</h3>
+            <p className="st-muted">Move this order from {order.status} to {next}.</p>
+            <button type="button" className="st-button st-button--primary" onClick={updateStage}>Update stage</button>
+          </section>
+        )}
+        {order.history?.length > 0 && <section className="st-form-section"><h3>Activity</h3><ul className="st-history">{[...order.history].reverse().map((entry, index) => <li key={`${entry.at}-${index}`}><b>{entry.text}</b><small>{new Date(entry.at).toLocaleString()} · {entry.by}</small></li>)}</ul></section>}
       </section>
     </div>
   );

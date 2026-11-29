@@ -403,17 +403,17 @@ export default function Payments() {
         <>
           <div className="pay-table-card">
             <div className="pay-table-scroll">
-              <table className="pay-table">
+              <table className="pay-table ptbl-table">
                 <thead>
                   <tr>
-                    <th style={{ width: "180px" }}>Order</th>
-                    <th style={{ width: "1fr" }}>Customer</th>
-                    <th style={{ width: "140px" }}>Method</th>
-                    <th style={{ width: "120px", textAlign: "right" }}>
+                    <th>Order</th>
+                    <th>Customer</th>
+                    <th>Method</th>
+                    <th style={{ textAlign: "right" }}>
                       Amount
                     </th>
-                    <th style={{ width: "160px" }}>Status</th>
-                    <th style={{ width: "140px", textAlign: "right" }}>
+                    <th>Status</th>
+                    <th style={{ textAlign: "right" }}>
                       Action
                     </th>
                   </tr>

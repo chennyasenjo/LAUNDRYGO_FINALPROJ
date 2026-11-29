@@ -23,6 +23,7 @@ function readCustomers() {
 
 function writeCustomers(list) {
   localStorage.setItem(KEY.customers, JSON.stringify(list));
+  window.dispatchEvent(new Event("lg-admin-change"));
 }
 
 function readSession() {
