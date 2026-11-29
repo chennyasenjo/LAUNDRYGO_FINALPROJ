@@ -339,39 +339,77 @@ function SidebarNav() {
     navigate("/login");
   }
 
+  /* ── dark sidebar colour tokens (staff-portal palette) ── */
+  const SB = {
+    bg:        "#17364a",
+    border:    "#1f4259",
+    logoText:  "#ffffff",
+    logoTile:  "rgba(8,145,178,0.25)",
+    logoSub:   "#7db8c5",
+    label:     "#5a8a99",
+    itemFg:    "#9abbc6",
+    activeBg:  "rgba(8,145,178,0.20)",
+    activeFg:  "#ffffff",
+    activeBar: "#0891B2",
+    hoverBg:   "rgba(255,255,255,0.07)",
+    hoverFg:   "#e2f4f7",
+    footerTop: "#1f4259",
+    logoutFg:  "#9abbc6",
+    badgeBg:   "#f59e0b",
+  };
+
   return (
-    <aside className="ad-sidebar portal-sidebar">
-      <NavLink to="/admin/dashboard" className="ad-sidebar-logo">
-        <div style={{ width: 36, height: 36, background: "#fff", borderRadius: 10, border: "1px solid #dff1f5", display: "grid", placeItems: "center" }}>
+    <aside
+      className="ad-sidebar"
+      style={{ background: SB.bg, borderRightColor: SB.border }}
+    >
+      <NavLink
+        to="/admin/dashboard"
+        className="ad-sidebar-logo"
+        style={{ color: SB.logoText }}
+      >
+        <div style={{ width: 36, height: 36, background: SB.logoTile, borderRadius: 10, border: `1px solid rgba(8,145,178,0.4)`, display: "grid", placeItems: "center" }}>
           <LogoMark size={22} />
         </div>
         <span>
           LaundryGo
-          <small>Admin</small>
+          <small style={{ background: "transparent", color: SB.logoSub, padding: 0, fontSize: 10, letterSpacing: "0.08em", borderRadius: 0 }}>Admin Portal</small>
         </span>
       </NavLink>
 
       {NAV_GROUPS.map((group) => (
         <div className="ad-nav-group" key={group.label}>
-          <div className="ad-nav-label">{group.label}</div>
+          <div className="ad-nav-label" style={{ color: SB.label }}>{group.label}</div>
           {group.items.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               className={({ isActive }) => "ad-nav-item" + (isActive ? " active" : "")}
+              style={({ isActive }) => ({
+                color:      isActive ? SB.activeFg  : SB.itemFg,
+                background: isActive ? SB.activeBg  : "transparent",
+                borderLeftColor: isActive ? SB.activeBar : "transparent",
+              })}
+              onMouseEnter={e => { if (!e.currentTarget.classList.contains("active")) { e.currentTarget.style.background = SB.hoverBg; e.currentTarget.style.color = SB.hoverFg; }}}
+              onMouseLeave={e => { if (!e.currentTarget.classList.contains("active")) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = SB.itemFg; }}}
             >
               <Icon name={item.icon} size={20} />
               {item.label}
               {item.badge && unread > 0 && (
-                <span className="ad-nav-badge">{unread}</span>
+                <span className="ad-nav-badge" style={{ background: SB.badgeBg }}>{unread}</span>
               )}
             </NavLink>
           ))}
         </div>
       ))}
 
-      <div className="ad-sidebar-footer">
-        <button type="button" className="ad-sidebar-logout" onClick={handleLogout}>
+      <div className="ad-sidebar-footer" style={{ borderTopColor: SB.footerTop }}>
+        <button
+          type="button"
+          className="ad-sidebar-logout"
+          style={{ color: SB.logoutFg, background: "transparent", borderColor: "rgba(239,68,68,0.3)" }}
+          onClick={handleLogout}
+        >
           <Icon name="logout" size={18} />
           Log Out
         </button>

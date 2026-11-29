@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import Logo from './Logo';
 import LogoutButton from './LogoutButton';
+import { Icon as PortalIcon } from '../../pages/admin/AdminUI';
 import { colors, layout, typography } from '../../theme/tokens';
 
 /**
@@ -49,17 +50,17 @@ export default function Sidebar({
         <Logo variant={isDark ? 'light' : 'teal'} />
       </div>
       
-      {/* Role badge (if provided) */}
+      {/* Role badge / subtitle (if provided) */}
       {role && (
-        <div 
-          className="mb-4 px-2 py-1 inline-flex items-center justify-center self-start"
+        <div
           style={{
-            backgroundColor: colors.primaryTint,
-            color: colors.primary,
-            fontSize: typography.size.tag,
-            fontWeight: typography.weight.medium,
+            fontSize: typography.size.section,   /* 11px */
+            fontWeight: typography.weight.medium, /* 500  */
+            color: isDark ? '#7db8c5' : colors.textMuted,
             letterSpacing: '0.02em',
-            textTransform: 'uppercase',
+            paddingLeft: `${layout.sidebarItemPadding}px`,
+            marginTop: '-12px',   /* pull up under the logo */
+            marginBottom: '20px',
           }}
         >
           {role}
@@ -99,43 +100,44 @@ export default function Sidebar({
                     key={item.to}
                     to={item.to}
                     className={({ isActive }) => {
-                      const baseClasses = 'relative flex items-center transition-all duration-150';
-                      const activeClasses = isActive
-                        ? `bg-primary-tint text-hover-text`
-                        : isDark
-                        ? 'text-dark-text hover:bg-white hover:bg-opacity-8'
-                        : 'text-text-muted hover:bg-hover-bg hover:text-hover-text';
-                      return `${baseClasses} ${activeClasses}`;
+                      const base = 'relative flex items-center transition-all duration-150';
+                      if (isActive) {
+                        return isDark
+                          ? `${base} text-white`           /* dark: white text, bg via style */
+                          : `${base} bg-primary-tint text-hover-text`;
+                      }
+                      return isDark
+                        ? `${base} text-dark-text hover:bg-white hover:bg-opacity-8 hover:text-white`
+                        : `${base} text-text-muted hover:bg-hover-bg hover:text-hover-text`;
                     }}
-                    style={{
+                    style={({ isActive }) => ({
                       height: `${layout.sidebarItemHeight}px`,
                       padding: `0 ${layout.sidebarItemPadding}px`,
                       fontSize: typography.size.base,
                       fontWeight: typography.weight.medium,
                       borderLeft: '2px solid transparent',
-                    }}
+                      ...(isActive && isDark ? {
+                        backgroundColor: 'rgba(8, 145, 178, 0.18)',
+                        borderLeftColor: '#0891B2',
+                      } : isActive ? {
+                        borderLeftColor: colors.primary,
+                      } : {}),
+                    })}
                   >
                     {({ isActive }) => (
                       <>
-                        {/* Active indicator */}
-                        {isActive && (
-                          <div 
-                            className="absolute left-0 top-0 bottom-0"
-                            style={{
-                              width: '2px',
-                              backgroundColor: colors.primary,
-                            }}
-                          />
-                        )}
-                        
-                        {/* Icon */}
+                        {/* Icon — string → image-based PortalIcon, component → Lucide */}
                         {Icon && (
-                          <Icon 
-                            size={16} 
-                            strokeWidth={1.5}
-                            style={{ marginRight: '10px' }}
-                            aria-hidden="true"
-                          />
+                          typeof Icon === 'string'
+                            ? <span style={{ marginRight: '10px', flexShrink: 0, display: 'inline-flex' }}>
+                                <PortalIcon name={Icon} size={18} />
+                              </span>
+                            : <Icon
+                                size={16}
+                                strokeWidth={1.5}
+                                style={{ marginRight: '10px' }}
+                                aria-hidden="true"
+                              />
                         )}
                         
                         {/* Label */}

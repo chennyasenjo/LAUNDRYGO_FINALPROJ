@@ -1,7 +1,6 @@
-import { Home, FileText, Clock, Bell, User } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { Sidebar } from "./shared";
-import { layout } from "../theme/tokens";
+import { Icon as PortalIcon } from "../pages/admin/AdminUI";
 
 /**
  * CustomerLayout
@@ -14,11 +13,11 @@ const NAV_GROUPS = [
   {
     label: "Menu",
     items: [
-      { to: "/dashboard", label: "Home", icon: Home },
-      { to: "/orders", label: "Orders", icon: FileText },
-      { to: "/services", label: "Services", icon: Clock },
-      { to: "/alerts", label: "Notifications", icon: Bell, badge: true },
-      { to: "/profile", label: "Profile", icon: User },
+      { to: "/dashboard", label: "Home",          icon: "home" },
+      { to: "/orders",    label: "Orders",         icon: "orders" },
+      { to: "/services",  label: "Services",       icon: "services" },
+      { to: "/alerts",    label: "Notifications",  icon: "bell",    badge: true },
+      { to: "/profile",   label: "Profile",        icon: "profile" },
     ],
   },
 ];
@@ -32,15 +31,14 @@ export default function CustomerLayout({ children, unreadCount = 0 }) {
       <Sidebar 
         navGroups={NAV_GROUPS} 
         unreadCount={unreadCount}
-        variant="light"
+        variant="dark"
+        role="Customer Portal"
       />
 
-      {/* Main Content */}
-      <main 
+      {/* Main Content — offset only by the Tailwind sidebar class, never by both */}
+      <main
         className="lg:pl-sidebar min-h-screen"
-        style={{ 
-          marginLeft: `${layout.sidebarWidth}px`,
-        }}
+        style={{ backgroundColor: '#F8FAFA' }}
       >
         {children}
       </main>
@@ -56,7 +54,6 @@ export default function CustomerLayout({ children, unreadCount = 0 }) {
         <div className="flex items-center justify-around px-2" style={{ height: '64px' }}>
           {NAV_GROUPS[0].items.map((item) => {
             const active = pathname === item.to || (item.to === "/orders" && pathname.startsWith("/orders"));
-            const Icon = item.icon;
             const hasNotifications = item.badge && unreadCount > 0;
             
             return (
@@ -68,7 +65,7 @@ export default function CustomerLayout({ children, unreadCount = 0 }) {
                   color: active ? '#0F5C66' : '#5A6F73',
                 }}
               >
-                <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
+                <PortalIcon name={item.icon} size={20} />
                 <span style={{ fontSize: '10px', fontWeight: 500 }}>
                   {item.label}
                 </span>

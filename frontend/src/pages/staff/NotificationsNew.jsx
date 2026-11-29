@@ -1,165 +1,111 @@
-import { Card, Button, StatusTag } from '../../components/shared';
-import { colors, typography } from '../../theme/tokens';
+/**
+ * NotificationsNew.jsx  –  Staff notifications page
+ *
+ * Fix: service stores `n.read` (boolean), NOT `n.unread`.
+ * Unread = items where `n.read === false`.
+ */
+
 import { Bell, CheckCheck } from 'lucide-react';
+import { colors, typography } from '../../theme/tokens';
 
-export default function NotificationsNew({ 
-  notifications = [], 
-  onNotificationRead, 
-  onMarkAllRead 
+export default function NotificationsNew({
+  notifications = [],
+  onNotificationRead,
+  onMarkAllRead,
 }) {
-  const unreadNotifications = notifications.filter(n => n.unread);
-  const readNotifications = notifications.filter(n => !n.unread);
-
-  const NotificationItem = ({ notification }) => {
-    const isUnread = notification.unread;
-    
-    return (
-      <div
-        onClick={() => onNotificationRead && onNotificationRead(notification)}
-        style={{
-          padding: '12px',
-          borderBottom: `1px solid ${colors.border}`,
-          backgroundColor: isUnread ? colors.primaryTint : colors.cardBg,
-          cursor: 'pointer',
-          transition: 'background-color 150ms ease',
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.backgroundColor = isUnread ? colors.primary : colors.hover.bg;
-          e.currentTarget.style.borderLeftColor = colors.primary;
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.backgroundColor = isUnread ? colors.primaryTint : colors.cardBg;
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-          <div
-            style={{
-              width: '32px',
-              height: '32px',
-              backgroundColor: isUnread ? colors.primary : colors.border,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Bell size={16} strokeWidth={1.5} style={{ color: isUnread ? '#FFFFFF' : colors.textMuted }} />
-          </div>
-          <div className="flex-1">
-            <div
-              style={{
-                fontSize: typography.size.base,
-                fontWeight: isUnread ? typography.weight.semibold : typography.weight.normal,
-                color: colors.text,
-                marginBottom: '4px',
-              }}
-            >
-              {notification.title}
-            </div>
-            <div
-              style={{
-                fontSize: typography.size.label,
-                color: colors.textMuted,
-                marginBottom: '8px',
-              }}
-            >
-              {notification.body}
-            </div>
-            <div
-              style={{
-                fontSize: typography.size.label,
-                color: colors.textFaint,
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              {new Date(notification.createdAt).toLocaleString('en-US', {
-                month: 'short',
-                day: 'numeric',
-                hour: 'numeric',
-                minute: '2-digit',
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
+  /* ── field fix: read === false means unread ── */
+  const unread = notifications.filter(n => !n.read);
+  const read   = notifications.filter(n =>  n.read);
 
   return (
-    <div style={{ padding: '24px' }}>
-      <div style={{ marginBottom: '24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <div className="st-nf-page">
+      {/* Header */}
+      <div className="st-nf-head">
         <div>
-          <h1
-            style={{
-              fontSize: '18px',
-              fontWeight: typography.weight.semibold,
-              color: colors.text,
-              marginBottom: '4px',
-            }}
-          >
-            Notifications
-          </h1>
-          <p style={{ fontSize: typography.size.base, color: colors.textMuted }}>
-            {unreadNotifications.length} unread notifications
-          </p>
+          <h1 className="st-nf-title">Notifications</h1>
+          <p className="st-nf-sub">{unread.length} unread</p>
         </div>
-        
-        {unreadNotifications.length > 0 && (
-          <Button
-            variant="ghost"
-            onClick={onMarkAllRead}
-          >
-            <CheckCheck size={16} strokeWidth={1.5} />
-            Mark all as read
-          </Button>
+        {unread.length > 0 && (
+          <button type="button" className="st-nf-mark-all" onClick={onMarkAllRead}>
+            <CheckCheck width={15} height={15} strokeWidth={1.5} aria-hidden="true" />
+            Mark all read
+          </button>
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2" style={{ gap: '16px' }}>
+      {/* Two-column grid */}
+      <div className="st-nf-grid">
         {/* Unread */}
-        <Card title={`Unread (${unreadNotifications.length})`} noPadding>
-          {unreadNotifications.length === 0 ? (
-            <div
-              style={{
-                textAlign: 'center',
-                padding: '48px 24px',
-                color: colors.textMuted,
-              }}
-            >
-              <CheckCheck size={48} strokeWidth={1.5} style={{ margin: '0 auto 16px', opacity: 0.3 }} />
-              <p>No unread notifications</p>
-            </div>
-          ) : (
-            <div>
-              {unreadNotifications.map((notification) => (
-                <NotificationItem key={notification.id} notification={notification} />
-              ))}
-            </div>
-          )}
-        </Card>
+        <section aria-label="Unread notifications">
+          <div className="st-nf-col-title">Unread ({unread.length})</div>
+          <div className="st-nf-card">
+            {unread.length === 0 ? (
+              <div className="st-nf-empty">
+                <CheckCheck width={40} height={40} strokeWidth={1} aria-hidden="true" />
+                <p>All caught up!</p>
+              </div>
+            ) : (
+              unread.map(n => (
+                <NotifItem
+                  key={n.id}
+                  notif={n}
+                  isUnread
+                  onClick={() => onNotificationRead && onNotificationRead(n)}
+                />
+              ))
+            )}
+          </div>
+        </section>
 
         {/* Read */}
-        <Card title={`Read (${readNotifications.length})`} noPadding>
-          {readNotifications.length === 0 ? (
-            <div
-              style={{
-                textAlign: 'center',
-                padding: '48px 24px',
-                color: colors.textMuted,
-              }}
-            >
-              <Bell size={48} strokeWidth={1.5} style={{ margin: '0 auto 16px', opacity: 0.3 }} />
-              <p>No read notifications</p>
-            </div>
-          ) : (
-            <div>
-              {readNotifications.slice(0, 10).map((notification) => (
-                <NotificationItem key={notification.id} notification={notification} />
-              ))}
-            </div>
-          )}
-        </Card>
+        <section aria-label="Read notifications">
+          <div className="st-nf-col-title">Read ({read.length})</div>
+          <div className="st-nf-card">
+            {read.length === 0 ? (
+              <div className="st-nf-empty">
+                <Bell width={40} height={40} strokeWidth={1} aria-hidden="true" />
+                <p>No read notifications</p>
+              </div>
+            ) : (
+              read.slice(0, 20).map(n => (
+                <NotifItem key={n.id} notif={n} isUnread={false} />
+              ))
+            )}
+          </div>
+        </section>
       </div>
+    </div>
+  );
+}
+
+function NotifItem({ notif, isUnread, onClick }) {
+  const fmtTime = iso => {
+    if (!iso) return '';
+    return new Date(iso).toLocaleString('en-PH', {
+      month: 'short', day: 'numeric',
+      hour: 'numeric', minute: '2-digit',
+    });
+  };
+
+  return (
+    <div
+      className={`st-nf-item${isUnread ? ' st-nf-item--unread' : ''}`}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? e => e.key === 'Enter' && onClick() : undefined}
+    >
+      <div className={`st-nf-icon${isUnread ? ' st-nf-icon--unread' : ''}`} aria-hidden="true">
+        <Bell width={15} height={15} strokeWidth={1.5} />
+      </div>
+      <div className="st-nf-body">
+        <div className={`st-nf-item-title${isUnread ? ' st-nf-item-title--unread' : ''}`}>
+          {notif.title}
+        </div>
+        {notif.text && <div className="st-nf-item-text">{notif.text}</div>}
+        <div className="st-nf-item-time">{fmtTime(notif.at)}</div>
+      </div>
+      {isUnread && <div className="st-nf-dot" aria-hidden="true" />}
     </div>
   );
 }

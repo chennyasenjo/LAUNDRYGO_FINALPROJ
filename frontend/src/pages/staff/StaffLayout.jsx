@@ -47,7 +47,8 @@ import OrderManage   from './OrderManage';
 import WalkInBooking from './WalkInBooking';
 import Pickup        from './Pickup';
 import Notifications from './Notifications';
-import Icon          from './Icon';
+import StaffIcon     from './Icon';
+import { Icon as PortalIcon } from '../../pages/admin/AdminUI';
 import '../../styles/staff.css';
 import '../../styles/staff-improved.css';
 import '../../styles/portal.css';
@@ -358,13 +359,13 @@ export default function StaffLayout() {
       {/* ── Sidebar ── */}
       <aside className="staff-sidebar portal-sidebar">
         <div className="staff-brand">
-          <span className="brand-mark"><Icon name="brand" size={19} /></span>
+          <span className="brand-mark"><StaffIcon name="brand" size={19} /></span>
           <span><b>LaundryGo</b><small>Shop Management</small></span>
         </div>
         <div className="shop-switch">
           <span className="shop-avatar">LG</span>
           <span><b>Laundry Shop</b><small>Staff workspace</small></span>
-          <span className="switch-caret"><Icon name="chevron" size={14} /></span>
+          <span className="switch-caret"><StaffIcon name="chevron" size={14} /></span>
         </div>
         <div className="nav-caption">WORKSPACE</div>
         <nav className="side-nav">
@@ -376,7 +377,7 @@ export default function StaffLayout() {
               aria-current={section === item.key ? 'page' : undefined}
               onClick={() => go(item.key)}
             >
-              <span className="nav-icon"><Icon name={item.icon} /></span>
+              <span className="nav-icon"><PortalIcon name={item.icon} size={18} /></span>
               {item.label}
               {item.key === 'orders' && pendingCount > 0 && (
                 <i className="nav-count">{pendingCount}</i>
@@ -389,19 +390,19 @@ export default function StaffLayout() {
         </nav>
         <div className="sidebar-bottom">
           <button className="profile-row" onClick={() => go('more')}>
-            <span className="profile-avatar"><Icon name="user" size={17} /></span>
+            <span className="profile-avatar"><StaffIcon name="user" size={17} /></span>
             <span>
               <b>{me.name}</b>
               <small>{me.role}</small>
             </span>
-            <span className="switch-caret"><Icon name="more" size={16} /></span>
+            <span className="switch-caret"><StaffIcon name="more" size={16} /></span>
           </button>
           <button
             className="profile-row"
             style={{ color: '#d93a4a', marginTop: 4 }}
             onClick={handleSignOut}
           >
-            <span className="profile-avatar"><Icon name="logout" size={17} /></span>
+            <span className="profile-avatar"><StaffIcon name="logout" size={17} /></span>
             <span><b>Sign out</b></span>
           </button>
         </div>
@@ -411,7 +412,7 @@ export default function StaffLayout() {
       <main className="staff-main">
         <header className="staff-topbar">
           <div className="mobile-brand">
-            <span className="brand-mark"><Icon name="brand" size={19} /></span>
+            <span className="brand-mark"><StaffIcon name="brand" size={19} /></span>
             <b>LaundryGo</b>
           </div>
           <div className="breadcrumb">
@@ -419,18 +420,18 @@ export default function StaffLayout() {
           </div>
           <div className="top-actions">
             <button className="icon-button" aria-label="Help" onClick={() => go('more')}>
-              <Icon name="help" size={21} strokeWidth={2} />
+              <StaffIcon name="help" size={21} strokeWidth={2} />
             </button>
             <button
               className="icon-button notification-button"
               aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
               onClick={() => go('notifications')}
             >
-              <Icon name="bell" size={21} strokeWidth={2} />
+              <StaffIcon name="bell" size={21} strokeWidth={2} />
               {unreadCount > 0 && <i className="topbar-badge">{unreadCount}</i>}
             </button>
             <button className="top-profile" onClick={() => go('more')}>
-              <span className="profile-avatar"><Icon name="user" size={20} strokeWidth={2} /></span>
+              <span className="profile-avatar"><StaffIcon name="user" size={20} strokeWidth={2} /></span>
               <span>
                 <b>{me.name}</b>
                 <small>{me.role === 'owner' ? 'Owner' : 'Counter Staff'}</small>

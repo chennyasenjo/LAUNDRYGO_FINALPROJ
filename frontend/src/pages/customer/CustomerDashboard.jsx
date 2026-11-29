@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { getCurrentCustomer, logoutCustomer } from "../../services/authService.js";
+import "../../styles/portal.css";
 
 export default function CustomerDashboard() {
   const navigate = useNavigate();
@@ -147,9 +148,73 @@ export default function CustomerDashboard() {
     );
   };
 
+  const NAV_ITEMS = [
+    { key: "home",     label: "Dashboard",     path: "/dashboard",  Icon: HomeIcon },
+    { key: "orders",   label: "My Orders",     path: "/orders",     Icon: OrdersIcon },
+    { key: "services", label: "Services",      path: "/services",   Icon: ServicesIcon },
+    { key: "alerts",   label: "Notifications", path: "/alerts",     Icon: BellIcon },
+    { key: "profile",  label: "My Profile",    path: "/profile",    Icon: ProfileIcon },
+  ];
+
   return (
     <div className="lg-dash">
       <style>{css}</style>
+
+      {/* ── DESKTOP SIDEBAR ── */}
+      <aside className="lg-sidebar" aria-label="Customer navigation">
+        {/* Brand */}
+        <div className="lg-sb-brand">
+          <div className="lg-sb-logo-tile">
+            <LogoIcon />
+          </div>
+          <div>
+            <div className="lg-sb-name">LaundryGo</div>
+            <div className="lg-sb-sub">Customer Portal</div>
+          </div>
+        </div>
+
+        {/* User chip */}
+        {user && (
+          <div className="lg-sb-user">
+            <div className="lg-sb-avatar">{user.initials}</div>
+            <div className="lg-sb-user-info">
+              <strong>{user.firstName}</strong>
+              <small>Customer</small>
+            </div>
+          </div>
+        )}
+
+        {/* Nav */}
+        <div className="lg-sb-nav-label">MENU</div>
+        <nav aria-label="Main navigation">
+          {NAV_ITEMS.map(({ key, label, path, Icon }) => (
+            <button
+              key={key}
+              type="button"
+              className={"lg-sb-item" + (tab === key ? " active" : "")}
+              aria-current={tab === key ? "page" : undefined}
+              onClick={() => goTab(key)}
+            >
+              <span className="lg-sb-icon">
+                <Icon />
+              </span>
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        {/* Logout */}
+        <div className="lg-sb-divider" />
+        <button type="button" className="lg-sb-item lg-sb-logout" onClick={logout}>
+          <span className="lg-sb-icon">
+            <LogoutIcon />
+          </span>
+          Log out
+        </button>
+      </aside>
+
+      {/* ── MAIN AREA (hero + content) ── */}
+      <div className="lg-main-area">
 
       {/* HERO */}
       <header className="hero">
@@ -635,6 +700,8 @@ export default function CustomerDashboard() {
           </div>
         </section>
       </main>
+
+      </div>{/* end lg-main-area */}
 
       {/* BOTTOM NAVIGATION */}
       <nav className="tabbar" aria-label="Main">
@@ -1127,7 +1194,244 @@ function greeting() {
   return "Good evening";
 }
 
-/* PREMIUM RESPONSIVE DESIGN */
+/* ── SIDEBAR + LAYOUT SHELL ── */
+
+.lg-dash {
+  display: block;   /* mobile: single column */
+}
+
+/* sidebar hidden on mobile/tablet */
+.lg-sidebar {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .lg-dash {
+    display: grid;
+    grid-template-columns: 236px 1fr;
+    min-height: 100vh;
+  }
+
+  .lg-sidebar {
+    display: flex;
+    flex-direction: column;
+    width: 236px;
+    min-height: 100vh;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: #17364a;
+    border-right: 1px solid #1f4259;
+    padding: 20px 12px 20px;
+    gap: 2px;
+    z-index: 10;
+  }
+
+  .lg-main-area {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* hide bottom tabbar on desktop — sidebar replaces it */
+  .lg-dash .tabbar {
+    display: none !important;
+  }
+
+  /* remove the right-side tabbar override at 960px */
+  .lg-dash .content {
+    padding-bottom: 40px;
+  }
+}
+
+/* ── Sidebar brand block ── */
+.lg-sb-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 20px;
+}
+.lg-sb-logo-tile {
+  width: 36px;
+  height: 36px;
+  background: rgba(8,145,178,0.25);
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.lg-sb-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+}
+.lg-sb-sub {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7db8c5;
+  margin-top: 2px;
+}
+
+/* ── Sidebar user chip ── */
+.lg-sb-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 10px;
+}
+.lg-sb-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(8,145,178,0.4);
+  color: #CFF0F7;
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.lg-sb-user-info strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e2f4f7;
+}
+.lg-sb-user-info small {
+  font-size: 10px;
+  color: #7db8c5;
+}
+
+/* ── Sidebar section label ── */
+.lg-sb-nav-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #5a8a99;
+  padding: 10px 10px 4px;
+}
+
+/* ── Sidebar nav items ── */
+.lg-sb-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #9abbc6;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  position: relative;
+  transition: background 0.15s, color 0.15s;
+}
+.lg-sb-item:hover {
+  background: rgba(255,255,255,0.07);
+  color: #e2f4f7;
+}
+.lg-sb-item.active {
+  background: rgba(8,145,178,0.22);
+  color: #CFF0F7;
+  font-weight: 600;
+}
+/* 3-px left indicator */
+.lg-sb-item::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 20%; bottom: 20%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #0891B2;
+  transform: scaleY(0);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lg-sb-item.active::before { transform: scaleY(1); }
+.lg-sb-item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(8,145,178,0.4);
+}
+
+/* ── Sidebar icon chip ── */
+.lg-sb-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.12);
+  border-radius: 8px;
+}
+.lg-sb-item.active .lg-sb-icon {
+  background: rgba(8,145,178,0.4);
+}
+
+/* ── Sidebar divider + logout ── */
+.lg-sb-divider {
+  height: 1px;
+  background: #1f4259;
+  margin: 8px 0;
+}
+.lg-sb-logout {
+  color: #fca5a5;
+  margin-top: auto;
+}
+.lg-sb-logout:hover {
+  background: rgba(239,68,68,0.15);
+  color: #fca5a5;
+}
+.lg-sb-logout .lg-sb-icon {
+  background: rgba(239,68,68,0.2);
+}
+
+/* ── Notifications unread pill on sidebar item ── */
+.lg-sb-badge {
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(8,145,178,0.3);
+  color: #CFF0F7;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Adjust hero + content left-padding on desktop to not clip ── */
+@media (min-width: 960px) {
+  .lg-dash .hero-inner,
+  .lg-dash .content {
+    padding-left: 36px;
+    padding-right: 36px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .lg-dash .hero-inner,
+  .lg-dash .content {
+    padding-left: 44px;
+    padding-right: 44px;
+  }
+}
+
+/* END SIDEBAR RULES */
 
 const css = `
 .lg-dash,
@@ -2763,7 +3067,7 @@ const css = `
     right: 35px;
     left: auto;
     bottom: auto;
-    display: flex;
+    display: none;    /* hidden — sidebar replaces it on desktop */
     justify-content: flex-end;
     gap: 7px;
     width: auto;

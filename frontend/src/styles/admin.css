@@ -5473,3 +5473,121 @@
   position: relative;
 }
 
+
+
+/* ================================================================
+   ADMIN SIDEBAR � DARK PALETTE
+   Matches the staff portal dark-navy sidebar (visual only).
+   All rules scoped to .ad-sidebar so nothing else changes.
+   Colors taken verbatim from portal.css --sb-* tokens:
+     bg        #17364a   border  #1f4259
+     item fg   #9abbc6   label   #5a8a99
+     hover bg  rgba(255,255,255,.07)  hover fg #e2f4f7
+     active bg rgba(8,145,178,.18)    active fg #ffffff
+     active bar #0891B2
+   ================================================================ */
+
+/* -- Background & border -- */
+.ad-sidebar {
+  background: #17364a !important;
+  border-right-color: #1f4259 !important;
+}
+
+/* -- Logo area -- */
+.ad-sidebar-logo {
+  color: #ffffff !important;
+}
+/* logo tile: replace teal solid with translucent teal */
+.ad-sidebar-logo > div:first-child {
+  background: rgba(8, 145, 178, 0.25) !important;
+  border: 1px solid rgba(8, 145, 178, 0.35) !important;
+}
+.ad-sidebar-logo > div:first-child svg {
+  stroke: #cff0f7 !important;
+}
+/* "Admin" badge ? plain muted subtitle, not a coloured pill */
+.ad-sidebar-logo small {
+  background: transparent !important;
+  color: #7db8c5 !important;
+  font-size: 10px !important;
+  letter-spacing: 0.08em !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
+
+/* -- Section labels (OVERVIEW, OPERATIONS �) -- */
+.ad-sidebar .ad-nav-label {
+  color: #5a8a99 !important;
+}
+
+/* -- Nav items � resting state -- */
+.ad-sidebar .ad-nav-item {
+  color: #9abbc6 !important;
+}
+.ad-sidebar .ad-nav-item svg,
+.ad-sidebar .ad-nav-item img {
+  opacity: 0.8 !important;
+}
+
+/* -- Hover -- */
+.ad-sidebar .ad-nav-item:hover {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #e2f4f7 !important;
+}
+.ad-sidebar .ad-nav-item:hover svg,
+.ad-sidebar .ad-nav-item:hover img {
+  opacity: 1 !important;
+}
+
+/* -- Active -- */
+.ad-sidebar .ad-nav-item.active {
+  background: rgba(8, 145, 178, 0.18) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+.ad-sidebar .ad-nav-item.active svg,
+.ad-sidebar .ad-nav-item.active img {
+  opacity: 1 !important;
+  color: #cff0f7 !important;
+}
+/* active left-edge bar colour */
+.ad-sidebar .ad-nav-item::before {
+  background: #0891B2 !important;
+}
+
+/* -- Notification badge � keep amber, just ensure contrast -- */
+.ad-sidebar .ad-nav-badge {
+  background: #f59e0b !important;
+  color: #fff !important;
+}
+
+/* -- Footer divider & logout -- */
+.ad-sidebar-footer {
+  border-top-color: #1f4259 !important;
+}
+.ad-sidebar-logout {
+  border-color: rgba(239, 68, 68, 0.3) !important;
+  background: transparent !important;
+  color: #9abbc6 !important;
+}
+.ad-sidebar-logout:hover {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #e2f4f7 !important;
+}
+.ad-sidebar-logout svg,
+.ad-sidebar-logout img {
+  opacity: 0.8 !important;
+}
+
+/* -- User chip (if rendered) -- */
+.ad-sidebar .ad-sidebar-user {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+.ad-sidebar .ad-sidebar-user strong { color: #e2f4f7 !important; }
+.ad-sidebar .ad-sidebar-user small  { color: #7db8c5 !important; }
+.ad-sidebar .ad-avatar {
+  background: rgba(8, 145, 178, 0.35) !important;
+  color: #cff0f7 !important;
+}
+
+/* END ADMIN SIDEBAR DARK PALETTE */
