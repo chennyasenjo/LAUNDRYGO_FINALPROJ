@@ -1,10 +1,7 @@
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { getCurrentCustomer, logoutCustomer } from "../../services/authService.js";
-
-/* ╔═══════════════════════════════════════════════════╗
-   ║  PART 1 — JSX  (what you see on the screen)       ║
-   ╚═══════════════════════════════════════════════════╝ */
 
 export default function CustomerDashboard() {
   const navigate = useNavigate();
@@ -12,33 +9,38 @@ export default function CustomerDashboard() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState("");
-  const [slide, setSlide] = useState(0); // which promo is showing
+  const [slide, setSlide] = useState(0);
   const tab = "home";
   const [menuOpen, setMenuOpen] = useState(false);
-  const [qrOrder, setQrOrder] = useState(null); // order whose QR is open
+  const [qrOrder, setQrOrder] = useState(null);
   const [toast, setToast] = useState("");
   const [imageFailed, setImageFailed] = useState(false);
 
   const touchX = useRef(null);
-  const ordersRef = useRef(null);
-  const servicesRef = useRef(null);
 
   useEffect(() => {
     let active = true;
+
     getCurrentCustomer()
       .then((account) => {
         if (!active) return;
+
         if (account) {
           const name = account.name || "Customer";
           const words = name.trim().split(/\s+/);
+
           setUser({
             id: String(account.id),
             name,
             firstName: words[0],
-            initials: (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase(),
+            initials: (
+              words[0][0] +
+              (words.length > 1 ? words[words.length - 1][0] : "")
+            ).toUpperCase(),
             address: account.address || "Cebu City, Cebu",
           });
         }
+
         setAuthLoading(false);
       })
       .catch((error) => {
@@ -47,49 +49,74 @@ export default function CustomerDashboard() {
           setAuthLoading(false);
         }
       });
+
     return () => {
       active = false;
     };
   }, []);
 
-  // Change the promo every 5 seconds (the timer restarts when you tap a dot)
   useEffect(() => {
-    const timer = setInterval(() => setSlide((s) => (s + 1) % PROMOS.length), 5000);
+    const timer = setInterval(
+      () => setSlide((s) => (s + 1) % PROMOS.length),
+      5000
+    );
+
     return () => clearInterval(timer);
   }, [slide]);
 
-  // Hide the small message after 2 seconds
   useEffect(() => {
     if (!toast) return;
+
     const timer = setTimeout(() => setToast(""), 2200);
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // If nobody is logged in, send the person to the login page
-  if (authLoading) return <p role="status">Loading customer account…</p>;
-  if (authError) return <p role="alert">{authError}</p>;
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const close = (event) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [menuOpen]);
+
+  if (authLoading) {
+    return (
+      <div className="lg-loading">
+        <div className="lg-loader" />
+        <p>Preparing your LaundryGo dashboard...</p>
+      </div>
+    );
+  }
+
+  if (authError) {
+    return <p role="alert" className="lg-error">{authError}</p>;
+  }
+
   if (!user) return <Navigate to="/login" replace />;
 
   const promo = PROMOS[slide];
 
-  // Open a page if it exists. If not, show "coming soon".
   function open(path, label) {
-    if (READY_ROUTES.includes(path)) navigate(path);
-    else setToast(label + " is coming soon.");
+    if (READY_ROUTES.includes(path)) {
+      navigate(path);
+    } else {
+      setToast(label + " is coming soon.");
+    }
   }
 
   function goTab(name) {
-    if (name === "home") {
-      navigate("/dashboard");
-    } else if (name === "orders") {
-      navigate("/orders");
-    } else if (name === "services") {
-      navigate("/services");
-    } else if (name === "alerts") {
-      navigate("/alerts");
-    } else {
-      navigate("/profile");
-    }
+    const routes = {
+      home: "/dashboard",
+      orders: "/orders",
+      services: "/services",
+      alerts: "/alerts",
+      profile: "/profile",
+    };
+
+    navigate(routes[name] || "/dashboard");
   }
 
   async function logout() {
@@ -101,36 +128,47 @@ export default function CustomerDashboard() {
     }
   }
 
-  // Swipe the promo left or right
-  const onTouchStart = (e) => (touchX.current = e.touches[0].clientX);
+  const onTouchStart = (e) => {
+    touchX.current = e.touches[0].clientX;
+  };
+
   const onTouchEnd = (e) => {
     if (touchX.current === null) return;
+
     const dx = e.changedTouches[0].clientX - touchX.current;
     touchX.current = null;
+
     if (Math.abs(dx) < 40) return;
-    setSlide((s) => (dx < 0 ? (s + 1) % PROMOS.length : (s - 1 + PROMOS.length) % PROMOS.length));
+
+    setSlide((s) =>
+      dx < 0
+        ? (s + 1) % PROMOS.length
+        : (s - 1 + PROMOS.length) % PROMOS.length
+    );
   };
 
   return (
     <div className="lg-dash">
       <style>{css}</style>
 
-      {/* ================= HERO ================= */}
+      {/* HERO */}
       <header className="hero">
         <span className="bubble b1" />
         <span className="bubble b2" />
         <span className="bubble b3" />
 
         <div className="hero-inner">
-          {/* Top bar */}
           <div className="topbar">
             <div className="brand">
               <div className="brand-logo">
                 <LogoIcon />
               </div>
+
               <div>
                 <div className="brand-name">LaundryGo</div>
-                <div className="brand-tag">Fresh Clothes. Easy Tracking.</div>
+                <div className="brand-tag">
+                  Fresh Clothes. Easy Tracking.
+                </div>
               </div>
             </div>
 
@@ -144,6 +182,7 @@ export default function CustomerDashboard() {
                 <BellIcon />
                 <span className="red-dot" />
               </button>
+
               <div className="avatar-wrap">
                 <button
                   type="button"
@@ -154,13 +193,39 @@ export default function CustomerDashboard() {
                 >
                   {user.initials}
                 </button>
+
                 {menuOpen && (
                   <>
-                    <div className="menu-backdrop" onClick={() => setMenuOpen(false)} />
+                    <div
+                      className="menu-backdrop"
+                      onClick={() => setMenuOpen(false)}
+                    />
+
                     <div className="menu" role="menu">
-                      <strong>{user.name}</strong>
-                      <span>{user.id}</span>
-                      <button type="button" role="menuitem" onClick={logout}>
+                      <div className="menu-user">
+                        <strong>{user.name}</strong>
+                        <span>{user.id}</span>
+                      </div>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          navigate("/profile");
+                        }}
+                      >
+                        <ProfileIcon />
+                        My Profile
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="logout-button"
+                        onClick={logout}
+                      >
+                        <LogoutIcon />
                         Log out
                       </button>
                     </div>
@@ -171,20 +236,28 @@ export default function CustomerDashboard() {
           </div>
 
           <div className="hero-body">
-            {/* Greeting */}
             <div className="greeting">
               <p className="hello">{greeting()},</p>
-              <h1>{user.firstName}! 👋</h1>
+              <h1>{user.firstName}! <span>👋</span></h1>
+
               <p className="where">
                 <PinIcon />
                 <span>{user.address}</span>
               </p>
+
+              <div className="hero-caption">
+                Your laundry day, made easier.
+              </div>
             </div>
 
-            {/* Quick actions */}
             <nav className="quick" aria-label="Quick actions">
               {QUICK.map(({ key, label, path, Icon }) => (
-                <button key={key} type="button" className="quick-item" onClick={() => open(path, label)}>
+                <button
+                  key={key}
+                  type="button"
+                  className="quick-item"
+                  onClick={() => open(path, label)}
+                >
                   <span className={"quick-icon " + key}>
                     <Icon />
                   </span>
@@ -196,33 +269,69 @@ export default function CustomerDashboard() {
         </div>
       </header>
 
-      {/* ================= CONTENT ================= */}
+      {/* MAIN CONTENT */}
       <main className="content">
+        <div className="welcome-line">
+          <div>
+            <span className="section-kicker">CUSTOMER OVERVIEW</span>
+            <h2>Your Dashboard</h2>
+            <p>Here's what's happening with your laundry today.</p>
+          </div>
+
+          <div className="today-chip">
+            <span className="online-dot" />
+            LaundryGo
+          </div>
+        </div>
+
         <div className="top-grid">
           <div className="col">
-            {/* ---------- Promo carousel ---------- */}
+            {/* PROMOTIONS */}
             <section aria-label="Promotions">
-              <div className="promo" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+              <div
+                className="promo"
+                onTouchStart={onTouchStart}
+                onTouchEnd={onTouchEnd}
+              >
                 <div className="promo-text">
+                  <span className="promo-label">
+                    <SparkleIcon /> SPECIAL OFFER
+                  </span>
+
                   <h2>{promo.title}</h2>
                   <p>{promo.text}</p>
+
                   <strong className="promo-big">{promo.big}</strong>
                   <span className="promo-dates">{promo.dates}</span>
-                  <button type="button" className="promo-btn" onClick={() => open("/book", "Booking")}>
-                    Book Now
+
+                  <button
+                    type="button"
+                    className="promo-btn"
+                    onClick={() => open("/book", "Booking")}
+                  >
+                    Book Now <ArrowIcon />
                   </button>
                 </div>
+
                 <div className="promo-photo">
                   {!imageFailed ? (
-                    <img src="/images/promo.jpg" alt="" onError={() => setImageFailed(true)} />
+                    <img
+                      src="/images/promo.jpg"
+                      alt="LaundryGo promotion"
+                      onError={() => setImageFailed(true)}
+                    />
                   ) : (
                     <span className="promo-emoji">🧺</span>
                   )}
+
+                  <div className="promo-photo-overlay" />
                 </div>
+
                 <span className="promo-count">
-                  {slide + 1}/{PROMOS.length}
+                  {slide + 1} / {PROMOS.length}
                 </span>
               </div>
+
               <div className="dots">
                 {PROMOS.map((p, i) => (
                   <button
@@ -236,31 +345,68 @@ export default function CustomerDashboard() {
               </div>
             </section>
 
-            {/* ---------- Laundry in progress ---------- */}
+            {/* CURRENT ORDER */}
             <section className="progress card" aria-label="Laundry in progress">
+              <div className="section-heading">
+                <div>
+                  <span className="section-kicker">LIVE ORDER UPDATE</span>
+                  <h2>Laundry in Progress</h2>
+                </div>
+
+                <span className="live-indicator">
+                  <span />
+                  LIVE
+                </span>
+              </div>
+
               <div className="progress-top">
                 <div>
-                  <p className="eyebrow">Laundry in Progress</p>
+                  <p className="eyebrow">ORDER REFERENCE</p>
                   <h2 className="order-no">#{CURRENT_ORDER.id}</h2>
                   <p className="service">{CURRENT_ORDER.service}</p>
-                  <p className="weight">Final Weight: {CURRENT_ORDER.weight}</p>
+                  <p className="weight">
+                    <ScaleIcon /> Final Weight: {CURRENT_ORDER.weight}
+                  </p>
                 </div>
+
                 <div className="progress-right">
-                  <strong className="total">{CURRENT_ORDER.total}</strong>
                   <span className="total-label">Final Total</span>
+                  <strong className="total">{CURRENT_ORDER.total}</strong>
                   <span className="pill teal">{STAGES[CURRENT_STAGE]}</span>
                 </div>
               </div>
 
+              <div className="progress-divider" />
+
+              <div className="stage-heading">
+                <span>Order progress</span>
+                <span>{Math.round(((CURRENT_STAGE + 1) / STAGES.length) * 100)}%</span>
+              </div>
+
+              <div className="progress-bar">
+                <span
+                  style={{
+                    width: `${((CURRENT_STAGE + 1) / STAGES.length) * 100}%`,
+                  }}
+                />
+              </div>
+
               <ol className="stages">
                 {STAGES.map((label, i) => {
-                  const state = i < CURRENT_STAGE ? "done" : i === CURRENT_STAGE ? "current" : "todo";
+                  const state =
+                    i < CURRENT_STAGE
+                      ? "done"
+                      : i === CURRENT_STAGE
+                        ? "current"
+                        : "todo";
+
                   return (
                     <li key={label} className={"stage " + state}>
                       <span className="stage-dot">
                         {state === "done" && <CheckIcon />}
                         {state === "current" && <i />}
                       </span>
+
                       <span className="stage-label">{label}</span>
                     </li>
                   );
@@ -268,28 +414,54 @@ export default function CustomerDashboard() {
               </ol>
 
               <div className="current">
-                <div>
-                  <p className="current-eyebrow">Current Status</p>
-                  <p className="current-name">{STAGES[CURRENT_STAGE].toUpperCase()}</p>
-                  <p className="current-note">Order details update automatically</p>
+                <div className="current-info">
+                  <span className="current-icon">
+                    <WashingIcon />
+                  </span>
+
+                  <div>
+                    <p className="current-eyebrow">CURRENT STATUS</p>
+                    <p className="current-name">
+                      {STAGES[CURRENT_STAGE].toUpperCase()}
+                    </p>
+                    <p className="current-note">
+                      Order details update automatically
+                    </p>
+                  </div>
                 </div>
-                <button type="button" className="track-btn" onClick={() => open("/orders/" + CURRENT_ORDER.id, "Order tracking")}>
-                  Track Order
+
+                <button
+                  type="button"
+                  className="track-btn"
+                  onClick={() =>
+                    open("/orders/" + CURRENT_ORDER.id, "Order tracking")
+                  }
+                >
+                  Track Order <ArrowIcon />
                 </button>
               </div>
             </section>
           </div>
 
-          {/* ---------- My Orders ---------- */}
-          <section className="block" ref={ordersRef}>
+          {/* MY ORDERS */}
+          <section className="block orders-block">
             <div className="block-head">
-              <h2>
-                My Orders <span className="count">{TOTAL_ORDERS}</span>
-              </h2>
-              <button type="button" className="see-all" onClick={() => open("/orders", "Orders")}>
-                See All
+              <div>
+                <span className="section-kicker">YOUR LAUNDRY</span>
+                <h2>
+                  My Orders <span className="count">{TOTAL_ORDERS}</span>
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                className="see-all"
+                onClick={() => open("/orders", "Orders")}
+              >
+                View All <ArrowIcon />
               </button>
             </div>
+
             <p className="label">Active Orders</p>
 
             <div className="orders">
@@ -298,73 +470,122 @@ export default function CustomerDashboard() {
                   <div className="order-top">
                     <div className="order-id">
                       #{o.id}
-                      <span className={"tag " + o.tag.toLowerCase()}>{o.tag}</span>
+                      <span className={"tag " + o.tag.toLowerCase()}>
+                        {o.tag}
+                      </span>
                     </div>
+
                     <div className="order-price">{o.price}</div>
                   </div>
+
                   <p className="order-meta">{o.meta}</p>
+
                   <div className="order-bottom">
                     <span className={"pill " + o.tone}>{o.status}</span>
+
                     {o.ready && (
-                      <button type="button" className="qr-btn" onClick={() => setQrOrder(o)}>
-                        <QrIcon /> QR
+                      <button
+                        type="button"
+                        className="qr-btn"
+                        onClick={() => setQrOrder(o)}
+                      >
+                        <QrIcon /> Claim QR
                       </button>
                     )}
                   </div>
-                  {o.ready && <p className="ready-note">🎉 Ready to pick up!</p>}
+
+                  {o.ready && (
+                    <p className="ready-note">
+                      <CheckCircleIcon /> Your laundry is ready for pickup!
+                    </p>
+                  )}
                 </article>
               ))}
             </div>
+
+            <button
+              type="button"
+              className="orders-footer"
+              onClick={() => open("/orders", "Orders")}
+            >
+              Manage all your orders <ArrowIcon />
+            </button>
           </section>
         </div>
 
-        {/* ---------- Services & Pricing ---------- */}
-        <section className="block" ref={servicesRef}>
+        {/* SERVICES */}
+        <section className="block">
           <div className="block-head">
-            <h2>Services &amp; Pricing</h2>
-            <button type="button" className="see-all" onClick={() => open("/services", "Services")}>
-              See All
+            <div>
+              <span className="section-kicker">OUR SERVICES</span>
+              <h2>Services &amp; Pricing</h2>
+            </div>
+
+            <button
+              type="button"
+              className="see-all"
+              onClick={() => open("/services", "Services")}
+            >
+              View All <ArrowIcon />
             </button>
           </div>
+
           <p className="label">What We Offer</p>
 
           <div className="info">
-            <span aria-hidden="true">ℹ️</span>
+            <span className="info-icon"><InfoIcon /></span>
             <div>
-              <strong>Browse only — no booking here</strong>
-              <p>To place an order, use Book Now on the quick actions above.</p>
+              <strong>Browse our laundry services</strong>
+              <p>
+                These are our available services. To place an order, use Book
+                Now above.
+              </p>
             </div>
           </div>
 
           <div className="services">
             {SERVICES.map((s) => (
               <article className="service-card card" key={s.name}>
-                <div className="service-top">
-                  <h3>
-                    {s.emoji} {s.name}
-                  </h3>
-                  <strong>{s.price}</strong>
+                <div className="service-card-icon">{s.emoji}</div>
+
+                <div className="service-card-content">
+                  <div className="service-top">
+                    <h3>{s.name}</h3>
+                    <strong>{s.price}</strong>
+                  </div>
+
+                  <p className="service-desc">{s.desc}</p>
+
+                  <span className="est">
+                    <ClockIcon /> {s.est}
+                  </span>
                 </div>
-                <p className="service-desc">{s.desc}</p>
-                <span className="est">⏱ {s.est}</span>
               </article>
             ))}
           </div>
         </section>
 
-        {/* ---------- Helpful Tips ---------- */}
+        {/* TIPS */}
         <section className="block">
           <div className="block-head">
-            <h2>Helpful Tips</h2>
+            <div>
+              <span className="section-kicker">A LITTLE GUIDANCE</span>
+              <h2>Helpful Tips</h2>
+            </div>
           </div>
+
           <p className="label">Laundry Preparation</p>
 
           <div className="tips">
-            {TIPS.map((t) => (
+            {TIPS.map((t, i) => (
               <article className="tip card" key={t.title}>
-                <span className="tip-icon" aria-hidden="true">
-                  {t.emoji}
-                </span>
+                <div className="tip-top">
+                  <span className="tip-icon">{t.emoji}</span>
+                  <span className="tip-number">
+                    0{i + 1}
+                  </span>
+                </div>
+
                 <h3>{t.title}</h3>
                 <p>{t.text}</p>
               </article>
@@ -372,18 +593,23 @@ export default function CustomerDashboard() {
           </div>
         </section>
 
-        {/* ---------- Pickup & Help ---------- */}
+        {/* PICKUP AND HELP */}
         <section className="block">
           <div className="block-head">
-            <h2>Pickup &amp; Help</h2>
+            <div>
+              <span className="section-kicker">WE'RE HERE TO HELP</span>
+              <h2>Pickup &amp; Help</h2>
+            </div>
           </div>
 
           <div className="pickup-grid">
             <div className="card steps">
               <p className="label">Getting Your Clothes Back</p>
+
               {PICKUP_STEPS.map((s, i) => (
                 <div className="step" key={s.title}>
                   <span className="step-no">{i + 1}</span>
+
                   <div>
                     <h3>{s.title}</h3>
                     <p>{s.text}</p>
@@ -393,19 +619,24 @@ export default function CustomerDashboard() {
             </div>
 
             <div className="card help">
-              <span className="help-icon" aria-hidden="true">
-                💬
+              <span className="help-icon">
+                <MessageIcon />
               </span>
+
               <div>
+                <span className="section-kicker">CUSTOMER SUPPORT</span>
                 <h3>Need Help?</h3>
-                <p>For questions about your laundry, ask the team at the store in Cebu City, Cebu.</p>
+                <p>
+                  For questions about your laundry, ask the team at the store
+                  in Cebu City, Cebu.
+                </p>
               </div>
             </div>
           </div>
         </section>
       </main>
 
-      {/* ================= BOTTOM NAV ================= */}
+      {/* BOTTOM NAVIGATION */}
       <nav className="tabbar" aria-label="Main">
         {TABS.map(({ key, label, Icon }) => (
           <button
@@ -421,16 +652,41 @@ export default function CustomerDashboard() {
         ))}
       </nav>
 
-      {/* ================= QR POP-UP ================= */}
+      {/* QR MODAL */}
       {qrOrder && (
         <div className="overlay" onClick={() => setQrOrder(null)}>
-          <div className="modal" role="dialog" aria-modal="true" aria-label="Claim code" onClick={(e) => e.stopPropagation()}>
-            <p className="eyebrow">Claim Code</p>
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Claim code"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="modal-close"
+              aria-label="Close"
+              onClick={() => setQrOrder(null)}
+            >
+              ×
+            </button>
+
+            <span className="modal-icon"><QrIcon /></span>
+            <p className="eyebrow">YOUR PICKUP CLAIM CODE</p>
             <h2 className="order-no">#{qrOrder.id}</h2>
+
             <QrPlaceholder value={qrOrder.id} />
-            <p className="modal-note">Show this code at the counter to claim your laundry.</p>
-            <button type="button" className="track-btn wide" onClick={() => setQrOrder(null)}>
-              Close
+
+            <p className="modal-note">
+              Show this code to our staff at the counter to claim your laundry.
+            </p>
+
+            <button
+              type="button"
+              className="track-btn wide"
+              onClick={() => setQrOrder(null)}
+            >
+              Done
             </button>
           </div>
         </div>
@@ -438,6 +694,7 @@ export default function CustomerDashboard() {
 
       {toast && (
         <div className="toast" role="status">
+          <CheckCircleIcon />
           {toast}
         </div>
       )}
@@ -445,42 +702,67 @@ export default function CustomerDashboard() {
   );
 }
 
-/* ---------- Small JSX pieces ---------- */
+/* QR PLACEHOLDER */
 
-// NOTE: This is a look-alike picture, not a real scannable QR code.
-// For a real one, install "qrcode.react" and use <QRCodeSVG value={value} />.
 function QrPlaceholder({ value }) {
   const size = 21;
 
   const cells = useMemo(() => {
     let seed = 0;
-    for (const ch of value) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+
+    for (const ch of value) {
+      seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    }
+
     const out = [];
+
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
-        const inCorner = (x < 7 && y < 7) || (x >= size - 7 && y < 7) || (x < 7 && y >= size - 7);
+        const inCorner =
+          (x < 7 && y < 7) ||
+          (x >= size - 7 && y < 7) ||
+          (x < 7 && y >= size - 7);
+
         if (inCorner) continue;
+
         seed = (seed * 1664525 + 1013904223) >>> 0;
+
         if (seed >>> 28 > 6) out.push([x, y]);
       }
     }
+
     return out;
   }, [value]);
 
   const corner = (x, y) => (
     <g key={x + "-" + y}>
-      <rect x={x} y={y} width="7" height="7" fill="#0d1b4a" />
+      <rect x={x} y={y} width="7" height="7" fill="#102b48" />
       <rect x={x + 1} y={y + 1} width="5" height="5" fill="#fff" />
-      <rect x={x + 2} y={y + 2} width="3" height="3" fill="#0d1b4a" />
+      <rect x={x + 2} y={y + 2} width="3" height="3" fill="#102b48" />
     </g>
   );
 
   return (
-    <svg className="qr" viewBox={"0 0 " + size + " " + size} shapeRendering="crispEdges" role="img" aria-label="Claim code">
+    <svg
+      className="qr"
+      viewBox={"0 0 " + size + " " + size}
+      shapeRendering="crispEdges"
+      role="img"
+      aria-label="Claim code"
+    >
       <rect width={size} height={size} fill="#fff" />
+
       {cells.map(([x, y]) => (
-        <rect key={x + "," + y} x={x} y={y} width="1" height="1" fill="#0d1b4a" />
+        <rect
+          key={x + "," + y}
+          x={x}
+          y={y}
+          width="1"
+          height="1"
+          fill="#102b48"
+        />
       ))}
+
       {corner(0, 0)}
       {corner(size - 7, 0)}
       {corner(0, size - 7)}
@@ -488,7 +770,7 @@ function QrPlaceholder({ value }) {
   );
 }
 
-/* ---------- Icons ---------- */
+/* ICONS */
 
 const base = {
   width: 22,
@@ -503,95 +785,166 @@ const base = {
 };
 
 const PlusIcon = () => (
-  <svg {...base} strokeWidth="2.4">
+  <svg {...base}>
     <path d="M12 5v14M5 12h14" />
   </svg>
 );
+
 const ClipboardIcon = () => (
   <svg {...base}>
     <rect x="5" y="4" width="14" height="17" rx="2.5" />
     <path d="M9 4.5h6M9 11h6M9 15h4" />
   </svg>
 );
+
 const CardIcon = () => (
   <svg {...base}>
     <rect x="3" y="5" width="18" height="14" rx="3" />
     <path d="M3 10h18M7 15h3" />
   </svg>
 );
+
 const BellIcon = () => (
   <svg {...base}>
     <path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z" />
     <path d="M10 20a2 2 0 004 0" />
   </svg>
 );
+
 const HomeIcon = () => (
   <svg {...base}>
     <path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z" />
   </svg>
 );
+
 const OrdersIcon = () => (
   <svg {...base}>
     <path d="M6 3h9l4 4v13a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1z" />
     <path d="M9 12h7M9 16h5" />
   </svg>
 );
+
 const ServicesIcon = () => (
   <svg {...base}>
     <circle cx="11" cy="13" r="7" />
-    <path d="M11 9v4l2.5 1.5" />
-    <path d="M17.5 4.5l2 2M20 3l-1 3" />
+    <path d="M11 9v4l2.5 1.5M17.5 4.5l2 2M20 3l-1 3" />
   </svg>
 );
+
 const ProfileIcon = () => (
   <svg {...base}>
     <circle cx="12" cy="8" r="4" />
     <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
   </svg>
 );
+
 const PinIcon = () => (
-  <svg {...base} width="13" height="13" strokeWidth="2">
+  <svg {...base} width="13" height="13">
     <path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z" />
     <circle cx="12" cy="9.5" r="2.5" />
   </svg>
 );
+
 const CheckIcon = () => (
   <svg {...base} width="12" height="12" strokeWidth="3.2">
     <path d="M5 12.5l4.5 4.5L19 7.5" />
   </svg>
 );
+
 const QrIcon = () => (
-  <svg {...base} width="15" height="15">
+  <svg {...base} width="18" height="18">
     <rect x="3" y="3" width="7" height="7" rx="1" />
     <rect x="14" y="3" width="7" height="7" rx="1" />
     <rect x="3" y="14" width="7" height="7" rx="1" />
     <path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" />
   </svg>
 );
+
 const LogoIcon = () => (
-  <svg width="26" height="26" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <svg width="28" height="28" viewBox="0 0 40 40" fill="none">
     <defs>
       <linearGradient id="lgDashLogo" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#4fc7da" />
-        <stop offset="1" stopColor="#1b8a9f" />
+        <stop offset="0" stopColor="#55d5dc" />
+        <stop offset="1" stopColor="#128caa" />
       </linearGradient>
     </defs>
+
     <circle cx="20" cy="20" r="16" stroke="url(#lgDashLogo)" strokeWidth="2.8" />
     <circle cx="20" cy="20" r="9" stroke="url(#lgDashLogo)" strokeWidth="2.8" />
-    <path d="M13.5 21c2-2.4 4 2.4 6.5 0s4.5-2.4 6.5 0" stroke="url(#lgDashLogo)" strokeWidth="2" strokeLinecap="round" />
-    <circle cx="12" cy="9.5" r="1.2" fill="#1b8a9f" />
-    <circle cx="16" cy="9.5" r="1.2" fill="#1b8a9f" />
+    <path
+      d="M13.5 21c2-2.4 4 2.4 6.5 0s4.5-2.4 6.5 0"
+      stroke="url(#lgDashLogo)"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+    <circle cx="12" cy="9.5" r="1.2" fill="#128caa" />
+    <circle cx="16" cy="9.5" r="1.2" fill="#128caa" />
   </svg>
 );
 
-/* ╔═══════════════════════════════════════════════════╗
-   ║  PART 2 — DATA & LOGIC                            ║
-   ║  Change the text and numbers here                 ║
-   ╚═══════════════════════════════════════════════════╝ */
+const ArrowIcon = () => (
+  <svg {...base} width="15" height="15">
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
 
-/* ---------- Pages that already exist ----------
-   Add a path here when you build that page. Until then,
-   tapping it shows a "coming soon" message. */
+const SparkleIcon = () => (
+  <svg {...base} width="14" height="14">
+    <path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2z" />
+  </svg>
+);
+
+const ScaleIcon = () => (
+  <svg {...base} width="15" height="15">
+    <path d="M12 3v18M5 7h14M5 7l-3 7h6L5 7zM19 7l-3 7h6l-3-7zM8 21h8" />
+  </svg>
+);
+
+const WashingIcon = () => (
+  <svg {...base} width="21" height="21">
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <circle cx="12" cy="13" r="5" />
+    <path d="M8 6h.01M11 6h.01M9 13c1.5-2 4.5-2 6 0" />
+  </svg>
+);
+
+const ClockIcon = () => (
+  <svg {...base} width="14" height="14">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </svg>
+);
+
+const InfoIcon = () => (
+  <svg {...base} width="19" height="19">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5M12 8h.01" />
+  </svg>
+);
+
+const CheckCircleIcon = () => (
+  <svg {...base} width="15" height="15">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8 12l3 3 5-6" />
+  </svg>
+);
+
+const MessageIcon = () => (
+  <svg {...base} width="22" height="22">
+    <path d="M21 11.5a8.5 8.5 0 01-12.7 7.4L3 21l2.1-5.3A8.5 8.5 0 1121 11.5z" />
+    <path d="M8 11h8M8 14h5" />
+  </svg>
+);
+
+const LogoutIcon = () => (
+  <svg {...base} width="17" height="17">
+    <path d="M10 17l5-5-5-5M15 12H3" />
+    <path d="M12 3h6a2 2 0 012 2v14a2 2 0 01-2 2h-6" />
+  </svg>
+);
+
+/* DATA */
+
 const READY_ROUTES = [
   "/dashboard",
   "/login",
@@ -603,7 +956,6 @@ const READY_ROUTES = [
   "/profile",
 ];
 
-/* ---------- The four quick buttons ---------- */
 const QUICK = [
   { key: "book", label: "Book Now", path: "/book", Icon: PlusIcon },
   { key: "orders", label: "My Orders", path: "/orders", Icon: ClipboardIcon },
@@ -611,7 +963,6 @@ const QUICK = [
   { key: "alerts", label: "Notifications", path: "/alerts", Icon: BellIcon },
 ];
 
-/* ---------- Bottom tabs ---------- */
 const TABS = [
   { key: "home", label: "Home", Icon: HomeIcon },
   { key: "orders", label: "Orders", Icon: OrdersIcon },
@@ -620,7 +971,6 @@ const TABS = [
   { key: "profile", label: "Profile", Icon: ProfileIcon },
 ];
 
-/* ---------- Promos (these will come from the admin side later) ---------- */
 const PROMOS = [
   {
     title: "WEEKLY WASH DEAL 🧺",
@@ -648,7 +998,6 @@ const PROMOS = [
   },
 ];
 
-/* ---------- Laundry in progress ---------- */
 const STAGES = [
   "Received",
   "Weighed",
@@ -659,7 +1008,8 @@ const STAGES = [
   "Ready for Pickup",
   "Released",
 ];
-const CURRENT_STAGE = 3; // 0 = Received ... 3 = Washing
+
+const CURRENT_STAGE = 3;
 
 const CURRENT_ORDER = {
   id: "LG-2001",
@@ -668,16 +1018,44 @@ const CURRENT_ORDER = {
   total: "₱186",
 };
 
-/* ---------- My orders ---------- */
-const TOTAL_ORDERS = 8; // the number next to "My Orders"
+const TOTAL_ORDERS = 8;
+
 const ORDERS = [
-  { id: "LG-1001", tag: "BOOKING", price: "~₱135", meta: "~3 kg · Wash & Fold", status: "Pending Approval", tone: "amber" },
-  { id: "LG-2001", tag: "ACTIVE", price: "₱186", meta: "6.2 kg · Wash, Dry & Fold", status: "Washing", tone: "blue" },
-  { id: "LG-2002", tag: "BOOKING", price: "₱220", meta: "5.5 kg · Wash & Dry", status: "Processing", tone: "blue" },
-  { id: "LG-2003", tag: "READY", price: "₱180", meta: "4 kg · Wash & Fold", status: "Ready for Pickup", tone: "green", ready: true },
+  {
+    id: "LG-1001",
+    tag: "BOOKING",
+    price: "~₱135",
+    meta: "~3 kg · Wash & Fold",
+    status: "Pending Approval",
+    tone: "amber",
+  },
+  {
+    id: "LG-2001",
+    tag: "ACTIVE",
+    price: "₱186",
+    meta: "6.2 kg · Wash, Dry & Fold",
+    status: "Washing",
+    tone: "blue",
+  },
+  {
+    id: "LG-2002",
+    tag: "BOOKING",
+    price: "₱220",
+    meta: "5.5 kg · Wash & Dry",
+    status: "Processing",
+    tone: "blue",
+  },
+  {
+    id: "LG-2003",
+    tag: "READY",
+    price: "₱180",
+    meta: "4 kg · Wash & Fold",
+    status: "Ready for Pickup",
+    tone: "green",
+    ready: true,
+  },
 ];
 
-/* ---------- Services ---------- */
 const SERVICES = [
   {
     emoji: "✨",
@@ -702,15 +1080,29 @@ const SERVICES = [
   },
 ];
 
-/* ---------- Tips ---------- */
 const TIPS = [
-  { emoji: "👕", title: "Sort by Color", text: "Separate darks, lights, and whites to prevent color bleeding." },
-  { emoji: "🔍", title: "Check Pockets", text: "Remove all items from pockets before drop-off." },
-  { emoji: "🏷️", title: "Read Care Labels", text: "Flag delicate items so our team handles them with care." },
-  { emoji: "📦", title: "Use a Laundry Bag", text: "Pack items in a bag for easy drop-off and pickup." },
+  {
+    emoji: "👕",
+    title: "Sort by Color",
+    text: "Separate darks, lights, and whites to prevent color bleeding.",
+  },
+  {
+    emoji: "🔍",
+    title: "Check Pockets",
+    text: "Remove all items from pockets before drop-off.",
+  },
+  {
+    emoji: "🏷️",
+    title: "Read Care Labels",
+    text: "Flag delicate items so our team handles them with care.",
+  },
+  {
+    emoji: "📦",
+    title: "Use a Laundry Bag",
+    text: "Pack items in a bag for easy drop-off and pickup.",
+  },
 ];
 
-/* ---------- Pickup steps ---------- */
 const PICKUP_STEPS = [
   {
     title: 'Wait for the "Ready for Pickup" notification',
@@ -726,449 +1118,1783 @@ const PICKUP_STEPS = [
   },
 ];
 
-/* ---------- Helpers ---------- */
-
 function greeting() {
   const hour = new Date().getHours();
+
   if (hour < 12) return "Good morning";
   if (hour < 18) return "Good afternoon";
+
   return "Good evening";
 }
 
-/* ╔═══════════════════════════════════════════════════╗
-   ║  PART 3 — CSS  (how it looks)                     ║
-   ║  All rules are scoped to .lg-dash                 ║
-   ╚═══════════════════════════════════════════════════╝ */
+/* PREMIUM RESPONSIVE DESIGN */
 
 const css = `
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
-
-.lg-dash, .lg-dash * { box-sizing: border-box; }
-.lg-dash h1, .lg-dash h2, .lg-dash h3, .lg-dash p, .lg-dash ol { margin: 0; padding: 0; }
-.lg-dash button { font: inherit; cursor: pointer; }
+.lg-dash,
+.lg-dash * {
+  box-sizing: border-box;
+}
 
 .lg-dash {
-  --teal: #33b5c9;
-  --teal-dark: #1b8a9f;
-  --teal-text: #2394a8;
-  --teal-soft: #dff4f8;
-  --navy: #0d1b4a;
-  --muted: #8a9bb5;
-  --text: #66758f;
-  --bg: #f4fbfc;
-  --green: #1f9d55;
-  --blue: #3b82f6;
+  --teal: #16a6b9;
+  --teal-dark: #087f91;
+  --teal-light: #e7f8fa;
+  --navy: #15334b;
+  --muted: #8395a7;
+  --text: #63788b;
+  --bg: #f4f8fb;
+  --border: #e8eff3;
+  --green: #15966a;
+  --blue: #3979d7;
 
   min-height: 100vh;
   background: var(--bg);
-  font-family: "Inter", sans-serif;
   color: var(--navy);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
   -webkit-font-smoothing: antialiased;
 }
 
-/* ================= PHONE (default) ================= */
+.lg-dash h1,
+.lg-dash h2,
+.lg-dash h3,
+.lg-dash p,
+.lg-dash ol {
+  margin: 0;
+  padding: 0;
+}
 
-/* ---------- Hero ---------- */
-.hero {
+.lg-dash button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.lg-dash button:focus-visible {
+  outline: 3px solid rgba(22,166,185,.3);
+  outline-offset: 3px;
+}
+
+/* LOADING */
+
+.lg-loading {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  background: #f4f8fb;
+  color: #15334b;
+  font: 600 14px Inter, sans-serif;
+}
+
+.lg-loader {
+  width: 42px;
+  height: 42px;
+  border: 4px solid #dceef1;
+  border-top-color: #16a6b9;
+  border-radius: 50%;
+  animation: lg-spin .8s linear infinite;
+}
+
+.lg-error {
+  margin: 30px;
+  padding: 18px;
+  border-radius: 14px;
+  background: #fff0f0;
+  color: #b42318;
+}
+
+@keyframes lg-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* HERO */
+
+.lg-dash .hero {
   position: relative;
   overflow: hidden;
-  padding: 24px 0 26px;
-  background: linear-gradient(180deg, #2c9fb6 0%, #43b9cd 45%, #bfe9f0 82%, var(--bg) 100%);
+  padding: 22px 0 48px;
+  background:
+    radial-gradient(circle at 90% 5%, rgba(255,255,255,.19), transparent 25%),
+    linear-gradient(125deg, #087f96 0%, #13a7ba 48%, #64c9d2 100%);
 }
-.hero-inner { position: relative; max-width: 1100px; margin: 0 auto; padding: 0 16px; }
-.bubble { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, 0.16); }
-.b1 { width: 90px; height: 90px; top: -20px; left: 46%; }
-.b2 { width: 54px; height: 54px; top: 74px; right: -14px; }
-.b3 { width: 70px; height: 70px; top: 40px; left: -24px; }
 
-.topbar { display: flex; align-items: center; justify-content: space-between; }
-.brand { display: flex; align-items: center; gap: 10px; }
-.brand-logo {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
+.lg-dash .hero-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 1280px;
+  margin: auto;
+  padding: 0 22px;
+}
+
+.lg-dash .bubble {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255,.09);
+  pointer-events: none;
+}
+
+.lg-dash .b1 {
+  width: 180px;
+  height: 180px;
+  top: -100px;
+  left: 42%;
+}
+
+.lg-dash .b2 {
+  width: 110px;
+  height: 110px;
+  right: 8%;
+  bottom: -35px;
+}
+
+.lg-dash .b3 {
+  width: 75px;
+  height: 75px;
+  left: -25px;
+  bottom: 35px;
+}
+
+/* HEADER */
+
+.lg-dash .topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.lg-dash .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lg-dash .brand-logo {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
   background: #fff;
   display: grid;
   place-items: center;
-  box-shadow: 0 4px 12px rgba(13, 27, 74, 0.12);
+  box-shadow: 0 6px 18px rgba(9,55,74,.15);
 }
-.brand-name { font-size: 15px; font-weight: 800; color: var(--navy); line-height: 1.2; }
-.brand-tag { font-size: 10.5px; color: var(--navy); opacity: 0.8; margin-top: 1px; }
 
-.top-actions { display: flex; align-items: center; gap: 10px; }
-.round-btn {
+.lg-dash .brand-name {
+  font-size: 19px;
+  font-weight: 850;
+  color: #fff;
+  letter-spacing: -.5px;
+}
+
+.lg-dash .brand-tag {
+  margin-top: 3px;
+  font-size: 11px;
+  color: rgba(255,255,255,.83);
+}
+
+.lg-dash .top-actions {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.lg-dash .round-btn {
   position: relative;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.7);
-  background: rgba(255, 255, 255, 0.22);
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 14px;
+  background: rgba(255,255,255,.15);
   color: #fff;
   display: grid;
   place-items: center;
+  transition: .2s ease;
 }
-.round-btn svg { width: 18px; height: 18px; }
-.round-btn.avatar { font-size: 12px; font-weight: 700; letter-spacing: 0.02em; }
-.red-dot {
+
+.lg-dash .round-btn:hover {
+  background: rgba(255,255,255,.27);
+  transform: translateY(-2px);
+}
+
+.lg-dash .round-btn.avatar {
+  border-radius: 50%;
+  background: #fff;
+  color: var(--teal-dark);
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.lg-dash .red-dot {
   position: absolute;
-  top: 4px;
-  right: 5px;
+  top: 7px;
+  right: 7px;
   width: 9px;
   height: 9px;
+  border: 2px solid #fff;
   border-radius: 50%;
-  background: #ef4444;
-  border: 1.5px solid #fff;
+  background: #fa6565;
 }
 
-.avatar-wrap { position: relative; }
-.menu-backdrop { position: fixed; inset: 0; z-index: 30; }
-.menu {
+.lg-dash .avatar-wrap {
+  position: relative;
+}
+
+.lg-dash .menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+
+.lg-dash .menu {
   position: absolute;
-  top: 44px;
+  top: 52px;
   right: 0;
   z-index: 31;
-  min-width: 190px;
-  padding: 14px;
-  border-radius: 16px;
+  width: 225px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 17px;
   background: #fff;
-  box-shadow: 0 12px 30px rgba(13, 27, 74, 0.2);
+  box-shadow: 0 18px 45px rgba(17,48,69,.18);
+}
+
+.lg-dash .menu-user {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 5px;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
 }
-.menu strong { font-size: 14px; color: var(--navy); }
-.menu span { font-size: 12px; color: var(--muted); word-break: break-all; }
-.menu button {
-  margin-top: 10px;
-  height: 36px;
+
+.lg-dash .menu strong {
+  font-size: 14px;
+  color: var(--navy);
+}
+
+.lg-dash .menu span {
+  font-size: 11px;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.lg-dash .menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 5px;
+  padding: 11px 12px;
   border: 0;
   border-radius: 10px;
-  background: var(--teal-soft);
-  color: var(--teal-dark);
+  background: transparent;
+  color: var(--navy);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 650;
+  text-align: left;
 }
 
-/* Greeting */
-.hero-body { margin-top: 22px; }
-.hello { font-size: 14px; font-weight: 500; color: var(--navy); }
-.greeting h1 { margin-top: 2px; font-size: 24px; font-weight: 800; letter-spacing: -0.01em; color: var(--navy); }
-.where { margin-top: 6px; display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--navy); }
-.where span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
-
-/* Quick actions */
-.quick {
-  margin-top: 18px;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  padding: 16px 8px 14px;
-  background: #fff;
-  border-radius: 22px;
-  box-shadow: 0 10px 26px rgba(13, 27, 74, 0.1);
-}
-.quick-item { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0; }
-.quick-icon { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; transition: transform 0.15s ease; }
-.quick-item:hover .quick-icon { transform: translateY(-2px); }
-.quick-icon.book { background: #2fb0c4; color: #fff; }
-.quick-icon.orders { background: #dcf4f8; color: var(--teal-text); }
-.quick-icon.payment { background: #ece8ff; color: #6b4fd8; }
-.quick-icon.alerts { background: #ffeedd; color: #e8872b; }
-.quick-label { font-size: 10.5px; font-weight: 600; color: var(--navy); }
-
-/* ---------- Content ---------- */
-.content { max-width: 1100px; margin: 0 auto; padding: 8px 16px 120px; }
-.col { display: flex; flex-direction: column; gap: 20px; }
-.block { margin-top: 28px; }
-
-.card {
-  background: #fff;
-  border-radius: 22px;
-  box-shadow: 0 6px 20px rgba(13, 27, 74, 0.07);
+.lg-dash .menu button:hover {
+  background: var(--teal-light);
+  color: var(--teal-dark);
 }
 
-.block-head { display: flex; align-items: center; justify-content: space-between; }
-.block-head h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
-.count {
-  min-width: 24px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--teal-soft);
-  color: var(--teal-text);
-  font-size: 12px;
-  font-weight: 700;
-  display: inline-grid;
-  place-items: center;
+.lg-dash .menu .logout-button {
+  color: #d34c4c;
 }
-.see-all { border: 0; background: none; padding: 0; font-size: 12.5px; font-weight: 700; color: var(--teal-text); }
-.see-all:hover { text-decoration: underline; }
-.label { margin: 12px 0 12px; font-size: 13px; font-weight: 700; color: var(--text); }
 
-/* ---------- Promo ---------- */
-.promo {
-  position: relative;
-  display: grid;
-  grid-template-columns: 56% 44%;
-  min-height: 160px;
-  border-radius: 22px;
-  overflow: hidden;
-  background: #2fa3b8;
-  box-shadow: 0 8px 22px rgba(47, 163, 184, 0.3);
-}
-.promo-text {
-  padding: 16px 12px 16px 16px;
-  color: #fff;
-  background: linear-gradient(135deg, #2c9fb6, #3db6ca);
+/* GREETING */
+
+.lg-dash .hero-body {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  gap: 25px;
+  margin-top: 35px;
 }
-.promo-text h2 { font-size: 13.5px; font-weight: 800; letter-spacing: 0.01em; }
-.promo-text p { font-size: 11px; line-height: 1.4; opacity: 0.92; }
-.promo-big { margin-top: 4px; font-size: 20px; font-weight: 800; line-height: 1.1; }
-.promo-dates { font-size: 10px; opacity: 0.85; }
-.promo-btn {
-  margin-top: auto;
-  height: 30px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  background: #fff;
-  color: var(--teal-dark);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+
+.lg-dash .hello {
+  color: rgba(255,255,255,.85);
+  font-size: 14px;
+  font-weight: 550;
 }
-.promo-photo {
-  display: grid;
-  place-items: center;
-  background: linear-gradient(160deg, #dff3fb, #9fd7ee);
-}
-.promo-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.promo-emoji { font-size: 56px; }
-.promo-count {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(13, 27, 74, 0.4);
+
+.lg-dash .greeting h1 {
+  margin-top: 5px;
   color: #fff;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: clamp(28px, 5vw, 39px);
+  font-weight: 850;
+  letter-spacing: -1.3px;
 }
-.dots { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
-.dot { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 999px; background: #c9d6dd; transition: width 0.2s ease, background 0.2s ease; }
-.dot.on { width: 20px; background: var(--teal); }
 
-/* ---------- Laundry in progress ---------- */
-.progress { padding: 18px 16px 16px; }
-.progress-top { display: flex; justify-content: space-between; gap: 12px; }
-.eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
-.order-no { margin-top: 6px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
-.service { margin-top: 4px; font-size: 14px; font-weight: 500; }
-.weight { margin-top: 3px; font-size: 11.5px; color: var(--muted); }
-.progress-right { display: flex; flex-direction: column; align-items: flex-end; }
-.total { font-size: 28px; font-weight: 800; line-height: 1.1; color: var(--teal-text); }
-.total-label { margin-top: 2px; font-size: 10px; color: var(--muted); }
-.progress-right .pill { margin-top: 10px; }
+.lg-dash .greeting h1 span {
+  font-size: .75em;
+}
 
-.pill {
-  display: inline-flex;
+.lg-dash .where {
+  display: flex;
   align-items: center;
-  height: 26px;
-  padding: 0 14px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
+  gap: 7px;
+  margin-top: 10px;
+  color: rgba(255,255,255,.87);
+  font-size: 12px;
+}
+
+.lg-dash .where span {
+  overflow: hidden;
+  max-width: 280px;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pill.teal { background: var(--teal-soft); color: var(--teal-text); }
-.pill.amber { background: #fff3d6; color: #a86a05; }
-.pill.blue { background: #e3eeff; color: #2b62c9; }
-.pill.green { background: #def5e8; color: #187a44; }
 
-.stages { list-style: none; margin-top: 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 6px; }
-.stage { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.stage-dot {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+.lg-dash .hero-caption {
+  margin-top: 13px;
+  color: rgba(255,255,255,.75);
+  font-size: 12px;
+}
+
+/* QUICK ACTIONS */
+
+.lg-dash .quick {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 5px;
+  padding: 15px 7px;
+  border: 1px solid rgba(255,255,255,.6);
+  border-radius: 19px;
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 12px 32px rgba(12,70,88,.13);
+}
+
+.lg-dash .quick-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+}
+
+.lg-dash .quick-item:hover {
+  background: #f3fafb;
+}
+
+.lg-dash .quick-icon {
   display: grid;
   place-items: center;
-  border: 2px solid #cfd9e6;
-  background: #eef2f8;
+  width: 47px;
+  height: 47px;
+  border-radius: 15px;
+  transition: transform .2s ease;
 }
-.stage-label { font-size: 10.5px; font-weight: 700; line-height: 1.2; color: #3b4a68; }
-.stage.done .stage-dot { background: var(--green); border-color: var(--green); color: #fff; }
-.stage.done .stage-label { color: var(--green); }
-.stage.current .stage-dot { background: #fff; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
-.stage.current .stage-dot i { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
-.stage.current .stage-label { color: var(--blue); }
 
-.current {
-  margin-top: 18px;
-  padding: 14px;
-  border-radius: 16px;
-  background: var(--teal-soft);
+.lg-dash .quick-item:hover .quick-icon {
+  transform: translateY(-3px);
+}
+
+.lg-dash .quick-icon.book {
+  background: #e2f7f8;
+  color: #0794a8;
+}
+
+.lg-dash .quick-icon.orders {
+  background: #edf1ff;
+  color: #586fc7;
+}
+
+.lg-dash .quick-icon.payment {
+  background: #f2ebff;
+  color: #8c62ce;
+}
+
+.lg-dash .quick-icon.alerts {
+  background: #fff2e5;
+  color: #df8c36;
+}
+
+.lg-dash .quick-label {
+  color: #345166;
+  font-size: 10px;
+  font-weight: 750;
+  text-align: center;
+}
+
+/* CONTENT */
+
+.lg-dash .content {
+  width: 100%;
+  max-width: 1280px;
+  margin: -18px auto 0;
+  padding: 0 22px 115px;
+  position: relative;
+  z-index: 3;
+}
+
+.lg-dash .welcome-line {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 28px 0 24px;
+}
+
+.lg-dash .welcome-line h2 {
+  margin-top: 5px;
+  font-size: 25px;
+  font-weight: 850;
+  letter-spacing: -.8px;
+}
+
+.lg-dash .welcome-line p {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.lg-dash .section-kicker {
+  display: block;
+  color: #179daf;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1.35px;
+}
+
+.lg-dash .today-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid #e2eeee;
+  border-radius: 999px;
+  background: #fff;
+  color: #587181;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.lg-dash .online-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22b47c;
+  box-shadow: 0 0 0 3px #e2f7ee;
+}
+
+.lg-dash .top-grid {
+  display: grid;
+  gap: 22px;
+}
+
+.lg-dash .col {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.lg-dash .block {
+  margin-top: 30px;
+}
+
+.lg-dash .card {
+  border: 1px solid #eaf0f3;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 5px 22px rgba(23,56,77,.045);
+}
+
+.lg-dash .block-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
-.current-eyebrow { font-size: 10.5px; font-weight: 700; color: var(--teal-text); }
-.current-name { margin-top: 2px; font-size: 16px; font-weight: 800; letter-spacing: 0.01em; }
-.current-note { margin-top: 2px; font-size: 10px; color: var(--text); }
-.track-btn {
-  height: 42px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #38b6ca, #1b8a9f);
-  color: #fff;
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  box-shadow: 0 6px 14px rgba(27, 138, 159, 0.3);
-  transition: transform 0.15s ease;
-}
-.track-btn:hover { transform: translateY(-1px); }
-.track-btn.wide { width: 100%; margin-top: 16px; }
 
-/* ---------- Orders ---------- */
-.orders { display: flex; flex-direction: column; gap: 12px; }
-.order { padding: 14px 16px; background: #fff; border-radius: 18px; box-shadow: 0 4px 16px rgba(13, 27, 74, 0.06); }
-.order-top { display: flex; align-items: center; justify-content: space-between; }
-.order-id { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; }
-.order-price { font-size: 15px; font-weight: 800; }
-.tag { padding: 3px 8px; border-radius: 6px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.06em; }
-.tag.booking { background: #e8eef7; color: #52627f; }
-.tag.active { background: var(--teal-soft); color: var(--teal-text); }
-.tag.ready { background: #def5e8; color: #187a44; }
-.order-meta { margin-top: 6px; font-size: 12px; color: var(--muted); }
-.order-bottom { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.ready-note { margin-top: 10px; font-size: 12.5px; font-weight: 700; color: #187a44; }
-.qr-btn {
-  height: 32px;
-  padding: 0 14px;
-  border: 1.5px solid var(--teal);
-  border-radius: 10px;
-  background: #fff;
-  color: var(--teal-dark);
-  font-size: 12px;
+.lg-dash .block-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 5px;
+  font-size: 19px;
+  font-weight: 850;
+  letter-spacing: -.45px;
+}
+
+.lg-dash .count {
+  display: inline-grid;
+  min-width: 25px;
+  height: 23px;
+  padding: 0 7px;
+  place-items: center;
+  border-radius: 8px;
+  background: #e6f7f8;
+  color: #078da1;
+  font-size: 11px;
   font-weight: 800;
+}
+
+.lg-dash .see-all {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-.qr-btn:hover { background: var(--teal-soft); }
-
-/* ---------- Services ---------- */
-.info {
-  display: flex;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: #e8f4fb;
-  margin-bottom: 14px;
-}
-.info strong { display: block; font-size: 12.5px; color: var(--navy); }
-.info p { margin-top: 2px; font-size: 11.5px; line-height: 1.45; color: var(--text); }
-.services { display: grid; gap: 12px; }
-.service-card { padding: 16px; border-radius: 18px; }
-.service-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.service-top h3 { font-size: 14.5px; font-weight: 800; }
-.service-top strong { font-size: 14px; font-weight: 800; color: var(--teal-text); white-space: nowrap; }
-.service-desc { margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--text); }
-.est { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: var(--teal-soft); color: var(--teal-text); font-size: 11px; font-weight: 700; }
-
-/* ---------- Tips ---------- */
-.tips { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.tip { padding: 14px; border-radius: 18px; }
-.tip-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--teal-soft); display: grid; place-items: center; font-size: 20px; }
-.tip h3 { margin-top: 10px; font-size: 13px; font-weight: 800; }
-.tip p { margin-top: 4px; font-size: 11.5px; line-height: 1.5; color: var(--text); }
-
-/* ---------- Pickup + help ---------- */
-.pickup-grid { display: grid; gap: 14px; margin-top: 12px; }
-.steps { padding: 16px; border-radius: 20px; }
-.steps .label { margin-top: 0; }
-.step { display: flex; gap: 12px; padding: 12px 0; }
-.step + .step { border-top: 1px solid #eaf1f4; }
-.step:last-child { padding-bottom: 0; }
-.step-no { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 12.5px; font-weight: 800; display: grid; place-items: center; }
-.step h3 { font-size: 13px; font-weight: 800; line-height: 1.35; }
-.step p { margin-top: 3px; font-size: 11.5px; line-height: 1.5; color: var(--text); }
-.help { padding: 16px; border-radius: 20px; display: flex; gap: 12px; align-items: flex-start; background: #e8f4fb; box-shadow: none; }
-.help-icon { flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 20px; }
-.help h3 { font-size: 14px; font-weight: 800; }
-.help p { margin-top: 4px; font-size: 12px; line-height: 1.5; color: var(--text); }
-
-/* ---------- Bottom tab bar ---------- */
-.tabbar {
-  position: fixed;
-  left: 50%;
-  bottom: 0;
-  transform: translateX(-50%);
-  z-index: 20;
-  width: 100%;
-  max-width: 480px;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
-  background: #fff;
-  border-radius: 22px 22px 0 0;
-  box-shadow: 0 -6px 26px rgba(13, 27, 74, 0.1);
-}
-.tab { border: 0; background: none; padding: 4px 0; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #8a9bb5; font-size: 10.5px; font-weight: 600; }
-.tab.on { color: var(--teal-text); }
-.tab:hover { color: var(--teal-text); }
-
-/* ---------- Pop-up + message ---------- */
-.overlay { position: fixed; inset: 0; z-index: 40; background: rgba(13, 27, 74, 0.5); display: grid; place-items: center; padding: 20px; }
-.modal { width: 100%; max-width: 340px; padding: 22px; border-radius: 24px; background: #fff; text-align: center; box-shadow: 0 20px 50px rgba(13, 27, 74, 0.3); }
-.qr { display: block; width: 190px; height: 190px; margin: 16px auto 0; padding: 8px; border: 1.5px solid #e1ecf0; border-radius: 16px; }
-.modal-note { margin-top: 14px; font-size: 12.5px; line-height: 1.5; color: var(--text); }
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 92px;
-  transform: translateX(-50%);
-  z-index: 50;
-  padding: 10px 18px;
-  border-radius: 999px;
-  background: rgba(13, 27, 74, 0.92);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
+  gap: 5px;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  color: #078fa3;
+  font-size: 11px;
+  font-weight: 800;
   white-space: nowrap;
 }
 
+.lg-dash .see-all:hover {
+  color: #075f70;
+}
 
-/* ================= DESKTOP (960px and up) ================= */
+.lg-dash .label {
+  margin: 13px 0;
+  color: #718598;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* PROMO */
+
+.lg-dash .promo {
+  position: relative;
+  display: grid;
+  grid-template-columns: 58% 42%;
+  min-height: 205px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #078da3;
+  box-shadow: 0 10px 25px rgba(11,142,162,.16);
+}
+
+.lg-dash .promo-text {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 20px 13px 18px 19px;
+  color: #fff;
+  background: linear-gradient(140deg,#087f96,#16aabd);
+}
+
+.lg-dash .promo-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1px;
+  opacity: .9;
+}
+
+.lg-dash .promo-text h2 {
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 850;
+  line-height: 1.3;
+}
+
+.lg-dash .promo-text p {
+  margin-top: 7px;
+  color: rgba(255,255,255,.88);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.lg-dash .promo-big {
+  margin-top: 11px;
+  font-size: clamp(19px,3vw,26px);
+  font-weight: 900;
+  letter-spacing: -.7px;
+}
+
+.lg-dash .promo-dates {
+  margin-top: 4px;
+  font-size: 9px;
+  opacity: .8;
+}
+
+.lg-dash .promo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  margin-top: 15px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: #fff;
+  color: #087f91;
+  font-size: 10px;
+  font-weight: 850;
+  transition: .2s ease;
+}
+
+.lg-dash .promo-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(0,0,0,.12);
+}
+
+.lg-dash .promo-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(145deg,#dff5f5,#a8dce4);
+}
+
+.lg-dash .promo-photo img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+}
+
+.lg-dash .promo-photo-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,rgba(12,147,164,.12),transparent);
+}
+
+.lg-dash .promo-emoji {
+  font-size: 64px;
+}
+
+.lg-dash .promo-count {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  padding: 5px 9px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 999px;
+  background: rgba(14,50,67,.5);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.lg-dash .dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.lg-dash .dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #c8d8de;
+  transition: .2s ease;
+}
+
+.lg-dash .dot.on {
+  width: 22px;
+  background: #129db0;
+}
+
+/* PROGRESS CARD */
+
+.lg-dash .progress {
+  padding: 21px;
+}
+
+.lg-dash .section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.lg-dash .section-heading h2 {
+  margin-top: 5px;
+  font-size: 17px;
+  font-weight: 850;
+}
+
+.lg-dash .live-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: #e8f8ef;
+  color: #15966a;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .6px;
+}
+
+.lg-dash .live-indicator span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1ca878;
+  box-shadow: 0 0 0 3px rgba(28,168,120,.13);
+}
+
+.lg-dash .progress-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.lg-dash .eyebrow {
+  color: #8b9baa;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1px;
+}
+
+.lg-dash .order-no {
+  margin-top: 7px;
+  color: #18394e;
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: -.6px;
+}
+
+.lg-dash .service {
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.lg-dash .weight {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+  color: #8495a4;
+  font-size: 11px;
+}
+
+.lg-dash .progress-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.lg-dash .total-label {
+  color: #8b9baa;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.lg-dash .total {
+  margin-top: 3px;
+  color: #0a9cad;
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: -.8px;
+}
+
+.lg-dash .pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.lg-dash .pill.teal {
+  background: #e5f7f8;
+  color: #078c9f;
+}
+
+.lg-dash .pill.amber {
+  background: #fff4df;
+  color: #a76b10;
+}
+
+.lg-dash .pill.blue {
+  background: #eaf1ff;
+  color: #396dc1;
+}
+
+.lg-dash .pill.green {
+  background: #e4f7ed;
+  color: #168356;
+}
+
+.lg-dash .progress-right .pill {
+  margin-top: 9px;
+}
+
+.lg-dash .progress-divider {
+  height: 1px;
+  margin: 20px 0 15px;
+  background: #edf1f3;
+}
+
+.lg-dash .stage-heading {
+  display: flex;
+  justify-content: space-between;
+  color: #718596;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.lg-dash .stage-heading span:last-child {
+  color: #1098a9;
+}
+
+.lg-dash .progress-bar {
+  height: 6px;
+  margin-top: 9px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #edf2f4;
+}
+
+.lg-dash .progress-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg,#1aa7b8,#64cbd1);
+  transition: width .3s ease;
+}
+
+.lg-dash .stages {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 18px 5px;
+  margin-top: 20px;
+  list-style: none;
+}
+
+.lg-dash .stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+}
+
+.lg-dash .stage-dot {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  place-items: center;
+  border: 2px solid #dce5e9;
+  border-radius: 50%;
+  background: #f3f6f7;
+}
+
+.lg-dash .stage-label {
+  color: #8999a6;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.lg-dash .stage.done .stage-dot {
+  border-color: #15966a;
+  background: #15966a;
+  color: #fff;
+}
+
+.lg-dash .stage.done .stage-label {
+  color: #15966a;
+}
+
+.lg-dash .stage.current .stage-dot {
+  border-color: #3292dc;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(50,146,220,.13);
+}
+
+.lg-dash .stage.current .stage-dot i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3292dc;
+}
+
+.lg-dash .stage.current .stage-label {
+  color: #327dc3;
+}
+
+.lg-dash .current {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding: 14px;
+  border: 1px solid #d9f0f1;
+  border-radius: 15px;
+  background: #f0fafb;
+}
+
+.lg-dash .current-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lg-dash .current-icon {
+  display: grid;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 12px;
+  background: #dff4f5;
+  color: #1199aa;
+}
+
+.lg-dash .current-eyebrow {
+  color: #1395a6;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .8px;
+}
+
+.lg-dash .current-name {
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.lg-dash .current-note {
+  margin-top: 3px;
+  color: #8296a4;
+  font-size: 9px;
+}
+
+.lg-dash .track-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 39px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg,#19adbd,#07869c);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 850;
+  box-shadow: 0 5px 13px rgba(9,148,165,.18);
+  transition: .2s ease;
+}
+
+.lg-dash .track-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 17px rgba(9,148,165,.25);
+}
+
+/* ORDERS */
+
+.lg-dash .orders {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.lg-dash .order {
+  padding: 15px;
+  border: 1px solid #eaf0f3;
+  border-radius: 15px;
+  background: #fff;
+  transition: .2s ease;
+}
+
+.lg-dash .order:hover {
+  border-color: #c9e9ed;
+  box-shadow: 0 6px 18px rgba(19,77,93,.06);
+  transform: translateY(-2px);
+}
+
+.lg-dash .order-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.lg-dash .order-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: #203e53;
+  font-size: 13px;
+  font-weight: 850;
+}
+
+.lg-dash .order-price {
+  color: #173e53;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.lg-dash .tag {
+  padding: 4px 7px;
+  border-radius: 6px;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .5px;
+}
+
+.lg-dash .tag.booking {
+  background: #eff2f7;
+  color: #66778c;
+}
+
+.lg-dash .tag.active {
+  background: #e4f7f8;
+  color: #078c9f;
+}
+
+.lg-dash .tag.ready {
+  background: #e4f7ed;
+  color: #168356;
+}
+
+.lg-dash .order-meta {
+  margin-top: 8px;
+  color: #899aa8;
+  font-size: 11px;
+}
+
+.lg-dash .order-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.lg-dash .qr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid #bfe5e8;
+  border-radius: 9px;
+  background: #f2fbfb;
+  color: #078c9f;
+  font-size: 10px;
+  font-weight: 850;
+}
+
+.lg-dash .qr-btn:hover {
+  background: #e0f5f6;
+}
+
+.lg-dash .ready-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 11px;
+  color: #168356;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.lg-dash .orders-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 11px;
+  border: 1px dashed #c8e5e8;
+  border-radius: 11px;
+  background: #f7fcfc;
+  color: #078c9f;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.lg-dash .orders-footer:hover {
+  background: #eaf8f9;
+}
+
+/* SERVICES */
+
+.lg-dash .info {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-bottom: 14px;
+  padding: 13px 15px;
+  border: 1px solid #dceef2;
+  border-radius: 13px;
+  background: #eef8fa;
+}
+
+.lg-dash .info-icon {
+  display: grid;
+  flex-shrink: 0;
+  width: 29px;
+  height: 29px;
+  place-items: center;
+  border-radius: 9px;
+  background: #d9f0f3;
+  color: #128da0;
+}
+
+.lg-dash .info strong {
+  display: block;
+  color: #25495d;
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.lg-dash .info p {
+  margin-top: 4px;
+  color: #738b99;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.lg-dash .services {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.lg-dash .service-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 17px;
+  transition: .2s ease;
+}
+
+.lg-dash .service-card:hover {
+  border-color: #c9e9ed;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(19,77,93,.06);
+}
+
+.lg-dash .service-card-icon {
+  display: grid;
+  flex-shrink: 0;
+  width: 45px;
+  height: 45px;
+  place-items: center;
+  border-radius: 13px;
+  background: #eaf7f8;
+  font-size: 22px;
+}
+
+.lg-dash .service-card-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.lg-dash .service-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lg-dash .service-top h3 {
+  color: #25465a;
+  font-size: 12px;
+  font-weight: 850;
+  line-height: 1.4;
+}
+
+.lg-dash .service-top strong {
+  color: #0796a8;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.lg-dash .service-desc {
+  margin-top: 6px;
+  color: #8294a2;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.lg-dash .est {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: #eef8f8;
+  color: #178b9b;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+/* TIPS */
+
+.lg-dash .tips {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+}
+
+.lg-dash .tip {
+  padding: 15px;
+  transition: .2s ease;
+}
+
+.lg-dash .tip:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 9px 22px rgba(19,77,93,.07);
+}
+
+.lg-dash .tip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lg-dash .tip-icon {
+  display: grid;
+  width: 41px;
+  height: 41px;
+  place-items: center;
+  border-radius: 12px;
+  background: #e9f7f8;
+  font-size: 21px;
+}
+
+.lg-dash .tip-number {
+  color: #d4e3e8;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.lg-dash .tip h3 {
+  margin-top: 13px;
+  color: #29485c;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.lg-dash .tip p {
+  margin-top: 6px;
+  color: #8294a2;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* PICKUP AND HELP */
+
+.lg-dash .pickup-grid {
+  display: grid;
+  gap: 13px;
+  margin-top: 15px;
+}
+
+.lg-dash .steps {
+  padding: 18px;
+}
+
+.lg-dash .steps .label {
+  margin-top: 0;
+}
+
+.lg-dash .step {
+  display: flex;
+  gap: 12px;
+  padding: 13px 0;
+}
+
+.lg-dash .step + .step {
+  border-top: 1px solid #edf2f4;
+}
+
+.lg-dash .step:last-child {
+  padding-bottom: 0;
+}
+
+.lg-dash .step-no {
+  display: grid;
+  flex-shrink: 0;
+  width: 29px;
+  height: 29px;
+  place-items: center;
+  border-radius: 10px;
+  background: #e4f6f7;
+  color: #0b94a5;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.lg-dash .step h3 {
+  color: #29485c;
+  font-size: 11px;
+  font-weight: 850;
+  line-height: 1.5;
+}
+
+.lg-dash .step p {
+  margin-top: 4px;
+  color: #8294a2;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.lg-dash .help {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 19px;
+  border: 1px solid #dceef2;
+  border-radius: 19px;
+  background: linear-gradient(135deg,#effafa,#e8f5fa);
+}
+
+.lg-dash .help-icon {
+  display: grid;
+  flex-shrink: 0;
+  width: 45px;
+  height: 45px;
+  place-items: center;
+  border-radius: 14px;
+  background: #fff;
+  color: #1097a8;
+  box-shadow: 0 3px 10px rgba(19,77,93,.06);
+}
+
+.lg-dash .help h3 {
+  margin-top: 6px;
+  color: #24485d;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.lg-dash .help p {
+  margin-top: 6px;
+  color: #718998;
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+/* BOTTOM NAVIGATION */
+
+.lg-dash .tabbar {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(5,1fr);
+  width: 100%;
+  max-width: 540px;
+  padding: 9px 8px calc(9px + env(safe-area-inset-bottom));
+  border: 1px solid #edf1f3;
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: rgba(255,255,255,.97);
+  box-shadow: 0 -7px 28px rgba(23,56,77,.09);
+  transform: translateX(-50%);
+  backdrop-filter: blur(16px);
+}
+
+.lg-dash .tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #91a1ae;
+  font-size: 9px;
+  font-weight: 750;
+  transition: .2s ease;
+}
+
+.lg-dash .tab svg {
+  width: 21px;
+  height: 21px;
+}
+
+.lg-dash .tab.on {
+  color: #078fa2;
+}
+
+.lg-dash .tab.on svg {
+  stroke-width: 2.3;
+}
+
+.lg-dash .tab:hover {
+  color: #078fa2;
+  background: #f0f9fa;
+}
+
+/* QR MODAL */
+
+.lg-dash .overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(13,35,51,.56);
+  backdrop-filter: blur(5px);
+  animation: lg-fade .18s ease;
+}
+
+.lg-dash .modal {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  padding: 27px 23px 23px;
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 23px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 25px 70px rgba(13,35,51,.25);
+  animation: lg-modal-in .22s ease;
+}
+
+.lg-dash .modal-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 31px;
+  height: 31px;
+  border: 0;
+  border-radius: 9px;
+  background: #f0f5f6;
+  color: #647d8b;
+  font-size: 22px;
+}
+
+.lg-dash .modal-icon {
+  display: grid;
+  width: 43px;
+  height: 43px;
+  margin: 0 auto 15px;
+  place-items: center;
+  border-radius: 13px;
+  background: #e6f7f8;
+  color: #078fa2;
+}
+
+.lg-dash .qr {
+  display: block;
+  width: 185px;
+  height: 185px;
+  margin: 17px auto 0;
+  padding: 10px;
+  border: 1px solid #e4ecef;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.lg-dash .modal-note {
+  margin-top: 15px;
+  color: #7c8f9d;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.lg-dash .track-btn.wide {
+  width: 100%;
+  margin-top: 18px;
+}
+
+/* TOAST */
+
+.lg-dash .toast {
+  position: fixed;
+  left: 50%;
+  bottom: 95px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: calc(100% - 30px);
+  padding: 12px 17px;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 12px;
+  background: #173c52;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 9px 25px rgba(13,35,51,.2);
+  transform: translateX(-50%);
+  animation: lg-fade .2s ease;
+}
+
+.lg-dash .toast svg {
+  flex-shrink: 0;
+  color: #5ed2b0;
+}
+
+@keyframes lg-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes lg-modal-in {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* TABLET */
+
+@media (min-width: 640px) {
+  .lg-dash .hero-inner,
+  .lg-dash .content {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+
+  .lg-dash .hero {
+    padding-top: 28px;
+    padding-bottom: 45px;
+  }
+
+  .lg-dash .hero-body {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+    margin-top: 38px;
+  }
+
+  .lg-dash .quick {
+    width: min(480px,55%);
+    flex-shrink: 0;
+  }
+
+  .lg-dash .services {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  .lg-dash .pickup-grid {
+    grid-template-columns: 1.3fr 1fr;
+    align-items: stretch;
+  }
+
+  .lg-dash .tips {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+  }
+}
+
+/* DESKTOP */
+
 @media (min-width: 960px) {
-  .hero { padding: 32px 0 40px; }
-  .hero-inner, .content { padding-left: 48px; padding-right: 48px; }
-  .brand-name { font-size: 18px; }
-  .brand-tag { font-size: 12px; }
-  .brand-logo { width: 44px; height: 44px; }
+  .lg-dash .hero {
+    padding: 30px 0 55px;
+  }
 
-  /* Greeting on the left, quick actions on the right */
-  .hero-body { display: grid; grid-template-columns: 1fr 520px; gap: 40px; align-items: center; margin-top: 28px; }
-  .hello { font-size: 16px; }
-  .greeting h1 { font-size: 36px; }
-  .where { font-size: 13px; }
-  .quick { margin-top: 0; }
+  .lg-dash .hero-inner,
+  .lg-dash .content {
+    padding-left: 48px;
+    padding-right: 48px;
+  }
 
-  /* Promo + progress on the left, orders on the right */
-  .top-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: start; }
-  .top-grid .block { margin-top: 0; }
-  .col { margin-top: 12px; }
+  .lg-dash .hero-body {
+    grid-template-columns: 1fr 520px;
+    gap: 40px;
+    margin-top: 45px;
+  }
 
-  .pickup-grid { grid-template-columns: 1.3fr 1fr; align-items: start; }
+  .lg-dash .greeting h1 {
+    font-size: 42px;
+  }
+
+  .lg-dash .quick {
+    width: 520px;
+  }
+
+  .lg-dash .content {
+    padding-bottom: 75px;
+  }
+
+  .lg-dash .top-grid {
+    grid-template-columns: minmax(0,1.2fr) minmax(340px,.85fr);
+    align-items: start;
+    gap: 28px;
+  }
+
+  .lg-dash .col {
+    gap: 23px;
+  }
+
+  .lg-dash .orders-block {
+    margin-top: 0;
+  }
+
+  .lg-dash .services {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+  }
+
+  .lg-dash .service-card {
+    min-height: 145px;
+  }
+
+  .lg-dash .pickup-grid {
+    grid-template-columns: 1.4fr 1fr;
+  }
+
+  .lg-dash .tabbar {
+    top: 0;
+    right: 35px;
+    left: auto;
+    bottom: auto;
+    display: flex;
+    justify-content: flex-end;
+    gap: 7px;
+    width: auto;
+    max-width: none;
+    padding: 12px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+    backdrop-filter: none;
+  }
+
+  .lg-dash .tab {
+    min-width: 75px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    color: rgba(255,255,255,.83);
+  }
+
+  .lg-dash .tab.on,
+  .lg-dash .tab:hover {
+    background: rgba(255,255,255,.17);
+    color: #fff;
+  }
+}
+
+/* LARGE DESKTOP */
+
+@media (min-width: 1200px) {
+  .lg-dash .hero-inner,
+  .lg-dash .content {
+    padding-left: 55px;
+    padding-right: 55px;
+  }
+
+  .lg-dash .top-grid {
+    gap: 32px;
+  }
+
+  .lg-dash .progress {
+    padding: 24px;
+  }
+
+  .lg-dash .promo {
+    min-height: 225px;
+  }
+
+  .lg-dash .promo-text {
+    padding: 23px;
+  }
+
+  .lg-dash .promo-text h2 {
+    font-size: 17px;
+  }
+
+  .lg-dash .promo-big {
+    font-size: 29px;
+  }
+}
+
+/* SMALL PHONES */
+
+@media (max-width: 380px) {
+  .lg-dash .hero-inner,
+  .lg-dash .content {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .lg-dash .quick-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .lg-dash .quick-label {
+    font-size: 9px;
+  }
+
+  .lg-dash .progress {
+    padding: 15px 12px;
+  }
+
+  .lg-dash .current {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .lg-dash .current .track-btn {
+    width: 100%;
+  }
+
+  .lg-dash .promo {
+    min-height: 190px;
+  }
+
+  .lg-dash .promo-text {
+    padding: 14px 9px 14px 13px;
+  }
+
+  .lg-dash .promo-text h2 {
+    font-size: 12px;
+  }
+
+  .lg-dash .promo-text p {
+    font-size: 10px;
+  }
+
+  .lg-dash .promo-big {
+    font-size: 18px;
+  }
+
+  .lg-dash .tips {
+    gap: 8px;
+  }
+
+  .lg-dash .tip {
+    padding: 12px;
+  }
+}
+
+/* REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-dash *,
+  .lg-dash *::before,
+  .lg-dash *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 `;

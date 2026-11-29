@@ -182,3 +182,50 @@
     border-right-color: var(--border);
   }
 }
+
+
+/* FIX: Notification badge always appears in front */
+.area-actions .area-bell {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  overflow: visible !important;
+  isolation: isolate;
+}
+
+/* Bell icon stays underneath the badge */
+.area-actions .area-bell .staff-icon {
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+
+/* Badge stays above the bell */
+.area-actions .area-bell .notification-count {
+  position: absolute !important;
+  top: -8px !important;
+  right: -9px !important;
+  z-index: 9999 !important;
+
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+
+  background-color: #ef4444 !important;
+  color: white !important;
+
+  border: 2px solid white;
+  border-radius: 50px;
+
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+
+  pointer-events: none;
+}

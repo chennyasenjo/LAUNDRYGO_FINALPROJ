@@ -250,7 +250,18 @@ export function validateServiceForm(f, services, editingId) {
   if (!EST_OPTIONS.includes(f.est)) e.est = "Choose the estimated time.";
 
   const photo = f.photo.trim();
-  if (photo && (!/^https?:\/\/\S+$/i.test(photo) || photo.length > 300)) e.photo = "Enter a link that starts with http:// or https://";
+  // Accept both URLs and Base64 data URLs
+  if (photo) {
+    const isUrl = /^https?:\/\/\S+$/i.test(photo);
+    const isBase64 = /^data:image\/(png|jpg|jpeg|gif|webp);base64,/.test(photo);
+    if (!isUrl && !isBase64) {
+      e.photo = "Invalid image format.";
+    } else if (isUrl && photo.length > 300) {
+      e.photo = "URL is too long.";
+    } else if (isBase64 && photo.length > 10 * 1024 * 1024) {
+      e.photo = "Image is too large. Maximum 10MB.";
+    }
+  }
   return e;
 }
 
@@ -794,6 +805,16 @@ export function setServiceActive(id, active) {
   return OK;
 }
 
+export function deleteService(id) {
+  const services = getServices();
+  const target = services.find((s) => s.id === id);
+  if (!target) return fail("Service not found.");
+  if (services.length <= 1) return fail("Cannot delete the last service. Keep at least one service.");
+  write(KEY.services, services.filter((s) => s.id !== id));
+  log("Service deleted", target.name);
+  return OK;
+}
+
 /* ---------- Shop settings ---------- */
 export const getSettings = () => ensure(KEY.settings, defaultSettings);
 
@@ -836,10 +857,42 @@ function defaultSettings() {
 
 function seedServices() {
   return [
-    { id: "S1", name: "Wash, Dry & Fold", pricePerKg: 30, description: "Everyday clothes washed, dried, and neatly folded.", est: "24 hours", active: true, photo: "" },
-    { id: "S2", name: "Wash, Dry & Press", pricePerKg: 50, description: "Clothes washed, dried, and pressed for a ready-to-wear finish.", est: "24–48 hours", active: true, photo: "" },
-    { id: "S3", name: "Heavy Laundry", pricePerKg: 40, description: "For bedsheets, towels, tablecloths, and other heavier household laundry.", est: "24–48 hours", active: true, photo: "" },
-    { id: "S4", name: "Comforter & Curtains", pricePerKg: 70, description: "Special care for bulky bedding and curtains.", est: "48–72 hours", active: true, photo: "" },
+    {
+      id: "S1",
+      name: "Wash, dry & fold",
+      pricePerKg: 30,
+      description: "Everyday clothes washed, dried, and neatly folded.",
+      est: "24 hours",
+      active: true,
+      photo: "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=1200&q=85"
+    },
+    {
+      id: "S2",
+      name: "Wash, dry & press",
+      pricePerKg: 50,
+      description: "Clothes washed, dried, and pressed for a ready-to-wear finish.",
+      est: "24–48 hours",
+      active: true,
+      photo: "https://images.unsplash.com/photo-1489274495757-95c7c837b101?auto=format&fit=crop&w=1200&q=85"
+    },
+    {
+      id: "S3",
+      name: "Heavy laundry",
+      pricePerKg: 40,
+      description: "For bedsheets, towels, tablecloths, and other heavier household laundry.",
+      est: "24–48 hours",
+      active: true,
+      photo: "/images/how-collection.jpg"
+    },
+    {
+      id: "S4",
+      name: "Comforters & curtains",
+      pricePerKg: 70,
+      description: "Special care for bulky bedding and curtains.",
+      est: "48–72 hours",
+      active: true,
+      photo: "/images/hero-commercial-laundry.jpg"
+    },
   ];
 }
 

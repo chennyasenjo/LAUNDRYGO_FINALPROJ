@@ -2,22 +2,22 @@ import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
 
 // ── Shared pages ─────────────────────────────────────
-import LandingPage  from "./pages/LandingPage.jsx";
+import LandingPage from "./pages/LandingPage.jsx";
 import AboutPage    from "./pages/AboutPage.jsx";
 import LoginPage    from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 
 // ── Customer pages ───────────────────────────────────
-import CustomerDashboard from "./pages/customer/CustomerDashboardNew.jsx";
+import DashboardPage from "./pages/customer/DashboardPage.jsx";
 import Services          from "./pages/customer/ServicesNew.jsx";
 import Booking           from "./pages/customer/Booking.jsx";
 import MyOrders          from "./pages/customer/MyOrdersNew.jsx";
-import TrackBooking      from "./pages/customer/TrackBooking.jsx";
+import OrderDetailsPage  from "./pages/customer/OrderDetailsPage.jsx";
 import Alerts            from "./pages/customer/Alerts.jsx";
 import Profile           from "./pages/customer/ProfileNew.jsx";
 
 // ── Staff pages ──────────────────────────────────────
-import StaffLayout from "./pages/staff/StaffLayout.jsx";
+import StaffLayoutNew from "./pages/staff/StaffLayoutNew.jsx";
 
 // ── Admin / Owner pages ──────────────────────────────
 import Dashboard          from "./pages/admin/Dashboard.jsx";
@@ -30,6 +30,7 @@ import UserManagement     from "./pages/admin/UserManagement.jsx";
 import ServicesPrices     from "./pages/admin/ServicesPrices.jsx";
 import Reports            from "./pages/admin/Reports.jsx";
 import ShopSettings       from "./pages/admin/ShopSettings.jsx";
+import "./styles/business-ui.css";
 
 const STAFF_SECTIONS = ["dashboard", "orders", "pickup", "customers", "more", "notifications"];
 
@@ -40,7 +41,7 @@ function StaffRoute() {
   }
   return (
     <ProtectedRoute allow="staff">
-      <StaffLayout />
+      <StaffLayoutNew />
     </ProtectedRoute>
   );
 }
@@ -57,18 +58,18 @@ export default function App() {
   return (
     <Routes>
       {/* ── Public ── */}
-      <Route path="/"         element={<LandingPage />} />
+     <Route path="/" element={<LandingPage />} />
       <Route path="/about"    element={<AboutPage />} />
       <Route path="/login"    element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
 
       {/* ── Customer (auth-guarded) ── */}
-      <Route path="/dashboard"  element={<CustomerRoute><CustomerDashboard /></CustomerRoute>} />
+      <Route path="/dashboard"  element={<CustomerRoute><DashboardPage /></CustomerRoute>} />
       <Route path="/services"   element={<CustomerRoute><Services /></CustomerRoute>} />
       <Route path="/book"       element={<CustomerRoute><Booking /></CustomerRoute>} />
       <Route path="/booking"    element={<CustomerRoute><Booking /></CustomerRoute>} />
       <Route path="/orders"     element={<CustomerRoute><MyOrders /></CustomerRoute>} />
-      <Route path="/orders/:id" element={<CustomerRoute><TrackBooking /></CustomerRoute>} />
+      <Route path="/orders/:id" element={<CustomerRoute><OrderDetailsPage /></CustomerRoute>} />
       <Route path="/alerts"     element={<CustomerRoute><Alerts /></CustomerRoute>} />
       <Route path="/profile"    element={<CustomerRoute><Profile /></CustomerRoute>} />
 

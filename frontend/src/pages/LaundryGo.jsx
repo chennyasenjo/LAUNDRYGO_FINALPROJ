@@ -1,42 +1,108 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-const features = [
+const stats = [
   {
-    label: "Easy Booking",
+    display: "5,000+",
+    label: "Orders Completed",
     icon: (
       <>
-        <rect x="3" y="5" width="18" height="16" rx="2" />
-        <path d="M16 3v4M8 3v4M3 11h18" />
+        <path d="M22 7l-8.5 8.5-5-5L2 17" />
+        <path d="M16 7h6v6" />
       </>
     ),
   },
   {
-    label: "Live Tracking",
+    display: "1,200+",
+    label: "Happy Customers",
     icon: (
       <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
+        <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
       </>
     ),
   },
   {
-    label: "Fresh & Ready",
-    icon: <path d="M5 13l4 4L19 7" />,
+    display: "4.9",
+    star: true,
+    label: "Average Rating",
+    icon: (
+      <>
+        <circle cx="12" cy="8" r="6" />
+        <path d="M15.48 12.89L17 22l-5-3-5 3 1.52-9.11" />
+      </>
+    ),
   },
 ];
+
+/* Odometer: every digit is a reel that spins and lands on its number */
+function Odometer({ value, duration = 1800 }) {
+  const [go, setGo] = useState(false);
+
+  const reduceMotion =
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  useEffect(() => {
+    if (reduceMotion) {
+      setGo(true);
+      return undefined;
+    }
+    const id = setTimeout(() => setGo(true), 250);
+    return () => clearTimeout(id);
+  }, [reduceMotion]);
+
+  const REEL = 30; // 0-9 repeated 3 times so it can spin 2 full turns
+
+  return (
+    <span className="odo" aria-label={value} role="text">
+      {value.split("").map((ch, i) => {
+        if (!/\d/.test(ch)) {
+          return (
+            <span className="odo-sym" key={i} aria-hidden="true">
+              {ch}
+            </span>
+          );
+        }
+
+        const target = 20 + Number(ch); // two full spins, then the final digit
+        const shift = go ? -(target / REEL) * 100 : 0;
+
+        return (
+          <span className="odo-col" key={i} aria-hidden="true">
+            <span
+              className="odo-strip"
+              style={{
+                transform: `translateY(${shift}%)`,
+                transitionDuration: reduceMotion
+                  ? "0ms"
+                  : `${duration + i * 260}ms`,
+              }}
+            >
+              {Array.from({ length: REEL }, (_, n) => (
+                <span key={n}>{n % 10}</span>
+              ))}
+            </span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 const css = `
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 
 :root {
-  --teal: #36b4c8;        /* button */
-  --teal-dark: #2394a8;   /* text accents */
-  --teal-soft: #d9f2f7;   /* badge background */
-  --icon-bg: #d5f0f5;     /* feature icon box */
-  --navy: #0d1b4a;        /* headings */
-  --text: #66758f;        /* body text */
-  --bg-soft: #f3fbfd;     /* "Why" section background */
+  --muted: #68798b;
+}
+  --navy: #0d1b4a;
+  --deep: #071a33;
+  --teal: #36b4c8;
+  --cyan: #3fd0e6;
+  --blue: #2f6fd6;
+  --yellow: #fbcf33;
 }
 
 * {
@@ -47,115 +113,192 @@ const css = `
 
 body {
   font-family: "Inter", sans-serif;
-  background: #fff;
-  color: var(--navy);
+  background: var(--deep);
+  color: #fff;
   -webkit-font-smoothing: antialiased;
 }
 
+/* ============ PAGE + BACKGROUND VIDEO ============ */
 .page {
-  width: 100%;
-  min-height: 100vh;
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  isolation: isolate;
+  background: var(--deep);
+  color: #fff;
 }
 
-/* ================= PHONE (default) ================= */
+/* FIX: merged into one rule, object-fit is "cover" (was "fill") */
+.bg-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  object-fit: cover;
+  object-position: center;
+}
 
-/* Header */
+.bg-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.08) 65%, rgba(0, 0, 0, 0.03) 100%),
+    rgba(0, 0, 0, 0.04);
+}
+
+.layer {
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* ============ HEADER ============ */
 .header {
+  position: relative;
+  z-index: 3;
+  height: var(--header-height, 76px);
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 20px 0;
+  padding: 0 6%;
+  background: rgba(5, 28, 43, 0.48);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
 }
+
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
 }
+
 .logo {
-  width: 34px;
-  height: 34px;
-  color: var(--teal);
+  width: 36px;
+  height: 36px;
+  color: #fff;
   flex-shrink: 0;
 }
+
 .brand-name {
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: var(--navy);
   line-height: 1.2;
 }
-.brand-name span {
-  color: var(--teal-dark);
-}
+
 .brand-tag {
   font-size: 11px;
-  color: var(--text);
+  color: rgba(255, 255, 255, 0.85);
   margin-top: 2px;
 }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.8vw, 24px);
+}
+
+.main-nav a {
+  padding: 10px 4px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.18s ease, text-shadow 0.18s ease;
+}
+
+.main-nav a:hover {
+  color: #8cecf8;
+  text-shadow: 0 0 14px rgba(63, 208, 230, 0.65);
+}
+
 .sign-in {
+  padding: 9px 18px;
+  border-radius: 999px;
   font-size: 14.5px;
   font-weight: 600;
-  color: var(--teal-dark);
+  color: #fff;
   text-decoration: none;
 }
+
 .sign-in:hover {
-  text-decoration: underline;
+  background: rgba(255, 255, 255, 0.25);
+  text-decoration: none;
 }
 
-/* Hero: image on top, text below */
-.hero {
-  display: flex;
-  flex-direction: column;
-}
-
-.hero-image {
-  position: relative;
-  margin: 24px 20px 0;
-  height: 255px;
-  border-radius: 28px;
-  overflow: hidden;
-  background: linear-gradient(180deg, #f3eee7 0%, #ece7e0 55%, #b7d2d6 100%);
-}
-.hero-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.floating-card {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  background: #fff;
-  border-radius: 12px;
-  padding: 10px 14px;
-  box-shadow: 0 6px 18px rgba(13, 27, 74, 0.12);
-}
-.floating-card strong {
-  display: block;
-  font-size: 11.5px;
+.nav-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1fbfa;
+  color: #0b4f66;
   font-weight: 700;
-  color: var(--teal-dark);
-}
-.floating-card span {
-  display: block;
-  margin-top: 2px;
-  font-size: 10px;
-  color: var(--text);
+  font-size: 14.5px;
+  padding: 11px 22px;
+  border-radius: 10px;
+  text-decoration: none;
+  text-shadow: none;
 }
 
-.hero-text {
-  padding: 30px 20px 0;
+.nav-cta:hover {
+  background: var(--yellow);
+  color: #1a1a1a;
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 4px rgba(251, 207, 51, 0.38), 0 12px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* ============ STAGE (intro + panel) ============ */
+/* FIX: hero takes the video's shape. No max-height, so nothing gets cropped.
+   Change 16 / 9 to your video's real ratio if it is different. */
+.stage {
+  flex: none;
+  aspect-ratio: 16 / 9;
+  min-height: 520px;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  padding: 48px 8.3% 32px;
+}
+
+.intro {
+  position: relative;
+  z-index: 3;
+  max-width: 660px;
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
-  height: 26px;
+  height: 28px;
   padding: 0 16px;
-  background: var(--teal-soft);
-  color: var(--teal-dark);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -165,221 +308,548 @@ body {
 
 h1 {
   margin-top: 18px;
-  font-size: 32px;
-  line-height: 1.17;
+  font-size: 38px;
+  line-height: 1.1;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: var(--navy);
-}
-h1 .accent {
-  color: var(--teal-dark);
 }
 
 .lead {
   margin-top: 16px;
+  max-width: 540px;
   font-size: 15px;
-  line-height: 1.75;
-  color: var(--text);
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.hero-buttons {
+  margin-top: 26px;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .cta {
-  margin-top: 28px;
-  width: 100%;
-  height: 51px;
+  height: 52px;
+  padding: 0 34px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: var(--teal);
-  color: #fff;
+  background: var(--yellow);
+  color: #1a1a1a;
   border: 0;
-  border-radius: 16px;
+  border-radius: 999px;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-shadow: none;
   cursor: pointer;
-  box-shadow: 0 10px 22px rgba(54, 180, 200, 0.35);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-.cta:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 14px 26px rgba(54, 180, 200, 0.42);
-}
-.cta:active {
-  transform: translateY(0);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.3);
 }
 
-/* Why section */
-.why {
-  margin-top: 32px;
-  background: var(--bg-soft);
-  padding: 36px 20px 40px;
+.cta:hover {
+  background: #ffe066;
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 0 0 5px rgba(251, 207, 51, 0.4), 0 16px 32px rgba(0, 0, 0, 0.4);
 }
-.why h2 {
-  text-align: center;
-  font-size: 12px;
+
+.cta:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.cta-ghost {
+  height: 52px;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  text-shadow: none;
+}
+
+.cta-ghost:hover {
+  background: #fff;
+  color: #0b2a3a;
+  border-color: #fff;
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.28), 0 14px 30px rgba(0, 0, 0, 0.4);
+}
+
+.cta-ghost:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.new-here {
+  margin-top: 16px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.new-here a {
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--teal-dark);
+  color: #fff;
+  text-decoration: underline;
 }
-.features {
-  margin-top: 22px;
+
+.new-here a:hover {
+  color: var(--yellow);
+}
+
+/* ============ RIGHT PANEL (how it works + stats) ============ */
+.panel {
+  border-radius: 22px;
+  padding: 22px;
+}
+
+.panel-head h2 {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.panel-head p {
+  margin-top: 4px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.steps {
+  list-style: none;
+  margin-top: 18px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
   gap: 12px;
 }
-.feature {
-  background: #fff;
-  border-radius: 16px;
-  padding: 16px 6px 14px;
-  text-align: center;
-  box-shadow: 0 3px 12px rgba(13, 27, 74, 0.06);
-}
-.feature .icon {
-  width: 38px;
-  height: 38px;
-  margin: 0 auto 12px;
-  border-radius: 11px;
-  background: var(--icon-bg);
-  color: var(--teal-dark);
+
+.step-num {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
   display: grid;
   place-items: center;
-}
-.feature p {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--navy);
+  font-size: 13px;
+  font-weight: 700;
 }
 
-/* ================= DESKTOP (960px and up) ================= */
+.step h3 {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.step p {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.stats {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stats-strip {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 20px 6%;
+  background: #f2fffc;
+  text-shadow: none;
+}
+
+.stats-strip::before {
+  display: none;
+}
+
+.stats-strip .stat {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.stats-strip .stat + .stat {
+  border-left: 1px solid #d5eeea;
+}
+
+.stats-strip .stat-icon {
+  background: #d9f4ef;
+  border: 0;
+  box-shadow: none;
+  color: #359f91;
+}
+
+.stats-strip .odo {
+  text-shadow: none;
+}
+
+.stats-strip .stat-value {
+  font-size: clamp(20px, 2.4vw, 30px);
+}
+
+.stats-strip .stat-label {
+  font-size: 12px;
+  color: #62787a;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.stat + .stat {
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.stat-icon,
+.feature-icon,
+.step-num {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+.stat-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+
+.stat-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #0c3033;
+}
+
+.stat-value .star {
+  color: #d08b13;
+  margin-left: 6px;
+}
+
+.stat-label {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #62787a;
+}
+
+/* ============ FOOTER ============ */
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 20px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  text-align: center;
+}
+
+/* ============ SMOOTH TRANSITIONS ============ */
+.cta,
+.cta-ghost,
+.nav-cta,
+.sign-in,
+.new-here a,
+.feature {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease,
+    color 0.18s ease, border-color 0.18s ease;
+}
+
+/* ============ KEYBOARD FOCUS ============ */
+.cta:focus-visible,
+.cta-ghost:focus-visible,
+.nav-cta:focus-visible,
+.sign-in:focus-visible,
+.new-here a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* ============ DESKTOP ============ */
 @media (min-width: 960px) {
+  .page {
+    min-height: 100dvh;
+  }
+
+  .main-nav {
+    display: flex;
+  }
+
   .header {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 28px 48px 0;
-  }
-  .logo {
-    width: 42px;
-    height: 42px;
-  }
-  .brand-name {
-    font-size: 22px;
-  }
-  .brand-tag {
-    font-size: 12px;
-  }
-  .sign-in {
-    font-size: 16px;
+    padding: 0 6%;
   }
 
-  /* Two columns: text on the left, image on the right */
-  .hero {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 40px 48px 0;
-    display: grid;
-    grid-template-columns: 1fr 1.1fr;
-    gap: 72px;
-    align-items: center;
-  }
-  .hero-text {
-    order: 1;
-    padding: 0;
-  }
-  .hero-image {
-    order: 2;
-    margin: 0;
-    height: 520px;
-    border-radius: 36px;
-  }
-  .floating-card {
-    left: 24px;
-    bottom: 24px;
-    padding: 14px 20px;
-    border-radius: 16px;
-  }
-  .floating-card strong {
-    font-size: 14px;
-  }
-  .floating-card span {
-    font-size: 12.5px;
-    margin-top: 3px;
+  .stage {
+    padding-top: 56px;
+    padding-bottom: 44px;
   }
 
-  .badge {
-    height: 32px;
-    padding: 0 20px;
-    font-size: 12px;
-  }
   h1 {
-    font-size: 62px;
-    line-height: 1.1;
-    margin-top: 24px;
-  }
-  .lead {
-    font-size: 18px;
-    margin-top: 22px;
-    max-width: 480px;
-  }
-  .cta {
-    margin-top: 36px;
-    height: 60px;
-    padding: 0 48px;
-    font-size: 17px;
-    border-radius: 18px;
+    font-size: clamp(42px, min(5vw, 8.5vh), 64px);
   }
 
-  .why {
-    margin-top: 88px;
-    padding: 80px 48px 96px;
+  .lead {
+    font-size: clamp(14px, 2vh, 17px);
   }
-  .why h2 {
-    font-size: 14px;
+
+  .panel {
+    padding: 24px 26px;
+    max-width: 560px;
+    justify-self: end;
+    width: 100%;
   }
-  .features {
-    max-width: 1000px;
-    margin: 36px auto 0;
-    gap: 28px;
+
+  .steps {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 20px;
   }
-  .feature {
-    padding: 38px 24px 32px;
-    border-radius: 24px;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  .footer {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 12px 6% 14px;
   }
-  .feature:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 14px 30px rgba(13, 27, 74, 0.1);
+}
+
+/* shorter laptop screens: tighten spacing */
+@media (min-width: 960px) and (max-height: 780px) {
+  .header { padding: 0 6%; }
+  .badge { height: 26px; font-size: 10.5px; }
+  h1 { margin-top: 12px; }
+  .lead { margin-top: 10px; }
+  .hero-buttons { margin-top: 18px; }
+  .cta, .cta-ghost { height: 46px; }
+  .new-here { margin-top: 12px; }
+  .panel { padding: 18px 22px; }
+  .steps { margin-top: 12px; gap: 12px 18px; }
+  .stats { margin-top: 14px; padding-top: 12px; }
+  .stat-icon { width: 30px; height: 30px; }
+  .feature { padding: 12px 16px; }
+  .feature-icon { width: 38px; height: 38px; }
+  .footer { padding: 8px 6% 10px; }
+}
+
+@media (max-width: 820px) {
+  .main-nav {
+    display: none;
   }
-  .feature .icon {
-    width: 58px;
-    height: 58px;
-    border-radius: 16px;
-    margin-bottom: 18px;
+}
+
+@media (max-width: 520px) {
+  .stage {
+    padding: 40px 9% 28px;
   }
-  .feature .icon svg {
-    width: 28px;
-    height: 28px;
+
+  h1 {
+    font-size: clamp(34px, 10vw, 46px);
   }
-  .feature p {
-    font-size: 17px;
+
+  .hero-buttons {
+    flex-direction: column;
+    align-items: flex-start;
   }
+
+  .stats-strip {
+    padding: 14px 10px;
+  }
+
+  .stats-strip .stat-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .stats-strip .stat-label {
+    font-size: 10px;
+  }
+
+  .stats-strip .stat {
+    gap: 7px;
+  }
+
+  .stats-strip .stat-value {
+    font-size: 19px;
+  }
+}
+
+@media (min-width: 960px) and (max-height: 660px) {
+  .lead,
+  .step p,
+  .panel-head p { display: none; }
+}
+
+/* ============ BLUE-THEMED PANEL ============ */
+.panel.glass {
+  position: relative;
+  border: 0;
+  background:
+    linear-gradient(160deg, rgba(47, 111, 214, 0.16) 0%, rgba(255, 255, 255, 0.07) 55%, rgba(63, 208, 230, 0.1) 100%);
+  box-shadow:
+    0 0 38px rgba(47, 111, 214, 0.3),
+    0 20px 50px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.panel .step-num,
+.panel .stat-icon {
+  background: rgba(63, 208, 230, 0.2);
+  border: 1px solid rgba(120, 200, 255, 0.55);
+  box-shadow: 0 0 14px rgba(47, 111, 214, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.panel .stats {
+  border-top-color: rgba(120, 190, 255, 0.35);
+}
+
+.panel .stat + .stat {
+  border-left-color: rgba(120, 190, 255, 0.3);
+}
+
+/* ============ SPINNING NUMBERS (ODOMETER) ============ */
+.stat-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.odo {
+  display: inline-flex;
+  align-items: flex-start;
+  text-shadow: 0 0 18px rgba(63, 208, 230, 0.45);
+}
+
+.odo-col {
+  display: inline-block;
+  height: 1.1em;
+  overflow: hidden;
+  line-height: 1.1;
+}
+
+.odo-strip {
+  display: flex;
+  flex-direction: column;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.12, 0.75, 0.2, 1);
+  will-change: transform;
+}
+
+.odo-strip span {
+  display: block;
+  height: 1.1em;
+  line-height: 1.1em;
+  text-align: center;
+}
+
+.odo-sym {
+  display: inline-block;
+  height: 1.1em;
+  line-height: 1.1em;
+}
+
+/* ============ SAME BLUE GRADIENT BORDER ON EVERY BOX ============ */
+.badge {
+  position: relative;
+  border: 0;
+}
+
+.panel.glass::before,
+.badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(63, 208, 230, 0.95) 0%, rgba(47, 111, 214, 0.8) 45%, rgba(255, 255, 255, 0.35) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  transition: background 0.18s ease;
+}
+
+.badge {
+  background: rgba(47, 111, 214, 0.2);
+}
+
+.header {
+  border-bottom: 1px solid #fff;
+  border-image: none;
+  background: #fff;
+  color: #0b4f66;
+}
+
+.brand-tag,
+.main-nav a {
+  color: #0b4f66;
+}
+
+.header .logo {
+  color: #0b4f66;
+}
+
+.main-nav a:hover {
+  color: #14756d;
+  text-shadow: none;
+}
+
+.footer {
+  border-top: 1px solid;
+  border-image: linear-gradient(90deg, rgba(63, 208, 230, 0.6), rgba(47, 111, 214, 0.35) 55%, rgba(255, 255, 255, 0.08)) 1;
+}
+
+.cta-ghost {
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+}
+
+.cta-ghost::before {
+  display: none;
 }
 `;
 
 export default function LaundryGo() {
   const navigate = useNavigate();
-  const [imageFailed, setImageFailed] = useState(false);
 
   return (
     <>
       <style>{css}</style>
 
       <main className="page">
-        {/* Header */}
-        <header className="header">
+        {/* HEADER */}
+        <header className="layer header">
           <div className="brand">
-            {/* Washing machine style logo */}
             <svg
               className="logo"
               viewBox="0 0 40 40"
@@ -397,102 +867,94 @@ export default function LaundryGo() {
               <circle cx="16" cy="9.5" r="1" fill="currentColor" stroke="none" />
             </svg>
             <div>
-              <div className="brand-name">
-                Laundry<span>Go</span>
-              </div>
+              <div className="brand-name">LaundryGo</div>
               <div className="brand-tag">Fresh Clothes. Easy Tracking.</div>
             </div>
           </div>
-          <Link to="/login" className="sign-in">
-            Sign in
-          </Link>
+
+          <nav className="main-nav" aria-label="Main navigation">
+            <a href="#results">Features</a>
+            <a href="#results">How It Works</a>
+            <Link to="/services">Pricing</Link>
+            <a href="#results">Testimonials</a>
+            <Link to="/about">FAQ</Link>
+          </nav>
+          <Link className="nav-cta" to="/login">Get Started</Link>
         </header>
 
-        {/* Hero */}
-        <section className="hero">
-          <div className="hero-image">
-            {/* Put your own photo at public/images/laundry.jpg */}
-            {!imageFailed && (
-              <img
-                src="/images/laundry.jpg"
-                alt="Washing machine in a bright room"
-                onError={() => setImageFailed(true)}
-              />
-            )}
-            <div className="floating-card">
-              <strong>Easy booking</strong>
-              <span>Track every order in one place</span>
-            </div>
-          </div>
-
-          <div className="hero-text">
-            <span className="badge">Student-friendly laundry</span>
-
+        {/* HERO */}
+        <section className="layer stage">
+          <video
+            className="bg-video"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            aria-label="LaundryGo background video"
+          >
+            <source src="/videos/Laundrygo-Hero.mp4" type="video/mp4" />
+            Your browser does not support the video tag.
+          </video>
+          <div className="bg-overlay" />
+          <div className="intro">
             <h1>
-              Fresh clothes,
+              Timeless care for
               <br />
-              <span className="accent">without the hassle.</span>
+              every thread!
             </h1>
 
             <p className="lead">
-              Book your laundry, choose a convenient drop-off time, and track
-              your order until it is ready.
+              Professional wash, dry &amp; fold service with real-time tracking.
+              <br />
+              Drop off at our counter, get notified when ready.
             </p>
 
-            <button
-              className="cta"
-              type="button"
-              onClick={() => navigate("/login")}
-            >
-              Get Started
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+            <div className="hero-buttons">
+              <button
+                className="cta"
+                type="button"
+                onClick={() => navigate("/login")}
               >
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </button>
+                Get Started
+              </button>
 
-            <p style={{ marginTop: 16, fontSize: 13, color: "var(--text)", textAlign: "center" }}>
-              New here?{" "}
-              <Link to="/register" style={{ fontWeight: 700, color: "var(--teal-dark)", textDecoration: "none" }}>
-                Create a free account
-              </Link>
-            </p>
+              <a href="#results" className="cta-ghost">
+                See How It Works
+              </a>
+            </div>
           </div>
         </section>
 
-        {/* Why LaundryGo */}
-        <section className="why">
-          <h2>Why LaundryGo?</h2>
-          <div className="features">
-            {features.map(({ label, icon }) => (
-              <div className="feature" key={label}>
-                <div className="icon">
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    {icon}
-                  </svg>
-                </div>
-                <p>{label}</p>
+        <section className="layer stats-strip" id="results" aria-label="LaundryGo results">
+          {stats.map(({ display, label, icon, star }) => (
+            <div className="stat" key={label}>
+              <div className="stat-icon">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  {icon}
+                </svg>
               </div>
-            ))}
-          </div>
+              <div>
+                <div className="stat-value">
+                  <Odometer value={display} />
+                  {star && <span className="star">★</span>}
+                </div>
+                <div className="stat-label">{label}</div>
+              </div>
+            </div>
+          ))}
         </section>
+
       </main>
     </>
   );

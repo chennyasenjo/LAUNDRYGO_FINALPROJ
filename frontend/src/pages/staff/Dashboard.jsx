@@ -32,7 +32,7 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn, no
           </div>
           <button type="button" aria-label={`Notifications${unread > 0 ? ` (${unread} unread)` : ''}`} className="dashboard-bell" onClick={() => go('notifications')}>
             <Icon name="bell" size={19} />
-            {unread > 0 && <i />}
+            {unread > 0 && <span className="notification-count" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
           </button>
         </div>
         <div className="staff-shift-strip">

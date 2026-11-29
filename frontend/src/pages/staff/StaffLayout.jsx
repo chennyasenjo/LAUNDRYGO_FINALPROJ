@@ -344,6 +344,7 @@ export default function StaffLayout() {
     onSignOut:                 handleSignOut,
     onNotifications:           () => go('notifications'),
     onProfile:                 () => go('more'),
+    unreadCount,
     notifications:             staffNotifications,
     onMarkNotificationRead:    handleMarkRead,
     onMarkAllNotificationsRead: handleMarkAllRead,

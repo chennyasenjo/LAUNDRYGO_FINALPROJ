@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { AdminPage, ConfirmModal, EmptyState, Field, Icon, Modal, Pill, useStore, useToastState } from "./AdminUI";
-import { EST_OPTIONS, getServices, peso, saveService, setServiceActive, validateServiceForm } from "../../services/adminService";
+import { AdminPage, ConfirmModal, EmptyState, Field, Icon, Modal, Pill, getServicePicture, useStore, useToastState } from "./AdminUI";
+import { EST_OPTIONS, getServices, peso, saveService, setServiceActive, deleteService, validateServiceForm } from "../../services/adminService";
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — JSX  (what you see on the screen)       ║
@@ -9,8 +9,8 @@ import { EST_OPTIONS, getServices, peso, saveService, setServiceActive, validate
    ╚═══════════════════════════════════════════════════╝ */
 
 const FILTERS = [
-  { key: "all", label: "All" },
-  { key: "active", label: "Active" },
+  { key: "all",      label: "All" },
+  { key: "active",   label: "Active" },
   { key: "inactive", label: "Inactive" },
 ];
 
@@ -18,13 +18,15 @@ export default function ServicesPrices() {
   const services = useStore(getServices);
   const [toastEl, toast] = useToastState();
 
-  const [filter, setFilter] = useState("all");
-  const [modal, setModal] = useState(null); // { service } — service is null when adding
-  const [confirm, setConfirm] = useState(null); // the service to deactivate
+  const [filter,  setFilter]  = useState("all");
+  const [modal,   setModal]   = useState(null); // { service } — service is null when adding
+  const [confirm, setConfirm] = useState(null); // { type: "deactivate" | "delete", service }
 
   const activeCount = services.filter((s) => s.active).length;
   const counts = { all: services.length, active: activeCount, inactive: services.length - activeCount };
-  const list = services.filter((s) => filter === "all" || (filter === "active" ? s.active : !s.active));
+  const list   = services.filter((s) =>
+    filter === "all" || (filter === "active" ? s.active : !s.active)
+  );
 
   function activate(service) {
     const result = setServiceActive(service.id, true);
@@ -32,10 +34,18 @@ export default function ServicesPrices() {
     else toast(result.error, "error");
   }
 
-  function deactivate() {
-    const result = setServiceActive(confirm.id, false);
-    if (result.ok) toast(confirm.name + " is now inactive.");
-    else toast(result.error, "error");
+  function handleConfirm() {
+    if (!confirm) return;
+    
+    if (confirm.type === "delete") {
+      const result = deleteService(confirm.service.id);
+      if (result.ok) toast(confirm.service.name + " deleted.");
+      else toast(result.error, "error");
+    } else {
+      const result = setServiceActive(confirm.service.id, false);
+      if (result.ok) toast(confirm.service.name + " is now inactive.");
+      else toast(result.error, "error");
+    }
     setConfirm(null);
   }
 
@@ -49,14 +59,23 @@ export default function ServicesPrices() {
         </button>
       }
     >
+      {/* Filter tabs */}
       <div className="ad-chips" role="tablist" aria-label="Service status">
         {FILTERS.map((f) => (
-          <button key={f.key} type="button" role="tab" aria-selected={filter === f.key} className={"ad-chip" + (filter === f.key ? " on" : "")} onClick={() => setFilter(f.key)}>
+          <button
+            key={f.key}
+            type="button"
+            role="tab"
+            aria-selected={filter === f.key}
+            className={"ad-chip" + (filter === f.key ? " on" : "")}
+            onClick={() => setFilter(f.key)}
+          >
             {f.label} <em>{counts[f.key]}</em>
           </button>
         ))}
       </div>
 
+      {/* Service list */}
       {list.length === 0 ? (
         <div style={{ marginTop: 14 }}>
           <EmptyState title="No services here" text="Add a service or change the filter." />
@@ -65,7 +84,7 @@ export default function ServicesPrices() {
         <div className="ad-services">
           {list.map((s) => (
             <article key={s.id} className={"ad-card ad-service" + (s.active ? "" : " is-off")}>
-              <ServicePhoto key={s.photo} url={s.photo} />
+              <ServicePhoto key={s.photo} url={s.photo} name={s.name} />
               <div className="ad-service-body">
                 <div className="ad-service-top">
                   <h3>{s.name}</h3>
@@ -80,10 +99,10 @@ export default function ServicesPrices() {
                 </div>
                 <div className="ad-btn-row">
                   <button type="button" className="ad-btn ghost small" onClick={() => setModal({ service: s })}>
-                    Edit
+                    <Icon name="edit" size={14} /> Edit
                   </button>
                   {s.active ? (
-                    <button type="button" className="ad-btn danger small" onClick={() => setConfirm(s)}>
+                    <button type="button" className="ad-btn danger small" onClick={() => setConfirm({ type: "deactivate", service: s })}>
                       Deactivate
                     </button>
                   ) : (
@@ -91,6 +110,15 @@ export default function ServicesPrices() {
                       Activate
                     </button>
                   )}
+                  <button 
+                    type="button" 
+                    className="ad-btn-icon danger" 
+                    onClick={() => setConfirm({ type: "delete", service: s })}
+                    aria-label={`Delete ${s.name}`}
+                    title="Delete service"
+                  >
+                    <Icon name="trash" size={16} />
+                  </button>
                 </div>
               </div>
             </article>
@@ -98,6 +126,7 @@ export default function ServicesPrices() {
         </div>
       )}
 
+      {/* Add / Edit modal */}
       {modal && (
         <ServiceModal
           service={modal.service}
@@ -110,13 +139,18 @@ export default function ServicesPrices() {
         />
       )}
 
+      {/* Deactivate/Delete confirmation */}
       {confirm && (
         <ConfirmModal
-          title={"Deactivate " + confirm.name + "?"}
-          text="Customers will not see this service when they browse. Orders that were already placed are not changed."
-          confirmLabel="Deactivate"
+          title={confirm.type === "delete" ? `Delete ${confirm.service.name}?` : `Deactivate ${confirm.service.name}?`}
+          text={
+            confirm.type === "delete"
+              ? "This service will be permanently deleted. This action cannot be undone."
+              : "Customers will not see this service when they browse. Orders that were already placed are not changed."
+          }
+          confirmLabel={confirm.type === "delete" ? "Delete" : "Deactivate"}
           danger
-          onConfirm={deactivate}
+          onConfirm={handleConfirm}
           onCancel={() => setConfirm(null)}
         />
       )}
@@ -126,39 +160,63 @@ export default function ServicesPrices() {
   );
 }
 
-/* ---------- Service photo (shows an emoji if there is no picture) ---------- */
-function ServicePhoto({ url }) {
+/* ---------- Service photo ---------- */
+function ServicePhoto({ url, name = "" }) {
   const [failed, setFailed] = useState(false);
+  // Prefer the stored photo URL; fall back to service-matched icon
+  const { icon } = getServicePicture(name);
+  const src = (url && !failed) ? url : icon;
+  
+  if (src) {
+    return (
+      <div className="ad-service-photo">
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          className={url && !failed ? undefined : "ad-icon"}
+          onError={() => setFailed(true)}
+        />
+      </div>
+    );
+  }
+  
+  // No emoji fallback - show placeholder icon
   return (
-    <div className="ad-service-photo">
-      {url && !failed ? <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} /> : <span aria-hidden="true">🧺</span>}
+    <div className="ad-service-photo ad-service-photo-empty">
+      <Icon name="image-plus" size={32} />
     </div>
   );
 }
 
 /* ---------- Add or edit window ---------- */
 function ServiceModal({ service, services, onClose, onDone }) {
-  const isEdit = !!service;
+  const isEdit    = !!service;
   const editingId = service ? service.id : undefined;
 
   const [form, setForm] = useState(
     service
       ? {
-          name: service.name,
-          pricePerKg: String(service.pricePerKg),
-          est: service.est,
+          name:        service.name,
+          pricePerKg:  String(service.pricePerKg),
+          est:         service.est,
           description: service.description,
-          photo: service.photo || "",
+          photo:       service.photo || "",
         }
       : EMPTY_FORM
   );
-  const [touched, setTouched] = useState({});
-  const [submitted, setSubmitted] = useState(false);
+  const [touched,      setTouched]      = useState({});
+  const [submitted,    setSubmitted]    = useState(false);
   const [serverErrors, setServerErrors] = useState({});
+  const [photoFile,    setPhotoFile]    = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(form.photo || "");
 
-  // All checks run here, every time the person types
-  const errors = useMemo(() => validateServiceForm(form, services, editingId), [form, services, editingId]);
-  const show = (field) => ((touched[field] || submitted) && errors[field]) || serverErrors[field];
+  const errors = useMemo(
+    () => validateServiceForm(form, services, editingId),
+    [form, services, editingId]
+  );
+  const show = (field) =>
+    ((touched[field] || submitted) && errors[field]) || serverErrors[field];
   const blur = (field) => () => setTouched((t) => ({ ...t, [field]: true }));
 
   const set = (field) => (e) => {
@@ -167,6 +225,40 @@ function ServiceModal({ service, services, onClose, onDone }) {
     setForm((f) => ({ ...f, [field]: value }));
     setServerErrors((s) => ({ ...s, [field]: undefined }));
   };
+
+  function handlePhotoUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setServerErrors((s) => ({ ...s, photo: "Please upload an image file" }));
+      return;
+    }
+    
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setServerErrors((s) => ({ ...s, photo: "Image must be less than 5MB" }));
+      return;
+    }
+    
+    setPhotoFile(file);
+    setServerErrors((s) => ({ ...s, photo: undefined }));
+    
+    // Create preview
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setPhotoPreview(reader.result);
+      setForm((f) => ({ ...f, photo: reader.result }));
+    };
+    reader.readAsDataURL(file);
+  }
+  
+  function removePhoto() {
+    setPhotoFile(null);
+    setPhotoPreview("");
+    setForm((f) => ({ ...f, photo: "" }));
+  }
 
   function submit(e) {
     e.preventDefault();
@@ -179,8 +271,6 @@ function ServiceModal({ service, services, onClose, onDone }) {
     }
     onDone(isEdit ? "Service updated." : "Service added.");
   }
-
-  const photoOk = form.photo.trim() && !errors.photo;
 
   return (
     <Modal
@@ -201,16 +291,43 @@ function ServiceModal({ service, services, onClose, onDone }) {
       <form id="service-form" onSubmit={submit} noValidate>
         <div className="ad-form-grid">
           <div className="full">
-            <Field id="sv-name" label="Service name" placeholder="e.g. Wash, Dry & Fold" error={show("name")} maxLength={40} autoComplete="off" value={form.name} onChange={set("name")} onBlur={blur("name")} />
+            <Field
+              id="sv-name"
+              label="Service name"
+              placeholder="e.g. Wash, Dry & Fold"
+              error={show("name")}
+              maxLength={40}
+              autoComplete="off"
+              value={form.name}
+              onChange={set("name")}
+              onBlur={blur("name")}
+            />
           </div>
 
-          <Field id="sv-price" label="Price per kg (₱)" placeholder="e.g. 30" inputMode="decimal" error={show("pricePerKg")} maxLength={8} autoComplete="off" value={form.pricePerKg} onChange={set("pricePerKg")} onBlur={blur("pricePerKg")} />
+          <Field
+            id="sv-price"
+            label="Price per kg (₱)"
+            placeholder="e.g. 30"
+            inputMode="decimal"
+            error={show("pricePerKg")}
+            maxLength={8}
+            autoComplete="off"
+            value={form.pricePerKg}
+            onChange={set("pricePerKg")}
+            onBlur={blur("pricePerKg")}
+          />
 
-          <Field id="sv-est" as="select" label="Estimated time" error={show("est")} value={form.est} onChange={set("est")} onBlur={blur("est")}>
+          <Field
+            id="sv-est"
+            as="select"
+            label="Estimated time"
+            error={show("est")}
+            value={form.est}
+            onChange={set("est")}
+            onBlur={blur("est")}
+          >
             {EST_OPTIONS.map((o) => (
-              <option key={o} value={o}>
-                {o}
-              </option>
+              <option key={o} value={o}>{o}</option>
             ))}
           </Field>
 
@@ -231,22 +348,39 @@ function ServiceModal({ service, services, onClose, onDone }) {
           </div>
 
           <div className="full">
-            <Field
-              id="sv-photo"
-              label="Photo link (optional)"
-              placeholder="https://..."
-              hint="Paste a link to a picture. Unsplash works well."
-              error={show("photo")}
-              maxLength={300}
-              autoComplete="off"
-              value={form.photo}
-              onChange={set("photo")}
-              onBlur={blur("photo")}
-            />
-            {photoOk && (
-              <div className="ad-photo-preview">
-                <PhotoPreview key={form.photo} url={form.photo.trim()} />
+            <label htmlFor="sv-photo" className="ad-field-label">
+              Service photo (optional)
+            </label>
+            {photoPreview ? (
+              <div className="ad-photo-upload-preview">
+                <img src={photoPreview} alt="Service preview" />
+                <button
+                  type="button"
+                  className="ad-photo-remove"
+                  onClick={removePhoto}
+                  aria-label="Remove photo"
+                >
+                  <Icon name="x" size={16} />
+                </button>
               </div>
+            ) : (
+              <div className="ad-photo-upload-area">
+                <input
+                  type="file"
+                  id="sv-photo"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  style={{ display: 'none' }}
+                />
+                <label htmlFor="sv-photo" className="ad-photo-upload-label">
+                  <Icon name="image-plus" size={32} />
+                  <span>Click to upload photo</span>
+                  <small>PNG, JPG up to 5MB</small>
+                </label>
+              </div>
+            )}
+            {show("photo") && (
+              <p className="ad-error" role="alert">{show("photo")}</p>
             )}
           </div>
         </div>
@@ -255,14 +389,10 @@ function ServiceModal({ service, services, onClose, onDone }) {
   );
 }
 
-function PhotoPreview({ url }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return <p className="ad-hint" style={{ padding: 12 }}>We could not load this picture. Check the link.</p>;
-  return <img src={url} alt="Preview" onError={() => setFailed(true)} />;
-}
-
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 2 — LOGIC                                   ║
    ╚═══════════════════════════════════════════════════╝ */
 
-const EMPTY_FORM = { name: "", pricePerKg: "", est: EST_OPTIONS[0], description: "", photo: "" };
+const EMPTY_FORM = {
+  name: "", pricePerKg: "", est: EST_OPTIONS[0], description: "", photo: "",
+};
