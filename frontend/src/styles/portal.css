@@ -1,0 +1,466 @@
+/* ================================================================
+   portal.css — shared design tokens and table styles
+   Used by all three portals (admin, staff, customer).
+   ================================================================ */
+
+:root {
+  /* ── Brand palette ── */
+  --portal-primary:        #0891B2;
+  --portal-primary-dark:   #0E7490;
+  --portal-primary-deeper: #0E4F6B;
+  --portal-primary-tint:   #CFF0F7;
+  --portal-primary-light:  #EAF7F8;
+
+  /* ── Sidebar (unified dark-teal look taken from staff) ── */
+  --sb-bg:            #17364a;        /* dark teal bg                */
+  --sb-border:        #1f4259;        /* slightly lighter for dividers */
+  --sb-item-fg:       #9abbc6;        /* resting nav label           */
+  --sb-item-hover-bg: rgba(255,255,255,0.07);
+  --sb-item-hover-fg: #e2f4f7;
+  --sb-active-bg:     rgba(8,145,178,0.22);
+  --sb-active-fg:     #CFF0F7;
+  --sb-active-bar:    #0891B2;        /* 3px left indicator          */
+  --sb-label-fg:      #5a8a99;        /* section label               */
+  --sb-logo-fg:       #ffffff;
+  --sb-brand-sub-fg:  #7db8c5;
+
+  /* ── Nav icon tile (white chip on dark sidebar) ── */
+  --icon-tile-bg:    #ffffff;
+  --icon-tile-radius: 8px;
+  --icon-tile-pad:   3px;
+  --icon-tile-size:  28px;
+
+  /* ── Typography ── */
+  --nav-font:   "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+  --nav-size:   13px;
+  --nav-weight: 500;
+  --nav-lh:     1.4;
+  --nav-item-h: 40px;
+  --nav-gap:    8px;
+
+  /* ── Table (from shared Table.jsx design) ── */
+  --tbl-head-bg:      #2B7F8A;
+  --tbl-head-fg:      #ffffff;
+  --tbl-head-size:    12px;
+  --tbl-head-weight:  500;
+  --tbl-row-h:        44px;
+  --tbl-cell-pad:     10px 14px;
+  --tbl-border:       1px solid #E3EFF0;
+  --tbl-hover-bg:     #F1F8F9;
+  --tbl-frame:        1px solid #8CC3C9;
+  --tbl-frame-top:    2px solid #2B7F8A;
+  --tbl-radius:       0px;
+  --tbl-selected-bg:  #E3F1F3;
+
+  /* ── Status color map (single source of truth) ── */
+  --status-pending-bg:   #FEF0D0;  --status-pending-fg:   #92400E;
+  --status-received-bg:  #E0F2FE;  --status-received-fg:  #075985;
+  --status-weighed-bg:   #E0F2FE;  --status-weighed-fg:   #075985;
+  --status-paid-bg:      #D1FAE5;  --status-paid-fg:      #065F46;
+  --status-washing-bg:   #CFF0F7;  --status-washing-fg:   #0E4F6B;
+  --status-drying-bg:    #CFF0F7;  --status-drying-fg:    #0E4F6B;
+  --status-folding-bg:   #CFF0F7;  --status-folding-fg:   #0E4F6B;
+  --status-ready-bg:     #EDE7FE;  --status-ready-fg:     #5B21B6;
+  --status-released-bg:  #D1FAE5;  --status-released-fg:  #065F46;
+  --status-rejected-bg:  #FEE2E2;  --status-rejected-fg:  #991B1B;
+}
+
+/* ================================================================
+   SHARED SIDEBAR SHELL  (.portal-sidebar)
+   Applied via portal-specific wrappers that add this class.
+   ================================================================ */
+.portal-sidebar {
+  background: var(--sb-bg);
+  border-right: 1px solid var(--sb-border);
+  color: var(--sb-item-fg);
+}
+
+.portal-sidebar .portal-brand-name {
+  font-family: var(--nav-font);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--sb-logo-fg);
+  line-height: 1.2;
+}
+.portal-sidebar .portal-brand-sub {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sb-brand-sub-fg);
+  margin-top: 2px;
+  display: block;
+}
+
+.portal-sidebar .portal-nav-label {
+  font-family: var(--nav-font);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sb-label-fg);
+  padding: 10px 12px 4px;
+}
+
+.portal-sidebar .portal-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--nav-gap);
+  width: 100%;
+  min-height: var(--nav-item-h);
+  padding: 0 12px;
+  border-radius: 10px;
+  font-family: var(--nav-font);
+  font-size: var(--nav-size);
+  font-weight: var(--nav-weight);
+  line-height: var(--nav-lh);
+  color: var(--sb-item-fg);
+  background: none;
+  border: none;
+  text-decoration: none;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.15s, color 0.15s;
+}
+.portal-sidebar .portal-nav-item:hover {
+  background: var(--sb-item-hover-bg);
+  color: var(--sb-item-hover-fg);
+}
+.portal-sidebar .portal-nav-item.active,
+.portal-sidebar .portal-nav-item[aria-current="page"] {
+  background: var(--sb-active-bg);
+  color: var(--sb-active-fg);
+  font-weight: 600;
+}
+/* 3px left-edge indicator */
+.portal-sidebar .portal-nav-item::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 20%; bottom: 20%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--sb-active-bar);
+  transform: scaleY(0);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.portal-sidebar .portal-nav-item.active::before,
+.portal-sidebar .portal-nav-item[aria-current="page"]::before {
+  transform: scaleY(1);
+}
+.portal-sidebar .portal-nav-item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.4);
+}
+
+/* ── Nav icon tile: white chip so pictures show on dark bg ── */
+.portal-nav-icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-tile-size);
+  height: var(--icon-tile-size);
+  flex-shrink: 0;
+  background: var(--icon-tile-bg);
+  border-radius: var(--icon-tile-radius);
+  padding: var(--icon-tile-pad);
+}
+/* Outside the sidebar, icons blend into light surfaces */
+.portal-nav-icon-tile.blend {
+  background: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+/* ================================================================
+   SHARED TABLE CLASSES  (.ptbl-*)
+   ================================================================ */
+.ptbl-wrap {
+  border: var(--tbl-frame);
+  border-top: var(--tbl-frame-top);
+  border-radius: var(--tbl-radius);
+  overflow: hidden;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ptbl-table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.ptbl-table thead tr {
+  background: var(--tbl-head-bg);
+  height: var(--tbl-row-h);
+}
+.ptbl-table thead th {
+  padding: var(--tbl-cell-pad);
+  font-size: var(--tbl-head-size);
+  font-weight: var(--tbl-head-weight);
+  color: var(--tbl-head-fg);
+  text-align: left;
+  white-space: nowrap;
+}
+.ptbl-table thead th.right { text-align: right; }
+
+.ptbl-table tbody tr {
+  height: var(--tbl-row-h);
+  border-bottom: var(--tbl-border);
+  transition: background 0.12s;
+}
+.ptbl-table tbody tr:last-child { border-bottom: none; }
+.ptbl-table tbody tr:hover { background: var(--tbl-hover-bg); }
+.ptbl-table tbody tr.selected { background: var(--tbl-selected-bg); }
+
+.ptbl-table td {
+  padding: var(--tbl-cell-pad);
+  font-size: 13px;
+  color: #0F2A43;
+  vertical-align: middle;
+}
+.ptbl-table td.right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ptbl-table td.muted { color: #5B7589; }
+
+/* ── Shared status pill ── */
+.ptbl-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ptbl-status-dot {
+  width: 7px; height: 7px;
+  border-radius: 2px;      /* small square dot */
+  flex-shrink: 0;
+}
+
+/* Status colour pairs via data-status attribute */
+.ptbl-status[data-status="Pending Approval"] { background: var(--status-pending-bg);  color: var(--status-pending-fg); }
+.ptbl-status[data-status="Received"]          { background: var(--status-received-bg); color: var(--status-received-fg); }
+.ptbl-status[data-status="Weighed"]           { background: var(--status-weighed-bg);  color: var(--status-weighed-fg); }
+.ptbl-status[data-status="Paid"]              { background: var(--status-paid-bg);     color: var(--status-paid-fg); }
+.ptbl-status[data-status="Washing"],
+.ptbl-status[data-status="Drying"],
+.ptbl-status[data-status="Folding"]           { background: var(--status-washing-bg);  color: var(--status-washing-fg); }
+.ptbl-status[data-status="Ready for Pickup"]  { background: var(--status-ready-bg);    color: var(--status-ready-fg); }
+.ptbl-status[data-status="Released"]          { background: var(--status-released-bg); color: var(--status-released-fg); }
+.ptbl-status[data-status="Rejected"]          { background: var(--status-rejected-bg); color: var(--status-rejected-fg); }
+/* dot inherits color from parent */
+.ptbl-status-dot { background: currentColor; }
+
+/* ================================================================
+   ADMIN SIDEBAR OVERRIDES
+   Force the admin sidebar (.ad-sidebar) onto the dark portal look.
+   ================================================================ */
+.ad-sidebar {
+  background: var(--sb-bg) !important;
+  border-right-color: var(--sb-border) !important;
+}
+.ad-sidebar-brand { color: var(--sb-logo-fg) !important; }
+.ad-sidebar-pill  {
+  background: rgba(8, 145, 178, 0.3) !important;
+  color: var(--sb-active-fg) !important;
+}
+.ad-sidebar-logomark { background: var(--portal-primary) !important; }
+
+.ad-nav-label {
+  color: var(--sb-label-fg) !important;
+}
+.ad-nav-item {
+  color: var(--sb-item-fg) !important;
+  font-family: var(--nav-font) !important;
+  font-size: var(--nav-size) !important;
+  font-weight: var(--nav-weight) !important;
+}
+.ad-nav-item:hover {
+  background: var(--sb-item-hover-bg) !important;
+  color: var(--sb-item-hover-fg) !important;
+}
+.ad-nav-item.active {
+  background: var(--sb-active-bg) !important;
+  color: var(--sb-active-fg) !important;
+}
+.ad-nav-item.active svg,
+.ad-nav-item:hover svg { color: var(--sb-active-fg) !important; opacity: 1 !important; }
+
+/* Nav icon tile inside admin sidebar */
+.ad-sidebar .ad-icon {
+  /* dark background → use the white tile, NOT multiply */
+  mix-blend-mode: normal !important;
+  background: var(--icon-tile-bg);
+  border-radius: var(--icon-tile-radius);
+  padding: var(--icon-tile-pad);
+  box-sizing: content-box;
+}
+
+.ad-sidebar-user {
+  background: rgba(255,255,255,0.07) !important;
+}
+.ad-sidebar-user strong { color: #e2f4f7 !important; }
+.ad-sidebar-user small  { color: var(--sb-brand-sub-fg) !important; }
+.ad-sidebar-logout {
+  border-color: rgba(239, 68, 68, 0.4) !important;
+  color: #fca5a5 !important;
+  background: transparent !important;
+}
+.ad-sidebar-logout:hover { background: rgba(239,68,68,0.15) !important; }
+
+.ad-sidebar-toggle {
+  background: rgba(255,255,255,0.1) !important;
+  border-color: rgba(255,255,255,0.15) !important;
+  color: #9abbc6 !important;
+}
+.ad-sidebar-toggle:hover { background: rgba(255,255,255,0.18) !important; }
+
+/* ================================================================
+   STAFF SIDEBAR OVERRIDES
+   Force .staff-sidebar onto the dark portal look.
+   ================================================================ */
+.staff-sidebar {
+  background: var(--sb-bg) !important;
+  border-right: 1px solid var(--sb-border) !important;
+}
+.staff-brand b        { color: var(--sb-logo-fg) !important; }
+.staff-brand small    { color: var(--sb-brand-sub-fg) !important; }
+.brand-mark           { background: rgba(8,145,178,0.25) !important; color: #CFF0F7 !important; }
+.nav-caption          { color: var(--sb-label-fg) !important; }
+
+.staff-app .side-nav button {
+  color: var(--sb-item-fg) !important;
+  font-family: var(--nav-font) !important;
+  font-size: var(--nav-size) !important;
+  font-weight: var(--nav-weight) !important;
+  min-height: var(--nav-item-h) !important;
+}
+.staff-app .side-nav button:not(.active):hover {
+  background: var(--sb-item-hover-bg) !important;
+  color: var(--sb-item-hover-fg) !important;
+  transform: translateX(2px);
+}
+.staff-app .side-nav button.active {
+  background: var(--sb-active-bg) !important;
+  color: var(--sb-active-fg) !important;
+  box-shadow: inset 3px 0 var(--sb-active-bar) !important;
+  font-weight: 600 !important;
+}
+.staff-app .side-nav .nav-count {
+  background: rgba(245,158,11,0.9) !important;
+  color: #fff !important;
+}
+
+/* Profile row on dark bg */
+.staff-sidebar .profile-row       { color: var(--sb-item-fg) !important; }
+.staff-sidebar .profile-row:hover { background: var(--sb-item-hover-bg) !important; }
+.staff-sidebar .shop-switch       { background: rgba(255,255,255,0.06) !important; border-color: rgba(255,255,255,0.08) !important; color: #9abbc6 !important; }
+
+/* Nav icon tile inside staff sidebar */
+.staff-sidebar .nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-tile-size);
+  height: var(--icon-tile-size);
+  background: rgba(255,255,255,0.12);
+  border-radius: var(--icon-tile-radius);
+  flex-shrink: 0;
+}
+
+/* ================================================================
+   CUSTOMER SIDEBAR OVERRIDES (desktop ≥1024px)
+   ================================================================ */
+@media (min-width: 1024px) {
+  .lg-nav, .sv-nav, .pf-nav, .nf-nav, .tb-nav {
+    background: var(--sb-bg) !important;
+    border-right-color: var(--sb-border) !important;
+  }
+  .lg-nav-brand, .sv-nav-brand, .pf-nav-brand,
+  .nf-nav-brand, .tb-nav-brand {
+    color: var(--sb-logo-fg) !important;
+  }
+  .lg-nav-item, .sv-nav-item, .pf-nav-item,
+  .nf-nav-item, .tb-nav-item {
+    color: var(--sb-item-fg) !important;
+    font-family: var(--nav-font) !important;
+    font-size: var(--nav-size) !important;
+    font-weight: var(--nav-weight) !important;
+    min-height: var(--nav-item-h) !important;
+    border-radius: 10px !important;
+    transition: background 0.15s, color 0.15s !important;
+  }
+  .lg-nav-item:hover, .sv-nav-item:hover, .pf-nav-item:hover,
+  .nf-nav-item:hover, .tb-nav-item:hover {
+    background: var(--sb-item-hover-bg) !important;
+    color: var(--sb-item-hover-fg) !important;
+  }
+  .lg-nav-item.active, .sv-nav-item.active, .pf-nav-item.active,
+  .nf-nav-item.active, .tb-nav-item.active {
+    background: var(--sb-active-bg) !important;
+    color: var(--sb-active-fg) !important;
+  }
+}
+/* Customer mobile bottom nav — keep white bg (it's a bottom bar, not a sidebar) */
+.tabbar, .lg-nav, .sv-nav, .pf-nav, .nf-nav, .tb-nav {
+  /* mobile: white stays correct */
+}
+@media (max-width: 1023px) {
+  .lg-nav, .sv-nav, .pf-nav, .nf-nav, .tb-nav {
+    background: #fff !important;
+    border-right: none !important;
+  }
+  .lg-nav-item, .sv-nav-item, .pf-nav-item,
+  .nf-nav-item, .tb-nav-item {
+    color: #6f7d89 !important;
+    font-size: 10px !important;
+    font-weight: 600 !important;
+  }
+  .lg-nav-item.active, .sv-nav-item.active, .pf-nav-item.active,
+  .nf-nav-item.active, .tb-nav-item.active {
+    color: #1c8ea4 !important;
+    background: none !important;
+  }
+}
+
+/* ================================================================
+   ADMIN TABLE OVERRIDES — apply ptbl values via ad-table
+   ================================================================ */
+.ad-table thead tr {
+  background: var(--tbl-head-bg);
+}
+.ad-table thead th {
+  color: var(--tbl-head-fg);
+  font-size: var(--tbl-head-size);
+  font-weight: var(--tbl-head-weight);
+  background: var(--tbl-head-bg);
+}
+.ad-table tbody tr:hover { background: var(--tbl-hover-bg); }
+.ad-table tbody td { font-size: 13px; }
+
+/* Make table card match the frame */
+.ad-table-card {
+  border: var(--tbl-frame);
+  border-top: var(--tbl-frame-top);
+  overflow: hidden;
+}
+
+/* ================================================================
+   ICON MIX-BLEND CONTEXT SWITCH
+   Inside any dark sidebar: normal (tile handles it)
+   Everywhere else: multiply (removes white bg on light surface)
+   ================================================================ */
+.ad-icon {
+  mix-blend-mode: multiply;
+}
+/* Sidebar contexts: tile provides white bg, blend is normal */
+.ad-sidebar .ad-icon,
+.staff-sidebar .ad-icon,
+.ad-quick-btn.primary .ad-icon {
+  mix-blend-mode: normal !important;
+}

@@ -50,6 +50,7 @@ import Notifications from './Notifications';
 import Icon          from './Icon';
 import '../../styles/staff.css';
 import '../../styles/staff-improved.css';
+import '../../styles/portal.css';
 
 /* ─── Routing map ───────────────────────────────────── */
 const pages = {
@@ -355,7 +356,7 @@ export default function StaffLayout() {
   return (
     <div className={`staff-app ${appClass}`}>
       {/* ── Sidebar ── */}
-      <aside className="staff-sidebar">
+      <aside className="staff-sidebar portal-sidebar">
         <div className="staff-brand">
           <span className="brand-mark"><Icon name="brand" size={19} /></span>
           <span><b>LaundryGo</b><small>Shop Management</small></span>

@@ -14,3 +14,4 @@ export { default as Card } from './Card';
 export { default as StatusTag } from './StatusTag';
 export { default as KPICard } from './KPICard';
 export { default as Table, TableButton } from './Table';
+export { Icon, ServiceThumb, getServicePicture } from './PortalIcon';

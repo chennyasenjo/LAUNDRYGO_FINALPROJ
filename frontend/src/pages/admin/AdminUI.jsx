@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import AnimatedIcon from "../../components/AnimatedIcon";
 import "../../styles/admin.css";
 import "../../styles/admin-improved.css";
 import "../../styles/animated-icons.css";
+import "../../styles/portal.css";
 import {
   PAYMENT_METHODS,
   PENDING,
@@ -47,33 +47,70 @@ export function cleanDisplayName(name = "") {
   return name.replace(/\s*\(.*?\)\s*$/, "").trim();
 }
 
-<<<<<<< HEAD
 /* ── Image icon map (public/images/icon/) ──────────────── */
 const IMG_ICON_MAP = {
-  // sidebar navigation
-  grid:      "/images/icon/dashboard.png",
-  dashboard: "/images/icon/dashboard.png",
-  bell:      "/images/icon/bell.png",
-  clipboard: "/images/icon/order.jpg",   // board.png removed; order.jpg exists
-  orders:    "/images/icon/order.jpg",
-  queue:     "/images/icon/order.jpg",
-  peso:      "/images/icon/peso.png",
-  users:     "/images/icon/user.png",
-  user:      "/images/icon/user.png",
-  services:  "/images/icon/services.png",
-  report:    "/images/icon/report.png",
-  audit:     "/images/icon/audit.png",
-  settings:  "/images/icon/settings.jpg",
-  // general
-  package:   "/images/icon/order.jpg",
+  // ── sidebar / nav ───────────────────────────────────
+  grid:              "/images/icon/dashboard.png",
+  dashboard:         "/images/icon/dashboard.png",
+  home:              "/images/icon/dashboard.png",
+  bell:              "/images/icon/bell.png",
+  notifications:     "/images/icon/bell.png",
+  notification:      "/images/icon/bell.png",
+  clipboard:         "/images/icon/order.jpg",
+  orders:            "/images/icon/order.jpg",
+  queue:             "/images/icon/order.jpg",
+  peso:              "/images/icon/peso.png",
+  payments:          "/images/icon/peso.png",
+  users:             "/images/icon/user.png",
+  user:              "/images/icon/user.png",
+  customers:         "/images/icon/user.png",
+  profile:           "/images/icon/user.png",
+  services:          "/images/icon/services.png",
+  report:            "/images/icon/report.png",
+  reports:           "/images/icon/report.png",
+  audit:             "/images/icon/audit.png",
+  settings:          "/images/icon/settings.jpg",
+  pickup:            "/images/icon/order.jpg",
+  // ── general actions ──────────────────────────────────
+  package:           "/images/icon/order.jpg",
+  plus:              "/images/icon/plus.png",
+  download:          "/images/icon/download.png",
+  edit:              "/images/icon/edit.png",
+  logout:            "/images/icon/logout.png",
+  login:             "/images/icon/login.png",
+  // ── data / objects ───────────────────────────────────
+  coin:              "/images/icon/coin.png",
+  receipt:           "/images/icon/receipt.png",
+  scale:             "/images/icon/scale.png",
+  hourglass:         "/images/icon/hourglass.png",
+  calendar:          "/images/icon/calendar.png",
+  "bar-chart":       "/images/icon/bar-chart.png",
+  "list-details":    "/images/icon/list-details.png",
+  crown:             "/images/icon/crown.png",
+  "user-off":        "/images/icon/user-off.png",
+  key:               "/images/icon/key.png",
+  "building-store":  "/images/icon/building-store.png",
+  clock:             "/images/icon/clock.png",
+  "map-pin":         "/images/icon/map-pin.png",
+  envelope:          "/images/icon/envelope.png",
+  phone:             "/images/icon/phone.png",
+  "wash-machine":    "/images/icon/wash-machine.png",
+  spinner:           "/images/icon/spinner.png",
+  more:              "/images/icon/more.png",
+  arrowright:        "/images/icon/arrowright.png",
+  chevron:           "/images/icon/chevron.png",
+  // ── status / shield ──────────────────────────────────
+  "shield-lock":     "/images/icon/shield-lock.png",
+  "shield-x":        "/images/icon/shield-x.png",
+  "shield-check":    "/images/icon/shield-check.png",
+  "alert-triangle":  "/images/icon/alert-triangle.png",
+  "alert-circle":    "/images/icon/alert-triangle.png",   // reuse closest
+  // ── service thumbnails ───────────────────────────────
+  fold:              "/images/icon/fold.png",
+  press:             "/images/icon/press.png",
+  heavy:             "/images/icon/heavy.png",
+  blanket:           "/images/icon/blanket.png",
 };
-
-// names with no picture file — stay as lucide SVG fallback:
-// plus, download, eye, eyeOff, x, check, logout, edit, scale, phone,
-// crown, user-off, key, coin, receipt, hourglass, calendar, bar-chart,
-// chevron, shield-lock, shield-x, shield-check, list-details,
-// alert-triangle, login, package-import, arrowright, building-store,
-// clock, map-pin, envelope, wash-machine, spinner
 
 export function Icon({ name, size = 18 }) {
   const imgSrc = IMG_ICON_MAP[name];
@@ -87,15 +124,9 @@ export function Icon({ name, size = 18 }) {
     return <ImgIcon src={imgSrc} size={size} name={name} />;
   }
 
-  // Fallback: lucide-react SVG
   const LucideIcon = ICON_MAP[name];
   if (!LucideIcon) return null;
   return <LucideIcon size={size} strokeWidth={1.75} />;
-=======
-/* ── Icon component wrapper for AnimatedIcon ────────────── */
-export function Icon({ name, size = 18 }) {
-  return <AnimatedIcon name={name} size={size} />;
->>>>>>> 5def515c3b2ff1a00febde989b7191a9f2a32efe
 }
 
 function ImgIcon({ src, size, name }) {
@@ -231,7 +262,7 @@ function SidebarNav() {
   }
 
   return (
-    <aside className="ad-sidebar">
+    <aside className="ad-sidebar portal-sidebar">
       <NavLink to="/admin/dashboard" className="ad-sidebar-logo">
         <div style={{ width: 36, height: 36, background: "#fff", borderRadius: 10, border: "1px solid #dff1f5", display: "grid", placeItems: "center" }}>
           <LogoMark size={22} />
