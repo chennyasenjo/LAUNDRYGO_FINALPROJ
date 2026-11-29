@@ -112,7 +112,7 @@ export default function KPICard({
         backgroundColor: colors.cardBg,
         border: `1px solid ${colors.border}`,
         padding: `${spacing.cardPadding}px`,
-        borderRadius: 0,
+        borderRadius: '8px',
       }}
     >
       {/* Label */}

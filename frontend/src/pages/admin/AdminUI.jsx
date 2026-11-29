@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
+import {
+  LayoutDashboard, Bell, ClipboardList, Wallet, Users, Tags,
+  BarChart3, ScrollText, Settings, LogOut, Clock, CircleAlert,
+  TrendingUp, Package, Scale, Receipt, Plus, Pencil, Trash2,
+  Download, Eye, EyeOff, Check, X, Search, Filter, Calendar, Phone,
+  MoreHorizontal, ChevronRight, ChevronDown, RefreshCw, Camera, ImagePlus,
+  Banknote, Smartphone, PackageCheck, WashingMachine, Wind,
+  Shirt, CircleCheck, TriangleAlert, Loader2, ArrowLeft, ArrowRight,
+  FileSearch, Sparkles, ChartColumn, Crown, UserX, Key, User, Coins, Hourglass,
+  List, Shield, ShieldAlert, ShieldCheck, Store, MapPin, Mail
+} from "lucide-react";
 import AnimatedIcon from "../../components/AnimatedIcon";
 import "../../styles/admin.css";
 import "../../styles/admin-improved.css";
@@ -19,19 +30,27 @@ import {
   validatePaymentForm,
   validateReason,
 } from "../../services/adminService";
-/* Shared name helpers */
+
+/* ╔═══════════════════════════════════════════════════╗
+   ║  PART 1 — SHARED ICON WRAPPER                     ║
+   ╚═══════════════════════════════════════════════════╝ */
+
+/* ── Shared name helpers ─────────────────────────────────
+   getInitials(name, role) — strips parenthetical suffixes,
+   takes first letter of up to 2 words. Falls back to
+   first letter of name + first letter of role if the
+   cleaned name is a single word.
+   cleanDisplayName(name) — strips " (Role)" suffix.
+   ────────────────────────────────────────────────────── */
 export function getInitials(name = "", role = "") {
   const clean = name.trim().replace(/\s*\(.*?\)\s*/g, "").trim();
   const words = clean.split(/\s+/).filter(Boolean);
-
   if (words.length >= 2) {
     return (words[0][0] + words[1][0]).toUpperCase();
   }
-
   if (words.length === 1 && role) {
     return (words[0][0] + role[0]).toUpperCase();
   }
-
   return (words[0]?.[0] ?? "?").toUpperCase();
 }
 
@@ -39,12 +58,144 @@ export function cleanDisplayName(name = "") {
   return name.replace(/\s*\(.*?\)\s*$/, "").trim();
 }
 
-/* Icon component wrapper for AnimatedIcon */
+/* ── Lucide icon map ──────────────────────────────────── */
+const ICON_MAP = {
+  dashboard: LayoutDashboard,
+  bell: Bell,
+  clipboard: ClipboardList,
+  orders: ClipboardList,
+  queue: ClipboardList,
+  wallet: Wallet,
+  peso: Wallet,
+  users: Users,
+  user: Users,
+  services: Tags,
+  report: BarChart3,
+  audit: ScrollText,
+  settings: Settings,
+  logout: LogOut,
+  clock: Clock,
+  "alert-circle": CircleAlert,
+  "trending-up": TrendingUp,
+  package: Package,
+  scale: Scale,
+  receipt: Receipt,
+  plus: Plus,
+  edit: Pencil,
+  trash: Trash2,
+  download: Download,
+  eye: Eye,
+  "eye-off": EyeOff,
+  check: Check,
+  x: X,
+  search: Search,
+  filter: Filter,
+  calendar: Calendar,
+  phone: Phone,
+  "more-horizontal": MoreHorizontal,
+  "chevron-right": ChevronRight,
+  "chevron-down": ChevronDown,
+  refresh: RefreshCw,
+  camera: Camera,
+  "image-plus": ImagePlus,
+  banknote: Banknote,
+  smartphone: Smartphone,
+  "package-check": PackageCheck,
+  "wash-machine": WashingMachine,
+  wind: Wind,
+  shirt: Shirt,
+  "circle-check": CircleCheck,
+  "alert-triangle": TriangleAlert,
+  spinner: Loader2,
+  "arrow-left": ArrowLeft,
+  "arrow-right": ArrowRight,
+  "file-search": FileSearch,
+  sparkles: Sparkles,
+  "chart-column": ChartColumn,
+  crown: Crown,
+  "user-off": UserX,
+  key: Key,
+  coins: Coins,
+  hourglass: Hourglass,
+  list: List,
+  shield: Shield,
+  "shield-alert": ShieldAlert,
+  "shield-check": ShieldCheck,
+  store: Store,
+  "map-pin": MapPin,
+  mail: Mail,
+};
+
+/* ── Image icon map (public/images/icon/) ──────────────── */
+const IMG_ICON_MAP = {
+  // sidebar navigation
+  grid:      "/images/icon/dashboard.png",
+  dashboard: "/images/icon/dashboard.png",
+  bell:      "/images/icon/bell.png",
+  clipboard: "/images/icon/order.jpg",   // board.png removed; order.jpg exists
+  orders:    "/images/icon/order.jpg",
+  queue:     "/images/icon/order.jpg",
+  peso:      "/images/icon/peso.png",
+  users:     "/images/icon/user.png",
+  user:      "/images/icon/user.png",
+  services:  "/images/icon/services.png",
+  report:    "/images/icon/report.png",
+  audit:     "/images/icon/audit.png",
+  settings:  "/images/icon/settings.jpg",
+  // general
+  package:   "/images/icon/order.jpg",
+};
+
+// names with no picture file — stay as lucide SVG fallback:
+// plus, download, eye, eyeOff, x, check, logout, edit, scale, phone,
+// crown, user-off, key, coin, receipt, hourglass, calendar, bar-chart,
+// chevron, shield-lock, shield-x, shield-check, list-details,
+// alert-triangle, login, package-import, arrowright, building-store,
+// clock, map-pin, envelope, wash-machine, spinner
+
 export function Icon({ name, size = 18 }) {
-  return <AnimatedIcon name={name} size={size} />;
+  const imgSrc = IMG_ICON_MAP[name];
+
+  if (!imgSrc && process.env.NODE_ENV !== "production" && !ICON_MAP[name]) {
+    // eslint-disable-next-line no-console
+    console.warn(`[Icon] no picture or SVG mapped for "${name}"`);
+  }
+
+  if (imgSrc) {
+    return <ImgIcon src={imgSrc} size={size} name={name} />;
+  }
+
+  // Fallback: lucide-react SVG
+  const LucideIcon = ICON_MAP[name];
+  if (!LucideIcon) return null;
+  return <LucideIcon size={size} strokeWidth={1.75} />;
 }
 
-/* Service picture helpers */
+function ImgIcon({ src, size, name }) {
+  const [errored, setErrored] = useState(false);
+  if (errored) {
+    const LucideIcon = ICON_MAP[name];
+    if (!LucideIcon) return null;
+    return <LucideIcon size={size} strokeWidth={1.75} />;
+  }
+  return (
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      className="ad-icon"
+      width={size}
+      height={size}
+      style={{ width: size, height: size }}
+      onError={() => setErrored(true)}
+    />
+  );
+}
+
+/* ── Service picture helpers ──────────────────────────────
+   Maps a service name to icons from /images/icon/ and
+   full photos from /images/. Returns null when no match.
+   ────────────────────────────────────────────────────── */
 const SERVICE_RULES = [
   {
     re:    /fold|wash/i,

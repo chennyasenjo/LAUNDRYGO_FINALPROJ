@@ -106,7 +106,7 @@ export default function Button({
     padding: `0 ${padding}px`,
     fontSize: typography.size.base,
     fontWeight: typography.weight.medium,
-    borderRadius: 0,
+    borderRadius: '6px',
     transition: 'all 150ms ease',
     cursor: disabled ? 'not-allowed' : 'pointer',
     width: fullWidth ? '100%' : 'auto',
