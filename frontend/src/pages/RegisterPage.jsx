@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Icon as PictureIcon } from "../components/shared/PortalIcon";
 import { registerCustomer } from "../services/authService.js";
 
 /* ============================================================
@@ -450,9 +451,7 @@ const icon = {
 };
 
 const BackIcon = () => (
-  <svg {...icon}>
-    <path d="M19 12H5M11 6l-6 6 6 6" />
-  </svg>
+  <PictureIcon name="arrow-left" size={18} />
 );
 
 const EyeIcon = () => (
@@ -781,6 +780,8 @@ const css = `
 
 .lg-reg .reg-card {
   width: 100%;
+  max-width: 615px;
+  margin-inline: auto;
   padding: 22px 28px 20px;
 
   border: 2px solid #8cdeea;

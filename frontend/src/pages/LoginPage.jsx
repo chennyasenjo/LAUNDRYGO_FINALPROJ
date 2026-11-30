@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   completePasswordReset,
   getCurrentCustomer,
@@ -8,7 +8,7 @@ import {
   logoutCustomer,
   requestPasswordReset,
 } from "../services/authService.js";
-import { hasAccounts, loginAdmin } from "../services/adminService.js";
+import { loginAdmin } from "../services/adminService.js";
 
 /* =========================================================
    LAUNDRYGO — PROFESSIONAL UNIFIED LOGIN
@@ -38,7 +38,7 @@ function validateForm(raw, password, role) {
   } else {
     const bare = normalizeIdentifier(v);
     if (!EMAIL_RE.test(bare) && !PHONE_RE.test(bare))
-      e.identifier = "Enter your work email or Philippine phone number.";
+      e.identifier = "Enter the work email or mobile number registered to your staff account.";
   }
 
   if (!password) e.password = "Enter your password.";
@@ -47,9 +47,13 @@ function validateForm(raw, password, role) {
 
 export default function LoginPage({ onLogin }) {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [form, setForm] = useState({ identifier: "", password: "" });
-  const [role, setRole] = useState("customer");
+  const [role, setRole] = useState(() => {
+    const requestedRole = new URLSearchParams(location.search).get("role");
+    return requestedRole === "staff" || requestedRole === "owner" ? requestedRole : "customer";
+  });
   const [remember, setRemember] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [touched, setTouched] = useState({});
@@ -58,7 +62,6 @@ export default function LoginPage({ onLogin }) {
   const [notice, setNotice] = useState(null);
   const [heroFailed, setHeroFailed] = useState(false);
   const [user, setUser] = useState(null);
-  const [hasAdminAccounts] = useState(() => hasAccounts());
 
   const [forgotStep, setForgotStep] = useState(null);
   const [resetForm, setResetForm] = useState({
@@ -81,7 +84,9 @@ export default function LoginPage({ onLogin }) {
       .then((acct) => {
         if (active && acct) setUser(acct);
       })
-      .catch(() => {});
+      .catch((error) => {
+        if (active) setNotice({ type: "error", text: error.message || "Unable to verify the server session." });
+      });
 
     return () => {
       active = false;
@@ -713,18 +718,6 @@ export default function LoginPage({ onLogin }) {
   
 )}
 
-                  {!hasAdminAccounts && (
-                    <p className="switch">
-                      First time setting up staff/admin?{" "}
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={() => navigate("/admin/users")}
-                      >
-                        Set up owner account
-                      </button>
-                    </p>
-                  )}
                 </form>
               )}
             </>

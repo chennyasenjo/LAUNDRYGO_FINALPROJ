@@ -1,332 +1,178 @@
 import { useMemo, useState } from 'react';
-import { PageHeading, StatusPill } from './StaffUi';
-import StaffAreaHeader from './StaffAreaHeader';
-import Icon from './Icon';
+import { FLOW, nextStatus } from '../../services/adminService.js';
+import { getServicePicture, Icon as PortalIcon, ServiceThumb } from '../admin/AdminUI.jsx';
 
-/**
- * Queue — displays orders using unified admin status strings.
- *
- * Tab ↔ status mapping:
- *   Pending    → "Pending Approval"
- *   Accepted   → "Received"
- *   Processing → Weighed | Paid | Washing | Drying | Folding
- *   Ready      → "Ready for Pickup"
- *   Completed  → "Released"
- *   Rejected   → "Rejected"
- */
-
-const TABS = [
-  { key: 'All',        label: 'All',        statuses: null                                                },
-  { key: 'Pending',    label: 'Pending',    statuses: ['Pending Approval']                              },
-  { key: 'Accepted',   label: 'Accepted',   statuses: ['Received']                                       },
-  { key: 'Processing', label: 'Processing', statuses: ['Weighed', 'Paid', 'Washing', 'Drying', 'Folding'] },
-  { key: 'Ready',      label: 'Ready',      statuses: ['Ready for Pickup']                               },
-  { key: 'Completed',  label: 'Completed',  statuses: ['Released']                                       },
-  { key: 'Rejected',   label: 'Rejected',   statuses: ['Rejected']                                       },
+const FILTERS = [
+  { label: 'All', matches: () => true },
+  { label: 'Pending', matches: order => order.status === 'Pending Approval' },
+  { label: 'Accepted', matches: order => ['Received', 'Weighed', 'Paid'].includes(order.status) },
+  { label: 'Processing', matches: order => ['Washing', 'Drying', 'Folding'].includes(order.status) },
+  { label: 'Ready', matches: order => order.status === 'Ready for Pickup' },
+  { label: 'Completed', matches: order => order.status === 'Released' },
+  { label: 'Rejected', matches: order => order.status === 'Rejected' },
 ];
 
-const STAGES = ['Received', 'Weighed', 'Paid', 'Washing', 'Drying', 'Folding', 'Ready for Pickup', 'Released'];
+const STAGE_STATUSES = new Set(['Paid', 'Washing', 'Drying', 'Folding']);
+const PAGE_SIZE = 10;
 
-export default function Queue({
-  orders = [], query, setQuery, setSelected, openWalkIn,
-  updateOrder, go, flash, onNotifications, onProfile, unreadCount = 0,
-}) {
-  const [tab,          setTab]          = useState('All');
-  const [rejectTarget, setRejectTarget] = useState(null);
-
-  const matching = useMemo(() => {
-    const q = (query || '').toLowerCase();
-    if (!q) return orders;
-    return orders.filter(o =>
-      `${o.id} ${o.customer} ${o.service}`.toLowerCase().includes(q)
-    );
-  }, [orders, query]);
-
-  const currentTab = TABS.find(t => t.key === tab);
-  const visible = currentTab?.key === 'All'
-    ? matching
-    : matching.filter(o => currentTab?.statuses?.includes(o.status));
-
-  const count = tabKey => {
-    const targetTab = TABS.find(t => t.key === tabKey);
-    if (targetTab?.key === 'All') return orders.length;
-    return orders.filter(o => targetTab?.statuses?.includes(o.status)).length;
-  };
-
-  return (
-    <div className="orders-page staff-queue-improved">
-      <StaffAreaHeader
-        title="Laundry Orders"
-        subtitle={`${orders.length} bookings`}
-        action="New"
-        onAction={openWalkIn}
-        onNotifications={onNotifications}
-        onProfile={onProfile}
-        unreadCount={unreadCount}
-      />
-      <div className="orders-desktop-heading">
-        <PageHeading
-          eyebrow="ORDER WORKSPACE"
-          title="Laundry Orders"
-          subtitle="Review bookings and keep every order moving."
-          action={
-            <button type="button" className="button button-primary" onClick={openWalkIn}>
-              <Icon name="plus" size={15} /> New Walk-in Order
-            </button>
-          }
-        />
-      </div>
-
-      <div className="orders-content">
-        <div className="staff-search-bar">
-          <label className="orders-search">
-            <Icon name="search" size={16} />
-            <input
-              type="search"
-              aria-label="Search orders by ID, customer, or service"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Search ID, customer or service…"
-            />
-          </label>
-        </div>
-
-        <div className="orders-status-tabs" role="group" aria-label="Filter orders by status">
-          {TABS.map(t => (
-            <button
-              type="button"
-              key={t.key}
-              aria-pressed={tab === t.key}
-              aria-label={`${t.label}${count(t.key) ? `, ${count(t.key)} orders` : ''}`}
-              className={tab === t.key ? 'selected' : ''}
-              onClick={() => setTab(t.key)}
-            >
-              <Icon name={
-                t.key === 'Pending' ? 'clock' :
-                t.key === 'Accepted' ? 'check' :
-                t.key === 'Processing' ? 'package' :
-                t.key === 'Ready' ? 'pickup' :
-                t.key === 'Completed' ? 'check' : 'close'
-              } size={14} />
-              {t.label}
-              {count(t.key) > 0 && <i>{count(t.key)}</i>}
-            </button>
-          ))}
-        </div>
-
-        <div className="staff-orders-grid orders-card-list" aria-live="polite">
-          {visible.map(order => (
-            <OrderCard
-              key={order.id}
-              order={order}
-              onDetails={() => setSelected(order)}
-              onAccept={() => {
-                const result = updateOrder(order.id, { acceptIt: true });
-                if (result?.ok) flash('Order accepted.');
-              }}
-              onReject={() => setRejectTarget(order)}
-              onAdvance={() => { updateOrder(order.id, { advanceIt: true }); }}
-              onRelease={() => go('pickup')}
-            />
-          ))}
-        </div>
-
-        {visible.length === 0 && (
-          <div className="orders-empty">
-            <Icon name="package" size={48} />
-            <p>No {tab.toLowerCase()} bookings found.</p>
-          </div>
-        )}
-      </div>
-
-      <button type="button" className="orders-fab" onClick={openWalkIn} aria-label="New walk-in order">
-        <Icon name="plus" size={22} />
-      </button>
-
-      {rejectTarget && (
-        <RejectOrder
-          order={rejectTarget}
-          onCancel={() => setRejectTarget(null)}
-          onConfirm={(reason, note) => {
-            const result = updateOrder(rejectTarget.id, {
-              rejectIt:        true,
-              rejectReason:    reason,
-              rejectNote:      note,
-              rejectReasonText: note,
-            });
-            setRejectTarget(null);
-            if (result?.ok) flash('Booking rejected.');
-          }}
-        />
-      )}
-    </div>
-  );
+function timeAgo(value) {
+  const timestamp = new Date(value).getTime();
+  if (!Number.isFinite(timestamp)) return '';
+  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
 }
 
-/* ─── Single order card ─────────────────────────────── */
-function OrderCard({ order, onDetails, onAccept, onReject, onAdvance, onRelease }) {
-  const currentIndex = Math.max(0, STAGES.indexOf(order.status));
-  const isPending    = order.status === 'Pending Approval';
-  const isReady      = order.status === 'Ready for Pickup';
-  const isCompleted  = order.status === 'Released';
-  const isRejected   = order.status === 'Rejected';
-
-  // Steps that require opening the detail drawer (weight or payment confirmation)
-  const requiresDrawer = ['Received', 'Weighed'].includes(order.status);
-
-  const nextStage = STAGES[Math.min(currentIndex + 1, STAGES.length - 1)];
-
-  const weightDisplay = order.weight ? `${order.weight} kg` :
-    order.estWeight ? `~${order.estWeight} kg (est.)` : 'Not yet weighed';
-
-  const note =
-    isPending   ? 'New booking — review and accept to begin processing.' :
-    isCompleted ? 'Laundry released; order completed.' :
-    isReady     ? 'Ready for pickup. Scan the QR to release.' :
-    order.status === 'Received'  ? 'Order received; confirm weight before processing.' :
-    order.status === 'Weighed'   ? 'Weight confirmed — confirm payment to continue.' :
-    `${order.status} is in progress.`;
+function QueueCard({ order, onOpen, onAdvance, onScan }) {
+  const paid = order.payment?.state === 'paid';
+  const stageIndex = FLOW.indexOf(order.status);
+  const next = nextStatus(order);
+  const action = order.status === 'Pending Approval'
+    ? { label: 'Review order', run: () => onOpen(order), style: 'primary' }
+    : order.status === 'Received'
+      ? { label: 'Record weight', run: () => onOpen(order) }
+      : order.status === 'Weighed' && !paid
+        ? { label: 'Confirm payment', run: () => onOpen(order), style: 'payment' }
+        : STAGE_STATUSES.has(order.status) && next
+          ? { label: `${next} →`, run: () => onAdvance(order, next) }
+          : order.status === 'Ready for Pickup'
+            ? { label: 'Scan to release', run: onScan, style: 'primary' }
+            : { label: 'View order', run: () => onOpen(order) };
 
   return (
-    <article className="order-design-card" data-status={order.status}>
-      <div className="order-design-head">
-        <div>
-          <b className="order-design-id">#{order.id}</b>
-          <span>{order.customer}</span>
-        </div>
-        <StatusPill status={order.status} />
+    <article className={`st-queue-card st-queue-card--${order.status.toLowerCase().replaceAll(' ', '-')}`}>
+      <header className="st-queue-card-header">
+        <b>#{order.id}</b>
+        <span className={`st-status st-status--${order.status.toLowerCase().replaceAll(' ', '-')}`}>{order.status}</span>
+        <time dateTime={order.updatedAt || order.createdAt}>{timeAgo(order.updatedAt || order.createdAt)}</time>
+      </header>
+
+      <div className="st-queue-customer">
+        <span className="st-customer-avatar">{order.customer?.trim().charAt(0).toUpperCase() || '?'}</span>
+        <div><b>{order.customer}</b><small>{order.phone || 'No phone recorded'}</small></div>
       </div>
 
-      <div className="order-design-info">
-        <span><Icon name="package"  size={13} /> {order.service}</span>
-        <span><Icon name="weight"   size={13} /> {weightDisplay}</span>
-        <span><Icon name="calendar" size={13} /> {new Date(order.createdAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })}</span>
-        <strong>
-          ₱{order.total}
-          <small> | {order.payment.state === 'paid' ? `Paid (${order.payment.method})` : 'Unpaid'}</small>
-        </strong>
+      <div className="st-queue-service">
+        {getServicePicture(order.service).icon
+          ? <ServiceThumb name={order.service} className="st-queue-service-thumb" />
+          : <PortalIcon name="package" size={20} scale={1} />}
+        <span>{order.service}</span>
+        <small>{order.weight ? `${order.weight} kg` : order.estWeight ? `~${order.estWeight} kg (estimate)` : 'Not weighed yet'}</small>
       </div>
 
-      {!isPending && (
-        <div className={`order-stage-note ${(isReady || isCompleted) ? 'success' : ''}`}>
-          <span><Icon name={isReady ? 'clock' : 'check'} size={14} /></span>
-          <p>{note}</p>
-        </div>
-      )}
-
-      {!isPending && !isRejected && (
-        <div className={`order-stage-grid ${isCompleted ? 'all-complete' : ''}`}>
-          {STAGES.map((stage, i) => (
-            <div
-              key={stage}
-              className={`order-stage ${i < currentIndex ? 'complete' : ''} ${i === currentIndex ? 'current' : ''}`}
-            >
-              <span>{(i < currentIndex || isCompleted) ? <Icon name="check" size={11} /> : null}</span>
-              <small>{stage === 'Ready for Pickup' ? <>Ready for<br />Pickup</> : stage}</small>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className={`order-design-actions ${isPending ? 'pending-actions' : ''} ${isReady ? 'ready-actions' : ''}`}>
-        {isPending ? (
-          <>
-            <button className="order-details-button" onClick={onDetails}>DETAILS</button>
-            <button className="order-reject-button"  onClick={onReject}>REJECT</button>
-            <button className="order-accept-button"  onClick={onAccept}>ACCEPT</button>
-          </>
-        ) : isReady ? (
-          <>
-            <button className="order-details-button" onClick={onDetails}>DETAILS</button>
-            <button className="order-scan-button"    onClick={onRelease}>
-              <Icon name="pickup" size={14} /> SCAN QR / RELEASE
-            </button>
-          </>
-        ) : isCompleted || isRejected ? (
-          <button className="order-record-button" onClick={onDetails}>VIEW RECORD</button>
-        ) : (
-          <>
-            <button className="order-details-button" onClick={onDetails}>DETAILS</button>
-            <button className="order-advance-button" onClick={requiresDrawer ? onDetails : onAdvance}>
-              {order.status === 'Received' ? (
-                <><Icon name="weight" size={13} /> WEIGH LAUNDRY</>
-              ) : order.status === 'Weighed' ? (
-                <><Icon name="cash" size={13} /> CONFIRM PAYMENT</>
-              ) : (
-                `UPDATE: ${nextStage.toUpperCase()}`
-              )}
-            </button>
-          </>
-        )}
+      <div className="st-queue-progress" aria-label={`${order.status} stage`}>
+        {FLOW.map((stage, index) => (
+          <span
+            key={stage}
+            className={index <= stageIndex ? 'is-complete' : ''}
+            title={stage}
+          />
+        ))}
       </div>
+
+      <footer className="st-queue-card-footer">
+        <div className="st-queue-payment">
+          <b>₱{Number(order.total || 0).toFixed(2)}</b>
+          <span className={paid ? 'is-paid' : order.status === 'Weighed' ? 'is-awaiting' : 'is-unpaid'}>
+            {paid ? 'Paid' : order.status === 'Weighed' ? 'Awaiting payment' : 'Not paid'}
+          </span>
+        </div>
+        <button
+          type="button"
+          className={`st-button st-button--small${action.style ? ` st-button--${action.style}` : ''}`}
+          onClick={action.run}
+        >
+          {action.label}
+        </button>
+      </footer>
     </article>
   );
 }
 
-/* ─── Reject dialog ─────────────────────────────────── */
-const REJECT_REASONS = [
-  'Fully booked on that date',
-  'Service not available',
-  'Drop-off slot unavailable',
-  'Outside service area',
-  'Other',
-];
+export default function Queue({ orders = [], setSelected, openWalkIn, go, updateOrder, flash }) {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('All');
+  const [paymentFilter, setPaymentFilter] = useState('all');
+  const [sort, setSort] = useState('newest');
+  const [limit, setLimit] = useState(PAGE_SIZE);
 
-function RejectOrder({ order, onCancel, onConfirm }) {
-  const [reason, setReason] = useState('');
-  const [notes,  setNotes]  = useState('');
-  const [errors, setErrors] = useState({});
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const predicate = FILTERS.find(item => item.label === filter)?.matches || FILTERS[0].matches;
+    return orders.filter(order => {
+      const state = order.payment?.state || 'unpaid';
+      const matchesPayment = paymentFilter === 'all'
+        || state === paymentFilter;
+      return predicate(order)
+        && matchesPayment
+        && `${order.id} ${order.customer} ${order.phone || ''} ${order.service}`.toLowerCase().includes(needle);
+    }).sort((a, b) => {
+      if (sort === 'total') return Number(b.total || 0) - Number(a.total || 0);
+      if (sort === 'name') return String(a.customer || '').localeCompare(String(b.customer || ''));
+      const difference = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      return sort === 'newest' ? -difference : difference;
+    });
+  }, [orders, query, filter, paymentFilter, sort]);
+  const visible = filtered.slice(0, limit);
 
-  function submit(e) {
-    e.preventDefault();
-    const errs = {};
-    if (!reason) errs.reason = 'Choose a reason.';
-    if (reason === 'Other' && notes.trim().length < 5)
-      errs.notes = 'Please explain (at least 5 characters).';
-    if (Object.keys(errs).length) { setErrors(errs); return; }
-    onConfirm(reason, reason === 'Other' ? notes.trim() : '');
+  async function advance(order, target) {
+    try {
+      const result = await updateOrder(order.id, { advanceIt: true });
+      if (result?.ok) flash(`Order moved to ${target}.`);
+      else flash(result?.error || 'The order could not be updated.');
+    } catch (error) {
+      flash(error.message || 'The order could not be updated.');
+    }
+  }
+
+  function resetLimit() {
+    setLimit(PAGE_SIZE);
   }
 
   return (
-    <div className="release-backdrop" onMouseDown={e => e.target === e.currentTarget && onCancel()}>
-      <form className="release-dialog" onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="reject-order-title">
-        <button type="button" className="release-close" onClick={onCancel} aria-label="Close reject booking dialog">
-          <Icon name="close" size={15} />
-        </button>
-        <span className="eyebrow">BOOKING REVIEW</span>
-        <h2 id="reject-order-title">Reject booking</h2>
-        <p>Choose a reason for <strong>#{order.id}</strong>. This will be saved with the booking.</p>
+    <section className="st-page">
+      <header className="st-page-heading">
+        <div><p className="st-eyebrow">ORDER WORKSPACE</p><h1>Order Queue</h1><p className="st-muted">{orders.length} orders in total. Select an order to manage it.</p></div>
+        <button type="button" className="st-button st-button--primary" onClick={openWalkIn}>New walk-in</button>
+      </header>
 
-        <select
-          className={`reject-reason-select${errors.reason ? ' has-error' : ''}`}
-          value={reason}
-          onChange={e => { setReason(e.target.value); setErrors(x => ({ ...x, reason: '' })); }}
-          required
-        >
-          <option value="">Select a reason</option>
-          {REJECT_REASONS.map(r => <option key={r} value={r}>{r}</option>)}
-        </select>
-        {errors.reason && <p className="field-error">{errors.reason}</p>}
+      <div className="st-queue-filters">
+        <div className="st-filter-list" role="group" aria-label="Filter orders by status">
+          {FILTERS.map(({ label, matches }) => (
+            <button type="button" key={label} aria-pressed={filter === label} className={filter === label ? 'is-selected' : ''} onClick={() => { setFilter(label); resetLimit(); }}>
+              {label}<span>{orders.filter(matches).length}</span>
+            </button>
+          ))}
+        </div>
+        <div className="st-queue-tools">
+          <label className="st-search"><span className="st-sr-only">Search orders</span><input type="search" value={query} onChange={event => { setQuery(event.target.value); resetLimit(); }} placeholder="Search order ID, customer or phone" /></label>
+          <label className="st-queue-select"><span className="st-sr-only">Filter by payment</span><select value={paymentFilter} onChange={event => { setPaymentFilter(event.target.value); resetLimit(); }}><option value="all">All payments</option><option value="unpaid">Unpaid</option><option value="pending">Awaiting confirmation</option><option value="paid">Paid</option></select></label>
+          <label className="st-queue-select"><span className="st-sr-only">Sort orders</span><select value={sort} onChange={event => { setSort(event.target.value); resetLimit(); }}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="total">Highest total</option><option value="name">Customer A–Z</option></select></label>
+        </div>
+      </div>
 
-        {reason === 'Other' && (
-          <>
-            <textarea
-              className={`reject-reason-note${errors.notes ? ' has-error' : ''}`}
-              value={notes}
-              onChange={e => { setNotes(e.target.value); setErrors(x => ({ ...x, notes: '' })); }}
-              placeholder="Briefly explain the reason (required)"
-              rows="3"
-              maxLength={200}
+      <p className="st-queue-count" aria-live="polite">Showing {visible.length} of {filtered.length} orders</p>
+      {visible.length ? (
+        <div className="st-queue-grid">
+          {visible.map(order => (
+            <QueueCard
+              key={order.id}
+              order={order}
+              onOpen={setSelected}
+              onAdvance={advance}
+              onScan={() => go('scan')}
             />
-            {errors.notes && <p className="field-error">{errors.notes}</p>}
-          </>
-        )}
-
-        <button className="button button-primary release-confirm" type="submit">
-          CONFIRM REJECTION
+          ))}
+        </div>
+      ) : <div className="st-card st-empty-message">No orders match this search and filter.</div>}
+      {visible.length < filtered.length && (
+        <button type="button" className="st-button st-queue-load-more" onClick={() => setLimit(value => value + PAGE_SIZE)}>
+          Show more orders
         </button>
-        <button type="button" className="release-cancel" onClick={onCancel}>Cancel</button>
-      </form>
-    </div>
+      )}
+    </section>
   );
 }

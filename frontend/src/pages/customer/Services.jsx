@@ -20,7 +20,7 @@ const services = [
     price: 30,
     desc: "Everyday clothes washed, dried, and neatly folded.",
     eta: "Est. 24 hours",
-    image: "", // e.g. "/images/wash-fold.jpg"
+    image: "/images/service-wash-fold.jpg",
     tint: "linear-gradient(135deg, #f9c5d1, #8fb8e8)",
   },
   {
@@ -30,7 +30,7 @@ const services = [
     price: 50,
     desc: "Clothes washed, dried, and pressed for a ready-to-wear finish.",
     eta: "Est. 24–48 hours",
-    image: "",
+    image: "/images/service-wash-press.jpg",
     tint: "linear-gradient(135deg, #a9b8d6, #5f7fb0)",
   },
   {
@@ -40,7 +40,7 @@ const services = [
     price: 40,
     desc: "For bedsheets, towels, tablecloths, and other heavier household laundry.",
     eta: "Est. 24–48 hours",
-    image: "",
+    image: "/images/service-heavy-laundry.jpg",
     tint: "linear-gradient(135deg, #9aa5ae, #4b5963)",
   },
   {
@@ -50,7 +50,7 @@ const services = [
     price: 70,
     desc: "Special care for bulky bedding and curtains.",
     eta: "",
-    image: "",
+    image: "/images/service-comforters-curtains.jpg",
     tint: "linear-gradient(135deg, #8cc7d9, #3f8fb0)",
   },
 ];
@@ -204,11 +204,19 @@ export default function Services() {
                 <article className="sv-card" key={s.id}>
                   <div
                     className="sv-photo"
-                    style={s.image ? { backgroundImage: `url(${s.image})` } : { background: s.tint }}
+                    style={{ background: s.tint }}
                     role="img"
                     aria-label={s.name}
                   >
-                    {!s.image && <span className="sv-photo-emoji">{s.emoji || "🧺"}</span>}
+                    {s.image && (
+                      <img
+                        className="sv-photo-image"
+                        src={s.image}
+                        alt=""
+                        onError={(event) => { event.currentTarget.hidden = true; }}
+                      />
+                    )}
+                    <span className="sv-photo-emoji">{s.emoji || "🧺"}</span>
                   </div>
 
                   <div className="sv-body">
@@ -343,10 +351,12 @@ button:focus-visible { outline: 2px solid #1c7d90; outline-offset: 2px; }
 }
 
 .sv-photo {
+  position: relative;
   width: 36%; max-width: 150px; flex-shrink: 0;
-  background-size: cover; background-position: center;
+  overflow: hidden;
   display: flex; align-items: center; justify-content: center;
 }
+.sv-photo-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .sv-photo-emoji { font-size: 34px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25)); }
 
 .sv-body {

@@ -16,6 +16,13 @@ body {
 }
 
 :root {
+  --customer-page-background: linear-gradient(
+    180deg,
+    #35b5c3 0%,
+    #79cbd4 40%,
+    #d8f0f2 76%,
+    #ffffff 100%
+  );
   --text: #6b6375;
   --text-h: #08060d;
   --bg: #fff;

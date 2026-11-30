@@ -66,7 +66,7 @@ export default {
         section: '0.02em',
       },
       spacing: {
-        'sidebar': '220px',
+        'sidebar': '248px',
         'topbar': '48px',
       },
       boxShadow: {

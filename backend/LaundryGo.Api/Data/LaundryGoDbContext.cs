@@ -18,6 +18,7 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<PickupToken> PickupTokens => Set<PickupToken>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+    public DbSet<ShopSettings> ShopSettings => Set<ShopSettings>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -255,6 +256,13 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.Property(x => x.LastSentAt).HasColumnType("datetimeoffset(0)");
             entity.Property(x => x.RowVersion).IsRowVersion();
             entity.HasOne(x => x.User).WithOne().HasForeignKey<PasswordResetToken>(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ShopSettings>(entity =>
+        {
+            entity.ToTable("ShopSettings");
+            entity.HasKey(x => x.ShopSettingsId);
+            entity.Property(x => x.SettingsJson).HasColumnType("nvarchar(max)").IsRequired();
         });
     }
 }

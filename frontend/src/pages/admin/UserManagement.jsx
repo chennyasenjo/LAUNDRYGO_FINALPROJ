@@ -320,7 +320,7 @@ export default function UserManagement() {
               className="um-panel-back"
               onClick={() => setDrawerOpen(false)}
             >
-              ← Back
+              <Icon name="arrow-left" size={16} /> Back
             </button>
             {drawerOpen && (
               <div

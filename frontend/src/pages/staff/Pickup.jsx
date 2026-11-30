@@ -1,152 +1,272 @@
-import { useEffect, useRef, useState } from 'react';
-import StaffAreaHeader from './StaffAreaHeader';
-import { PageHeading } from './StaffUi';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon';
 
-export default function Pickup({ onScan, scanHistory = [], orders = [], onNotifications, onProfile, unreadCount = 0 }) {
+function formatTime(value) {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return 'Time unavailable';
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function formatMoney(value) {
+  return `₱${Number(value || 0).toFixed(2)}`;
+}
+
+export default function Pickup({ onScan, onVerify, orders = [], embedded = false }) {
   const [code, setCode] = useState('');
+  const [candidate, setCandidate] = useState(null);
   const [result, setResult] = useState(null);
-  const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [cameraOn, setCameraOn] = useState(false);
-  const [cameraMessage, setCameraMessage] = useState('');
+  const [cameraError, setCameraError] = useState('');
+  const [busyOrderId, setBusyOrderId] = useState('');
   const videoRef = useRef(null);
-  const onScanRef = useRef(onScan);
-  useEffect(() => { onScanRef.current = onScan; }, [onScan]);
+
+  const readyOrders = useMemo(() => orders
+    .filter(order => order.status === 'Ready for Pickup' && order.payment?.state === 'paid')
+    .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt)),
+  [orders]);
+  const recentReleases = useMemo(() => orders
+    .filter(order => order.status === 'Released' && order.releasedAt)
+    .sort((a, b) => new Date(b.releasedAt) - new Date(a.releasedAt))
+    .slice(0, 5),
+  [orders]);
+  const liveCandidate = candidate
+    ? orders.find(order => order.id === candidate.id)
+    : null;
+  const candidateChanged = candidate && liveCandidate
+    && (liveCandidate.status !== candidate.status || liveCandidate.payment?.state !== candidate.payment?.state);
+  const candidateReady = Boolean(
+    candidate
+    && liveCandidate
+    && !candidateChanged
+    && liveCandidate.status === 'Ready for Pickup'
+    && liveCandidate.payment?.state === 'paid'
+  );
+  const currentResult = candidate && !candidateReady
+    ? {
+      ok: false,
+      result: liveCandidate?.status === 'Released' ? 'used' : 'not_ready',
+      order: liveCandidate || candidate,
+      message: !liveCandidate
+        ? 'This order is no longer available.'
+        : candidateChanged
+          ? 'This order changed after it was scanned. Scan it again to verify the latest information.'
+          : liveCandidate.status === 'Released'
+            ? 'This order has already been released.'
+            : `This order is now ${liveCandidate.status}.`,
+    }
+    : result;
+
+  const verify = useCallback(async rawCode => {
+    const token = String(rawCode || '').trim();
+    if (!token || token.length > 256 || /^https?:\/\//i.test(token)) {
+      setCandidate(null);
+      setResult({ ok: false, result: 'invalid', message: 'Scan or enter the secure pickup QR token shown on the customer order.' });
+      return;
+    }
+    setBusyOrderId('verify');
+    try {
+      const order = await onVerify(token);
+      setCandidate(order);
+      setResult({ ok: true, result: 'verified', order, message: 'Paid order verified. Confirm the handoff to release it.' });
+    } catch (error) {
+      setCandidate(null);
+      setResult({ ok: false, result: 'invalid', message: error.message || 'This pickup QR could not be verified.' });
+    } finally {
+      setBusyOrderId('');
+    }
+  }, [onVerify]);
+
+  const release = useCallback(async order => {
+    if (!order || busyOrderId) return;
+    setBusyOrderId(order.id);
+    try {
+      const response = await onScan(order.token);
+      setResult(response);
+      setCandidate(null);
+      if (response.ok) setCode('');
+    } catch (error) {
+      setResult({ ok: false, result: 'invalid', message: error.message || 'Pickup release failed.' });
+    } finally {
+      setBusyOrderId('');
+    }
+  }, [busyOrderId, onScan]);
 
   useEffect(() => {
     if (!cameraOn) return undefined;
     let stream;
     let frame;
-    let stopped = false;
-    const start = async () => {
-      if (!('BarcodeDetector' in window)) { setCameraMessage('QR camera scanning is unavailable in this browser. Enter the order ID below.'); setCameraOn(false); return; }
+    let cancelled = false;
+    const video = videoRef.current;
+
+    async function startCamera() {
+      if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
+        setCameraError('Camera QR scanning is not supported in this browser. Enter the code below.');
+        setCameraOn(false);
+        return;
+      }
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        if (stopped) { stream.getTracks().forEach(track => track.stop()); return; }
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+        if (cancelled) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+        if (!video) return;
+        video.srcObject = stream;
+        await video.play();
         const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
         const scanFrame = async () => {
-          if (stopped || !videoRef.current) return;
+          if (cancelled) return;
           try {
-            const codes = await detector.detect(videoRef.current);
-            if (codes[0]?.rawValue) { const value = codes[0].rawValue; setCode(value); setResult(onScanRef.current(value)); setCameraOn(false); return; }
-          } catch { /* Continue scanning while the camera is active. */ }
+            const codes = await detector.detect(video);
+            if (codes[0]?.rawValue) {
+              const scannedCode = codes[0].rawValue;
+              setCode(scannedCode);
+              setCameraOn(false);
+              verify(scannedCode);
+              return;
+            }
+          } catch {
+            setCameraError('Could not read the QR code. Keep it in frame or enter the code manually.');
+          }
           frame = requestAnimationFrame(scanFrame);
         };
         scanFrame();
-      } catch { setCameraMessage('Camera access was unavailable. Enter the order ID below.'); setCameraOn(false); }
-    };
-    start();
-    return () => { stopped = true; cancelAnimationFrame(frame); stream?.getTracks().forEach(track => track.stop()); };
-  }, [cameraOn]);
+      } catch {
+        setCameraError('Camera access was unavailable. Enter the order code manually.');
+        setCameraOn(false);
+      }
+    }
 
-  const scan = event => { event.preventDefault(); setResult(onScanRef.current(code)); };
-  const readyOrders = orders.filter(order => order.status === 'Ready for Pickup');
-  const resultTitle = result?.result === 'valid' ? 'Pickup verified'
-    : result?.result === 'used' ? 'Already released'
-      : result?.result === 'payment_required' ? 'Payment required'
-        : result?.result === 'not_ready' ? 'Order not ready'
-          : 'Invalid QR';
+    startCamera();
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      stream?.getTracks().forEach(track => track.stop());
+      if (video) video.srcObject = null;
+    };
+  }, [cameraOn, verify]);
+
+  function submitCode(event) {
+    event.preventDefault();
+    verify(code);
+  }
 
   return (
-    <div className="pickup-page staff-pickup-improved">
-      <StaffAreaHeader
-        title="Pickup"
-        subtitle="Verify and release customer orders"
-        onNotifications={onNotifications}
-        onProfile={onProfile}
-        unreadCount={unreadCount}
-      />
-      <div className="staff-screen-heading">
-        <PageHeading eyebrow="ORDER HANDOFF" title="Pickup" subtitle="Verify payment and release ready orders." />
-      </div>
-      <div className="pickup-content">
-        <div className="pickup-ready-banner">
-          <span><Icon name="package" size={17} /></span>
-          <div>
-            <b>{readyOrders.length} orders ready</b>
-            <small>Confirm payment and customer details before release.</small>
-          </div>
-          <button type="button" disabled={!readyOrders.length} onClick={() => {
-            if (readyOrders[0]) {
-              setCode(readyOrders[0].id);
-              setResult(null);
-            }
-          }}>Use ready order</button>
+    <section className={`st-page st-scan-page${embedded ? ' st-scan-page--embedded' : ''}`}>
+      {!embedded && <header className="st-page-heading">
+        <div>
+          <p className="st-eyebrow">ORDER HANDOFF</p>
+          <p className="st-scan-intro" aria-live="polite">
+            {readyOrders.length
+              ? `${readyOrders.length} ${readyOrders.length === 1 ? 'order is' : 'orders are'} ready for pickup · scan a code or release from the list`
+              : 'No paid orders are currently ready for pickup.'}
+          </p>
         </div>
+      </header>}
 
-        <section className="panel pickup-scanner" aria-labelledby="pickup-scanner-title">
-          <span className="pickup-icon"><Icon name="pickup" size={23} /></span>
-          <h2 id="pickup-scanner-title">Scan pickup QR</h2>
-          <p>Scan the customer’s order QR or enter the order ID below.</p>
-          <div className={`qr-camera-placeholder ${cameraOn ? 'camera-active' : ''}`}>
-            {cameraOn ? <video ref={videoRef} muted playsInline aria-label="Live QR camera view" /> : <span><Icon name="pickup" size={48} /></span>}
-            <small>{cameraOn ? 'Point the QR code inside the frame' : 'Camera scanner'}</small>
+      <div className="st-scan-layout">
+        <section className="st-card st-scanner">
+          <div className="st-scan-title">
+            <div><h2>Verify pickup QR</h2><p>Only paid orders at “Ready for Pickup” can be released.</p></div>
+            <Icon name="scan" size={22} />
           </div>
-          <button type="button" className="button button-secondary camera-toggle" onClick={() => {
-            setCameraMessage('');
-            setCameraOn(current => !current);
-          }}>
-            <Icon name={cameraOn ? 'close' : 'pickup'} size={15} />
-            {cameraOn ? 'Stop camera' : 'Start camera scan'}
-          </button>
-          {cameraMessage && <p className="camera-message" role="status">{cameraMessage}</p>}
 
-          <form onSubmit={scan}>
-            <label htmlFor="pickup-code">QR code or order ID</label>
-            <div className="pickup-code-row">
-              <input id="pickup-code" value={code} onChange={event => setCode(event.target.value)} placeholder="Enter order ID" required />
-              <button className="button button-primary"><Icon name="search" size={14} /> Verify pickup</button>
-            </div>
+          <div className="st-camera-box">
+            {cameraOn && <video className="st-camera-view" ref={videoRef} muted playsInline aria-label="Camera QR scanner" />}
+            <div className="st-camera-frame" aria-hidden="true" />
+            {!cameraOn && <p>Use the camera or enter a pickup code below.</p>}
+          </div>
+          {cameraError && <p className="st-error" role="status">{cameraError}</p>}
+
+          <div className="st-scan-camera-actions">
+            <button
+              type="button"
+              className="st-button"
+              onClick={() => { setCameraError(''); setCameraOn(value => !value); }}
+            >
+              {cameraOn ? 'Stop camera' : 'Use camera'}
+            </button>
+          </div>
+
+          <form className="st-scan-form" onSubmit={submitCode}>
+            <label className="st-field">Secure pickup QR token
+              <input
+                autoComplete="off"
+                maxLength={300}
+                value={code}
+                onChange={event => { setCode(event.target.value); setCandidate(null); setResult(null); }}
+                placeholder="Scan or enter a pickup code"
+              />
+            </label>
+            <button type="submit" className="st-button st-button--primary" disabled={!code.trim() || Boolean(busyOrderId)}>
+              Verify
+            </button>
           </form>
+          <p className="st-scan-hint">Only the active secure QR displayed on the customer order can be redeemed.</p>
 
-          {result && (
-            <div className={`pickup-result ${result.result}`} role="status">
-              <b>{resultTitle}</b>
-              <span>{result.message}</span>
-              {result.order && (
-                <div className="pickup-order-summary">
-                  <span>Customer<b>{result.order.name}</b></span>
-                  <span>Order<b>{result.order.id}</b></span>
-                  <span>Service<b>{result.order.service}</b></span>
-                </div>
-              )}
-              {result.result === 'payment_required' && (
-                <div className="pickup-payment">
-                  <label>Payment received via
-                    <select value={paymentMethod} onChange={event => setPaymentMethod(event.target.value)}>
-                      <option>Cash</option><option>GCash</option><option>Maya</option>
-                    </select>
-                  </label>
-                  <button type="button" className="button button-primary" onClick={() => setResult(onScanRef.current(code, paymentMethod, true))}>
-                    <Icon name="check" size={14} /> Confirm payment &amp; release
-                  </button>
-                </div>
-              )}
+          {candidateReady && (
+            <div className="st-scan-result is-success" role="status">
+              <b>Order verified · {liveCandidate.customer}</b>
+              <span>{liveCandidate.service}{liveCandidate.weight ? ` · ${liveCandidate.weight} kg` : ''} · {formatMoney(liveCandidate.total)} · Paid</span>
+              <div className="st-scan-confirm-actions">
+                <button type="button" className="st-button st-button--primary" disabled={Boolean(busyOrderId)} onClick={() => release(candidate)}>
+                  Release order
+                </button>
+                <button type="button" className="st-button" onClick={() => { setCandidate(null); setResult(null); }}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+          {currentResult && !candidateReady && (
+            <div className={`st-scan-result ${currentResult.ok ? 'is-success' : 'is-error'}`} role="status">
+              <b>{currentResult.ok ? 'Pickup complete' : currentResult.result === 'payment_required' ? 'Payment required' : 'Pickup not released'}</b>
+              <span>{currentResult.message}</span>
+              {currentResult.order && <small>#{currentResult.order.id} · {currentResult.order.customer}</small>}
             </div>
           )}
         </section>
 
-        <section className="panel pickup-history" aria-labelledby="pickup-history-title">
-          <div className="pickup-section-title">
-            <span className="pickup-history-icon"><Icon name="clock" size={16} /></span>
-            <div><h2 id="pickup-history-title">Recent scans</h2><p>Pickup release and QR scan history</p></div>
-          </div>
-          {scanHistory.length ? scanHistory.map(item => (
-            <div className="pickup-history-row" key={item.id}>
-              <span className={`pickup-history-check ${item.result === 'valid' ? '' : 'scan-failed'}`}><Icon name={item.result === 'valid' ? 'check' : 'close'} size={15} /></span>
-              <span><b>{item.orderId || item.id}</b><small>{item.name} | {item.time}</small></span>
-              <em className={item.result === 'valid' ? '' : 'scan-failed-text'}>{item.result.replaceAll('_', ' ').replaceAll('-', ' ')}</em>
+        <div className="st-scan-side">
+          <section className="st-card st-scan-list">
+            <div className="st-scan-list-heading">
+              <h2>Ready for pickup</h2>
+              <span>{readyOrders.length}</span>
             </div>
-          )) : (
-            <div className="pickup-history-empty">
-              <Icon name="clock" size={32} />
-              <p>No pickup scans yet.</p>
-            </div>
-          )}
-        </section>
+            {readyOrders.length ? (
+              <div className="st-scan-orders">
+                {readyOrders.map(order => (
+                  <article className="st-scan-order" key={order.id}>
+                    <div className="st-scan-order-info">
+                      <b>#{order.id} · {order.customer}</b>
+                      <span>{formatMoney(order.total)} · Paid</span>
+                      <small>{order.service}{order.weight ? ` · ${order.weight} kg` : ''}</small>
+                    </div>
+                    <span className="st-scan-hint">Scan customer QR to release</span>
+                  </article>
+                ))}
+              </div>
+            ) : <p className="st-empty-message">Paid orders marked ready will appear here.</p>}
+          </section>
+
+          <section className="st-card st-scan-list">
+            <div className="st-scan-list-heading"><h2>Recent scans</h2></div>
+            {recentReleases.length ? (
+              <div className="st-scan-orders">
+                {recentReleases.map(order => (
+                  <article className="st-scan-order st-scan-order--released" key={order.id}>
+                    <div className="st-scan-order-info">
+                      <b>#{order.id} · {order.customer}</b>
+                      <span>{formatTime(order.releasedAt)}</span>
+                    </div>
+                    <span className="st-scan-released">Released</span>
+                  </article>
+                ))}
+              </div>
+            ) : <p className="st-empty-message">Released orders will appear here.</p>}
+          </section>
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

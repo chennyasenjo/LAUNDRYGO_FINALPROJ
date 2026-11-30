@@ -1,13 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
-import { Navigate, useNavigate } from "react-router-dom";
-import { getCurrentCustomer, logoutCustomer } from "../../services/authService.js";
-import CustomerLayout from "../../components/CustomerLayout.jsx";
-import AnimatedIcon from "../../components/AnimatedIcon.jsx";
-import {
-  Plus, FileText, CreditCard, Bell, MapPin, ChevronRight,
-  Check, QrCode, Sparkles, Shirt, Bed, Info, Clock, PartyPopper
-} from "lucide-react";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 
 const PROMOS = [
   {
@@ -454,7 +445,7 @@ export default function CustomerDashboardNew() {
               Welcome back, <span className="text-[#FDE047]">{user.firstName}</span>!
             </h1>
             <p className="flex items-center gap-1.5 text-xs font-medium text-white/85">
-              <MapPin className="w-3.5 h-3.5" strokeWidth={2.5} />
+              <PictureIcon name="map-pin" className="w-3.5 h-3.5" />
               <span>{formatLocation(user.address)}</span>
             </p>
           </motion.div>
@@ -621,7 +612,7 @@ export default function CustomerDashboardNew() {
                           }`}
                         >
                           {isDone ? (
-                            <Check className="w-4 h-4" strokeWidth={2.5} />
+                            <PictureIcon name="check" className="w-4 h-4" />
                           ) : (
                             <div className={`w-2 h-2 rounded-full ${isCurrent ? 'bg-white' : 'bg-slate-300'}`} />
                           )}
@@ -711,7 +702,7 @@ export default function CustomerDashboardNew() {
                     </span>
                     {o.ready && (
                       <button onClick={() => setQrOrder(o)} className="flex items-center gap-1 text-teal-600 font-semibold text-xs hover:text-teal-700 transition-colors">
-                        <QrCode className="w-3.5 h-3.5" strokeWidth={2.5} />
+                        <PictureIcon name="plus" className="w-3.5 h-3.5" />
                         QR
                       </button>
                     )}
@@ -795,7 +786,7 @@ export default function CustomerDashboardNew() {
                   {/* Price & Time Badges */}
                   <div className="flex items-center gap-2 mb-3 flex-wrap">
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-50 text-slate-600 text-[11px] font-medium rounded-lg border border-slate-200">
-                      <Clock className="w-3 h-3" strokeWidth={1.75} />
+                      <PictureIcon name="clock" className="w-3 h-3" />
                       {service.est}
                     </span>
                     <span className="inline-flex items-center px-2 py-0.5 bg-teal-50 text-teal-700 text-xs font-bold rounded-lg border border-teal-200 tabular-nums">
@@ -864,7 +855,7 @@ export default function CustomerDashboardNew() {
               <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mb-1">Claim Code</p>
               <h2 className="text-xl font-bold text-slate-900 mb-4">#{qrOrder.id}</h2>
               <div className="w-48 h-48 mx-auto bg-teal-50 border-2 border-dashed border-teal-300 rounded-xl flex items-center justify-center mb-4">
-                <QrCode className="w-20 h-20 text-teal-600" strokeWidth={1.5} />
+                <PictureIcon name="plus" className="w-20 h-20 text-teal-600" />
               </div>
               <p className="text-sm text-slate-600 mb-4 leading-relaxed">Show this code at the counter to claim your laundry.</p>
               <button

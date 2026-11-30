@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import { logoutCustomer } from "../../services/authService.js";
 
 /* =====================================================================
@@ -240,9 +241,7 @@ export default function Profile() {
               <div className="pf-header-inner">
                 <div className="pf-header-top">
                   <button type="button" className="pf-back" aria-label="Go back" onClick={goBack}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M15 5l-7 7 7 7" />
-                    </svg>
+                    <PictureIcon name="arrow-left" size={18} />
                   </button>
                   <div className="pf-avatar-sm" aria-hidden="true">{initials(profile.name)}</div>
                 </div>

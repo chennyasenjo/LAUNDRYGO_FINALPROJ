@@ -1,16 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import {
-  LayoutDashboard, Bell, ClipboardList, Wallet, Users, Tags,
-  BarChart3, ScrollText, Settings, LogOut, Clock, CircleAlert,
-  TrendingUp, Package, Scale, Receipt, Plus, Pencil, Trash2,
-  Download, Eye, EyeOff, Check, X, Search, Filter, Calendar, Phone,
-  MoreHorizontal, ChevronRight, ChevronDown, RefreshCw, Camera, ImagePlus,
-  Banknote, Smartphone, PackageCheck, WashingMachine, Wind,
-  Shirt, CircleCheck, TriangleAlert, Loader2, ArrowLeft, ArrowRight,
-  FileSearch, Sparkles, ChartColumn, Crown, UserX, Key, Coins, Hourglass,
-  List, Shield, ShieldAlert, ShieldCheck, Store, MapPin, Mail
-} from "lucide-react";
 import "../../styles/admin.css";
 import "../../styles/admin-improved.css";
 import "../../styles/animated-icons.css";
@@ -58,73 +47,6 @@ export function cleanDisplayName(name = "") {
   return name.replace(/\s*\(.*?\)\s*$/, "").trim();
 }
 
-/* ── Lucide icon map (SVG fallback when no picture exists) ── */
-const ICON_MAP = {
-  dashboard: LayoutDashboard,
-  bell: Bell,
-  clipboard: ClipboardList,
-  orders: ClipboardList,
-  queue: ClipboardList,
-  wallet: Wallet,
-  peso: Wallet,
-  users: Users,
-  user: Users,
-  services: Tags,
-  report: BarChart3,
-  audit: ScrollText,
-  settings: Settings,
-  logout: LogOut,
-  clock: Clock,
-  "alert-circle": CircleAlert,
-  "trending-up": TrendingUp,
-  package: Package,
-  scale: Scale,
-  receipt: Receipt,
-  plus: Plus,
-  edit: Pencil,
-  trash: Trash2,
-  download: Download,
-  eye: Eye,
-  "eye-off": EyeOff,
-  check: Check,
-  x: X,
-  search: Search,
-  filter: Filter,
-  calendar: Calendar,
-  phone: Phone,
-  "more-horizontal": MoreHorizontal,
-  "chevron-right": ChevronRight,
-  "chevron-down": ChevronDown,
-  refresh: RefreshCw,
-  camera: Camera,
-  "image-plus": ImagePlus,
-  banknote: Banknote,
-  smartphone: Smartphone,
-  "package-check": PackageCheck,
-  "wash-machine": WashingMachine,
-  wind: Wind,
-  shirt: Shirt,
-  "circle-check": CircleCheck,
-  "alert-triangle": TriangleAlert,
-  spinner: Loader2,
-  "arrow-left": ArrowLeft,
-  "arrow-right": ArrowRight,
-  "file-search": FileSearch,
-  sparkles: Sparkles,
-  "chart-column": ChartColumn,
-  crown: Crown,
-  "user-off": UserX,
-  key: Key,
-  coins: Coins,
-  hourglass: Hourglass,
-  list: List,
-  shield: Shield,
-  "shield-alert": ShieldAlert,
-  "shield-check": ShieldCheck,
-  store: Store,
-  "map-pin": MapPin,
-  mail: Mail,
-};
 /* ── Image icon map (public/images/icon/) ──────────────── */
 const IMG_ICON_MAP = {
   // ── sidebar / nav ───────────────────────────────────
@@ -177,6 +99,41 @@ const IMG_ICON_MAP = {
   more:              "/images/icon/more.png",
   arrowright:        "/images/icon/arrowright.png",
   chevron:           "/images/icon/chevron.png",
+  "chevron-right":   "/images/icon/chevron.png",
+  "chevron-left":    "/images/icon/chevronleft.png",
+  "arrow-left":      "/images/icon/arrowleft.png",
+  back:              "/images/icon/arrowleft.png",
+  "arrow-right":     "/images/icon/arrowright.png",
+  "more-horizontal": "/images/icon/more.png",
+  trash:             "/images/icon/edit.png",
+  "eye-off":         "/images/icon/shield-x.png",
+  eye:               "/images/icon/shield-check.png",
+  check:             "/images/icon/shield-check.png",
+  x:                 "/images/icon/shield-x.png",
+  search:            "/images/icon/list-details.png",
+  filter:            "/images/icon/list-details.png",
+  refresh:           "/images/icon/spinner.png",
+  "image-plus":      "/images/icon/plus.png",
+  camera:            "/images/icon/plus.png",
+  banknote:          "/images/icon/coin.png",
+  smartphone:        "/images/icon/phone.png",
+  "package-check":   "/images/icon/order.jpg",
+  shirt:             "/images/icon/press.png",
+  wind:              "/images/icon/heavy.png",
+  "circle-check":    "/images/icon/shield-check.png",
+  "file-search":     "/images/icon/audit.png",
+  sparkles:          "/images/icon/crown.png",
+  "chart-column":    "/images/icon/bar-chart.png",
+  "trending-up":     "/images/icon/bar-chart.png",
+  coins:             "/images/icon/coin.png",
+  wallet:            "/images/icon/coin.png",
+  list:              "/images/icon/list-details.png",
+  shield:            "/images/icon/shield-check.png",
+  "shield-alert":    "/images/icon/alert-triangle.png",
+  store:             "/images/icon/building-store.png",
+  mail:              "/images/icon/envelope.png",
+  save:              "/images/icon/settings.jpg",
+  "peso-sign":       "/images/icon/peso.png",
   // ── status / shield ──────────────────────────────────
   "shield-lock":     "/images/icon/shield-lock.png",
   "shield-x":        "/images/icon/shield-x.png",
@@ -190,40 +147,35 @@ const IMG_ICON_MAP = {
   blanket:           "/images/icon/blanket.png",
 };
 
-export function Icon({ name, size = 18 }) {
+export function Icon({ name, size = 18, scale = 1.15, className = "", ...props }) {
   const imgSrc = IMG_ICON_MAP[name];
 
-  if (!imgSrc && import.meta.env.DEV && !ICON_MAP[name]) {
-    // eslint-disable-next-line no-console
-    console.warn(`[Icon] no picture or SVG mapped for "${name}"`);
-  }
-
   if (imgSrc) {
-    return <ImgIcon src={imgSrc} size={size} name={name} />;
+    return <ImgIcon src={imgSrc} size={size} scale={scale} name={name} className={className} {...props} />;
   }
-
-  const LucideIcon = ICON_MAP[name];
-  if (!LucideIcon) return null;
-  return <LucideIcon size={size} strokeWidth={1.75} />;
+  return null;
 }
 
-function ImgIcon({ src, size, name }) {
+function ImgIcon({ src, size, scale, name, className = "", ...props }) {
   const [errored, setErrored] = useState(false);
   if (errored) {
-    const LucideIcon = ICON_MAP[name];
-    if (!LucideIcon) return null;
-    return <LucideIcon size={size} strokeWidth={1.75} />;
+    return null;
   }
+  const displaySize = ["arrow-left", "arrow-right", "chevron-left", "chevron-right", "back"].includes(name)
+    ? Math.max(size, 22)
+    : size;
+  const scaledSize = Math.round(displaySize * scale);
   return (
     <img
       src={src}
       alt=""
       aria-hidden="true"
-      className="ad-icon"
-      width={size}
-      height={size}
-      style={{ width: size, height: size }}
+      className={`ad-icon ${className}`.trim()}
+      width={scaledSize}
+      height={scaledSize}
+      style={{ width: scaledSize, height: scaledSize }}
       onError={() => setErrored(true)}
+      {...props}
     />
   );
 }
@@ -234,14 +186,14 @@ function ImgIcon({ src, size, name }) {
    ────────────────────────────────────────────────────── */
 const SERVICE_RULES = [
   {
-    re:    /fold|wash/i,
-    icon:  "/images/icon/fold.png",
-    photo: "/images/service-wash-fold.jpg",
-  },
-  {
     re:    /press|iron/i,
     icon:  "/images/icon/press.png",
     photo: "/images/service-wash-press.jpg",
+  },
+  {
+    re:    /fold|wash/i,
+    icon:  "/images/icon/fold.png",
+    photo: "/images/service-wash-fold.jpg",
   },
   {
     re:    /heavy/i,
@@ -296,6 +248,7 @@ const NAV_GROUPS = [
     label: "Operations",
     items: [
       { to: "/admin/orders",         label: "Order Queue",     icon: "clipboard" },
+      { to: "/admin/pickup",         label: "Pickup Scan",     icon: "pickup" },
       { to: "/admin/payments",       label: "Payments",        icon: "wallet" },
     ],
   },
@@ -311,6 +264,7 @@ const NAV_GROUPS = [
   {
     label: "Configuration",
     items: [
+      { to: "/admin/profile",        label: "Profile",         icon: "profile" },
       { to: "/admin/settings",       label: "Shop Settings",   icon: "settings" },
     ],
   },
@@ -319,7 +273,7 @@ const NAV_GROUPS = [
 /* Logo SVG */
 function LogoMark({ size = 28 }) {
   return (
-    <svg viewBox="0 0 48 48" width={size} height={size} fill="none" stroke="#2a9fc2" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 48 48" width={size} height={size} fill="none" stroke="#0E7490" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="24" cy="24" r="16" />
       <circle cx="24" cy="25" r="8" />
       <path d="M17 25c2-3 5-3 7 0s5 3 7 0" />
@@ -334,44 +288,86 @@ function SidebarNav() {
   const notes = getNotifications();
   const unread = notes.filter((n) => !n.read).length;
 
-  function handleLogout() {
-    logout();
-    navigate("/login");
+  async function handleLogout() {
+    try {
+      await logout();
+      navigate("/login");
+    } catch (error) {
+      window.alert(error.message || "Unable to sign out from the server.");
+    }
   }
 
+  /* ── dark sidebar colour tokens (staff-portal palette) ── */
+  const SB = {
+    bg:        "#092A30",
+    border:    "#16464F",
+    logoText:  "#ffffff",
+    logoTile:  "#ffffff",
+    logoSub:   "#9bbdc4",
+    label:     "#9dbbc1",
+    itemFg:    "#c2d5d8",
+    activeBg:  "rgba(8,145,178,0.28)",
+    activeFg:  "#ffffff",
+    activeBar: "#42c3d4",
+    hoverBg:   "rgba(255,255,255,0.09)",
+    hoverFg:   "#ffffff",
+    footerTop: "#16464F",
+    logoutFg:  "#c2d5d8",
+    badgeBg:   "#f59e0b",
+  };
+
   return (
-    <aside className="ad-sidebar portal-sidebar">
-      <NavLink to="/admin/dashboard" className="ad-sidebar-logo">
-        <div style={{ width: 36, height: 36, background: "#fff", borderRadius: 10, border: "1px solid #dff1f5", display: "grid", placeItems: "center" }}>
-          <LogoMark size={22} />
+    <aside
+      className="ad-sidebar"
+      style={{ background: SB.bg, borderRightColor: SB.border }}
+    >
+      <NavLink
+        to="/admin/dashboard"
+        className="ad-sidebar-logo"
+        style={{ color: SB.logoText }}
+      >
+        <div style={{ width: 32, height: 32, background: SB.logoTile, borderRadius: 8, border: `1px solid rgba(8,145,178,0.4)`, display: "grid", placeItems: "center" }}>
+          <LogoMark size={20} />
         </div>
         <span>
           LaundryGo
-          <small>Admin</small>
+          <small style={{ background: "transparent", color: SB.logoSub, padding: 0, fontSize: 10, letterSpacing: "0.08em", borderRadius: 0 }}>Admin Portal</small>
         </span>
       </NavLink>
 
       {NAV_GROUPS.map((group) => (
         <div className="ad-nav-group" key={group.label}>
-          <div className="ad-nav-label">{group.label}</div>
+          <div className="ad-nav-label" style={{ color: SB.label }}>{group.label}</div>
           {group.items.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               className={({ isActive }) => "ad-nav-item" + (isActive ? " active" : "")}
+              style={({ isActive }) => ({
+                color:      isActive ? SB.activeFg  : SB.itemFg,
+                background: isActive ? SB.activeBg  : "transparent",
+                borderLeftColor: isActive ? SB.activeBar : "transparent",
+              })}
+              onMouseEnter={e => { if (!e.currentTarget.classList.contains("active")) { e.currentTarget.style.background = SB.hoverBg; e.currentTarget.style.color = SB.hoverFg; }}}
+              onMouseLeave={e => { if (!e.currentTarget.classList.contains("active")) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = SB.itemFg; }}}
             >
               <Icon name={item.icon} size={20} />
               {item.label}
               {item.badge && unread > 0 && (
-                <span className="ad-nav-badge">{unread}</span>
+                <span className="ad-nav-badge" style={{ background: SB.badgeBg }}>{unread}</span>
               )}
             </NavLink>
           ))}
         </div>
       ))}
 
-      <div className="ad-sidebar-footer">
-        <button type="button" className="ad-sidebar-logout" onClick={handleLogout}>
+      <div className="ad-sidebar-footer" style={{ borderTopColor: SB.footerTop }}>
+        <button
+          type="button"
+          className="ad-sidebar-logout"
+          style={{ color: SB.logoutFg, background: "transparent", borderColor: "rgba(239,68,68,0.3)" }}
+          onClick={handleLogout}
+        >
           <Icon name="logout" size={18} />
           Log Out
         </button>
@@ -406,11 +402,18 @@ function MobileNav() {
         <button
           type="button"
           className="ad-mobile-nav-item"
-          onClick={() => { logout(); navigate("/login"); }}
-          style={{ color: "#d93a4a" }}
+          onClick={async () => {
+            try {
+              await logout();
+              navigate("/login");
+            } catch (error) {
+              window.alert(error.message || "Unable to sign out from the server.");
+            }
+          }}
+          style={{ color: "#fca5a5" }}
         >
-          <Icon name="logout" size={20} />
-          Out
+          <Icon name="logout" size={22} />
+          Logout
         </button>
       </div>
     </nav>
@@ -421,13 +424,13 @@ function MobileNav() {
    ║  PART 3 — PAGE FRAME                              ║
    ╚═══════════════════════════════════════════════════╝ */
 
-export function AdminPage({ title, subtitle, actions, children }) {
+export function AdminPage({ title, subtitle, actions, children, className = "" }) {
   return (
     <div className="ad">
       <div className="ad-layout">
         <SidebarNav />
         <div className="ad-content">
-          <main className="ad-page">
+          <main className={`ad-page ${className}`.trim()}>
             <div className="ad-head">
               <div>
                 <h1 className="ad-title">{title}</h1>
@@ -560,9 +563,9 @@ export function PasswordField({ id, label, error, hint, ...props }) {
 /* ---------- Modal (pop-up window) ---------- */
 export function Modal({ title, onClose, footer, wide, children }) {
   const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
-    closeRef.current = onClose;
     const onKey = (e) => { if (e.key === "Escape") closeRef.current(); };
     document.addEventListener("keydown", onKey);
     const old = document.body.style.overflow;
@@ -571,7 +574,7 @@ export function Modal({ title, onClose, footer, wide, children }) {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = old;
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div

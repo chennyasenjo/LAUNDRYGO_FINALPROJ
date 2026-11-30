@@ -1,22 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import {
-  PackageCheck,
-  Scale,
-  Wallet,
-  WashingMachine,
-  Wind,
-  Shirt,
-  Package,
-  CheckCircle,
-  ArrowLeft,
-  Bell,
-  Phone,
-  Download,
-  AlertCircle,
-  Check,
-} from "lucide-react";
-import { getMyOrders, getAddOnCatalog } from "../../services/orderService.js";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
+import { FLOW } from "../../services/adminService.js";
+import { getCurrentCustomer } from "../../services/authService.js";
+import useCustomerOrders from "../../hooks/useCustomerOrders.js";
 import "./OrderDetailsPage.css";
 
 /* =====================================================================
@@ -28,22 +15,18 @@ import "./OrderDetailsPage.css";
 
 // Step configuration with icons
 const STEP_CONFIG = [
-  { key: "received", label: "Received", icon: PackageCheck },
-  { key: "weighed", label: "Weighed", icon: Scale },
-  { key: "paid", label: "Paid", icon: Wallet },
-  { key: "washing", label: "Washing", icon: WashingMachine },
-  { key: "drying", label: "Drying", icon: Wind },
-  { key: "folding", label: "Folding", icon: Shirt },
-  { key: "ready", label: "Ready", icon: Package },
-  { key: "released", label: "Released", icon: CheckCircle },
+  { key: "received", label: "Received", icon: "package" },
+  { key: "weighed", label: "Weighed", icon: "scale" },
+  { key: "paid", label: "Paid", icon: "wallet" },
+  { key: "washing", label: "Washing", icon: "wash-machine" },
+  { key: "drying", label: "Drying", icon: "heavy" },
+  { key: "folding", label: "Folding", icon: "shirt" },
+  { key: "ready", label: "Ready", icon: "package" },
+  { key: "released", label: "Released", icon: "shield-check" },
 ];
 
 // Status messages for each step
 const STATUS_MESSAGES = {
-  pending: {
-    title: "Your booking is awaiting approval",
-    message: "We will update you when the shop confirms your booking.",
-  },
   received: {
     title: "Your laundry has been received",
     message: "We will weigh it and confirm the final price soon.",
@@ -77,16 +60,10 @@ const STATUS_MESSAGES = {
     message: "Thank you for choosing LaundryGo!",
   },
   rejected: {
-    title: "This booking was declined",
-    message: "Please contact the shop if you need help with this booking.",
+    title: "Booking rejected",
+    message: "Please contact the shop if you need more information.",
   },
 };
-
-const STATUS_KEYS = ["received", "weighed", "paid", "washing", "drying", "folding", "ready", "released"];
-const statusKey = (status) => status === "Pending Approval" ? "pending"
-  : status === "Ready for Pickup" ? "ready"
-    : String(status || "").toLowerCase().replaceAll(" ", "_") === "rejected" ? "rejected"
-      : String(status || "").toLowerCase().replaceAll(" ", "_");
 
 function formatDateTime(timestamp) {
   const date = new Date(timestamp);
@@ -116,66 +93,53 @@ function formatEstimatedReady(timestamp) {
 export default function OrderDetailsPage() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const [order, setOrder] = useState(null);
-  const [loadError, setLoadError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [customer, setCustomer] = useState(null);
+  const [customerError, setCustomerError] = useState("");
+  const [showAllActivity, setShowAllActivity] = useState(false);
+  const { orders, loading: ordersLoading, error: ordersError } = useCustomerOrders(customer);
+  const storedOrder = orders.find((item) => item.id === id);
 
   useEffect(() => {
     let active = true;
-    Promise.all([getMyOrders(), getAddOnCatalog()])
-      .then(([items, addonCatalog]) => {
-        const item = items.find((candidate) => candidate.id === id);
-        if (!item) throw new Error("We couldn't find that order in your account.");
-        const key = statusKey(item.status);
-        const addOns = (item.addOns || []).map((name) => {
-          const catalogItem = addonCatalog.find((addon) => addon.name === name);
-          return { name, price: catalogItem?.pricePerLoad ?? 0 };
-        });
-        const payment = key === "paid" || STATUS_KEYS.indexOf(key) > 2;
-        const orderStatusIndex = STATUS_KEYS.indexOf(key);
-        const requested = item.requestedAt ? new Date(item.requestedAt) : null;
-        setOrder({
-          id: item.id,
-          service: item.service,
-          status: key,
-          currentStep: Math.max(0, orderStatusIndex),
-          isBooking: key === "pending",
-          estimatedReady: null,
-          activity: [...(item.statusHistory || [])].reverse().map((event) => ({
-            event: event.reason || `Status updated to ${event.status}`,
-            timestamp: event.changedAt,
-          })),
-          dropOffDate: requested ? requested.toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "—",
-          dropOffTime: requested ? requested.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" }) : "—",
-          bags: item.bagsCount ?? "—",
-          specialInstructions: item.notes || "",
-          estimatedWeight: item.estimatedWeightKg,
-          finalWeight: 0,
-          pricePerKg: item.estimatedWeightKg ? Number(item.estimatedTotal) / Number(item.estimatedWeightKg) : 0,
-          addOns,
-          total: Number(item.estimatedTotal || 0),
-          paymentStatus: payment ? "paid" : "unpaid",
-          paymentMethod: item.preferredPaymentMethod,
-          paymentDate: item.statusHistory?.findLast((event) => event.status === "Paid")?.changedAt || null,
-          shopName: "LaundryGo",
-          shopAddress: "Contact the shop for location details.",
-          shopHours: "Contact the shop for operating hours.",
-          shopPhone: "",
-        });
-      })
-      .catch((error) => { if (active) setLoadError(error.message); })
-      .finally(() => { if (active) setLoading(false); });
+    getCurrentCustomer().then(account => { if (active) setCustomer(account); })
+      .catch(error => { if (active) setCustomerError(error.message || "Unable to verify your customer session."); });
     return () => { active = false; };
-  }, [id]);
+  }, []);
 
-  const [showAllActivity, setShowAllActivity] = useState(false);
-  const [showCancelDialog, setShowCancelDialog] = useState(false);
-
-  if (loading) return <div className="order-page"><p role="status">Loading order…</p></div>;
-  if (loadError || !order) return <div className="order-page"><button type="button" className="header-back-btn" onClick={() => navigate("/orders")}>Back to orders</button><p role="alert">{loadError || "Order not found."}</p></div>;
-
-  const statusInfo = STATUS_MESSAGES[order.status] || STATUS_MESSAGES.pending;
-  const StepIcon = STEP_CONFIG[order.currentStep]?.icon || PackageCheck;
+  const ownsOrder = Boolean(storedOrder && customer);
+  const statusKey = storedOrder?.status === "Ready for Pickup"
+    ? "ready"
+    : storedOrder?.status === "Pending Approval"
+      ? "received"
+      : storedOrder?.status === "Rejected"
+        ? "rejected"
+        : String(storedOrder?.status || "received").toLowerCase();
+  const flowIndex = FLOW.indexOf(storedOrder?.status);
+  const order = storedOrder && ownsOrder ? {
+    ...storedOrder,
+    status: statusKey,
+    currentStep: Math.max(0, flowIndex),
+    isBooking: storedOrder.status === "Pending Approval",
+    estimatedWeight: storedOrder.estWeight,
+    finalWeight: storedOrder.weight || 0,
+    paymentStatus: storedOrder.payment?.state || "unpaid",
+    paymentMethod: storedOrder.payment?.method || "",
+    paymentDate: storedOrder.payment?.paidAt || "",
+    activity: (storedOrder.history || []).map(item => ({ event: item.text, timestamp: item.at })),
+    dropOffDate: storedOrder.scheduledAt || storedOrder.createdAt,
+    dropOffTime: "",
+    bags: storedOrder.bags ?? "Not specified",
+    addOns: storedOrder.addOns || [],
+    specialInstructions: storedOrder.notes || "",
+  } : null;
+  const statusInfo = storedOrder?.status === "Pending Approval"
+    ? { title: "Booking awaiting approval", message: "The shop will review your booking shortly." }
+    : order && STATUS_MESSAGES[order.status];
+  const stepIcon = order ? STEP_CONFIG[order.currentStep]?.icon || "package" : "package";
+  if (customerError || ordersError) return <div className="order-page"><main className="order-container"><p role="alert">{customerError || ordersError}</p></main></div>;
+  if (!customer || ordersLoading) return <div className="order-page"><main className="order-container"><p role="status">Loading order details…</p></main></div>;
+  if (!storedOrder) return <div className="order-page"><main className="order-container"><section className="details-card"><h1>Order not found</h1><p>This order is not linked to your customer account.</p><button type="button" className="dialog-btn-secondary" onClick={() => navigate("/orders")}>Back to my orders</button></section></main></div>;
+  if (!ownsOrder) return <div className="order-page"><main className="order-container"><section className="details-card"><h1>Order not found</h1><p>This order is not linked to your customer account.</p><button type="button" className="dialog-btn-secondary" onClick={() => navigate("/orders")}>Back to my orders</button></section></main></div>;
 
   return (
     <div className="order-page">
@@ -187,7 +151,7 @@ export default function OrderDetailsPage() {
           onClick={() => navigate("/orders")}
           aria-label="Go back"
         >
-          <ArrowLeft size={18} />
+          <PictureIcon name="arrow-left" size={18} />
         </button>
         <div className="header-title-group">
           <h1 className="header-title">
@@ -202,7 +166,7 @@ export default function OrderDetailsPage() {
             onClick={() => navigate("/alerts")}
             aria-label="Notifications"
           >
-            <Bell size={18} />
+            <PictureIcon name="bell" size={18} />
           </button>
           <button
             type="button"
@@ -220,7 +184,7 @@ export default function OrderDetailsPage() {
         <main className="order-main">
           {/* Status Card */}
           <StatusCard
-            icon={StepIcon}
+            icon={stepIcon}
             title={statusInfo.title}
             message={statusInfo.message}
             estimatedReady={order.estimatedReady}
@@ -259,49 +223,14 @@ export default function OrderDetailsPage() {
             paymentMethod={order.paymentMethod}
             paymentDate={order.paymentDate}
           />
-
           <HelpCard
             shopName={order.shopName}
             shopAddress={order.shopAddress}
             shopHours={order.shopHours}
-            shopPhone={order.shopPhone}
           />
 
-          {order.isBooking && (
-            <button
-              type="button"
-              className="cancel-booking-btn"
-              onClick={() => setShowCancelDialog(true)}
-            >
-              Cancel booking
-            </button>
-          )}
         </aside>
       </div>
-
-      {/* Cancel Dialog */}
-      {showCancelDialog && (
-        <div className="dialog-overlay" onClick={() => setShowCancelDialog(false)}>
-          <div className="dialog" onClick={(e) => e.stopPropagation()}>
-            <h2 className="dialog-title">Cancel booking?</h2>
-            <p className="dialog-text">
-              Are you sure you want to cancel this booking? This action cannot be undone.
-            </p>
-            <div className="dialog-actions">
-              <button
-                type="button"
-                className="dialog-btn-secondary"
-                onClick={() => setShowCancelDialog(false)}
-              >
-                Keep booking
-              </button>
-              <button type="button" className="dialog-btn-danger" onClick={() => {}}>
-                Cancel booking
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -309,12 +238,12 @@ export default function OrderDetailsPage() {
 /* =====================================================================
    STATUS CARD
    ===================================================================== */
-function StatusCard({ icon: Icon, title, message, estimatedReady, currentStep, steps, status, isBooking }) {
+function StatusCard({ icon, title, message, estimatedReady, currentStep, steps, status, isBooking }) {
   return (
     <section className="status-card">
       <div className="status-header">
         <div className="status-icon-tile">
-          <Icon size={24} />
+          <PictureIcon name={icon} size={24} />
         </div>
         <div className="status-content">
           <h2 className="status-title">{title}</h2>
@@ -344,10 +273,11 @@ function OrderStepper({ currentStep, steps }) {
         {steps.map((step, index) => {
           const isDone = index < currentStep;
           const isCurrent = index === currentStep;
+
           return (
             <div key={step.key} className="stepper-item">
               <div className={`stepper-circle ${isDone ? "done" : ""} ${isCurrent ? "current" : ""}`}>
-                {isDone ? <Check size={14} /> : isCurrent ? <div className="stepper-pulse" /> : null}
+                {isDone ? <PictureIcon name="check" size={14} /> : isCurrent ? <div className="stepper-pulse" /> : null}
               </div>
               {index < steps.length - 1 && (
                 <div className={`stepper-line ${isDone ? "done" : ""}`} />
@@ -397,29 +327,22 @@ function OrderDetailsCard({ service, dropOffDate, dropOffTime, bags, specialInst
   return (
     <section className="details-card">
       <h2 className="card-heading">Order details</h2>
-      <div className="details-grid">
-        <div className="detail-item">
-          <span className="detail-label">Service</span>
-          <span className="detail-value">{service}</span>
-        </div>
-        <div className="detail-item">
-          <span className="detail-label">Drop-off date</span>
-          <span className="detail-value">{dropOffDate}</span>
-        </div>
-        <div className="detail-item">
-          <span className="detail-label">Drop-off time</span>
-          <span className="detail-value">{dropOffTime}</span>
-        </div>
-        <div className="detail-item">
-          <span className="detail-label">Bags / items</span>
-          <span className="detail-value">{bags}</span>
-        </div>
-        <div className="detail-item">
-          <span className="detail-label">Special instructions</span>
-          <span className="detail-value detail-muted">
-            {specialInstructions || "None"}
-          </span>
-        </div>
+      <div className="ptbl-wrap order-detail-table-wrap">
+        <table className="ptbl-table order-detail-table" aria-label="Booking details">
+          <thead>
+            <tr>
+              <th scope="col">Booking detail</th>
+              <th scope="col">Information</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Service</th><td>{service || "—"}</td></tr>
+            <tr><th scope="row">Drop-off date</th><td>{dropOffDate || "Not scheduled"}</td></tr>
+            <tr><th scope="row">Drop-off time</th><td>{dropOffTime || "Not specified"}</td></tr>
+            <tr><th scope="row">Bags / items</th><td>{bags || "Not specified"}</td></tr>
+            <tr><th scope="row">Special instructions</th><td>{specialInstructions || "None"}</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
   );
@@ -438,8 +361,7 @@ function PaymentSummary({
   paymentMethod,
   paymentDate,
 }) {
-  const visibleWeight = finalWeight || estimatedWeight || 0;
-  const basePrice = visibleWeight * pricePerKg;
+  const basePrice = finalWeight * pricePerKg;
 
   return (
     <section className="payment-card">
@@ -447,13 +369,13 @@ function PaymentSummary({
 
       <div className="payment-rows">
         <div className="payment-row">
-          <span className="payment-label">{finalWeight ? "Base" : "Estimated base"} ({visibleWeight} kg × ₱{pricePerKg}/kg)</span>
+          <span className="payment-label">Base ({finalWeight} kg × ₱{pricePerKg}/kg)</span>
           <span className="payment-value">₱{basePrice}</span>
         </div>
 
-        {finalWeight && estimatedWeight && finalWeight !== estimatedWeight && (
+        {estimatedWeight && finalWeight !== estimatedWeight && (
           <div className="weight-comparison">
-            <Scale size={14} />
+            <PictureIcon name="scale" size={14} />
             <span className="weight-est">Estimated {estimatedWeight} kg</span>
             <span className="weight-arrow">→</span>
             <span className="weight-final">Final {finalWeight} kg</span>
@@ -478,20 +400,20 @@ function PaymentSummary({
       <div className="payment-divider" />
 
       <div className="payment-total-row">
-        <span className="payment-total-label">Estimated total</span>
+        <span className="payment-total-label">Total</span>
         <span className="payment-total-value">₱{total}</span>
       </div>
 
       {paymentStatus === "paid" ? (
         <div className="payment-status paid">
-          <Check size={14} />
+          <PictureIcon name="check" size={14} />
           <span>Paid</span>
           <span className="payment-status-method">via {paymentMethod}</span>
           <span className="payment-status-date">{formatDateTime(paymentDate)}</span>
         </div>
       ) : (
         <div className="payment-status unpaid">
-          <AlertCircle size={14} />
+          <PictureIcon name="alert-circle" size={14} />
           <span>Unpaid</span>
           <span className="payment-status-amount">₱{total} due</span>
         </div>
@@ -499,7 +421,7 @@ function PaymentSummary({
 
       {paymentStatus === "paid" && (
         <button type="button" className="download-btn">
-          <Download size={16} />
+          <PictureIcon name="download" size={16} />
           Download receipt
         </button>
       )}
@@ -510,7 +432,7 @@ function PaymentSummary({
 /* =====================================================================
    HELP CARD (Sidebar)
    ===================================================================== */
-function HelpCard({ shopName, shopAddress, shopHours, shopPhone }) {
+function HelpCard({ shopName, shopAddress, shopHours }) {
   return (
     <section className="help-card">
       <h2 className="card-heading">Need help?</h2>
@@ -519,10 +441,10 @@ function HelpCard({ shopName, shopAddress, shopHours, shopPhone }) {
         <p className="help-shop-address">{shopAddress}</p>
         <p className="help-shop-hours">{shopHours}</p>
 
-        <a className="contact-btn" href={shopPhone ? `tel:${shopPhone}` : undefined} aria-disabled={!shopPhone}>
-          <Phone size={16} />
+        <button type="button" className="contact-btn">
+          <PictureIcon name="phone" size={16} />
           Contact shop
-        </a>
+        </button>
 
         <button type="button" className="report-link">
           Report a problem

@@ -1,5 +1,4 @@
-import { motion } from "framer-motion";
-import { Edit2, MapPin, Calendar, Phone, Mail } from "lucide-react";
+import { Icon as PictureIcon } from "../shared/PortalIcon";
 
 export default function ProfileHeader({ user, onEditClick }) {
   // Get initials from name
@@ -42,24 +41,24 @@ export default function ProfileHeader({ user, onEditClick }) {
               </h1>
               <div className="flex items-center gap-3 text-white/90 text-xs mb-0.5">
                 <div className="flex items-center gap-1">
-                  <MapPin className="w-3 h-3" strokeWidth={2} />
+                  <PictureIcon name="map-pin" className="w-3 h-3" />
                   <span>{formatLocation(user.location)}</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <Calendar className="w-3 h-3" strokeWidth={2} />
+                  <PictureIcon name="calendar" className="w-3 h-3" />
                   <span>Customer since {user.since}</span>
                 </div>
               </div>
               <div className="flex items-center gap-3 text-white/85 text-xs">
                 {user.phone && (
                   <div className="flex items-center gap-1">
-                    <Phone className="w-3 h-3" strokeWidth={2} />
+                    <PictureIcon name="phone" className="w-3 h-3" />
                     <span>{user.phone}</span>
                   </div>
                 )}
                 {user.email && (
                   <div className="flex items-center gap-1">
-                    <Mail className="w-3 h-3" strokeWidth={2} />
+                    <PictureIcon name="envelope" className="w-3 h-3" />
                     <span>{user.email}</span>
                   </div>
                 )}
@@ -75,7 +74,7 @@ export default function ProfileHeader({ user, onEditClick }) {
             className="flex items-center gap-2 px-3 py-1.5 bg-transparent border-2 border-white/80 text-white font-semibold text-xs rounded-lg hover:bg-white/10 transition-colors"
             aria-label="Edit profile"
           >
-            <Edit2 className="w-3.5 h-3.5" strokeWidth={2} />
+            <PictureIcon name="edit" className="w-3.5 h-3.5" />
             <span>Edit profile</span>
           </motion.button>
         </div>

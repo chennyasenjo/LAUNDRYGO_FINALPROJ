@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { FileDown, Eye, Edit } from 'lucide-react';
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import AdminLayout from '../../components/AdminLayout';
 import PageHeader from '../../components/shared/PageHeader';
 import SummaryCards from '../../components/shared/SummaryCards';
@@ -382,7 +381,7 @@ export default function QueueUpdated() {
         <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
           <TableButton
             variant="primary"
-            icon={<Eye size={14} strokeWidth={1.5} />}
+            icon={<PictureIcon name="eye" size={14} />}
             onClick={(e) => {
               e.stopPropagation();
               console.log('View order:', row.id);

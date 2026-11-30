@@ -1,94 +1,135 @@
-import { apiRequest } from "./api.js";
+import { ApiError, apiRequest } from "./api.js";
 
-const SESSION_KEY = "laundrygo_customer_session";
+const CUSTOMER_KEY = {
+  customers: "laundrygo_customers",
+  currentId: "laundrygo_backend_customer_id",
+  profiles: "laundrygo_backend_customer_profiles",
+};
 
-function normalizeIdentifier(value) {
-  const id = String(value || "").trim();
-  if (id.includes("@")) return id.toLowerCase();
-  const digits = id.replace(/[\s()-]/g, "");
-  return digits.startsWith("+63") ? `0${digits.slice(3)}` : digits;
-}
+export const CUSTOMER_UPDATED_EVENT = "lg-customer-change";
 
-function saveCustomerSession(customer, remember) {
-  clearCustomerSession();
-  const storage = remember ? localStorage : sessionStorage;
-  storage.setItem(SESSION_KEY, JSON.stringify(customer));
-}
-
-function clearCustomerSession() {
-  localStorage.removeItem(SESSION_KEY);
-  sessionStorage.removeItem(SESSION_KEY);
-}
-
-function requireCustomer(account) {
-  if (account?.role && account.role !== "customer") {
-    throw new Error("This account is not registered as a customer.");
+function readLocalCustomers() {
+  try {
+    return JSON.parse(localStorage.getItem(CUSTOMER_KEY.customers) || "[]");
+  } catch {
+    return [];
   }
-  return { ...account, id: String(account.id) };
+}
+
+function readProfiles() {
+  try {
+    return JSON.parse(localStorage.getItem(CUSTOMER_KEY.profiles) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function withoutCredentials(customer) {
+  return Object.fromEntries(
+    Object.entries(customer).filter(([key]) => key !== "salt" && key !== "hash"),
+  );
+}
+
+function mapAccount(account) {
+  const id = String(account.id);
+  const profile = readProfiles()[id] || {};
+  return {
+    ...account,
+    id,
+    name: profile.name || account.name,
+    email: profile.email || account.email || "",
+    phone: profile.phone || account.phone || "",
+    address: profile.address || account.address || "",
+    preferences: profile.preferences || {},
+  };
+}
+
+function rememberAccount(account, notify = false) {
+  localStorage.setItem(CUSTOMER_KEY.currentId, String(account.id));
+  if (notify) window.dispatchEvent(new Event(CUSTOMER_UPDATED_EVENT));
+}
+
+function normalizePhone(phone) {
+  const compact = phone.trim().replace(/[\s()-]/g, "");
+  return compact.startsWith("+63") ? `0${compact.slice(3)}` : compact;
 }
 
 export async function registerCustomer({ name, email, phone, password, address }) {
-  return apiRequest("/auth/register", {
+  return apiRequest("/api/auth/register", {
     method: "POST",
-    body: { name, email, phone, password, address },
+    body: JSON.stringify({ name, email, phone, password, address }),
   });
 }
 
 export async function loginCustomer(identifier, password, rememberMe = false) {
-  const account = requireCustomer(await apiRequest("/auth/login", {
+  const account = await apiRequest("/api/auth/login", {
     method: "POST",
-    body: { identifier: normalizeIdentifier(identifier), password, rememberMe },
-  }));
-  saveCustomerSession(account, rememberMe);
-  return account;
+    body: JSON.stringify({ identifier, password, rememberMe }),
+  });
+  const mapped = mapAccount(account);
+  rememberAccount(mapped, true);
+  return mapped;
 }
 
 export async function getCurrentCustomer() {
+  let account;
   try {
-    const account = requireCustomer(await apiRequest("/auth/me"));
-    const remember = Boolean(localStorage.getItem(SESSION_KEY));
-    saveCustomerSession(account, remember);
-    return account;
+    account = await apiRequest("/api/auth/me");
   } catch (error) {
-    clearCustomerSession();
-    if (error.status === 401) return null;
+    if (error instanceof ApiError && error.status === 401) return null;
     throw error;
   }
+
+  if (account.role !== "customer") return null;
+  const mapped = mapAccount(account);
+  rememberAccount(mapped);
+  return mapped;
+}
+
+export function updateCurrentCustomerProfile(profile) {
+  const id = localStorage.getItem(CUSTOMER_KEY.currentId);
+  if (!id) return { ok: false, error: "Please sign in again." };
+
+  const name = String(profile.name || "").trim();
+  const phone = normalizePhone(String(profile.phone || ""));
+  const errors = {};
+  if (!name) errors.name = "Name is required.";
+  if (!/^09\d{9}$/.test(phone)) errors.phone = "Enter a valid Philippine mobile number (09XXXXXXXXX).";
+  if (Object.keys(errors).length) return { ok: false, errors };
+
+  const profiles = readProfiles();
+  const updatedProfile = {
+    name,
+    email: String(profile.email || ""),
+    phone,
+    address: String(profile.address || "").trim(),
+    preferences: profile.preferences || {},
+  };
+  profiles[id] = updatedProfile;
+  localStorage.setItem(CUSTOMER_KEY.profiles, JSON.stringify(profiles));
+  window.dispatchEvent(new Event(CUSTOMER_UPDATED_EVENT));
+
+  return {
+    ok: true,
+    customer: { ...updatedProfile, id },
+  };
 }
 
 export async function logoutCustomer() {
-  try {
-    return await apiRequest("/auth/logout", { method: "POST" });
-  } finally {
-    clearCustomerSession();
-  }
+  await apiRequest("/api/auth/logout", { method: "POST" });
+  localStorage.removeItem(CUSTOMER_KEY.currentId);
+  window.dispatchEvent(new Event(CUSTOMER_UPDATED_EVENT));
+  return { message: "Logged out." };
 }
 
-export async function updateCustomerProfile({ name, phone, address }) {
-  const account = await apiRequest("/auth/customer/profile", {
-    method: "PATCH",
-    body: { name, phone: phone || null, address },
-  });
-  const remember = Boolean(localStorage.getItem(SESSION_KEY));
-  saveCustomerSession(account, remember);
-  return account;
+export async function requestPasswordReset() {
+  throw new ApiError("Password reset is not available until an email or SMS delivery service is configured.", 503);
 }
 
-export async function requestPasswordReset(identifier, channel = "email") {
-  return apiRequest("/auth/password-reset/request", {
-    method: "POST",
-    body: { identifier: normalizeIdentifier(identifier), channel },
-  });
+export async function completePasswordReset() {
+  throw new ApiError("Password reset is not available until an email or SMS delivery service is configured.", 503);
 }
 
-export async function completePasswordReset(identifier, channel, code, newPassword) {
-  return apiRequest("/auth/password-reset/complete", {
-    method: "POST",
-    body: { identifier: normalizeIdentifier(identifier), channel, code, newPassword },
-  });
-}
-
-// The API intentionally does not expose a customer directory to staff.
 export function readCustomersForStaff() {
-  return [];
+  return readLocalCustomers().map(withoutCredentials);
 }

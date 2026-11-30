@@ -1,13 +1,4 @@
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  CalendarCheck,
-  Scale,
-  PackageCheck,
-  Wallet,
-  RefreshCw,
-  CheckCheck,
-} from "lucide-react";
+import { Icon as PictureIcon } from "../shared/PortalIcon";
 import AnimatedIcon from "../AnimatedIcon.jsx";
 
 // Icon and color mapping for each notification type
@@ -213,7 +204,7 @@ export default function NotificationCard({
                     className="ml-auto inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 rounded"
                     aria-label="Mark as read"
                   >
-                    <CheckCheck className="w-3 h-3" strokeWidth={2} />
+                    <PictureIcon name="shield-check" className="w-3 h-3" />
                     <span className="hidden sm:inline">Mark as read</span>
                   </motion.button>
                 )}

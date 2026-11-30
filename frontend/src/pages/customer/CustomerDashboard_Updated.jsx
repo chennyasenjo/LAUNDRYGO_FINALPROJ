@@ -7,8 +7,7 @@
    3. SLIM ORDER IN FOCUS card (120px tall)
    ═══════════════════════════════════════════════════ */
 
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, MapPin, Bell, Plus, Package } from 'lucide-react';
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 
 /* ═══════════════════════════════════════════════════
    1. UPDATED HEADER JSX
@@ -22,7 +21,7 @@ export function DashboardHeader({ user, menuOpen, setMenuOpen, onBook, onNotific
         <div className="dash-greeting">
           <h1 className="dash-greeting-text">Good morning, {user.firstName}</h1>
           <div className="dash-address">
-            <MapPin size={13} strokeWidth={2.5} />
+            <PictureIcon name="map-pin" size={13} />
             <span>{user.address}</span>
           </div>
         </div>
@@ -30,7 +29,7 @@ export function DashboardHeader({ user, menuOpen, setMenuOpen, onBook, onNotific
         {/* Right: Book button, Bell, Avatar */}
         <div className="dash-actions">
           <button type="button" className="dash-book-btn" onClick={onBook}>
-            <Plus size={18} strokeWidth={2.5} />
+            <PictureIcon name="plus" size={18} />
             <span>Book laundry</span>
           </button>
 
@@ -40,7 +39,7 @@ export function DashboardHeader({ user, menuOpen, setMenuOpen, onBook, onNotific
             aria-label="Notifications"
             onClick={onNotifications}
           >
-            <Bell size={20} strokeWidth={2} />
+            <PictureIcon name="bell" size={20} />
             <span className="dash-bell-badge" />
           </button>
 
@@ -162,7 +161,7 @@ export function PromoCarousel({ promos = SAMPLE_PROMOS }) {
               />
             ) : (
               <div className="promo-bg-fallback">
-                <Package size={80} strokeWidth={1.5} />
+                <PictureIcon name="package" size={80} />
               </div>
             )}
 
@@ -209,7 +208,7 @@ export function PromoCarousel({ promos = SAMPLE_PROMOS }) {
             onClick={prevSlide}
             aria-label="Previous promo"
           >
-            <ChevronLeft size={20} />
+            <PictureIcon name="chevron" size={20} />
           </button>
           <button
             type="button"
@@ -217,7 +216,7 @@ export function PromoCarousel({ promos = SAMPLE_PROMOS }) {
             onClick={nextSlide}
             aria-label="Next promo"
           >
-            <ChevronRight size={20} />
+            <PictureIcon name="chevron" size={20} />
           </button>
 
           {/* Dots */}
@@ -257,7 +256,7 @@ export function OrderInFocus({ order }) {
       <div className="order-focus-row1">
         <div className="order-focus-info">
           <div className="order-focus-icon">
-            <Package size={20} strokeWidth={2} />
+            <PictureIcon name="package" size={20} />
           </div>
           <div>
             <h3 className="order-focus-title">Order #{order.id}</h3>

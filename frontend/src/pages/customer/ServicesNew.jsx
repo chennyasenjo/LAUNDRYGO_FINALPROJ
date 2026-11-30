@@ -1,41 +1,48 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowRight,
-  BedDouble,
-  CalendarCheck2,
-  Check,
-  Clock3,
-  PackageCheck,
-  Scale,
-  Shirt,
-  Sparkles,
-  WashingMachine,
-} from "lucide-react";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
-import AnimatedIcon from "../../components/AnimatedIcon.jsx";
-import { SERVICES_DATA, getServiceCoverImage } from "../../data/services.js";
-import { getServiceCatalog } from "../../services/orderService.js";
+import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
+import { getServices, peso } from "../../services/adminService.js";
+import { useStore } from "../admin/AdminUI.jsx";
 import "./ServicesNew.css";
 
 const ICON_MAP = {
-  "wash-dry-fold": Sparkles,
-  "wash-dry-press": Shirt,
-  "heavy-laundry": BedDouble,
-  "comforter-curtains": BedDouble,
+  "wash-dry-fold": "fold",
+  "wash-dry-press": "press",
+  "heavy-laundry": "heavy",
+  "comforter-curtains": "blanket",
 };
 
 const PROCESS_STEPS = [
-  { label: "Book", icon: CalendarCheck2 },
-  { label: "We pick up and weigh", icon: Scale },
-  { label: "We clean", icon: WashingMachine },
-  { label: "Pick up or delivery", icon: PackageCheck },
+  { label: "Book", icon: "calendar" },
+  { label: "We pick up and weigh", icon: "scale" },
+  { label: "We clean", icon: "wash-machine" },
+  { label: "Pick up or delivery", icon: "package" },
 ];
+
+function defaultServicePhoto(service) {
+  const name = service.name.toLowerCase();
+  if (name.includes("comforter") || name.includes("curtain")) {
+    return "/images/service-comforters-curtains.jpg";
+  }
+  if (name.includes("heavy")) return "/images/service-heavy-laundry.jpg";
+  if (name.includes("press")) return "/images/service-wash-press.jpg";
+  return "/images/service-wash-fold.jpg";
+}
+
+function defaultServiceIcon(service) {
+  const name = service.name.toLowerCase();
+  if (name.includes("comforter") || name.includes("curtain")) return "blanket";
+  if (name.includes("heavy")) return "heavy";
+  if (name.includes("press")) return "press";
+  return ICON_MAP[service.id] || "fold";
+}
 
 function ServiceCard({ service, index, navigate }) {
   const [imageFailed, setImageFailed] = useState(false);
-  const Icon = service.icon;
+  const fallbackImage = defaultServicePhoto(service);
 
   return (
     <motion.article
@@ -51,13 +58,7 @@ function ServiceCard({ service, index, navigate }) {
             role="img"
             aria-label={`${service.name} photo placeholder`}
           >
-            <AnimatedIcon
-              icon={Icon}
-              variant="default"
-              size="w-12 h-12"
-              containerClass="w-auto h-auto bg-transparent border-0 text-current"
-              strokeWidth={1.5}
-            />
+            <PictureIcon name={service.icon} size={48} />
           </div>
         ) : (
           <img
@@ -66,7 +67,14 @@ function ServiceCard({ service, index, navigate }) {
             alt={service.imageAlt}
             loading="lazy"
             decoding="async"
-            onError={() => setImageFailed(true)}
+            onError={(event) => {
+              if (!event.currentTarget.dataset.fallbackApplied && service.image !== fallbackImage) {
+                event.currentTarget.dataset.fallbackApplied = "true";
+                event.currentTarget.src = fallbackImage;
+                return;
+              }
+              setImageFailed(true);
+            }}
           />
         )}
 
@@ -89,7 +97,7 @@ function ServiceCard({ service, index, navigate }) {
             </p>
           </div>
           <span className="service-card__turnaround">
-            <Clock3 size={15} aria-hidden="true" />
+            <PictureIcon name="clock" size={15} />
             {service.turnaround}
           </span>
         </div>
@@ -99,7 +107,7 @@ function ServiceCard({ service, index, navigate }) {
           <ul>
             {service.included.map((item) => (
               <li key={item}>
-                <Check size={16} aria-hidden="true" />
+                <PictureIcon name="check" size={16} />
                 <span>{item}</span>
               </li>
             ))}
@@ -114,7 +122,7 @@ function ServiceCard({ service, index, navigate }) {
           }
         >
           <span>Book this service</span>
-          <ArrowRight size={17} aria-hidden="true" />
+          <PictureIcon name="arrowright" size={17} />
         </button>
       </div>
     </motion.article>
@@ -123,67 +131,32 @@ function ServiceCard({ service, index, navigate }) {
 
 export default function ServicesNew() {
   const navigate = useNavigate();
-  const [services, setServices] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    getServiceCatalog()
-      .then((items) => {
-        if (!active) return;
-        setServices(items.map((item) => {
-          const visual = SERVICES_DATA.find((service) => service.id === item.code) || {};
-          const service = {
-            ...visual,
-            id: item.code,
-            name: item.name,
-            description: item.description || visual.description || "Laundry care from LaundryGo.",
-            pricePerKg: Number(item.pricePerKg),
-            turnaround: item.turnaroundHours ? `${item.turnaroundHours} hours` : "Confirm at booking",
-            active: true,
-          };
-          return {
-            ...service,
-            icon: ICON_MAP[item.code] || Sparkles,
-            price: service.pricePerKg,
-            priceLabel: `₱${service.pricePerKg}/kg`,
-            image: getServiceCoverImage(service),
-            imageAlt: `${service.name} service`,
-            included: service.included || ["Professional laundry care", "Packed and ready for pickup"],
-            minWeight: service.minWeight || 3,
-          };
-        }));
-      })
-      .catch((loadError) => { if (active) setError(loadError.message); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
+  const serviceRecords = useStore(getServices);
+  const services = useMemo(() => serviceRecords.filter(service => service.active).map(service => {
+    const icon = defaultServiceIcon(service);
+    return {
+      ...service,
+      icon,
+      price: service.pricePerKg,
+      priceLabel: `${peso(service.pricePerKg)}/kg`,
+      minWeight: 0.5,
+      turnaround: service.est || "Turnaround varies",
+      included: [service.description].filter(Boolean),
+      image: service.photo || defaultServicePhoto(service),
+      imageAlt: `${service.name} service`,
+    };
+  }), [serviceRecords]);
 
   return (
     <CustomerLayout>
       <div className="services-page">
-        <header className="services-header">
-          <div className="services-header__inner">
-            <div>
-              <h1>Our services</h1>
-              <p>Clear pricing for every kind of laundry</p>
-            </div>
-            <button
-              type="button"
-              className="services-header__book"
-              onClick={() => navigate("/book")}
-            >
-              Book now
-            </button>
-          </div>
-        </header>
+        <CustomerPageHeader
+          title="Our services"
+          subtitle="Clear pricing for every kind of laundry"
+        />
 
         <main className="services-page__content">
           <section className="services-grid" aria-label="Laundry services">
-            {loading && <p role="status">Loading current services…</p>}
-            {error && <p role="alert" className="services-pricing-note">{error}</p>}
-            {!loading && !error && services.length === 0 && <p>No services are currently available.</p>}
             {services.map((service, index) => (
               <ServiceCard
                 key={service.id}
@@ -205,15 +178,9 @@ export default function ServicesNew() {
           >
             <h2 id="services-process-title">How it works</h2>
             <ol>
-              {PROCESS_STEPS.map(({ label, icon: StepIcon }) => (
+              {PROCESS_STEPS.map(({ label, icon }) => (
                 <li key={label}>
-                  <AnimatedIcon
-                    icon={StepIcon}
-                    variant="default"
-                    size="w-4.5 h-4.5"
-                    containerClass="services-process__icon"
-                    strokeWidth={1.75}
-                  />
+                  <PictureIcon name={icon} size={18} className="services-process__icon" />
                   <span>{label}</span>
                 </li>
               ))}

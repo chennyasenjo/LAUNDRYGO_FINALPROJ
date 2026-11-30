@@ -1,6 +1,4 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Clock, Shield, Award, MapPin, Phone, Mail, Calendar, Package } from 'lucide-react';
+import { Icon as PictureIcon } from "../components/shared/PortalIcon";
 import { Logo, Button, Card, StatusTag } from '../components/shared';
 import { colors, typography, spacing } from '../theme/tokens';
 
@@ -486,19 +484,19 @@ export default function LandingPage() {
               </h3>
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <MapPin size={16} strokeWidth={1.5} aria-hidden="true" />
+                  <PictureIcon name="map-pin" size={16} />
                   <span style={{ fontSize: typography.size.base }}>
                     Danao, Balud, Dalaguete, Cebu
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Phone size={16} strokeWidth={1.5} aria-hidden="true" />
+                  <PictureIcon name="phone" size={16} />
                   <span style={{ fontSize: typography.size.base }}>
                     (123) 456-7890
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
+                  <PictureIcon name="envelope" size={16} />
                   <span style={{ fontSize: typography.size.base }}>
                     info@laundrygo.com
                   </span>

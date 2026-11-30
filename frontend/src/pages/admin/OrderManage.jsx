@@ -168,9 +168,15 @@ export default function OrderManage() {
                   </div>
                 )}
                 <div className="ad-btn-row">
-                  <button type="button" className="ad-btn primary" disabled={!!blocked} onClick={() => run(advanceOrder(order.id), "Moved to " + next + ".")}>
-                    Move to {next}
-                  </button>
+                  {next === "Released" ? (
+                    <Link to="/admin/pickup" className="ad-btn primary">
+                      Verify pickup QR
+                    </Link>
+                  ) : (
+                    <button type="button" className="ad-btn primary" disabled={!!blocked} onClick={() => run(advanceOrder(order.id), "Moved to " + next + ".")}>
+                      Move to {next}
+                    </button>
+                  )}
                 </div>
               </>
             )}

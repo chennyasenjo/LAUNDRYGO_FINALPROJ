@@ -1,13 +1,4 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { 
-  TrendingUp, 
-  Users, 
-  Package, 
-  DollarSign,
-  Clock,
-  ChevronRight 
-} from 'lucide-react';
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import {
   LineChart,
   Line,
@@ -229,7 +220,7 @@ export default function DashboardNew() {
                 <Link to="/admin/reports">
                   <Button variant="ghost" size="sm">
                     View Reports
-                    <ChevronRight size={16} strokeWidth={1.5} />
+                    <PictureIcon name="chevron" size={16} />
                   </Button>
                 </Link>
               }
@@ -304,12 +295,7 @@ export default function DashboardNew() {
                         justifyContent: 'center',
                       }}
                     >
-                      <TrendingUp 
-                        size={16} 
-                        strokeWidth={1.5}
-                        style={{ color: colors.primary }}
-                        aria-hidden="true"
-                      />
+                      <PictureIcon name="trending-up" size={16} />
                     </div>
                     <div>
                       <div 
@@ -355,12 +341,7 @@ export default function DashboardNew() {
                         justifyContent: 'center',
                       }}
                     >
-                      <Users 
-                        size={16} 
-                        strokeWidth={1.5}
-                        style={{ color: colors.primary }}
-                        aria-hidden="true"
-                      />
+                      <PictureIcon name="user" size={16} />
                     </div>
                     <div>
                       <div 
@@ -406,12 +387,7 @@ export default function DashboardNew() {
                         justifyContent: 'center',
                       }}
                     >
-                      <Clock 
-                        size={16} 
-                        strokeWidth={1.5}
-                        style={{ color: colors.primary }}
-                        aria-hidden="true"
-                      />
+                      <PictureIcon name="clock" size={16} />
                     </div>
                     <div>
                       <div 
@@ -457,7 +433,7 @@ export default function DashboardNew() {
               <Link to="/admin/orders">
                 <Button variant="ghost" size="sm">
                   View All
-                  <ChevronRight size={16} strokeWidth={1.5} />
+                  <PictureIcon name="chevron" size={16} />
                 </Button>
               </Link>
             }

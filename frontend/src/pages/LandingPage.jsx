@@ -1,61 +1,10 @@
 
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useState, useEffect, useRef } from 'react';
-import {
-  Clock, Shield, Award, DollarSign, Bell,
-  ChevronDown, Menu, X, MapPin, Phone, Mail, Sparkles,
-  Package, TrendingUp, Users, Star, Check,
-  Shirt, Wind, BedDouble, ArrowRight, Play, Sparkle
-} from 'lucide-react';
+import { Icon as PictureIcon } from "../components/shared/PortalIcon";
+import { getServices, peso } from "../services/adminService.js";
+import { useStore } from "./admin/AdminUI.jsx";
 import './LandingPage.css';
-
-const DEMO_REVIEWS = [
-  {
-    name: 'Maria Santos',
-    initials: 'MS',
-    rating: 5,
-    text: 'Booking a laundry service was straightforward, and the order status was easy to follow.'
-  },
-  {
-    name: 'Juan Dela Cruz',
-    initials: 'JD',
-    rating: 5,
-    text: 'The service options were clear, and I could check my order progress online.'
-  },
-  {
-    name: 'Ana Reyes',
-    initials: 'AR',
-    rating: 4,
-    text: 'A convenient way to arrange laundry and keep track of the booking.'
-  }
-];
-
-function DemoReviewCard({ name, initials, rating, text }) {
-  return (
-    <article className="testimonial-card">
-      <span className="demo-review-label">Demo review · not verified</span>
-      <div className="testimonial-stars" aria-label={`${rating} out of 5 demo stars`}>
-        {[...Array(5)].map((_, index) => (
-          <Star
-            key={index}
-            size={16}
-            fill={index < rating ? '#F59E0B' : 'none'}
-            stroke={index < rating ? '#F59E0B' : '#CBD5E1'}
-            aria-hidden="true"
-          />
-        ))}
-      </div>
-      <p className="testimonial-text">“{text}”</p>
-      <div className="testimonial-author">
-        <span className="testimonial-avatar" aria-hidden="true">{initials}</span>
-        <div className="testimonial-info">
-          <div className="testimonial-name">{name}</div>
-          <div className="testimonial-role">Sample customer account</div>
-        </div>
-      </div>
-    </article>
-  );
-}
 
 // ============================================
 // ANIMATED COUNTER
@@ -140,36 +89,35 @@ function AnimatedCounter({
 
 function useScrollReveal(options = {}) {
   const ref = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(() => {
+    if (typeof window === 'undefined') return true;
+
+    return (
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      !('IntersectionObserver' in window)
+    );
+  });
 
   useEffect(() => {
     const node = ref.current;
-    if (!node) return;
-
-    if (
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-      !('IntersectionObserver' in window)
-    ) {
-      setIsVisible(true);
-      return;
-    }
+    if (!node || isVisible) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setIsVisible(true);
-          observer.unobserve(node);
+          observer.disconnect();
         }
       },
       {
-        threshold: options.threshold ?? 0.15,
-        rootMargin: options.rootMargin ?? '0px 0px -50px 0px'
+        threshold: options.threshold ?? 0,
+        rootMargin: options.rootMargin ?? '0px'
       }
     );
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [options.threshold, options.rootMargin]);
+  }, [isVisible, options.threshold, options.rootMargin]);
 
   return [ref, isVisible];
 }
@@ -191,11 +139,7 @@ function FAQItem({ question, answer, isOpen, onToggle, id }) {
         aria-controls={answerId}
       >
         <span>{question}</span>
-        <ChevronDown
-          className={`faq-chevron ${isOpen ? 'rotated' : ''}`}
-          size={20}
-          aria-hidden="true"
-        />
+        <PictureIcon name="chevron" size={20} className={`faq-chevron ${isOpen ? 'rotated' : ''}`} />
       </button>
 
       <div
@@ -210,13 +154,42 @@ function FAQItem({ question, answer, isOpen, onToggle, id }) {
 }
 
 // ============================================
+// TESTIMONIAL CARD
+// ============================================
+
+function TestimonialCard({ name, role, photo, rating, text }) {
+  return (
+    <div className="testimonial-card">
+      <div className="testimonial-stars" aria-label={`${rating} out of 5 stars`}>
+        {[...Array(5)].map((_, index) => (
+          <PictureIcon key={index} name="crown" size={16} />
+        ))}
+      </div>
+
+      <p className="testimonial-text">“{text}”</p>
+
+      <div className="testimonial-author">
+        <img src={photo} alt="" className="testimonial-photo" loading="lazy" />
+        <div className="testimonial-info">
+          <div className="testimonial-name">{name}</div>
+          <div className="testimonial-role">{role}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================
 // MAIN COMPONENT
 // ============================================
 
 export default function LandingPage() {
+  const serviceRecords = useStore(getServices);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [openFAQ, setOpenFAQ] = useState(null);
+  const [currentTestimonial, setCurrentTestimonial] = useState(0);
+  const [isTestimonialPaused, setIsTestimonialPaused] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -263,32 +236,32 @@ export default function LandingPage() {
 
   const features = [
     {
-      icon: Bell,
+      icon: 'bell',
       title: 'SMS & Email Notifications',
       description: 'Receive updates throughout the order process, from order confirmation to pickup readiness.'
     },
     {
-      icon: Package,
+      icon: 'package',
       title: 'Real-Time Order Tracking',
       description: 'Check your laundry order status through the web portal and stay informed at every stage.'
     },
     {
-      icon: DollarSign,
+      icon: 'peso',
       title: 'Flexible Payment Options',
       description: 'Choose from the payment methods supported by the laundry service for a convenient checkout.'
     },
     {
-      icon: Clock,
+      icon: 'clock',
       title: 'Digital Weighing & Receipts',
       description: 'Get clear order details with recorded weight, selected service, and total cost.'
     },
     {
-      icon: Shield,
+      icon: 'shield-check',
       title: 'Walk-in or Registered',
       description: 'Visit the shop as a walk-in customer or create an account to access online order tracking.'
     },
     {
-      icon: Award,
+      icon: 'crown',
       title: 'Promos & Discounts',
       description: 'Keep track of available promotions and applicable discounts when placing your order.'
     }
@@ -317,67 +290,57 @@ export default function LandingPage() {
     }
   ];
 
-  const pricingPlans = [
+  const pricingPlans = serviceRecords
+    .filter((service) => service.active)
+    .map((service) => {
+      const name = service.name.toLowerCase();
+      const icon = name.includes('heavy') ? 'heavy'
+        : name.includes('comforter') || name.includes('curtain') ? 'blanket'
+          : name.includes('press') ? 'press' : 'fold';
+      return {
+        id: service.id,
+        name: service.name,
+        price: service.pricePerKg,
+        unit: '/kg',
+        description: service.description,
+        turnaround: service.est || 'Turnaround varies',
+        photo: service.photo || '',
+        features: [
+          `Estimated turnaround: ${service.est || 'Turnaround varies'}`,
+          'Price is set per kilogram',
+          'Final total confirmed after weighing'
+        ],
+        icon
+      };
+    });
+  const servicePriceSummary = pricingPlans
+    .map((service) => `${service.name}: ${peso(service.price)}/kg`)
+    .join('; ');
+  const turnaroundSummary = pricingPlans
+    .map((service) => `${service.name}: ${service.turnaround}`)
+    .join('; ');
+
+  const testimonials = [
     {
-      name: 'Wash, Dry & Fold',
-      price: 30,
-      unit: '/kg',
-      description: 'Everyday clothes washed, dried, and neatly folded.',
-      features: [
-        'Professional washing & drying',
-        'Neatly folded and packaged',
-        'Estimated 24-hour turnaround',
-        'Order status notifications',
-        'Digital weighing & receipt'
-      ],
-      highlighted: false,
-      icon: Shirt
+      name: 'Elon Musk',
+      role: 'Fictional demo',
+      photo: '/images/testimonial-elon-musk.jpg',
+      rating: 5,
+      text: 'Maayo kaayo ang serbisyo sa LaundryGo! Dali ra ang proseso, limpyo ug humot pa gyud ang akong mga sinina. Convenient kaayo para sa mga busy nga tawo!'
     },
     {
-      name: 'Wash, Dry & Press',
-      price: 50,
-      unit: '/kg',
-      description: 'Clothes washed, dried, and pressed for a ready-to-wear finish.',
-      features: [
-        'Everything in Wash & Fold',
-        'Professional pressing service',
-        'Ready-to-wear finish',
-        'Estimated 24–48 hours',
-        'Ideal for work clothes'
-      ],
-      highlighted: true,
-      badge: 'Most Popular',
-      icon: Sparkles
+      name: 'René Descartes',
+      role: 'Fictional demo',
+      photo: '/images/testimonial-rene-descartes.webp',
+      rating: 5,
+      text: 'Impressive kaayo ang LaundryGo! Modern ug sayon gamiton ang ilang system. Dili na hasol ang pagpa-laundry kay organized ug paspas ang ilang serbisyo. Highly recommended!'
     },
     {
-      name: 'Heavy Laundry',
-      price: 40,
-      unit: '/kg',
-      description: 'For bedsheets, towels, tablecloths, and other heavy items.',
-      features: [
-        'Heavy-duty washing',
-        'Large-capacity machines',
-        'Estimated 24–48 hours',
-        'Ideal for household linens',
-        'Ask about bulk orders'
-      ],
-      highlighted: false,
-      icon: Wind
-    },
-    {
-      name: 'Comforter & Curtains',
-      price: 70,
-      unit: '/kg',
-      description: 'Special care for bulky bedding and curtains.',
-      features: [
-        'Specialized cleaning process',
-        'Extra-large capacity machines',
-        'Gentle fabric treatment',
-        'Turnaround depends on item',
-        'Careful handling'
-      ],
-      highlighted: false,
-      icon: BedDouble
+      name: 'Albert Einstein',
+      role: 'Fictional demo',
+      photo: '/images/testimonial-einstein.jpg',
+      rating: 5,
+      text: 'Brilliant kaayo ang idea sa LaundryGo! Limpyo ang mga sinina, affordable ang presyo, ug buotan kaayo ang staff. Truly a smart solution para sa adlaw-adlaw nga panginahanglan!'
     }
   ];
 
@@ -388,11 +351,15 @@ export default function LandingPage() {
     },
     {
       question: 'How do you charge for laundry services?',
-      answer: 'Services are priced per kilogram. Laundry is weighed and the total is calculated based on the selected service. Wash, Dry & Fold: ₱30/kg; Wash, Dry & Press: ₱50/kg; Heavy Laundry: ₱40/kg; Comforter & Curtains: ₱70/kg.'
+      answer: servicePriceSummary
+        ? `Services are priced per kilogram. Current prices: ${servicePriceSummary}. The final amount is confirmed after weighing.`
+        : 'There are no active services available at the moment.'
     },
     {
       question: 'How long does laundry processing take?',
-      answer: 'Estimated processing times depend on the selected service and order volume. Wash, Dry & Fold is estimated at 24 hours. Wash, Dry & Press and Heavy Laundry are estimated at 24–48 hours. Special items may require additional time.'
+      answer: turnaroundSummary
+        ? `Estimated turnaround times: ${turnaroundSummary}. Actual processing time may vary with order volume.`
+        : 'Estimated processing times will appear when services are available.'
     },
     {
       question: 'What payment methods do you accept?',
@@ -415,6 +382,30 @@ export default function LandingPage() {
       answer: '[ADD YOUR COMPLETE SHOP ADDRESS HERE] Include the street, barangay, city, and a nearby landmark.'
     }
   ];
+
+  const showPreviousTestimonial = () => {
+    setCurrentTestimonial((previous) =>
+      previous === 0 ? testimonials.length - 1 : previous - 1
+    );
+  };
+
+  const showNextTestimonial = () => {
+    setCurrentTestimonial((previous) =>
+      (previous + 1) % testimonials.length
+    );
+  };
+
+  useEffect(() => {
+    if (isTestimonialPaused || testimonials.length <= 1) return;
+
+    const timer = window.setInterval(() => {
+      setCurrentTestimonial((previous) =>
+        (previous + 1) % testimonials.length
+      );
+    }, 6000);
+
+    return () => window.clearInterval(timer);
+  }, [isTestimonialPaused, testimonials.length]);
 
   return (
     <div className="landing-production">
@@ -455,7 +446,7 @@ export default function LandingPage() {
           </ul>
 
           <Link to="/login" className="cta-nav-button">
-            Get Started <ArrowRight size={16} />
+            Get Started <PictureIcon name="arrowright" size={16} />
           </Link>
 
           <button
@@ -466,7 +457,7 @@ export default function LandingPage() {
             aria-expanded={isMenuOpen}
             aria-controls="mobile-navigation"
           >
-            {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            {isMenuOpen ? <PictureIcon name="x" size={24} /> : <PictureIcon name="more" size={24} />}
           </button>
         </div>
       </nav>
@@ -480,7 +471,7 @@ export default function LandingPage() {
         <div className="hero-centered-content">
           <div className="hero-content-inner">
             <div className="hero-eyebrow slide-up-stagger">
-              <span className="hero-eyebrow-icon"><Sparkle size={15} /></span>
+              <span className="hero-eyebrow-icon"><PictureIcon name="crown" size={15} /></span>
               LAUNDRY CARE, MADE SIMPLE
             </div>
 
@@ -497,22 +488,22 @@ export default function LandingPage() {
 
             <div className="hero-actions slide-up-stagger delay-3">
               <Link to="/login" className="hero-cta-btn">
-                Get Started <ArrowRight size={18} />
+                Get Started <PictureIcon name="arrowright" size={18} />
               </Link>
               <button
                 type="button"
                 className="hero-cta-secondary"
                 onClick={() => scrollToSection('how-it-works')}
               >
-                <Play size={16} fill="currentColor" />
+                <PictureIcon name="arrowright" size={16} />
                 See How It Works
               </button>
             </div>
 
             <div className="hero-trust-line">
-              <span><Check size={15} /> Clear service pricing</span>
-              <span><Check size={15} /> Convenient order updates</span>
-              <span><Check size={15} /> Walk-ins welcome</span>
+              <span><PictureIcon name="check" size={15} /> Clear service pricing</span>
+              <span><PictureIcon name="check" size={15} /> Convenient order updates</span>
+              <span><PictureIcon name="check" size={15} /> Walk-ins welcome</span>
             </div>
           </div>
         </div>
@@ -525,7 +516,7 @@ export default function LandingPage() {
 
           <div className="proof-stat">
             <span className="proof-icon-wrap">
-              <TrendingUp size={23} className="proof-icon" />
+              <PictureIcon name="trending-up" size={23} className="proof-icon" />
             </span>
             <div className="proof-content">
               <div className="proof-number">
@@ -539,7 +530,7 @@ export default function LandingPage() {
 
           <div className="proof-stat">
             <span className="proof-icon-wrap">
-              <Users size={23} className="proof-icon" />
+              <PictureIcon name="user" size={23} className="proof-icon" />
             </span>
             <div className="proof-content">
               <div className="proof-number">
@@ -553,7 +544,7 @@ export default function LandingPage() {
 
           <div className="proof-stat">
             <span className="proof-icon-wrap">
-              <Star size={23} className="proof-icon" fill="currentColor" />
+              <PictureIcon name="crown" size={23} className="proof-icon" />
             </span>
             <div className="proof-content">
               <div className="proof-number">
@@ -582,7 +573,6 @@ export default function LandingPage() {
 
           <div className="features-grid">
             {features.map((feature, index) => {
-              const FeatureIcon = feature.icon;
               return (
                 <article
                   key={feature.title}
@@ -590,7 +580,7 @@ export default function LandingPage() {
                   style={{ transitionDelay: `${index * 0.08}s` }}
                 >
                   <div className="feature-icon-wrapper">
-                    <FeatureIcon size={27} strokeWidth={1.7} />
+                    <PictureIcon name={feature.icon} size={27} />
                   </div>
                   <h3 className="feature-title">{feature.title}</h3>
                   <p className="feature-description">{feature.description}</p>
@@ -629,7 +619,7 @@ export default function LandingPage() {
                 </div>
                 {index < howItWorksSteps.length - 1 && (
                   <div className="timeline-connector" aria-hidden="true">
-                    <ArrowRight size={17} />
+                    <PictureIcon name="arrowright" size={17} />
                   </div>
                 )}
               </div>
@@ -678,7 +668,7 @@ export default function LandingPage() {
             </div>
 
             <div className="showcase-floating-card showcase-floating-top">
-              <span className="showcase-floating-icon"><Package size={18} /></span>
+              <span className="showcase-floating-icon"><PictureIcon name="package" size={18} /></span>
               <span>
                 <strong>Order tracking</strong>
                 <small>Stay updated on your laundry</small>
@@ -686,7 +676,7 @@ export default function LandingPage() {
             </div>
 
             <div className="showcase-floating-card showcase-floating-bottom">
-              <span className="showcase-floating-icon"><Bell size={18} /></span>
+              <span className="showcase-floating-icon"><PictureIcon name="bell" size={18} /></span>
               <span>
                 <strong>Helpful notifications</strong>
                 <small>Know when your order is ready</small>
@@ -711,22 +701,30 @@ export default function LandingPage() {
           </div>
 
           <div className="pricing-grid">
-            {pricingPlans.map((plan, index) => {
-              const PlanIcon = plan.icon;
+            {pricingPlans.length ? pricingPlans.map((plan, index) => {
               return (
                 <article
-                  key={plan.name}
+                  key={plan.id}
                   className={`pricing-card ${plan.highlighted ? 'highlighted' : ''} ${pricingVisible ? 'visible' : ''}`}
                   style={{ transitionDelay: `${index * 0.08}s` }}
                 >
                   {plan.badge && <div className="pricing-badge">{plan.badge}</div>}
-                  <div className="pricing-icon">
-                    <PlanIcon size={27} strokeWidth={1.7} />
+                  <div className={`pricing-icon${plan.photo ? ' has-photo' : ''}`}>
+                    <PictureIcon name={plan.icon} size={27} />
+                    {plan.photo && (
+                      <img
+                        key={plan.photo}
+                        className="pricing-service-photo"
+                        src={plan.photo}
+                        alt=""
+                        loading="lazy"
+                        onError={(event) => { event.currentTarget.hidden = true; }}
+                      />
+                    )}
                   </div>
                   <h3 className="pricing-name">{plan.name}</h3>
                   <div className="pricing-price">
-                    <span className="price-currency">₱</span>
-                    <span className="price-amount">{plan.price}</span>
+                    <span className="price-amount">{peso(plan.price)}</span>
                     <span className="price-unit">{plan.unit}</span>
                   </div>
                   <p className="pricing-description">{plan.description}</p>
@@ -734,7 +732,7 @@ export default function LandingPage() {
                   <ul className="pricing-features">
                     {plan.features.map((feature) => (
                       <li key={feature}>
-                        <span className="pricing-check"><Check size={13} strokeWidth={2.5} /></span>
+                        <span className="pricing-check"><PictureIcon name="check" size={13} /></span>
                         <span>{feature}</span>
                       </li>
                     ))}
@@ -743,15 +741,17 @@ export default function LandingPage() {
                     to="/login"
                     className={`pricing-cta ${plan.highlighted ? 'primary' : 'secondary'}`}
                   >
-                    Choose Service <ArrowRight size={16} />
+                    Choose Service <PictureIcon name="arrowright" size={16} />
                   </Link>
                 </article>
               );
-            })}
+            }) : (
+              <p className="pricing-empty">There are no active services available right now.</p>
+            )}
           </div>
 
           <p className="pricing-note">
-            <Shield size={15} />
+            <PictureIcon name="shield-check" size={15} />
             Final order cost is based on the recorded laundry weight and selected service.
           </p>
         </div>
@@ -765,10 +765,50 @@ export default function LandingPage() {
             <h2 className="section-heading">
               A better laundry <span className="heading-accent">experience.</span>
             </h2>
-            <p className="section-subheading">Sample content for the review section. These are not submitted or verified customer reviews.</p>
+            <p className="section-subheading">
+              Fictional demo testimonials — not real customers or endorsements.
+            </p>
           </div>
-          <div className={`demo-reviews-grid ${testimonialsVisible ? 'visible' : ''}`}>
-            {DEMO_REVIEWS.map((review) => <DemoReviewCard key={review.name} {...review} />)}
+
+          <div
+            className={`testimonials-carousel ${testimonialsVisible ? 'visible' : ''}`}
+            onMouseEnter={() => setIsTestimonialPaused(true)}
+            onMouseLeave={() => setIsTestimonialPaused(false)}
+            onFocus={() => setIsTestimonialPaused(true)}
+            onBlur={() => setIsTestimonialPaused(false)}
+          >
+            <button className="carousel-nav prev" type="button" onClick={showPreviousTestimonial} aria-label="Previous testimonial">
+              <PictureIcon name="chevron" size={23} />
+            </button>
+
+            <div className="testimonials-track" aria-live="polite">
+              {testimonials.map((testimonial, index) => (
+                <div
+                  key={`${testimonial.name}-${index}`}
+                  className={`testimonial-slide ${index === currentTestimonial ? 'active' : ''}`}
+                  aria-hidden={index !== currentTestimonial}
+                >
+                  <TestimonialCard {...testimonial} />
+                </div>
+              ))}
+            </div>
+
+            <button className="carousel-nav next" type="button" onClick={showNextTestimonial} aria-label="Next testimonial">
+              <PictureIcon name="chevron" size={23} />
+            </button>
+
+            <div className="carousel-dots">
+              {testimonials.map((_, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  className={`dot ${index === currentTestimonial ? 'active' : ''}`}
+                  onClick={() => setCurrentTestimonial(index)}
+                  aria-label={`Show testimonial ${index + 1}`}
+                  aria-current={index === currentTestimonial ? 'true' : undefined}
+                />
+              ))}
+            </div>
           </div>
         </div>
       </section>
@@ -805,7 +845,7 @@ export default function LandingPage() {
       <section className="final-cta-section">
         <div className="final-cta-content">
           <span className="final-cta-kicker">
-            <Sparkles size={15} /> A FRESHER WAY TO DO LAUNDRY
+            <PictureIcon name="crown" size={15} /> A FRESHER WAY TO DO LAUNDRY
           </span>
           <h2>Make laundry day a little easier.</h2>
           <p>
@@ -813,7 +853,7 @@ export default function LandingPage() {
             to manage your laundry orders.
           </p>
           <Link to="/login" className="final-cta-button">
-            Get Started <ArrowRight size={18} />
+            Get Started <PictureIcon name="arrowright" size={18} />
           </Link>
         </div>
         <div className="final-cta-decoration final-cta-decoration-one" />
@@ -855,19 +895,18 @@ export default function LandingPage() {
             <div className="footer-column">
               <h4 className="footer-heading">Our Services</h4>
               <ul className="footer-links">
-                <li><Link to="/login">Wash & Fold</Link></li>
-                <li><Link to="/login">Wash & Press</Link></li>
-                <li><Link to="/login">Heavy Laundry</Link></li>
-                <li><Link to="/login">Comforter Care</Link></li>
+                {pricingPlans.map((service) => (
+                  <li key={service.id}><Link to="/login">{service.name}</Link></li>
+                ))}
               </ul>
             </div>
 
             <div className="footer-column">
               <h4 className="footer-heading">Contact Us</h4>
               <ul className="footer-contact">
-                <li><MapPin size={16} /><span>[Add actual shop address]</span></li>
-                <li><Phone size={16} /><span>[Add actual contact number]</span></li>
-                <li><Mail size={16} /><span>[Add actual business email]</span></li>
+                <li><PictureIcon name="map-pin" size={16} /><span>[Add actual shop address]</span></li>
+                <li><PictureIcon name="phone" size={16} /><span>[Add actual contact number]</span></li>
+                <li><PictureIcon name="envelope" size={16} /><span>[Add actual business email]</span></li>
               </ul>
             </div>
           </div>

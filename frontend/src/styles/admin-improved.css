@@ -698,6 +698,240 @@
   color: #33b5c9;
 }
 
+/* Dashboard refresh: soft blue-violet surfaces with restrained motion */
+.ad-page--dashboard {
+  background:
+    radial-gradient(ellipse at 92% 4%, rgba(196, 205, 255, 0.3), transparent 34%),
+    linear-gradient(145deg, #f1f5ff 0%, #f8faff 54%, #eff8fc 100%);
+  border-radius: 24px;
+}
+
+.ad-page--dashboard .ad-head {
+  padding: 20px 22px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(184, 199, 230, 0.6);
+  border-radius: 20px;
+  box-shadow: 0 8px 26px rgba(67, 87, 140, 0.07);
+}
+
+.ad-page--dashboard .ad-title {
+  color: #26375a;
+  letter-spacing: -0.035em;
+}
+
+.ad-page--dashboard .ad-sub {
+  color: #71809c;
+}
+
+.ad-page--dashboard > .ad-quick-bar {
+  gap: 10px;
+  margin-bottom: 18px;
+  animation: ad-dash-enter 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  animation-delay: 35ms;
+}
+
+.ad-page--dashboard .ad-quick-btn {
+  min-height: 40px;
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(67, 87, 140, 0.05);
+}
+
+.ad-page--dashboard .ad-quick-btn.primary {
+  background: linear-gradient(120deg, #4a87d9, #716ed0);
+  border-color: transparent;
+  box-shadow: 0 5px 14px rgba(91, 112, 199, 0.2);
+}
+
+.ad-page--dashboard .ad-dash-grid {
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.ad-page--dashboard .ad-dash-grid .ad-stat-card {
+  min-height: 132px;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(183, 199, 228, 0.56);
+  border-top: 3px solid #73a8e8;
+  border-radius: 18px;
+  box-shadow: 0 8px 24px rgba(62, 83, 135, 0.08);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.ad-page--dashboard .ad-dash-grid .ad-stat-card:nth-child(2) {
+  border-top-color: #e6b866;
+}
+
+.ad-page--dashboard .ad-dash-grid .ad-stat-card:nth-child(3) {
+  border-top-color: #8d83dc;
+}
+
+.ad-page--dashboard .ad-dash-grid .ad-stat-card:nth-child(4) {
+  border-top-color: #74b8bc;
+}
+
+.ad-page--dashboard .ad-stat-card__icon {
+  width: 44px;
+  height: 44px;
+  background: #e6f1ff !important;
+  border-radius: 14px;
+}
+
+.ad-page--dashboard .ad-stat-card__icon svg {
+  color: #4b83ca !important;
+}
+
+.ad-page--dashboard .ad-stat-card:nth-child(2) .ad-stat-card__icon {
+  background: #fff3dc !important;
+}
+
+.ad-page--dashboard .ad-stat-card:nth-child(2) .ad-stat-card__icon svg {
+  color: #bd8323 !important;
+}
+
+.ad-page--dashboard .ad-stat-card:nth-child(3) .ad-stat-card__icon {
+  background: #eeeaff !important;
+}
+
+.ad-page--dashboard .ad-stat-card:nth-child(3) .ad-stat-card__icon svg {
+  color: #7268c4 !important;
+}
+
+.ad-page--dashboard .ad-stat-card__label {
+  color: #71809c;
+  font-weight: 600;
+}
+
+.ad-page--dashboard .ad-stat-card__number {
+  color: #243552;
+  font-size: 30px;
+}
+
+.ad-page--dashboard .ad-stat-card__trend {
+  margin-top: 5px;
+}
+
+.ad-page--dashboard .ad-stat-card--hero {
+  color: #243552;
+  background: linear-gradient(135deg, #e8edff, #f4f5ff) !important;
+  border-color: rgba(169, 178, 232, 0.65) !important;
+  border-top-color: #8279d4 !important;
+}
+
+.ad-page--dashboard .ad-stat-card--hero .ad-stat-card__icon {
+  background: #dedfff !important;
+}
+
+.ad-page--dashboard .ad-stat-card--hero .ad-stat-card__icon svg {
+  color: #645db6 !important;
+}
+
+.ad-page--dashboard .ad-stat-card--hero .ad-stat-card__label,
+.ad-page--dashboard .ad-stat-card--hero .ad-stat-card__number,
+.ad-page--dashboard .ad-stat-card--hero .ad-trend-muted {
+  color: #354268;
+}
+
+.ad-page--dashboard .ad-stat-card--hero .ad-trend-badge.hero-up {
+  color: #4f559e;
+  background: #dfe4ff;
+}
+
+.ad-page--dashboard .ad-hero-bubble {
+  border-color: rgba(109, 112, 193, 0.18);
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.ad-page--dashboard .ad-mid-row {
+  gap: 18px;
+}
+
+.ad-page--dashboard .ad-mid-row > .ad-card,
+.ad-page--dashboard > .ad-card {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(183, 199, 228, 0.56);
+  border-radius: 20px !important;
+  box-shadow: 0 8px 24px rgba(62, 83, 135, 0.07) !important;
+}
+
+.ad-page--dashboard .ad-section-hd h2,
+.ad-page--dashboard .ad-dash-recent-title {
+  color: #2b3c5e;
+}
+
+.ad-page--dashboard .ad-dash-seg {
+  background: #f0f3ff;
+  border-radius: 11px;
+}
+
+.ad-page--dashboard .ad-dash-seg button.is-active {
+  color: #4e5eab;
+  box-shadow: 0 2px 7px rgba(76, 91, 158, 0.12);
+}
+
+.ad-page--dashboard .ad-dash-recent-row {
+  border-radius: 12px;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.ad-page--dashboard .ad-dash-recent-row:hover {
+  background: #f3f6ff;
+  transform: translateX(2px);
+}
+
+@media (hover: hover) {
+  .ad-page--dashboard .ad-dash-grid .ad-stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 13px 28px rgba(62, 83, 135, 0.13);
+  }
+}
+
+@media (max-width: 639px) {
+  .ad-page--dashboard {
+    border-radius: 0;
+  }
+
+  .ad-page--dashboard .ad-head {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .ad-page--dashboard .ad-dash-grid .ad-stat-card {
+    min-height: 116px;
+    padding: 14px;
+    border-radius: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-page--dashboard > .ad-quick-bar,
+  .ad-page--dashboard .ad-dash-entrance,
+  .ad-page--dashboard .ad-stat-pulse {
+    animation: none !important;
+  }
+
+  .ad-page--dashboard .ad-stat-card,
+  .ad-page--dashboard .ad-quick-btn,
+  .ad-page--dashboard .ad-dash-recent-row {
+    transition: none !important;
+  }
+}
+
+.ad-page--profile {
+  background:
+    radial-gradient(ellipse at 92% 4%, rgba(196, 205, 255, 0.26), transparent 34%),
+    linear-gradient(145deg, #f1f5ff 0%, #f8faff 54%, #eff8fc 100%);
+  border-radius: 24px;
+}
+
+.ad-page--profile .ad-head {
+  padding: 18px 22px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(184, 199, 230, 0.6);
+  border-radius: 18px;
+  box-shadow: 0 8px 26px rgba(67, 87, 140, 0.07);
+}
+
 /* -------------------------------------------------------
    REPORTS: Date Picker Portal - Fix z-index stacking
    ------------------------------------------------------- */

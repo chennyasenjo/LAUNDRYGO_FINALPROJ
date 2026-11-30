@@ -112,6 +112,60 @@ export default function Reports() {
     };
   }, [serverReport, form.groupBy, errors]);
   const hasData = !!report && (report.totals.orders > 0 || report.totals.income > 0);
+  const previousReport = useMemo(() => {
+    if (!report) return null;
+
+    const rangeStart = new Date(form.from + "T00:00:00");
+    const rangeEnd = new Date(form.to + "T00:00:00");
+    const rangeDays = Math.round((
+      Date.UTC(rangeEnd.getFullYear(), rangeEnd.getMonth(), rangeEnd.getDate()) -
+      Date.UTC(rangeStart.getFullYear(), rangeStart.getMonth(), rangeStart.getDate())
+    ) / 86400000) + 1;
+    const previousEnd = new Date(rangeStart);
+    previousEnd.setDate(previousEnd.getDate() - 1);
+    const previousStart = new Date(previousEnd);
+    previousStart.setDate(previousStart.getDate() - rangeDays + 1);
+
+    return buildReport(orders, {
+      from: dayKey(previousStart),
+      to: dayKey(previousEnd),
+      groupBy: form.groupBy,
+    });
+  }, [orders, report, form.from, form.to, form.groupBy]);
+  const sparkSeries = useMemo(() => {
+    if (!report) return null;
+
+    const rangeStart = new Date(form.from + "T00:00:00");
+    const rangeEnd = new Date(form.to + "T00:00:00");
+    rangeEnd.setDate(rangeEnd.getDate() + 1);
+    const paidByBucket = new Map();
+
+    orders.forEach((order) => {
+      if (order.payment?.state !== "paid" || !order.payment.paidAt) return;
+      const paidAt = new Date(order.payment.paidAt);
+      if (paidAt < rangeStart || paidAt >= rangeEnd) return;
+
+      const bucketDate = new Date(paidAt.getFullYear(), paidAt.getMonth(), paidAt.getDate());
+      if (form.groupBy === "weekly") {
+        bucketDate.setDate(bucketDate.getDate() - ((bucketDate.getDay() + 6) % 7));
+      }
+      const key = dayKey(bucketDate);
+      const aggregate = paidByBucket.get(key) || { count: 0, income: 0 };
+      aggregate.count += 1;
+      aggregate.income += order.payment.amount;
+      paidByBucket.set(key, aggregate);
+    });
+
+    return {
+      income: report.buckets.map((bucket) => bucket.income),
+      orders: report.buckets.map((bucket) => bucket.orders),
+      averageOrder: report.buckets.map((bucket) => {
+        const aggregate = paidByBucket.get(bucket.key);
+        return aggregate?.count ? aggregate.income / aggregate.count : null;
+      }),
+      processingTime: report.buckets.map((bucket) => bucket.avgHours),
+    };
+  }, [orders, report, form.from, form.to, form.groupBy]);
 
   /* Flag the last (and potentially first) bucket as partial */
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -353,41 +407,87 @@ export default function Reports() {
       ) : (
         <>
           {/* Stat cards */}
-          <div className="rp-kpis">
+          <div className="rp-kpis" key={`${form.from}-${form.to}-${form.groupBy}`}>
             <div className="rp-kpi rp-kpi-hero">
-              <div className="rp-kpi-tile" style={{ background: "rgba(255,255,255,.2)" }}>
-                <Icon name="coin" size={20} />
+              <div className="rp-kpi-head">
+                <div className="rp-kpi-tile">
+                  <Icon name="coin" size={20} />
+                </div>
+                <span className="rp-kpi-more" aria-hidden="true" />
               </div>
               <div className="rp-kpi-body">
                 <span className="rp-kpi-label">Total income</span>
-                <strong className="rp-kpi-num">{peso(report.totals.income)}</strong>
+                <strong className="rp-kpi-num">
+                  <AnimatedNumber value={report.totals.income} precision={2} format={peso} />
+                </strong>
+                <div className="rp-kpi-footer">
+                  <span className={`rp-kpi-change ${getTrend(report.totals.income, previousReport?.totals.income).tone}`}>
+                    {getTrend(report.totals.income, previousReport?.totals.income).label}
+                  </span>
+                  <MiniSparkline values={sparkSeries?.income} />
+                </div>
               </div>
             </div>
             <div className="rp-kpi rp-kpi-purple">
-              <div className="rp-kpi-tile" style={{ background: "#8B5CF6" }}>
-                <Icon name="clipboard" size={20} />
+              <div className="rp-kpi-head">
+                <div className="rp-kpi-tile">
+                  <Icon name="clipboard" size={20} />
+                </div>
+                <span className="rp-kpi-more" aria-hidden="true" />
               </div>
               <div className="rp-kpi-body">
                 <span className="rp-kpi-label">Orders</span>
-                <strong className="rp-kpi-num">{report.totals.orders}</strong>
+                <strong className="rp-kpi-num">
+                  <AnimatedNumber value={report.totals.orders} />
+                </strong>
+                <div className="rp-kpi-footer">
+                  <span className={`rp-kpi-change ${getTrend(report.totals.orders, previousReport?.totals.orders).tone}`}>
+                    {getTrend(report.totals.orders, previousReport?.totals.orders).label}
+                  </span>
+                  <MiniSparkline values={sparkSeries?.orders} />
+                </div>
               </div>
             </div>
             <div className="rp-kpi rp-kpi-blue">
-              <div className="rp-kpi-tile" style={{ background: "#0891B2" }}>
-                <Icon name="receipt" size={20} />
+              <div className="rp-kpi-head">
+                <div className="rp-kpi-tile">
+                  <Icon name="receipt" size={20} />
+                </div>
+                <span className="rp-kpi-more" aria-hidden="true" />
               </div>
               <div className="rp-kpi-body">
                 <span className="rp-kpi-label">Average order</span>
-                <strong className="rp-kpi-num">{peso(report.totals.avgOrder)}</strong>
+                <strong className="rp-kpi-num">
+                  <AnimatedNumber value={report.totals.avgOrder} precision={2} format={peso} />
+                </strong>
+                <div className="rp-kpi-footer">
+                  <span className={`rp-kpi-change ${getTrend(report.totals.avgOrder, previousReport?.totals.avgOrder).tone}`}>
+                    {getTrend(report.totals.avgOrder, previousReport?.totals.avgOrder).label}
+                  </span>
+                  <MiniSparkline values={sparkSeries?.averageOrder} />
+                </div>
               </div>
             </div>
             <div className="rp-kpi rp-kpi-amber">
-              <div className="rp-kpi-tile" style={{ background: "#F59E0B" }}>
-                <Icon name="hourglass" size={20} />
+              <div className="rp-kpi-head">
+                <div className="rp-kpi-tile">
+                  <Icon name="hourglass" size={20} />
+                </div>
+                <span className="rp-kpi-more" aria-hidden="true" />
               </div>
               <div className="rp-kpi-body">
                 <span className="rp-kpi-label">Avg processing time</span>
-                <strong className="rp-kpi-num">{fmtHours(report.totals.avgHours)}</strong>
+                <strong className="rp-kpi-num">
+                  {report.totals.avgHours === null
+                    ? "—"
+                    : <AnimatedNumber value={report.totals.avgHours} precision={1} format={fmtHours} />}
+                </strong>
+                <div className="rp-kpi-footer">
+                  <span className={`rp-kpi-change ${getTrend(report.totals.avgHours, previousReport?.totals.avgHours, true).tone}`}>
+                    {getTrend(report.totals.avgHours, previousReport?.totals.avgHours, true).label}
+                  </span>
+                  <MiniSparkline values={sparkSeries?.processingTime} />
+                </div>
                 <span className="rp-kpi-note">Accepted to released</span>
               </div>
             </div>
@@ -414,7 +514,7 @@ export default function Reports() {
           {/* Summary table */}
           <div className="rp-table-card" style={{ marginTop: 16 }}>
             <div className="rp-table-scroll">
-              <table className="rp-table" aria-label="Report summary">
+              <table className="rp-table ptbl-table" aria-label="Report summary">
                 <thead>
                   <tr>
                     <th scope="col">Period</th>
@@ -467,6 +567,68 @@ export default function Reports() {
 
       {toastEl}
     </AdminPage>
+  );
+}
+
+function AnimatedNumber({ value, duration = 700, precision = 0, format = (number) => number.toLocaleString() }) {
+  const [display, setDisplay] = useState(0);
+  const displayRef = useRef(0);
+  const prefersReducedMotion = typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      displayRef.current = value;
+      return;
+    }
+
+    const from = displayRef.current;
+    if (from === value) return;
+
+    const scale = 10 ** precision;
+    const started = performance.now();
+    let frame;
+    const tick = (now) => {
+      const progress = Math.min((now - started) / duration, 1);
+      const eased = 1 - (1 - progress) ** 3;
+      const next = Math.round((from + (value - from) * eased) * scale) / scale;
+      displayRef.current = next;
+      setDisplay(next);
+      if (progress < 1) {
+        frame = requestAnimationFrame(tick);
+      } else {
+        displayRef.current = value;
+        setDisplay(value);
+      }
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [duration, precision, prefersReducedMotion, value]);
+
+  return format(prefersReducedMotion ? value : display);
+}
+
+function MiniSparkline({ values }) {
+  const points = values?.filter((value) => Number.isFinite(value)) || [];
+  if (points.length < 2) return null;
+
+  const width = 72;
+  const height = 28;
+  const min = Math.min(...points);
+  const range = Math.max(...points) - min;
+  const coordinates = points.map((value, index) => {
+    const x = (index / (points.length - 1)) * width;
+    const y = range
+      ? height - ((value - min) / range) * (height - 6) - 3
+      : height / 2;
+    return `${x},${y}`;
+  });
+
+  return (
+    <svg className="rp-kpi-spark" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+      <polyline points={coordinates.join(" ")} />
+    </svg>
   );
 }
 
@@ -656,7 +818,7 @@ function BarChart({ title, buckets, valueOf, format, isPartial }) {
 }
 
 /* ═══════════════════════════════════════════════════════
-   PART 2 — LOGIC (unchanged)
+   PART 2 — REPORT HELPERS
    ═══════════════════════════════════════════════════════ */
 
 function daysAgoKey(n) {
@@ -688,6 +850,30 @@ function fmtHours(hours) {
   return hours < 48
     ? hours + " hrs"
     : Math.round((hours / 24) * 10) / 10 + " days";
+}
+
+function getTrend(current, previous, lowerIsBetter = false) {
+  if (current === null || current === undefined) {
+    return { label: "No completed orders", tone: "neutral" };
+  }
+  if (previous === null || previous === undefined) {
+    return { label: "No prior data", tone: "neutral" };
+  }
+  if (previous === 0) {
+    return current === 0
+      ? { label: "No change", tone: "neutral" }
+      : { label: "New this period", tone: lowerIsBetter ? "neutral" : "up" };
+  }
+
+  const change = ((current - previous) / Math.abs(previous)) * 100;
+  if (Math.abs(change) < 0.05) return { label: "No change", tone: "neutral" };
+
+  const wentUp = change > 0;
+  const isPositive = lowerIsBetter ? !wentUp : wentUp;
+  return {
+    label: `${wentUp ? "↑" : "↓"} ${Math.abs(change).toFixed(1)}% vs prior period`,
+    tone: isPositive ? "up" : "down",
+  };
 }
 
 /** Slightly darken a hex color for hover state */

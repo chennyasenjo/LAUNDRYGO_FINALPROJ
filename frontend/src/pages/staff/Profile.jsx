@@ -1,313 +1,193 @@
-import React, { useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { PageHeading } from './StaffUi';
-import Icon from './Icon';
+import { useState } from 'react';
 import {
   changeOwnPassword,
-  currentAccount,
   updateProfile,
   validatePasswordChange,
   validateProfile,
 } from '../../services/adminService.js';
+import Icon from './Icon.jsx';
 
-/**
- * StaffProfile — reads the real logged-in account from adminService.
- * Password changes and profile edits are persisted via adminService.
- */
-export default function StaffProfile({ orders = [], go, flash, onSignOut, onNotifications, onProfile }) {
-  const me = currentAccount();
+const SECTIONS = [
+  ['profile', 'My profile', 'user'],
+  ['password', 'Change password', 'shield'],
+  ['help', 'Help & support', 'help'],
+  ['terms', 'Terms & privacy', 'check'],
+];
 
-  const [draft,  setDraft]  = useState({ name: me?.name || '', phone: me?.phone || '' });
-  const [dialog, setDialog] = useState('');
-  const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' });
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [notifications, setNotifications] = useState({ newOrders: true, payments: true, ready: true, reminders: false });
+export default function StaffProfile({ me, flash, onSignOut }) {
+  const [profile, setProfile] = useState({ name: me?.name || '', phone: me?.phone || '' });
+  const [savedProfile, setSavedProfile] = useState({ name: me?.name || '', phone: me?.phone || '' });
+  const [password, setPassword] = useState({ current: '', next: '', confirm: '' });
+  const [active, setActive] = useState('profile');
+  const [touched, setTouched] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+  const [errors, setErrors] = useState({});
 
-  const today        = new Date().toDateString();
-  const todayCount   = orders.filter(o => new Date(o.createdAt).toDateString() === today).length;
-  const activeCount  = orders.filter(o => !['Released', 'Rejected'].includes(o.status)).length;
-  const customersHelped = useMemo(() => new Set(orders.map(o => o.customer)).size, [orders]);
+  const profileErrors = validateProfile(profile);
+  const passwordErrors = validatePasswordChange(password);
+  const profileDirty = profile.name !== savedProfile.name || profile.phone !== savedProfile.phone;
+  const showError = (key, error) => ((touched[key] || submitted) && error) || errors[key] || '';
+  const passwordStrength = password.next.length >= 8
+    && /[a-z]/.test(password.next)
+    && /[A-Z]/.test(password.next)
+    && /\d/.test(password.next);
 
-  const openDialog  = name => { setDraft({ name: me?.name || '', phone: me?.phone || '' }); setFieldErrors({}); setDialog(name); };
-  const closeDialog = () => { setDialog(''); setFieldErrors({}); };
-
-  /* ── Save profile ── */
-  function saveProfile(e) {
-    e.preventDefault();
-    const errs = validateProfile(draft);
-    if (Object.keys(errs).length) { setFieldErrors(errs); return; }
-    const result = updateProfile(draft);
-    if (!result.ok) { flash(result.error || 'Could not save profile.', 'error'); return; }
-    closeDialog();
-    flash('Staff information saved.');
+  function selectSection(section) {
+    setActive(section);
+    setTouched({});
+    setSubmitted(false);
+    setErrors({});
   }
 
-  /* ── Change password ── */
-  async function changePassword(e) {
-    e.preventDefault();
-    const errs = validatePasswordChange(passwords);
-    if (Object.keys(errs).length) { setFieldErrors(errs); return; }
-    const result = await changeOwnPassword(passwords.current, passwords.next);
-    if (!result.ok) { setFieldErrors({ current: result.error || 'Could not update password.' }); flash(result.error || 'Could not update password.', 'error'); return; }
-    setPasswords({ current: '', next: '', confirm: '' });
-    closeDialog();
-    flash('Password updated successfully.');
+  function cancelProfile() {
+    setProfile(savedProfile);
+    setTouched({});
+    setSubmitted(false);
+    setErrors({});
   }
 
-  const toggleNotification = key => setNotifications(c => ({ ...c, [key]: !c[key] }));
+  function saveProfile(event) {
+    event.preventDefault();
+    setSubmitted(true);
+    if (Object.keys(profileErrors).length) return;
+    const result = updateProfile(profile);
+    if (!result.ok) {
+      setErrors(result.errors || { name: result.error });
+      return;
+    }
+    const updated = { name: profile.name.trim(), phone: profile.phone.trim() };
+    setProfile(updated);
+    setSavedProfile(updated);
+    setSubmitted(false);
+    flash('Profile updated.');
+  }
 
-  const displayName = me?.name || 'Staff account';
-  const initials    = displayName.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+  async function savePassword(event) {
+    event.preventDefault();
+    setSubmitted(true);
+    if (Object.keys(passwordErrors).length) return;
+    let result;
+    try {
+      result = await changeOwnPassword(password.current, password.next);
+    } catch (error) {
+      setErrors({ current: error instanceof Error && error.message === 'no-crypto'
+        ? 'Password encryption is unavailable in this browser.'
+        : 'Could not change your password. Please try again.' });
+      return;
+    }
+    if (!result.ok) {
+      setErrors({ current: result.error });
+      return;
+    }
+    setPassword({ current: '', next: '', confirm: '' });
+    setErrors({});
+    setSubmitted(false);
+    flash('Password changed successfully.');
+  }
 
   return (
-    <div className="staff-profile-page">
-      <div className="staff-profile-desktop-heading">
-        <PageHeading
-          eyebrow="YOUR ACCOUNT"
-          title="My Profile"
-          subtitle="Your staff details, shift activity, and account preferences."
-        />
-      </div>
+    <section className="st-page st-account-page portal-profile portal-profile--staff">
+      <header className="st-page-heading">
+        <div><p className="st-eyebrow">STAFF ACCOUNT</p><h1>More</h1><p className="st-muted">Manage your profile, account security and support.</p></div>
+      </header>
 
-      <section className="staff-profile-hero">
-        <div className="profile-online"><i />Staff workspace</div>
-        <div className="profile-halo halo-left" />
-        <div className="profile-halo halo-right" />
-      </section>
+      <div className="st-account-layout portal-profile__layout">
+        <aside className="st-account-sidebar">
+          <section className="st-card st-account-summary portal-profile__hero">
+            <span className="st-account-avatar portal-profile__avatar">{me?.name?.trim().charAt(0).toUpperCase() || '?'}</span>
+            <h2 className="portal-profile__name">{me?.name || 'Staff member'}</h2>
+            <p>{me?.role === 'owner' ? 'Owner' : 'Counter staff'}{me?.staffId ? ` · ${me.staffId}` : ''}</p>
+            {me?.email && <small>{me.email}</small>}
+            <span className="st-account-state portal-profile__badge"><i aria-hidden="true" />Signed in</span>
+          </section>
 
-      <section className="staff-profile-overview" aria-label="Staff profile overview">
-        <div className="staff-profile-stats">
-          <div>
-            <span className="profile-stat-icon aqua"><Icon name="orders" size={16} /></span>
-            <b>{todayCount}</b>
-            <small>Orders Today</small>
-          </div>
-          <div>
-            <span className="profile-stat-icon green"><Icon name="clock" size={16} /></span>
-            <b>{activeCount}</b>
-            <small>Active Orders</small>
-          </div>
-          <div>
-            <span className="profile-stat-icon violet"><Icon name="customers" size={16} /></span>
-            <b>{customersHelped}</b>
-            <small>Customers Helped</small>
-          </div>
-        </div>
+          <nav className="st-account-nav portal-profile__nav" aria-label="Staff account options">
+            {SECTIONS.map(([key, label, icon]) => (
+              <button type="button" key={key} className={`portal-profile__nav-item${active === key ? ' is-active' : ''}`} aria-current={active === key ? 'page' : undefined} onClick={() => selectSection(key)}>
+                <Icon name={icon} size={16} /><span>{label}</span><Icon name="chevron" size={14} />
+              </button>
+            ))}
+          </nav>
+          <button type="button" className="st-button st-button--danger st-account-logout" onClick={onSignOut}>Log out</button>
+        </aside>
 
-        <div className="profile-intro">
-          <div className="staff-profile-avatar">
-            <span>{initials || <Icon name="user" size={24} />}</span>
-            <button aria-label="Edit staff information" onClick={() => openDialog('Staff information')}>
-              <Icon name="edit" size={13} />
-            </button>
-          </div>
-          <div>
-            <small>Staff profile</small>
-            <h1>{displayName}</h1>
-            <span className="staff-role-badge">
-              {me?.role === 'owner' ? 'Owner' : 'Counter Staff'}
-            </span>
-            {me?.staffId && <p><Icon name="user" size={13} /> &nbsp;ID: {me.staffId}</p>}
-          </div>
-        </div>
-
-        <section className="staff-profile-actions">
-          <h2>Quick actions</h2>
-          <div>
-            <button onClick={() => go('orders')}>
-              <span className="profile-action-icon aqua"><Icon name="orders" size={17} /></span>
-              <b>Orders</b><small>Open order queue</small>
-            </button>
-            <button onClick={() => go('customers')}>
-              <span className="profile-action-icon green"><Icon name="customers" size={17} /></span>
-              <b>Customers</b><small>Find a customer</small>
-            </button>
-            <button onClick={() => go('pickup')}>
-              <span className="profile-action-icon violet"><Icon name="pickup" size={17} /></span>
-              <b>Pickup</b><small>Scan QR code</small>
-            </button>
-          </div>
-        </section>
-      </section>
-
-      <section className="staff-profile-account">
-        <h2>Account &amp; preferences</h2>
-        <div>
-          <button onClick={() => openDialog('Staff information')}>
-            <span className="profile-account-icon aqua"><Icon name="user" size={16} /></span>
-            <span><b>Staff information</b><small>Name and contact details</small></span>
-            <i><Icon name="arrow" size={15} /></i>
-          </button>
-          <button onClick={() => openDialog('Account security')}>
-            <span className="profile-account-icon green"><Icon name="shield" size={16} /></span>
-            <span><b>Account security</b><small>Update your password</small></span>
-            <i><Icon name="arrow" size={15} /></i>
-          </button>
-          <button onClick={() => openDialog('Notification settings')}>
-            <span className="profile-account-icon violet"><Icon name="bell" size={16} /></span>
-            <span><b>Notification settings</b><small>Order, payment, and pickup alerts</small></span>
-            <i><Icon name="arrow" size={15} /></i>
-          </button>
-          <button onClick={() => openDialog('Help & support')}>
-            <span className="profile-account-icon aqua"><Icon name="help" size={16} /></span>
-            <span><b>Help &amp; support</b><small>Get help with your shift</small></span>
-            <i><Icon name="arrow" size={15} /></i>
-          </button>
-        </div>
-        <button className="staff-signout" onClick={() => openDialog('Sign out')}>
-          <Icon name="logout" size={16} /> Sign out of staff account
-        </button>
-      </section>
-
-      {/* ── Dialogs ── */}
-      {dialog && createPortal(
-        <div
-          className="staff-profile-dialog-backdrop"
-          onMouseDown={e => e.target === e.currentTarget && closeDialog()}
-        >
-          <section
-            className="staff-profile-dialog staff-profile-dialog-enhanced"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="profile-dialog-title"
-          >
-            <button type="button" className="release-close" onClick={closeDialog} aria-label="Close profile dialog">×</button>
-            <span className="eyebrow">STAFF ACCOUNT</span>
-            <h2 id="profile-dialog-title">{dialog}</h2>
-
-            {/* Staff information */}
-            {dialog === 'Staff information' && (
-              <form className="profile-edit-form" onSubmit={saveProfile}>
-                <label>
-                  Full name *
-                  <input
-                    required
-                    value={draft.name}
-                    onChange={e => { setDraft(d => ({ ...d, name: e.target.value })); setFieldErrors(x => ({ ...x, name: '' })); }}
-                    className={fieldErrors.name ? 'has-error' : ''}
-                    maxLength={60}
-                  />
-                  {fieldErrors.name && <p className="field-error">{fieldErrors.name}</p>}
+        <div className="st-account-main">
+          {active === 'profile' && (
+            <section className="st-card st-more-content st-account-panel portal-profile__card">
+              <h2 className="portal-profile__card-title">My profile</h2>
+              <form onSubmit={saveProfile} noValidate>
+                <label className="st-field">Full name
+                  <input value={profile.name} maxLength={60} onChange={event => { setProfile(value => ({ ...value, name: event.target.value })); setErrors({}); }} onBlur={() => setTouched(value => ({ ...value, name: true }))} />
+                  {showError('name', profileErrors.name) && <small className="st-error">{showError('name', profileErrors.name)}</small>}
                 </label>
-                <label>
-                  Work email
-                  <input type="email" value={me?.email || ''} readOnly />
+                <label className="st-field">Phone
+                  <input type="tel" inputMode="numeric" placeholder="09XXXXXXXXX" value={profile.phone} maxLength={11} onChange={event => { setProfile(value => ({ ...value, phone: event.target.value.replace(/\D/g, '').slice(0, 11) })); setErrors({}); }} onBlur={() => setTouched(value => ({ ...value, phone: true }))} />
+                  {showError('phone', profileErrors.phone) && <small className="st-error">{showError('phone', profileErrors.phone)}</small>}
                 </label>
-                <label>
-                  Mobile number
-                  <input
-                    value={draft.phone}
-                    onChange={e => { setDraft(d => ({ ...d, phone: e.target.value })); setFieldErrors(x => ({ ...x, phone: '' })); }}
-                    placeholder="09XX XXX XXXX"
-                    className={fieldErrors.phone ? 'has-error' : ''}
-                  />
-                  {fieldErrors.phone && <p className="field-error">{fieldErrors.phone}</p>}
-                </label>
-                <label>
-                  Staff ID
-                  <input value={me?.staffId || '—'} readOnly />
-                </label>
-                <label>
-                  Role
-                  <input value={me?.role === 'owner' ? 'Owner' : 'Counter Staff'} readOnly />
-                </label>
-                <button className="button button-primary" type="submit">SAVE CHANGES</button>
+                <div className="st-account-fields">
+                  <label className="st-field">Work email (locked)
+                    <input value={me?.email || ''} readOnly aria-readonly="true" />
+                    <small>Ask the administrator to change your email.</small>
+                  </label>
+                  <label className="st-field">Staff ID (locked)
+                    <input value={me?.staffId || ''} readOnly aria-readonly="true" />
+                    <small>Your staff ID cannot be changed here.</small>
+                  </label>
+                </div>
+                <div className="st-account-form-actions">
+                  <button type="submit" className="st-button st-button--primary" disabled={!profileDirty}>Save changes</button>
+                  <button type="button" className="st-button" disabled={!profileDirty} onClick={cancelProfile}>Cancel</button>
+                </div>
               </form>
-            )}
 
-            {/* Account security */}
-            {dialog === 'Account security' && (
-              <form className="profile-edit-form" onSubmit={changePassword}>
-                <p className="profile-dialog-copy">
-                  Choose a strong password with at least 8 characters, an uppercase letter,
-                  a lowercase letter, and a number.
-                </p>
-                <label>
-                  Current password
-                  <input
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                    value={passwords.current}
-                    onChange={e => { setPasswords(p => ({ ...p, current: e.target.value })); setFieldErrors(x => ({ ...x, current: '' })); }}
-                    className={fieldErrors.current ? 'has-error' : ''}
-                  />
-                  {fieldErrors.current && <p className="field-error">{fieldErrors.current}</p>}
-                </label>
-                <label>
-                  New password
-                  <input
-                    type="password"
-                    required
-                    autoComplete="new-password"
-                    minLength="8"
-                    value={passwords.next}
-                    onChange={e => { setPasswords(p => ({ ...p, next: e.target.value })); setFieldErrors(x => ({ ...x, next: '' })); }}
-                    className={fieldErrors.next ? 'has-error' : ''}
-                  />
-                  {fieldErrors.next && <p className="field-error">{fieldErrors.next}</p>}
-                </label>
-                <label>
-                  Confirm new password
-                  <input
-                    type="password"
-                    required
-                    autoComplete="new-password"
-                    value={passwords.confirm}
-                    onChange={e => { setPasswords(p => ({ ...p, confirm: e.target.value })); setFieldErrors(x => ({ ...x, confirm: '' })); }}
-                    className={fieldErrors.confirm ? 'has-error' : ''}
-                  />
-                  {fieldErrors.confirm && <p className="field-error">{fieldErrors.confirm}</p>}
-                </label>
-                <button className="button button-primary" type="submit">UPDATE PASSWORD</button>
-              </form>
-            )}
+              <div className="st-password-preview">
+                <b>Change password preview</b>
+                <span>Password strength: {password.next ? (passwordStrength ? 'Good' : 'Needs improvement') : 'Not set'}</span>
+                <small>Use 8+ characters with uppercase, lowercase, and a number.</small>
+                <button type="button" className="st-link-button" onClick={() => selectSection('password')}>Change password</button>
+              </div>
+            </section>
+          )}
 
-            {/* Notification settings */}
-            {dialog === 'Notification settings' && (
-              <div className="profile-notification-list">
+          {active === 'password' && (
+            <section className="st-card st-more-content st-account-panel portal-profile__card">
+              <h2 className="portal-profile__card-title">Change password</h2>
+              <p className="st-muted">Your new password must have at least 8 characters, an uppercase letter, a lowercase letter, and a number.</p>
+              <form onSubmit={savePassword} noValidate>
                 {[
-                  ['newOrders', 'New order received',      'Alert me when a booking needs review'],
-                  ['payments',  'Payment received',         'Alert me when a customer payment is recorded'],
-                  ['ready',     'Order ready for pickup',   'Alert me when laundry is ready'],
-                  ['reminders', 'Shift reminders',          'Remind me about pending work'],
-                ].map(([key, title, description]) => (
-                  <label className="profile-toggle-row" key={key}>
-                    <span><b>{title}</b><small>{description}</small></span>
-                    <input type="checkbox" checked={notifications[key]} onChange={() => toggleNotification(key)} />
-                    <i />
+                  ['current', 'Current password', 'current-password'],
+                  ['next', 'New password', 'new-password'],
+                  ['confirm', 'Confirm new password', 'new-password'],
+                ].map(([key, label, autocomplete]) => (
+                  <label className="st-field" key={key}>{label}
+                    <input type="password" autoComplete={autocomplete} maxLength={64} value={password[key]} onChange={event => { setPassword(value => ({ ...value, [key]: event.target.value })); setErrors({}); }} onBlur={() => setTouched(value => ({ ...value, [key]: true }))} />
+                    {showError(key, passwordErrors[key]) && <small className="st-error">{showError(key, passwordErrors[key])}</small>}
                   </label>
                 ))}
-                <button type="button" className="button button-primary" onClick={() => { closeDialog(); flash('Notification preferences saved.'); }}>
-                  DONE
-                </button>
-              </div>
-            )}
+                <div className="st-account-form-actions">
+                  <button type="submit" className="st-button st-button--primary">Update password</button>
+                  <button type="button" className="st-button" onClick={() => { setPassword({ current: '', next: '', confirm: '' }); setTouched({}); setSubmitted(false); setErrors({}); }}>Cancel</button>
+                </div>
+              </form>
+            </section>
+          )}
 
-            {/* Help & support */}
-            {dialog === 'Help & support' && (
-              <div className="profile-help-content">
-                <p>Need help with an order or your shift? Contact the shop supervisor.</p>
-                <div className="profile-info-line"><span>Shop</span><b>LaundryGo Laundry Shop</b></div>
-                <div className="profile-info-line"><span>Support hours</span><b>8 AM – 7 PM</b></div>
-                <button type="button" className="button button-primary" onClick={closeDialog}>DONE</button>
-              </div>
-            )}
+          {active === 'help' && (
+            <section className="st-card st-more-content st-account-panel portal-profile__card">
+              <h2 className="portal-profile__card-title">Help &amp; support</h2>
+              <p>For order or account support, contact the shop supervisor or administrator during shop hours.</p>
+              <p className="st-muted">Please include the order ID when asking for help with a booking.</p>
+            </section>
+          )}
 
-            {/* Sign out */}
-            {dialog === 'Sign out' && (
-              <div className="profile-signout-content">
-                <p>Are you sure you want to sign out from this staff device?</p>
-                <button type="button" className="button button-danger-ghost" onClick={() => { closeDialog(); onSignOut?.(); }}>
-                  SIGN OUT
-                </button>
-                <button type="button" className="release-cancel" onClick={closeDialog}>Stay signed in</button>
-              </div>
-            )}
-          </section>
-        </div>,
-        document.body
-      )}
-    </div>
+          {active === 'terms' && (
+            <section className="st-card st-more-content st-account-panel portal-profile__card">
+              <h2 className="portal-profile__card-title">Terms &amp; privacy</h2>
+              <p>Use customer information only to process LaundryGo services. Order and account information is available to authorized staff and owners in this browser.</p>
+            </section>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }

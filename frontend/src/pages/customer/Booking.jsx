@@ -1,25 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { getAddOnCatalog, getServiceCatalog, createCustomerOrder } from "../../services/orderService.js";
-import {
-  ArrowLeft,
-  Banknote,
-  BedDouble,
-  CalendarCheck,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardList,
-  Clock3,
-  Info,
-  Layers,
-  Shirt,
-  Smartphone,
-  Sparkles,
-  UserRound,
-  Wallet,
-  WashingMachine,
-} from "lucide-react";
+import { getServicePicture, Icon as PictureIcon } from "../../components/shared/PortalIcon";
+import { getCurrentCustomer } from "../../services/authService.js";
+import { getAvailablePaymentMethods } from "../../services/customerPortalData.js";
+import { createCustomerBooking, getCustomerCatalog } from "../../services/customerApiService.js";
+import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
 
 /* =====================================================================
    Booking.jsx  –  LaundryGo "Book Laundry" (5 steps in one component)
@@ -42,22 +27,55 @@ const NEXT_LABEL = [
   "Submit booking",
 ];
 
-const TIME_SLOTS = ["8:00 AM", "10:00 AM", "12:00 PM", "2:00 PM", "4:00 PM"];
-
 const PAYMENTS = [
-  { id: "cash", label: "Cash", title: "Pay with cash.", desc: "The final amount will be shown once your laundry has been weighed, and payment will be collected when you pick up your laundry." },
+  { id: "cash", label: "Cash on pickup", title: "Pay with cash.", desc: "The final amount will be shown once your laundry has been weighed, and payment will be collected when you pick up your laundry." },
   { id: "gcash", label: "GCash", title: "Pay via GCash.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
   { id: "maya", label: "Maya", title: "Pay via Maya.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
 ];
+const TIME_SLOTS = ["8:00 AM", "10:00 AM", "12:00 PM", "2:00 PM", "4:00 PM"];
 
-const MIN_WEIGHT = 3;
 const peso = (n) => `₱${Number(n).toLocaleString("en-PH", { maximumFractionDigits: 2 })}`;
+const SHOP_UTC_OFFSET = "+08:00";
 const getDateKey = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const getDateFromKey = (key) => {
   const [year, month, day] = key.split("-").map(Number);
   return new Date(year, month - 1, day);
 };
+const timeToMinutes = (value) => {
+  if (!value) return 0;
+  const [time, period] = value.trim().split(/\s+/);
+  let [hour, minute] = time.split(":").map(Number);
+  if (period) hour = (hour % 12) + (period.toUpperCase() === "PM" ? 12 : 0);
+  return hour * 60 + minute;
+};
+const to24HourTime = (value) => {
+  const [time, period] = value.trim().split(/\s+/);
+  let [hour, minute] = time.split(":").map(Number);
+  if (period) hour = (hour % 12) + (period.toUpperCase() === "PM" ? 12 : 0);
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+};
+const shopDateKey = () => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
+};
+const currentShopMinutes = () => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Manila",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return Number(values.hour) * 60 + Number(values.minute);
+};
+const weekdayForKey = (key) => new Date(`${key}T12:00:00${SHOP_UTC_OFFSET}`).getDay();
 
 /* Next 15 days, starting today */
 const buildDays = () =>
@@ -77,32 +95,52 @@ export default function Booking() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const days = useMemo(() => buildDays(), []);
-  const [services, setServices] = useState([]);
+  const { settings: shopSettings, error: settingsError } = usePublicShopSettings();
+  const [serviceRecords, setServiceRecords] = useState([]);
   const [addons, setAddons] = useState([]);
-  const [catalogLoading, setCatalogLoading] = useState(true);
-  const [submitError, setSubmitError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [catalogError, setCatalogError] = useState("");
+  const allowedPaymentIds = useMemo(
+    () => new Set(getAvailablePaymentMethods(shopSettings).map((method) => method.id.toLowerCase())),
+    [shopSettings],
+  );
+  const visiblePayments = PAYMENTS.filter((option) => allowedPaymentIds.has(option.id));
+  const services = useMemo(() => serviceRecords
+    .map(service => {
+      const fallbackPhoto = getServicePicture(service.name).photo || "";
+      return {
+        id: service.code,
+        name: service.name,
+        price: service.pricePerKg,
+        eta: service.turnaroundHours ? `${service.turnaroundHours} hours` : "Turnaround varies",
+        desc: service.description,
+        photo: service.photo || fallbackPhoto,
+        fallbackPhoto,
+      };
+    }), [serviceRecords]);
+  const minimumWeight = Number(shopSettings?.bookingRules?.minimumOrderKg || 0.5);
+  const maximumWeight = Number(shopSettings?.bookingRules?.maximumWeightKg || 50);
 
   useEffect(() => {
     let active = true;
-    Promise.all([getServiceCatalog(), getAddOnCatalog()])
-      .then(([serviceRows, addonRows]) => {
-        if (!active) return;
-        setServices(serviceRows.map((item) => ({
-          id: item.code,
-          name: item.name,
-          price: Number(item.pricePerKg),
-          eta: item.turnaroundHours ? `${item.turnaroundHours} hours` : "",
-          desc: item.description || "Laundry care from LaundryGo.",
-        })));
-        setAddons(addonRows.map((item) => ({ id: item.code, name: item.name, price: Number(item.pricePerLoad) })));
-      })
-      .catch((error) => { if (active) setSubmitError(error.message); })
-      .finally(() => { if (active) setCatalogLoading(false); });
+    getCustomerCatalog().then(({ services: apiServices, addOns }) => {
+      if (!active) return;
+      setServiceRecords(apiServices);
+      setAddons(addOns.map((item) => ({
+        id: item.code,
+        name: item.name,
+        price: item.pricePerLoad,
+      })));
+    }).catch((error) => {
+      if (!active) return;
+      setCatalogError(error.message || "Unable to load services. Please try again.");
+    });
     return () => { active = false; };
   }, []);
 
   const [step, setStep] = useState(0); // 0–4
+  const [submitting, setSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState("");
+  const [customerProfile, setCustomerProfile] = useState(null);
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
@@ -113,17 +151,26 @@ export default function Booking() {
     serviceId: state?.serviceId || "",
     date: "",
     time: "",
-    weight: MIN_WEIGHT,
+    weight: minimumWeight,
     bags: null,
     notes: "",
     addons: [],
     payment: "",
   }));
 
-  const update = (field, value) => {
-    setSubmitError("");
-    setForm((f) => ({ ...f, [field]: value }));
-  };
+  useEffect(() => {
+    let active = true;
+    getCurrentCustomer()
+      .then((account) => {
+        if (active) setCustomerProfile(account);
+      })
+      .catch((error) => {
+        if (active) setBookingError(error instanceof Error ? error.message : "Could not load your profile preferences.");
+      });
+    return () => { active = false; };
+  }, []);
+
+  const update = (field, value) => setForm((f) => ({ ...f, [field]: value }));
   const toggleAddon = (id) =>
     setForm((f) => ({
       ...f,
@@ -141,11 +188,33 @@ export default function Booking() {
 
   /* ---------- Derived values ---------- */
   const service = services.find((s) => s.id === form.serviceId);
+  const weightValue = Number(form.weight);
+  const weightValid = Number.isFinite(weightValue) && weightValue >= minimumWeight && weightValue <= maximumWeight;
   const dateObj = days.find((d) => d.key === form.date);
-  const availableDateKeys = useMemo(() => new Set(days.map((day) => day.key)), [days]);
+  const timeSlots = TIME_SLOTS.filter((slot) => {
+    if (!form.date || !shopSettings) return false;
+    const dayName = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekdayForKey(form.date)];
+    const schedule = shopSettings.schedule?.find((item) => item.day === dayName);
+    if (!schedule || schedule.isClosed || shopSettings.closures?.some((closure) => closure.date === form.date)) return false;
+    const slotMinutes = timeToMinutes(slot);
+    if (slotMinutes < timeToMinutes(schedule.opensAt) || slotMinutes >= timeToMinutes(schedule.closesAt)) return false;
+    if (form.date === shopDateKey()
+      && shopSettings.bookingRules?.sameDayCutoff
+      && timeToMinutes(shopSettings.bookingRules.sameDayCutoff) <= currentShopMinutes()) return false;
+    return true;
+  });
+  const availableDateKeys = useMemo(() => new Set(days
+    .filter((day) => {
+      if (!shopSettings) return false;
+      const dayName = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekdayForKey(day.key)];
+      const schedule = shopSettings.schedule?.find((item) => item.day === dayName);
+      return Boolean(shopSettings.acceptingBookings && schedule && !schedule.isClosed
+  && !shopSettings.closures?.some((closure) => closure.date === day.key));
+    })
+    .map((day) => day.key)), [days, shopSettings]);
   const firstAvailableDate = getDateFromKey(days[0].key);
   const lastAvailableDate = getDateFromKey(days[days.length - 1].key);
-  const todayKey = getDateKey(new Date());
+  const todayKey = shopDateKey();
   const firstMonth = new Date(firstAvailableDate.getFullYear(), firstAvailableDate.getMonth(), 1);
   const lastMonth = new Date(lastAvailableDate.getFullYear(), lastAvailableDate.getMonth(), 1);
   const daysInCalendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate();
@@ -175,40 +244,43 @@ export default function Booking() {
       year: "numeric",
     })
     : "";
-  const payment = PAYMENTS.find((p) => p.id === form.payment);
+  const savedPayment = String(customerProfile?.preferences?.defaultPaymentMethod || "").toLowerCase();
+  const selectedPaymentId = allowedPaymentIds.has(form.payment)
+    ? form.payment
+    : allowedPaymentIds.has(savedPayment) ? savedPayment : "cash";
+  const payment = PAYMENTS.find((p) => p.id === selectedPaymentId);
+  const laundryPreferences = customerProfile?.preferences?.laundry;
+  const orderNotes = [
+    laundryPreferences && [
+      "Customer laundry preferences:",
+      `Detergent scent: ${laundryPreferences.detergentScent || "No preference"}`,
+      `Fabric softener: ${laundryPreferences.fabricSoftener ? "Yes" : "No"}`,
+      laundryPreferences.specialInstructions?.trim()
+        ? `Special instructions: ${laundryPreferences.specialInstructions.trim()}`
+        : "",
+    ].filter(Boolean).join("\n"),
+    form.notes.trim() ? `Booking instructions: ${form.notes.trim()}` : "",
+  ].filter(Boolean).join("\n\n");
   const chosenAddons = addons.filter((a) => form.addons.includes(a.id));
-  const serviceIcons = {
-    "wash-dry-fold": Sparkles,
-    "wash-dry-press": Shirt,
-    "heavy-laundry": BedDouble,
-    "comforter-curtains": Layers,
-  };
   const paymentIcons = {
-    cash: Banknote,
-    gcash: Smartphone,
-    maya: Wallet,
+    cash: "coin",
+    gcash: "phone",
+    maya: "wallet",
   };
 
   const { base, addonsTotal, total } = useMemo(() => {
-    const b = service ? service.price * form.weight : 0;
+    const b = service && weightValid ? service.price * weightValue : 0;
     const a = chosenAddons.reduce((sum, x) => sum + x.price, 0);
     return { base: b, addonsTotal: a, total: b + a };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [service, form.weight, form.addons]);
+  }, [service, weightValue, weightValid, form.addons]);
 
   const canNext = [
-    !!form.serviceId && !catalogLoading,
-    !!form.date && !!form.time && (() => {
-      const [clock, meridiem] = form.time.split(" ");
-      if (!clock || !meridiem) return false;
-      let [hour, minute] = clock.split(":").map(Number);
-      if (meridiem === "PM" && hour !== 12) hour += 12;
-      if (meridiem === "AM" && hour === 12) hour = 0;
-      return new Date(`${form.date}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00`) > new Date();
-    })(),
-    form.weight >= MIN_WEIGHT,
-    !!form.payment,
-    true,
+    !!service,
+    !!form.date && !!form.time,
+    weightValid,
+    !!selectedPaymentId,
+    Boolean(shopSettings?.acceptingBookings && !catalogError && !settingsError),
   ][step];
 
   const moveCalendarFocus = (event, dateKey) => {
@@ -241,31 +313,32 @@ export default function Booking() {
   const next = () => {
     if (!canNext) return;
     if (step < 4) return setStep((s) => s + 1);
-    submit();
+    void submit();
   };
 
   const submit = async () => {
-    if (submitting || !service) return;
+    if (!service || submitting) return;
     setSubmitting(true);
-    setSubmitError("");
+    setBookingError("");
     try {
-      const [clock, meridiem] = form.time.split(" ");
-      let [hour, minute] = clock.split(":").map(Number);
-      if (meridiem === "PM" && hour !== 12) hour += 12;
-      if (meridiem === "AM" && hour === 12) hour = 0;
-      const requestedAt = new Date(`${form.date}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00`).toISOString();
-      const created = await createCustomerOrder({
+      const customer = await getCurrentCustomer();
+      if (!customer) {
+        setBookingError("Your customer session expired. Please sign in again.");
+        return;
+      }
+      const requestedAt = new Date(`${form.date}T${to24HourTime(form.time)}:00${SHOP_UTC_OFFSET}`);
+      const result = await createCustomerBooking({
         serviceCode: service.id,
         estimatedWeightKg: Number(form.weight),
-        requestedAt,
+        requestedAt: requestedAt.toISOString(),
         bagsCount: form.bags,
-        addOnCodes: form.addons,
-        preferredPaymentMethod: payment?.label || "Cash",
-        notes: form.notes.trim() || null,
+        addOnCodes: chosenAddons.map((addon) => addon.id),
+        preferredPaymentMethod: selectedPaymentId,
+        notes: orderNotes,
       });
-      navigate("/orders", { state: { newBooking: created } });
+      navigate(`/orders/${encodeURIComponent(result.id)}`);
     } catch (error) {
-      setSubmitError(error.message);
+      setBookingError(error instanceof Error ? error.message : "Could not submit booking.");
     } finally {
       setSubmitting(false);
     }
@@ -281,17 +354,23 @@ export default function Booking() {
     <>
       <style>{css}</style>
       <BookingLayout step={step} onBack={back} onProfile={() => navigate("/profile")}>
-        {submitError && <p role="alert" className="bk-error">{submitError}</p>}
-        {catalogLoading && <p role="status" className="bk-hint">Loading current services and add-ons…</p>}
+        {(bookingError || catalogError || settingsError) && (
+          <p className="bk-note" role="alert">{bookingError || catalogError || settingsError}</p>
+        )}
         {step === 0 && (
           <div className="bk-service-layout">
             <section className="bk-service-section">
-              <h2 className="bk-heading">Choose a service</h2>
+              <h2 className="bk-heading">Select a Service</h2>
               <div className="bk-svc-grid" role="radiogroup" aria-label="Choose a laundry service">
-                {!catalogLoading && services.length === 0 && <p className="bk-hint">No services are available right now.</p>}
                 {services.map((s) => {
                   const on = form.serviceId === s.id;
-                  const ServiceIcon = serviceIcons[s.id];
+                  const ServiceIcon = s.name.toLowerCase().includes("heavy")
+                    ? "heavy"
+                    : s.name.toLowerCase().includes("comforter")
+                      ? "blanket"
+                      : s.name.toLowerCase().includes("press")
+                        ? "press"
+                        : "fold";
                   return (
                     <button
                       type="button"
@@ -303,22 +382,38 @@ export default function Booking() {
                       onClick={() => update("serviceId", s.id)}
                     >
                       <span className="bk-svc-icon" aria-hidden="true">
-                        <ServiceIcon size={23} strokeWidth={1.8} />
+                        <PictureIcon name={ServiceIcon} size={23} />
+                        {s.photo && (
+                          <img
+                            key={`${s.id}-${s.photo}`}
+                            className="bk-svc-photo"
+                            src={s.photo}
+                            alt=""
+                            onError={(event) => {
+                              const image = event.currentTarget;
+                              if (s.fallbackPhoto && image.getAttribute("src") !== s.fallbackPhoto) {
+                                image.src = s.fallbackPhoto;
+                              } else {
+                                image.hidden = true;
+                              }
+                            }}
+                          />
+                        )}
                       </span>
                       <span className="bk-svc-body">
                         <span className="bk-svc-title-row">
                           <span className="bk-svc-name">{s.name}</span>
-                          {s.id === "wash-dry-fold" && <span className="bk-popular">Most popular</span>}
+                          {s.name.toLowerCase().includes("fold") && <span className="bk-popular">Most popular</span>}
                         </span>
                         <span className="bk-svc-desc">{s.desc}</span>
                         <span className="bk-svc-meta">
-                          <span><Clock3 size={14} aria-hidden="true" />{s.eta || "Turnaround varies"}</span>
-                          <span>Min. {MIN_WEIGHT} kg</span>
+                          <span className="bk-svc-eta"><PictureIcon name="clock" size={14} />{s.eta || "Turnaround varies"}</span>
+                          <span className="bk-svc-minimum">Min. {minimumWeight} kg</span>
                         </span>
+                        <span className="bk-svc-price">{peso(s.price)} <small>/ kg</small></span>
                       </span>
                       <span className="bk-svc-choice">
-                        <span className="bk-svc-price">{peso(s.price)} <small>/ kg</small></span>
-                        <span className="bk-radio" aria-hidden="true">{on && <Check size={14} />}</span>
+                        <span className="bk-radio" aria-hidden="true">{on && <PictureIcon name="check" size={14} />}</span>
                       </span>
                     </button>
                   );
@@ -331,7 +426,24 @@ export default function Booking() {
               {service ? (
                 <div className="bk-summary-details">
                   <div className="bk-summary-service">
-                    <span className="bk-summary-icon" aria-hidden="true"><WashingMachine size={20} /></span>
+                    <span className="bk-summary-icon" aria-hidden="true">
+                      <PictureIcon name="wash-machine" size={20} />
+                      {service.photo && (
+                        <img
+                          key={`${service.id}-${service.photo}`}
+                          src={service.photo}
+                          alt=""
+                          onError={(event) => {
+                            const image = event.currentTarget;
+                            if (service.fallbackPhoto && image.getAttribute("src") !== service.fallbackPhoto) {
+                              image.src = service.fallbackPhoto;
+                            } else {
+                              image.hidden = true;
+                            }
+                          }}
+                        />
+                      )}
+                    </span>
                     <div>
                       <p className="bk-summary-name">{service.name}</p>
                       <p className="bk-summary-price">{peso(service.price)} / kg</p>
@@ -339,20 +451,21 @@ export default function Booking() {
                   </div>
                   <dl className="bk-summary-list">
                     <div><dt>Turnaround</dt><dd>{service.eta || "Varies"}</dd></div>
-                    <div><dt>Minimum weight</dt><dd>{MIN_WEIGHT} kg</dd></div>
+                    <div><dt>Minimum weight</dt><dd>{minimumWeight} kg</dd></div>
                   </dl>
                   <p className="bk-summary-note">Final price is based on the weighed laundry.</p>
                 </div>
               ) : (
                 <div className="bk-summary-empty">
-                  <span className="bk-summary-icon" aria-hidden="true"><WashingMachine size={20} /></span>
+                  <span className="bk-summary-icon" aria-hidden="true"><PictureIcon name="wash-machine" size={20} /></span>
                   <div>
-                    <p className="bk-summary-name">No service selected</p>
-                    <p className="bk-summary-note">Choose a service to see the price.</p>
+                    <p className="bk-summary-state">No service selected yet</p>
+                    <p className="bk-summary-name">Choose a service</p>
+                    <p className="bk-summary-note">Pricing will appear here after selection</p>
                   </div>
                 </div>
               )}
-              <button type="button" className="bk-next bk-summary-next" disabled={!canNext} onClick={next}>
+              <button type="button" className="bk-next bk-summary-next" disabled={!canNext || submitting} onClick={next}>
                 <span className="bk-summary-next-desktop">Continue to schedule</span>
                 <span className="bk-summary-next-mobile">Continue</span>
               </button>
@@ -383,7 +496,7 @@ export default function Booking() {
                           setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1));
                         }}
                       >
-                        <ChevronLeft size={18} aria-hidden="true" />
+                        <PictureIcon name="chevron-left" size={18} />
                       </button>
                       <button
                         type="button"
@@ -394,7 +507,7 @@ export default function Booking() {
                           setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1));
                         }}
                       >
-                        <ChevronRight size={18} aria-hidden="true" />
+                        <PictureIcon name="chevron-right" size={18} />
                       </button>
                     </div>
                   </div>
@@ -412,7 +525,7 @@ export default function Booking() {
                             return <span className="bk-calendar-empty" role="gridcell" aria-hidden="true" key={`empty-${weekIndex}-${dayIndex}`} />;
                           }
 
-                          const available = availableDateKeys.has(day.key);
+                          const available = availableDateKeys.has(day.key) && day.key >= todayKey;
                           const selected = form.date === day.key;
                           const today = todayKey === day.key;
                           const calendarDateLabel = day.date.toLocaleDateString("en-US", {
@@ -438,6 +551,7 @@ export default function Booking() {
                                 onClick={() => {
                                   if (!available) return;
                                   update("date", day.key);
+                                  update("time", "");
                                   setFocusedDate(day.key);
                                 }}
                                 onKeyDown={(event) => moveCalendarFocus(event, day.key)}
@@ -452,7 +566,7 @@ export default function Booking() {
                   </div>
 
                   <p className="bk-calendar-selection" aria-live="polite">
-                    <CalendarCheck size={16} aria-hidden="true" />
+                    <PictureIcon name="calendar" size={16} />
                     {selectedDateLabel ? `Selected: ${selectedDateLabel}` : "Select a date to see available times."}
                   </p>
                   </div>
@@ -462,27 +576,20 @@ export default function Booking() {
                       {dateObj ? `Available times for ${dateObj.label}` : "Available times"}
                     </h3>
                     <div className="bk-times" role="radiogroup" aria-label="Available times">
-                      {TIME_SLOTS.map((t) => {
-                        const [clock, meridiem] = t.split(" ");
-                        let [hour, minute] = clock.split(":").map(Number);
-                        if (meridiem === "PM" && hour !== 12) hour += 12;
-                        if (meridiem === "AM" && hour === 12) hour = 0;
-                        const slotIsFuture = !form.date || new Date(`${form.date}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00`) > new Date();
-                        return (
+                      {timeSlots.map((t) => (
                         <button
                           type="button"
                           role="radio"
                           aria-checked={form.time === t}
                           key={t}
                           className={`bk-time${form.time === t ? " selected" : ""}`}
-                          disabled={!form.date || !slotIsFuture}
+                          disabled={!form.date}
                           onClick={() => update("time", t)}
                         >
-                          <Clock3 size={15} aria-hidden="true" />
+                          <PictureIcon name="clock" size={15} />
                           {t}
                         </button>
-                        );
-                      })}
+                      ))}
                     </div>
                     <div className="bk-schedule-actions">
                       <button type="button" className="bk-next bk-schedule-next" disabled={!canNext} onClick={next}>
@@ -504,11 +611,38 @@ export default function Booking() {
                   <div className="bk-card">
                     <h3 className="bk-label flat">Estimated laundry weight (kg)</h3>
                     <div className="bk-counter">
-                      <button type="button" aria-label="Decrease weight" disabled={form.weight <= MIN_WEIGHT} onClick={() => update("weight", Math.max(MIN_WEIGHT, form.weight - 0.5))}>−</button>
-                      <output aria-live="polite">{form.weight}</output>
-                      <button type="button" aria-label="Increase weight" onClick={() => update("weight", form.weight + 0.5)}>+</button>
+                      <button
+                        type="button"
+                        aria-label="Decrease weight"
+                        disabled={!weightValid || weightValue <= minimumWeight}
+                        onClick={() => update("weight", Math.max(minimumWeight, Number((weightValue - 0.5).toFixed(1))))}
+                      >
+                        −
+                      </button>
+                      <input
+                        className="bk-weight-input"
+                        type="number"
+                        min={minimumWeight}
+                        max={maximumWeight}
+                        step="0.1"
+                        inputMode="decimal"
+                        aria-label="Estimated laundry weight in kilograms"
+                        aria-describedby={weightValid ? "bk-weight-hint" : "bk-weight-hint bk-weight-error"}
+                        aria-invalid={!weightValid}
+                        value={form.weight}
+                        onChange={(event) => update("weight", event.currentTarget.value)}
+                      />
+                      <button
+                        type="button"
+                        aria-label="Increase weight"
+                        disabled={weightValid && weightValue >= maximumWeight}
+                        onClick={() => update("weight", weightValid ? Math.min(maximumWeight, Number((weightValue + 0.5).toFixed(1))) : minimumWeight)}
+                      >
+                        +
+                      </button>
                     </div>
-                    <p className="bk-hint">Minimum {MIN_WEIGHT} kg charge applies. Actual price set after weighing.</p>
+                    <p className="bk-hint" id="bk-weight-hint">Enter between {minimumWeight} and {maximumWeight} kg. Actual price is set after weighing.</p>
+                    {!weightValid && <p className="bk-weight-error" id="bk-weight-error" role="alert">Enter a weight between {minimumWeight} and {maximumWeight} kg.</p>}
                   </div>
 
                   <div className="bk-card">
@@ -542,7 +676,7 @@ export default function Booking() {
                         const on = form.addons.includes(a.id);
                         return (
                           <button type="button" role="checkbox" aria-checked={on} key={a.id} className={`bk-addon${on ? " selected" : ""}`} onClick={() => toggleAddon(a.id)}>
-                            <span className="bk-check">{on && <Check size={12} color="#fff" />}</span>
+                            <span className="bk-check">{on && <PictureIcon name="check" size={12} />}</span>
                             <span className="bk-addon-name">{a.name}</span>
                             <span className="bk-addon-price">{peso(a.price)}/load</span>
                           </button>
@@ -553,7 +687,7 @@ export default function Booking() {
 
                   <div className="bk-card bk-totals">
                     <div className="bk-line">
-                      <span>Base ({form.weight} kg × {peso(service?.price ?? 0)}/kg)</span>
+                      <span>Base ({weightValid ? weightValue : "—"} kg × {peso(service?.price ?? 0)}/kg)</span>
                       <b>{peso(base)}</b>
                     </div>
                     <div className="bk-line">
@@ -577,7 +711,7 @@ export default function Booking() {
             <section className="bk-payment-page">
               <h2 className="bk-heading">Preferred payment method</h2>
               <div className="bk-note" role="note">
-                <span className="bk-note-icon" aria-hidden="true"><Info size={20} /></span>
+                <span className="bk-note-icon" aria-hidden="true"><PictureIcon name="alert-circle" size={20} /></span>
                 <div>
                   <p className="bk-note-title">For reference only</p>
                   <p className="bk-note-text">
@@ -587,12 +721,12 @@ export default function Booking() {
               </div>
 
               <div className="bk-pay-list" role="radiogroup" aria-label="Payment method">
-                {PAYMENTS.map((p) => {
-                  const on = form.payment === p.id;
-                  const PaymentIcon = paymentIcons[p.id];
+                {visiblePayments.map((p) => {
+                  const on = selectedPaymentId === p.id;
+                  const paymentIcon = paymentIcons[p.id];
                   return (
                     <button type="button" role="radio" aria-checked={on} key={p.id} className={`bk-pay${on ? " selected" : ""}`} onClick={() => update("payment", p.id)}>
-                      <span className="bk-pay-icon" aria-hidden="true"><PaymentIcon size={24} /></span>
+                      <span className="bk-pay-icon" aria-hidden="true"><PictureIcon name={paymentIcon} size={24} /></span>
                       <span className="bk-pay-body">
                         <span className="bk-pay-title">{p.title.replace(/\.$/, "")}</span>
                         <span className="bk-pay-desc">{p.desc}</span>
@@ -619,7 +753,7 @@ export default function Booking() {
                   <dl className="bk-rows">
                     <Row k="Service" v={service?.name} />
                     <Row k="Rate" v={service ? `${peso(service.price)}/kg` : "—"} />
-                    <Row k="Estimated laundry weight" v={`${form.weight} kg`} sub="(Based on your input)" />
+                    <Row k="Estimated laundry weight" v={`${weightValue} kg`} sub="(Based on your input)" />
                     <Row k="Fulfillment option" v="Drop-off at store" />
                     <Row k="Drop-off date" v={dateObj?.label} />
                     <Row k="Drop-off time" v={form.time} />
@@ -629,12 +763,12 @@ export default function Booking() {
                     <Row k="Add-ons total" v={peso(addonsTotal)} />
                     <Row k="Estimated total" v={peso(total)} total />
                   </dl>
-                  {form.notes && <p className="bk-notes-view"><b>Instructions:</b> {form.notes}</p>}
+                  {orderNotes && <p className="bk-notes-view"><b>Instructions:</b><br />{orderNotes}</p>}
                   <p className="bk-hint center">Final price will be based on the actual weight measured by our staff.</p>
                 </div>
 
                 <div className="bk-before">
-                  <h3 className="bk-before-title"><ClipboardList size={18} aria-hidden="true" /> Before you submit</h3>
+                  <h3 className="bk-before-title"><PictureIcon name="orders" size={18} /> Before you submit</h3>
                   <ul>
                     <li>Drop off your laundry at LaundryGo on your selected date &amp; time.</li>
                     <li>The final price will be calculated after the owner weighs your laundry.</li>
@@ -649,7 +783,7 @@ export default function Booking() {
           {step !== 0 && step !== 1 && step !== 3 && (
             <div className="bk-footer">
               <button type="button" className="bk-next" disabled={!canNext || submitting} onClick={next}>
-                {submitting ? "Submitting booking…" : NEXT_LABEL[step]}
+                {submitting ? "Submitting…" : NEXT_LABEL[step]}
               </button>
             </div>
           )}
@@ -665,7 +799,7 @@ function BookingLayout({ step, onBack, onProfile, children }) {
         <div className="bk-header-inner">
           <div className="bk-header-left">
             <button type="button" className="bk-back" aria-label="Go back" onClick={onBack}>
-              <ArrowLeft size={18} aria-hidden="true" />
+              <PictureIcon name="arrow-left" size={18} />
             </button>
             <div className="bk-header-copy">
               <h1 className="bk-title">Book laundry</h1>
@@ -673,7 +807,7 @@ function BookingLayout({ step, onBack, onProfile, children }) {
             </div>
           </div>
           <button type="button" className="bk-avatar" aria-label="Profile" onClick={onProfile}>
-            <UserRound size={18} aria-hidden="true" />
+            <PictureIcon name="user" size={18} />
           </button>
         </div>
       </header>
@@ -684,7 +818,7 @@ function BookingLayout({ step, onBack, onProfile, children }) {
               const status = i < step ? "done" : i === step ? "current" : "todo";
               return (
                 <li key={label} className={`bk-stepper-item ${status}`} aria-current={status === "current" ? "step" : undefined}>
-                  <span className="bk-stepper-circle">{status === "done" ? <Check size={14} aria-hidden="true" /> : i + 1}</span>
+                  <span className="bk-stepper-circle">{status === "done" ? <PictureIcon name="check" size={16} /> : i + 1}</span>
                   <span className="bk-stepper-label">{label}</span>
                 </li>
               );
@@ -981,7 +1115,8 @@ html, body, #root {
 .bk-app {
   min-height: 100vh;
   width: 100%;
-  background: #f0f9fa;
+  background: var(--customer-page-background);
+  background-attachment: fixed;
   color: #0f2a33;
   font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
 }
@@ -1132,6 +1267,8 @@ html, body, #root {
   outline-offset: 3px;
 }
 .bk-svc-icon {
+  position: relative;
+  overflow: hidden;
   width: 48px;
   height: 48px;
   flex: 0 0 48px;
@@ -1142,6 +1279,16 @@ html, body, #root {
   color: #147f89;
   background: #e5f5f6;
 }
+.bk-svc-photo,
+.bk-summary-icon img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.bk-summary-icon { position: relative; overflow: hidden; }
 .bk-svc-body {
   flex: 1;
   min-width: 0;
@@ -2190,5 +2337,439 @@ html, body, #root {
 }
 @media (max-width: 767px) {
   .bk-svc-grid { margin-left: 0; }
+}
+
+@media (min-width: 768px) {
+  .bk-content {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 24px 48px;
+    box-sizing: border-box;
+  }
+  .bk-page-content.is-service-step { width: 100%; max-width: none; }
+  .bk-stepper-label { display: block; }
+  .bk-service-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .bk-svc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 20px;
+    width: 100%;
+    margin: 0;
+  }
+  .bk-svc {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    min-height: 440px;
+    height: 100%;
+    padding: 0 0 56px;
+    overflow: hidden;
+    border-radius: 16px !important;
+    text-align: left;
+  }
+  .bk-svc-icon {
+    position: relative;
+    display: flex;
+    flex: 0 0 200px;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 200px;
+    overflow: hidden;
+    border-radius: 0 !important;
+    background: #fff;
+  }
+  .bk-svc-icon > svg { width: 48px; height: 48px; }
+  .bk-svc-icon > img:not(.bk-svc-photo) {
+    width: 160px !important;
+    height: 160px !important;
+    max-width: 100%;
+    object-fit: contain;
+  }
+  .bk-svc-photo { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; min-height: 0; object-fit: cover; }
+  .bk-svc-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    min-width: 0;
+    padding: 16px 18px 0;
+  }
+  .bk-svc-title-row { min-height: 22px; align-items: flex-start; }
+  .bk-svc-name { font-size: 16px; line-height: 1.35; }
+  .bk-svc-desc {
+    display: -webkit-box;
+    min-height: 3.9em;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+  .bk-svc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .bk-svc-eta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    border-radius: 999px !important;
+    color: #147f89;
+    background: #e8f6f7;
+    font-size: 12px;
+  }
+  .bk-svc-eta svg { flex: 0 0 auto; }
+  .bk-svc-minimum { color: #607982; font-size: 12px; }
+  .bk-svc-price {
+    display: block;
+    margin-top: auto;
+    color: #117983;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .bk-svc-price small { font-size: 12px; font-weight: 500; }
+  .bk-svc-choice {
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bk-radio { width: 22px; height: 22px; border-radius: 50% !important; }
+  .bk-stepper-card { border-radius: 14px !important; }
+  .bk-summary {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    width: 100%;
+    margin: 0;
+    border-radius: 14px !important;
+  }
+  .bk-summary-heading { display: block; flex: 0 0 100%; margin: 0; }
+  .bk-summary-empty,
+  .bk-summary-details { display: block; flex: 1 1 300px; max-width: none; }
+  .bk-summary-icon { display: inline-flex; }
+  .bk-summary-list { display: block; }
+  .bk-summary-details > .bk-summary-note { display: block; }
+  .bk-summary-next {
+    position: static;
+    flex: 0 0 240px;
+    width: auto;
+    min-width: 220px;
+    margin: 0;
+    border-radius: 10px !important;
+  }
+  .bk-summary-next-desktop { display: inline; }
+  .bk-summary-next-mobile { display: none; }
+}
+
+@media (max-width: 767px) {
+  .bk-header {
+    height: 76px;
+    padding: 0;
+    border-radius: 0 0 18px 18px !important;
+    box-shadow: 0 6px 18px rgba(15, 42, 51, .12);
+  }
+  .bk-header-inner { padding: 0 10px; }
+  .bk-content { padding: 16px 12px 184px; box-sizing: border-box; }
+  .bk-page-content.is-service-step { width: 100%; max-width: none; }
+  .bk-stepper-card {
+    margin: 0 0 20px;
+    padding: 12px 8px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .bk-stepper { gap: 2px; }
+  .bk-stepper-item { gap: 6px; min-width: 0; }
+  .bk-stepper-circle { width: 26px; height: 26px; flex-basis: 26px; font-size: 12px; }
+  .bk-stepper-label { display: block; font-size: 9px; line-height: 1.2; text-align: center; }
+  .bk-stepper-item.current .bk-stepper-label { display: block; font-size: 9px; }
+  .bk-service-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .bk-heading { margin-bottom: 12px; font-size: 16px; }
+  .bk-svc-grid { display: flex; flex-direction: column; gap: 9px; width: 100%; margin: 0; }
+  .bk-svc {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    min-height: 88px;
+    padding: 9px;
+    border-radius: 14px !important;
+    text-align: left;
+  }
+  .bk-svc-icon {
+    position: relative;
+    display: flex;
+    flex: 0 0 68px;
+    align-items: center;
+    justify-content: center;
+    width: 68px;
+    height: 68px;
+    overflow: hidden;
+    border-radius: 9px !important;
+    background: #fff;
+  }
+  .bk-svc-icon > svg { width: 34px; height: 34px; }
+  .bk-svc-icon > img:not(.bk-svc-photo) {
+    width: 52px !important;
+    height: 52px !important;
+    max-width: 100%;
+    object-fit: contain;
+  }
+  .bk-svc-photo { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; min-height: 0; object-fit: cover; }
+  .bk-svc-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    padding: 0 32px 0 0;
+  }
+  .bk-svc-title-row { min-width: 0; align-items: center; gap: 4px; }
+  .bk-svc-name { font-size: 13px; line-height: 1.25; }
+  .bk-popular { padding: 3px 5px; border-radius: 999px !important; font-size: 8px; }
+  .bk-svc-desc {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .bk-svc-meta { display: flex; align-items: center; gap: 5px; margin-top: 1px; }
+  .bk-svc-eta { display: inline-flex; align-items: center; gap: 4px; color: #147f89; font-size: 10px; }
+  .bk-svc-eta svg { width: 12px; height: 12px; flex: 0 0 auto; }
+  .bk-svc-meta > .bk-svc-minimum { display: none; }
+  .bk-svc-price { display: block; margin-top: 1px; color: #117983; font-size: 12px; font-weight: 700; }
+  .bk-svc-price small { font-size: 10px; font-weight: 500; }
+  .bk-svc-choice {
+    position: absolute;
+    top: 50%;
+    right: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(-50%);
+  }
+  .bk-radio { width: 19px; height: 19px; border-radius: 50% !important; }
+  .bk-summary {
+    position: fixed;
+    z-index: 20;
+    top: auto;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 8px;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .bk-summary-heading,
+  .bk-summary-list,
+  .bk-summary-details > .bk-summary-note { display: none; }
+  .bk-summary-empty,
+  .bk-summary-service {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 72px;
+    max-width: none;
+    padding: 11px 14px;
+    border: 1px solid #d5eef1;
+    border-radius: 14px !important;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(15, 42, 51, .06);
+  }
+  .bk-summary-icon { display: none; }
+  .bk-summary-state { margin: 0 0 2px; color: #607982; font-size: 11px; }
+  .bk-summary-name { margin: 0; color: #0f2a33; font-size: 13px; }
+  .bk-summary-price,
+  .bk-summary-empty .bk-summary-note { margin: 2px 0 0; color: #607982; font-size: 11px; }
+  .bk-summary-next {
+    position: static;
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+    padding: 0 14px;
+    border-radius: 10px !important;
+  }
+  .bk-summary-next-desktop { display: none; }
+  .bk-summary-next-mobile { display: inline; }
+}
+
+@media (max-width: 380px) {
+  .bk-svc-grid { gap: 6px; }
+  .bk-svc { gap: 8px; padding: 7px; }
+  .bk-svc-icon { flex-basis: 58px; width: 58px; height: 58px; }
+  .bk-svc-body { gap: 2px; padding-right: 28px; }
+  .bk-svc-name { font-size: 12px; }
+  .bk-svc-desc {
+    font-size: 10px;
+    line-height: 1.15;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  .bk-svc-meta { margin-top: 0; }
+  .bk-svc-eta { font-size: 9px; }
+  .bk-svc-price { font-size: 11px; }
+}
+
+.bk-app .bk-title { font-size: 24px; }
+.bk-app .bk-sub { font-size: 14px; }
+.bk-app .bk-heading { font-size: 22px; line-height: 1.3; }
+.bk-app .bk-lead { font-size: 16px; line-height: 1.5; }
+.bk-app .bk-page-content:not(.is-service-step) .bk-heading { font-size: 22px; }
+.bk-app .bk-page-content:not(.is-service-step) .bk-lead { font-size: 16px; line-height: 1.5; }
+.bk-app .bk-page-content:not(.is-service-step) .bk-hint { font-size: 14px; }
+.bk-app .bk-stepper-label { font-size: 14px; }
+.bk-app .bk-stepper-circle { font-size: 14px; }
+.bk-app .bk-label { font-size: 16px; }
+.bk-app .bk-hint { font-size: 14px; line-height: 1.45; }
+.bk-app .bk-svc-name { font-size: 18px; }
+.bk-app .bk-popular { font-size: 12px; }
+.bk-app .bk-svc-desc { font-size: 15px; }
+.bk-app .bk-svc-eta,
+.bk-app .bk-svc-minimum { font-size: 14px; }
+.bk-app .bk-svc-price { font-size: 20px; }
+.bk-app .bk-svc-price small { font-size: 14px; }
+.bk-app .bk-summary-heading { font-size: 20px; }
+.bk-app .bk-summary-state { font-size: 14px; }
+.bk-app .bk-summary-name { font-size: 16px; }
+.bk-app .bk-summary-price { font-size: 15px; }
+.bk-app .bk-summary-note { font-size: 14px; }
+.bk-app .bk-summary-list dt,
+.bk-app .bk-summary-list dd { font-size: 14px; }
+.bk-app .bk-calendar-header h3 { font-size: 20px; }
+.bk-app .bk-calendar-weekdays > span { font-size: 15px; }
+.bk-app .bk-calendar-day { font-size: 16px; }
+.bk-app .bk-calendar-selection { font-size: 14px; }
+.bk-app .bk-time-panel .bk-label { font-size: 17px; }
+.bk-app .bk-time-panel .bk-time,
+.bk-app .bk-time-panel .bk-time-value { font-size: 16px; }
+.bk-app .bk-time-panel .bk-time-period { font-size: 14px; }
+.bk-app .bk-counter button { font-size: 22px; }
+.bk-app .bk-counter output { font-size: 26px; }
+.bk-app .bk-counter-unit { font-size: 15px; }
+.bk-app .bk-counter .bk-weight-input {
+  width: 108px;
+  padding: 6px 8px;
+  border: 1.5px solid #dbe4ea;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f2a33;
+  font: inherit;
+  font-size: 26px;
+  font-weight: 800;
+  text-align: center;
+}
+.bk-app .bk-counter .bk-weight-input:focus-visible {
+  outline: 3px solid rgba(28, 142, 164, 0.25);
+  border-color: #1c8ea4;
+}
+.bk-app .bk-counter .bk-weight-input[aria-invalid="true"] { border-color: #b42318; }
+.bk-app .bk-counter .bk-weight-input::-webkit-outer-spin-button,
+.bk-app .bk-counter .bk-weight-input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+.bk-app .bk-counter .bk-weight-input { -moz-appearance: textfield; }
+.bk-app .bk-weight-error { margin: 8px 0 0; color: #b42318; font-size: 14px; }
+.bk-app .bk-addon-name { font-size: 15px; }
+.bk-app .bk-addon-price { font-size: 14px; }
+.bk-app .bk-totals .bk-line { font-size: 15px; }
+.bk-app .bk-totals .bk-line.total { font-size: 18px; }
+.bk-app .bk-totals .bk-line.total b { font-size: 22px; }
+.bk-app .bk-quote { font-size: 13px; }
+.bk-app .bk-note-title { font-size: 16px; }
+.bk-app .bk-note-text { font-size: 15px; }
+.bk-app .bk-pay-title { font-size: 17px; }
+.bk-app .bk-pay-desc { font-size: 15px; }
+.bk-app .bk-row dt { font-size: 15px; }
+.bk-app .bk-row dd { font-size: 16px; }
+.bk-app .bk-row dd small { font-size: 13px; }
+.bk-app .bk-notes-view { font-size: 15px; }
+.bk-app .bk-before-title { font-size: 17px; }
+.bk-app .bk-before li { font-size: 15px; }
+.bk-app .bk-next { font-size: 16px; }
+
+@media (max-width: 767px) {
+  .bk-app .bk-title { font-size: 22px; }
+  .bk-app .bk-sub { font-size: 13px; }
+  .bk-app .bk-heading { font-size: 20px; }
+  .bk-app .bk-lead { font-size: 14px; }
+  .bk-app .bk-page-content:not(.is-service-step) .bk-heading { font-size: 20px; }
+  .bk-app .bk-page-content:not(.is-service-step) .bk-lead { font-size: 14px; }
+  .bk-app .bk-page-content:not(.is-service-step) .bk-hint { font-size: 13px; }
+  .bk-app .bk-stepper-label { font-size: 11px; }
+  .bk-app .bk-stepper-item.current .bk-stepper-label { font-size: 11px; }
+  .bk-app .bk-stepper-circle { font-size: 13px; }
+  .bk-app .bk-label { font-size: 15px; }
+  .bk-app .bk-hint { font-size: 13px; }
+  .bk-app .bk-svc-name { font-size: 15px; }
+  .bk-app .bk-popular { font-size: 10px; }
+  .bk-app .bk-svc-desc {
+    font-size: 12px;
+    line-height: 1.3;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  .bk-app .bk-svc-eta,
+  .bk-app .bk-svc-minimum { font-size: 11px; }
+  .bk-app .bk-svc-price { font-size: 14px; }
+  .bk-app .bk-svc-price small { font-size: 12px; }
+  .bk-app .bk-summary-state { font-size: 12px; }
+  .bk-app .bk-summary-name { font-size: 15px; }
+  .bk-app .bk-summary-price,
+  .bk-app .bk-summary-empty .bk-summary-note { font-size: 13px; }
+  .bk-app .bk-calendar-header h3 { font-size: 19px; }
+  .bk-app .bk-calendar-weekdays > span { font-size: 14px; }
+  .bk-app .bk-calendar-day { font-size: 15px; }
+  .bk-app .bk-calendar-selection { font-size: 14px; }
+  .bk-app .bk-time-panel .bk-label { font-size: 16px; }
+  .bk-app .bk-time-panel .bk-time,
+  .bk-app .bk-time-panel .bk-time-value { font-size: 15px; }
+  .bk-app .bk-time-panel .bk-time-period { font-size: 13px; }
+  .bk-app .bk-counter .bk-weight-input { width: 96px; font-size: 23px; }
+  .bk-app .bk-weight-error { font-size: 13px; }
+  .bk-app .bk-addon-name { font-size: 14px; }
+  .bk-app .bk-addon-price { font-size: 13px; }
+  .bk-app .bk-pay-title { font-size: 16px; }
+  .bk-app .bk-pay-desc { font-size: 14px; }
+  .bk-app .bk-row dt { font-size: 14px; }
+  .bk-app .bk-row dd { font-size: 15px; }
+  .bk-app .bk-before li { font-size: 14px; }
+  .bk-app .bk-next { font-size: 15px; }
+}
+
+@media (max-width: 380px) {
+  .bk-app .bk-stepper-label { font-size: 10px; }
+  .bk-app .bk-stepper-item.current .bk-stepper-label { font-size: 10px; }
+  .bk-app .bk-svc-name { font-size: 13px; }
+  .bk-app .bk-svc-desc { font-size: 11px; }
+  .bk-app .bk-svc-eta { font-size: 10px; }
+  .bk-app .bk-svc-price { font-size: 13px; }
 }
 `;

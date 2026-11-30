@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Save } from 'lucide-react';
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import AdminLayout from '../../components/AdminLayout';
 import { PageHeader } from '../../components/shared';
 import { colors, typography, spacing } from '../../theme/tokens';
@@ -461,7 +460,7 @@ export default function ShopSettingsUpdated() {
               e.currentTarget.style.backgroundColor = colors.primary;
             }}
           >
-            <Save size={16} strokeWidth={1.5} />
+            <PictureIcon name="save" size={16} />
             <span>Save Settings</span>
           </button>
         </div>

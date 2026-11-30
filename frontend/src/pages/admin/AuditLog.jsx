@@ -463,7 +463,7 @@ export default function AuditLog() {
                   disabled={page === 1}
                   onClick={() => setPage((p) => p - 1)}
                 >
-                  ← Prev
+                  <Icon name="arrow-left" size={14} /> Prev
                 </button>
                 <span className="al-pager-label">Page {page} of {pages}</span>
                 <button
@@ -490,7 +490,7 @@ export default function AuditLog() {
               className="al-panel-back"
               onClick={() => setDrawerOpen(false)}
             >
-              ← Back
+              <Icon name="arrow-left" size={16} /> Back
             </button>
             {drawerOpen && (
               <div className="al-backdrop" onClick={() => setDrawerOpen(false)} />

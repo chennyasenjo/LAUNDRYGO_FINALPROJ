@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { AdminPage, ConfirmModal, EmptyState, Field, Icon, Modal, Pill, getServicePicture, useToastState } from "./AdminUI";
-import { EST_OPTIONS, getOwnerServices, saveOwnerService, setOwnerServiceActive, deleteOwnerService, peso, validateServiceForm } from "../../services/adminService";
+import { useMemo, useState } from "react";
+import { AdminPage, ConfirmModal, EmptyState, Field, Icon, Modal, Pill, getServicePicture, useStore, useToastState } from "./AdminUI";
+import { EST_OPTIONS, getServices, peso, saveService, setServiceActive, deleteService, validateServiceForm } from "../../services/adminService";
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — JSX  (what you see on the screen)       ║
@@ -15,25 +15,12 @@ const FILTERS = [
 ];
 
 export default function ServicesPrices() {
-  const [services, setServices] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
+  const services = useStore(getServices);
   const [toastEl, toast] = useToastState();
 
   const [filter,  setFilter]  = useState("all");
   const [modal,   setModal]   = useState(null); // { service } — service is null when adding
   const [confirm, setConfirm] = useState(null); // { type: "deactivate" | "delete", service }
-
-  const refreshServices = useCallback(async () => {
-    setLoadError("");
-    try { setServices(await getOwnerServices()); }
-    catch (error) { setLoadError(error.message || "Could not load services."); }
-    finally { setLoading(false); }
-  }, []);
-  useEffect(() => {
-    const timer = window.setTimeout(refreshServices, 0);
-    return () => window.clearTimeout(timer);
-  }, [refreshServices]);
 
   const activeCount = services.filter((s) => s.active).length;
   const counts = { all: services.length, active: activeCount, inactive: services.length - activeCount };
@@ -41,38 +28,34 @@ export default function ServicesPrices() {
     filter === "all" || (filter === "active" ? s.active : !s.active)
   );
 
-  async function activate(service) {
-    try {
-      await setOwnerServiceActive(service.id, true);
-      await refreshServices();
-      toast(service.name + " is active.");
-    } catch (error) { toast(error.message || "Could not activate service.", "error"); }
+  function activate(service) {
+    const result = setServiceActive(service.id, true);
+    if (result.ok) toast(service.name + " is active.");
+    else toast(result.error, "error");
   }
 
-  async function handleConfirm() {
+  function handleConfirm() {
     if (!confirm) return;
-    const current = confirm;
-    setConfirm(null);
-    try {
-      if (current.type === "delete") {
-        await deleteOwnerService(current.service.id);
-        toast(current.service.name + " deleted.");
-      } else {
-        await setOwnerServiceActive(current.service.id, false);
-        toast(current.service.name + " is now inactive.");
-      }
-      await refreshServices();
-    } catch (error) {
-      toast(error.message || "Could not update service.", "error");
+    
+    if (confirm.type === "delete") {
+      const result = deleteService(confirm.service.id);
+      if (result.ok) toast(confirm.service.name + " deleted.");
+      else toast(result.error, "error");
+    } else {
+      const result = setServiceActive(confirm.service.id, false);
+      if (result.ok) toast(confirm.service.name + " is now inactive.");
+      else toast(result.error, "error");
     }
+    setConfirm(null);
   }
 
   return (
     <AdminPage
       title="Services & Prices"
-      subtitle={loading ? "Loading services…" : activeCount + (activeCount === 1 ? " active service" : " active services")}
+      subtitle={activeCount + (activeCount === 1 ? " active service" : " active services")}
+      className="admin-services-page"
       actions={
-        <button type="button" className="ad-btn primary" onClick={() => setModal({ service: null })}>
+        <button type="button" className="ad-btn primary ad-service-add-btn" onClick={() => setModal({ service: null })}>
           <Icon name="plus" /> Add service
         </button>
       }
@@ -94,11 +77,7 @@ export default function ServicesPrices() {
       </div>
 
       {/* Service list */}
-      {loadError ? (
-        <div className="ad-error" role="alert">{loadError} <button type="button" className="ad-btn ghost small" onClick={refreshServices}>Retry</button></div>
-      ) : loading ? (
-        <p className="ad-hint" role="status">Loading services…</p>
-      ) : list.length === 0 ? (
+      {list.length === 0 ? (
         <div style={{ marginTop: 14 }}>
           <EmptyState title="No services here" text="Add a service or change the filter." />
         </div>
@@ -106,20 +85,35 @@ export default function ServicesPrices() {
         <div className="ad-services">
           {list.map((s) => (
             <article key={s.id} className={"ad-card ad-service" + (s.active ? "" : " is-off")}>
-              <ServicePhoto key={s.photo} url={s.photo} name={s.name} />
+              <ServicePhoto key={`${s.id}-${s.photo}-${s.name}`} url={s.photo} name={s.name} />
               <div className="ad-service-body">
                 <div className="ad-service-top">
                   <h3>{s.name}</h3>
-                  <span className="ad-service-price">{peso(s.pricePerKg)}/kg</span>
                 </div>
-                <p className="ad-text" style={{ marginTop: 0 }}>
+                <p className="ad-service-description">
                   {s.description}
                 </p>
-                <div className="ad-service-meta">
-                  <Pill tone={s.active ? "green" : "gray"}>{s.active ? "Active" : "Inactive"}</Pill>
-                  <span className="ad-muted">⏱ Est. {s.est}</span>
+                <div className="ad-service-price-row">
+                  <div>
+                    <span className="ad-service-price">{peso(s.pricePerKg)}/kg</span>
+                    <span className="ad-service-minimum">Minimum 0.5 kg</span>
+                  </div>
+                  <span className="ad-service-turnaround">
+                    <Icon name="clock" size={15} />
+                    {s.est || "Turnaround varies"}
+                  </span>
                 </div>
-                <div className="ad-btn-row">
+                <div className="ad-service-included">
+                  <h4>Included</h4>
+                  <div>
+                    <Icon name="check" size={15} />
+                    <span>{s.description}</span>
+                  </div>
+                </div>
+                <div className="ad-service-status">
+                  <Pill tone={s.active ? "green" : "gray"}>{s.active ? "Active" : "Inactive"}</Pill>
+                </div>
+                <div className="ad-service-actions">
                   <button type="button" className="ad-btn ghost small" onClick={() => setModal({ service: s })}>
                     <Icon name="edit" size={14} /> Edit
                   </button>
@@ -154,9 +148,7 @@ export default function ServicesPrices() {
           service={modal.service}
           services={services}
           onClose={() => setModal(null)}
-          onDone={async (message, form, editingId) => {
-            await saveOwnerService(form, editingId);
-            await refreshServices();
+          onDone={(message) => {
             setModal(null);
             toast(message);
           }}
@@ -186,20 +178,20 @@ export default function ServicesPrices() {
 
 /* ---------- Service photo ---------- */
 function ServicePhoto({ url, name = "" }) {
-  const [failed, setFailed] = useState(false);
-  // Prefer the stored photo URL; fall back to service-matched icon
-  const { icon } = getServicePicture(name);
-  const src = (url && !failed) ? url : icon;
+  const { icon, photo } = getServicePicture(name);
+  const sources = [...new Set([url, photo, icon].filter(Boolean))];
+  const [sourceIndex, setSourceIndex] = useState(0);
+  const src = sources[sourceIndex];
   
   if (src) {
     return (
       <div className="ad-service-photo">
         <img
           src={src}
-          alt=""
+          alt={`${name} service`}
           loading="lazy"
-          className={url && !failed ? undefined : "ad-icon"}
-          onError={() => setFailed(true)}
+          className={src === icon ? "ad-service-photo-icon" : undefined}
+          onError={() => setSourceIndex(index => index + 1)}
         />
       </div>
     );
@@ -232,9 +224,8 @@ function ServiceModal({ service, services, onClose, onDone }) {
   const [touched,      setTouched]      = useState({});
   const [submitted,    setSubmitted]    = useState(false);
   const [serverErrors, setServerErrors] = useState({});
+  const [photoFile,    setPhotoFile]    = useState(null);
   const [photoPreview, setPhotoPreview] = useState(form.photo || "");
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState("");
 
   const errors = useMemo(
     () => validateServiceForm(form, services, editingId),
@@ -267,6 +258,7 @@ function ServiceModal({ service, services, onClose, onDone }) {
       return;
     }
     
+    setPhotoFile(file);
     setServerErrors((s) => ({ ...s, photo: undefined }));
     
     // Create preview
@@ -279,23 +271,21 @@ function ServiceModal({ service, services, onClose, onDone }) {
   }
   
   function removePhoto() {
+    setPhotoFile(null);
     setPhotoPreview("");
     setForm((f) => ({ ...f, photo: "" }));
   }
 
-  async function submit(e) {
+  function submit(e) {
     e.preventDefault();
     setSubmitted(true);
     if (Object.keys(errors).length) return;
-    setSaving(true);
-    setSaveError("");
-    try {
-      await onDone(isEdit ? "Service updated." : "Service added.", form, editingId);
-    } catch (error) {
-      setSaveError(error.message || "Could not save service.");
-    } finally {
-      setSaving(false);
+    const result = saveService(form, editingId);
+    if (!result.ok) {
+      setServerErrors(result.errors || {});
+      return;
     }
+    onDone(isEdit ? "Service updated." : "Service added.");
   }
 
   return (
@@ -305,17 +295,16 @@ function ServiceModal({ service, services, onClose, onDone }) {
       onClose={onClose}
       footer={
         <>
-          <button type="button" className="ad-btn ghost" onClick={onClose} disabled={saving}>
+          <button type="button" className="ad-btn ghost" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" form="service-form" className="ad-btn primary" disabled={saving}>
-            {saving ? "Saving…" : "Save service"}
+          <button type="submit" form="service-form" className="ad-btn primary">
+            Save service
           </button>
         </>
       }
     >
       <form id="service-form" onSubmit={submit} noValidate>
-        {saveError && <p className="ad-error" role="alert">{saveError}</p>}
         <div className="ad-form-grid">
           <div className="full">
             <Field
