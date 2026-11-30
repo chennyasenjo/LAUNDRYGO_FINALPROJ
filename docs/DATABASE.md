@@ -1,6 +1,6 @@
 # LaundryGo database: ERD and data dictionary
 
-This document describes the existing SQL Server schema consumed by the active Node.js API in `backend/src`. Verify the schema against the target SQL Server instance before final submission.
+This document reflects the active EF Core model in `backend/LaundryGo.Api/Data/LaundryGoDbContext.cs`. Verify it against the target SQL Server after migrations before final submission.
 
 ```mermaid
 erDiagram

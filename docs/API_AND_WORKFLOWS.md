@@ -1,6 +1,6 @@
 # API and workflow reference
 
-The active API is the Node.js/Express project in `backend/src`; it uses the `mssql` driver, SQL Server, HttpOnly cookie authentication, and Swagger UI in Development. Requests from Vite use the `/api` development proxy to port 5155.
+The active API is the .NET 8 project `backend/LaundryGo.Api`; it uses EF Core SQL Server, cookie authentication, and Swagger in Development. Requests from Vite use the `/api` development proxy.
 
 ## Endpoints
 
@@ -46,7 +46,7 @@ The active API is the Node.js/Express project in `backend/src`; it uses the `mss
 sequenceDiagram
     actor Customer
     participant UI as React customer UI
-    participant API as Node.js/Express API
+    participant API as ASP.NET API
     participant DB as SQL Server
     actor Staff
     Customer->>UI: Choose one service, weight estimate, add-ons, time, payment method
@@ -67,7 +67,7 @@ Staff records the walk-in customer's name and optional phone, selects one active
 
 ## Important implementation boundaries
 
-- Password reset is mapped to the active SQL Server API. Configure SMTP/Twilio delivery and a random 32+ byte `PASSWORD_RESET_CODE_PEPPER` in `backend/.env`; unconfigured delivery returns a graceful 503.
+- Password reset is mapped to the active SQL Server API. Configure SMTP/Twilio delivery and a random 32+ byte `PasswordReset:CodePepper` in user-secrets/environment; unconfigured delivery returns a graceful 503.
 - The Reports screen uses the Owner report endpoint. Other Owner/Admin pages, including dashboards, service editor, shop settings, and audit-log screen, still need to be connected to persisted API data as shown in the traceability checklist.
 - The customer sees a one-time QR and a manual-token fallback. Staff scans with the camera or enters the token; server-side redemption remains one-time and role-restricted.
-- Owner bootstrap secrets belong in `backend/.env` or deployment environment variables; never put them in a `VITE_` variable.
+- Owner bootstrap secrets belong in API user-secrets/deployment variables; never put them in a `VITE_` variable.

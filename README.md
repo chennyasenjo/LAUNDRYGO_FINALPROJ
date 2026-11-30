@@ -1,33 +1,47 @@
 # LaundryGo
 
-LaundryGo is a QR-assisted laundry booking and shop workflow application. Its technology stack follows the project guideline: **React + Vite**, **Node.js + Express**, and a relational database. This project uses SQL Server, which is permitted by the guideline's “any relational DBMS” option.
+LaundryGo is a QR-assisted laundry booking and shop workflow application. The repository contains a React/Vite frontend and an ASP.NET Core 8 Web API using Entity Framework Core and SQL Server.
 
 ## Run locally
 
-Prerequisites: Node.js 22.13 or later, npm, and SQL Server. The Express API runs from `backend/`.
+Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separate development database).
 
-1. Create a local API environment file:
-
-   ```powershell
-   cd backend
-   Copy-Item .env.example .env
-   ```
-
-   Edit `backend/.env` with your SQL Server instance, database, SQL-auth login/password, and separate random secrets of at least 32 characters. Never commit `.env`. If SQL Server is currently in Windows-only authentication mode, enable SQL Server and Windows Authentication (mixed mode), restart the SQL Server service, then run `database/grant_laundrygo_api.sql` in SSMS after replacing its password placeholder with the same strong password used in `.env`. The script creates a limited API login and grants permissions only to the LaundryGo tables it uses. You may use another SQL login if it has the required table permissions.
-
-   For a named instance, enable TCP/IP. If SQL Server Browser is unavailable, configure a fixed TCP port under **SQL Server Configuration Manager → SQL Server Network Configuration → Protocols for `<instance>` → TCP/IP → IP Addresses → IPAll**. Clear **TCP Dynamic Ports**, set **TCP Port**, restart that SQL Server instance, and put the same port in `DB_PORT`. When `DB_PORT` is set, the API connects directly and ignores `DB_INSTANCE`.
-
-2. Install and start the API:
+1. Configure the API connection string using .NET user secrets from `backend/LaundryGo.Api`:
 
    ```powershell
-   cd backend
-   npm install
-   npm run dev
+   dotnet user-secrets init
+   dotnet user-secrets set "ConnectionStrings:LaundryGo" "Server=<server>;Database=<database>;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True"
    ```
 
-   The API listens on `http://localhost:5155`. Swagger is available at `http://localhost:5155/swagger` in development. The API expects the LaundryGo SQL Server schema to have already been created; it does not apply EF migrations or create/seed the database at startup.
+   The checked-in development settings currently target the project author's local SQL Express instance. Override that value on each machine; do not commit credentials or production connection strings.
 
-3. In a second terminal, start the frontend:
+2. Start the API and apply its EF Core migrations:
+
+   ```powershell
+   dotnet tool install --global dotnet-ef --version "8.0.*"
+   cd backend/LaundryGo.Api
+   dotnet ef database update
+   dotnet run
+   ```
+
+   Swagger is enabled in Development. The frontend Vite server proxies `/api` to `http://localhost:5148`.
+
+3. To enable password-reset delivery, configure secrets locally (do not commit them). Email example:
+
+   ```powershell
+   cd backend/LaundryGo.Api
+   dotnet user-secrets set "PasswordReset:CodePepper" "<random secret with at least 32 bytes>"
+   dotnet user-secrets set "Email:SmtpHost" "<smtp-host>"
+   dotnet user-secrets set "Email:SmtpPort" "587"
+   dotnet user-secrets set "Email:FromAddress" "<verified-sender-address>"
+   dotnet user-secrets set "Email:SmtpUsername" "<smtp-username>"
+   dotnet user-secrets set "Email:SmtpPassword" "<smtp-password-or-app-password>"
+   dotnet user-secrets set "Email:EnableSsl" "true"
+   ```
+
+   SMS can be configured with `Twilio:AccountSid`, `Twilio:AuthToken`, and `Twilio:FromNumber`. After configuring a provider and pepper, start the API and request a reset for a test account you control, confirm the message arrives, and complete the reset. The route returns a generic response for unknown accounts, enforces expiry/cooldown/attempt limits and API rate limiting, and returns 503 when delivery is not configured. Provider credentials are not currently present in this checkout's user-secrets store, so real delivery still needs setup and a test.
+
+4. In a second terminal, start the frontend:
 
    ```powershell
    cd frontend
@@ -35,19 +49,17 @@ Prerequisites: Node.js 22.13 or later, npm, and SQL Server. The Express API runs
    npm run dev
    ```
 
-   Vite proxies `/api` requests to the Node API on port 5155. Open the URL printed by Vite (normally `http://localhost:5173`).
+   Open the URL printed by Vite (normally `http://localhost:5173`).
 
-4. Optional password-reset delivery: configure SMTP variables (`EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USERNAME`, `EMAIL_SMTP_PASSWORD`, `EMAIL_FROM`) or Twilio variables in `backend/.env`. Set a unique random `PASSWORD_RESET_CODE_PEPPER`; delivery is not available until a provider is configured.
-
-## Application areas
+## Active application areas
 
 - Customer: registration/login, service selection, booking, order tracking, notifications, pickup token, and profile.
 - Staff: dashboard, queue, order processing, pickup verification, customer lookup, and notifications.
 - Owner: dashboard, order queue, payments, notifications, audit log, account management, service pricing, reports, and shop settings.
 
-Server authorization restricts owner endpoints to owners, staff workflow endpoints to staff/owners, and customer order endpoints to customers. Frontend route guards are supplemental and do not replace API authorization.
+The role guard is enforced in both the frontend routes and API endpoints. Owner endpoints require the `owner` role; staff endpoints allow `staff` and `owner`; customer order endpoints require `customer`.
 
-## References
+## API and schema references
 
 - [API and workflow reference](docs/API_AND_WORKFLOWS.md)
 - [Database ERD and data dictionary](docs/DATABASE.md)
@@ -55,11 +67,16 @@ Server authorization restricts owner endpoints to owners, staff workflow endpoin
 - [Architecture and deployment notes](docs/ARCHITECTURE.md)
 - [Project risks, ethics, and analysis](docs/PROJECT_ANALYSIS.md)
 
-## Integration boundaries and security
+## Current integration boundaries
 
-The customer ordering, staff order-processing, notifications, authentication, owner account provisioning, pickup-token redemption, password reset, reports, Services & Prices editor, and Audit Log use the API. Some dashboards and shop settings still use local demonstration data. Service photos remain browser-cached because the API does not persist image files.
+The customer ordering, staff order-processing, notifications, account authentication, owner account provisioning, pickup-token redemption, password reset, reports, Services & Prices editor, and Audit Log view use the API. Service photos remain cached in the current browser because the service API does not store image files; service names, descriptions, prices, turnaround times, and active state are persisted in SQL Server. Owner dashboards and shop settings still use local demonstration data. Password reset requires configured SMTP/Twilio credentials and a code pepper; these are not present in this checkout's user-secrets store. Public deployment URLs, instructor approval of the LaundryGo topic, and usability-study evidence must be supplied by the team; this repository does not claim those have been completed.
 
-The Node API uses HttpOnly authentication cookies, role checks, parameterized SQL queries, bcrypt password hashing, expiring one-time pickup tokens, request-origin checks, security headers, rate limits, and audit records. Use HTTPS for deployment, keep server secrets out of Vite variables, apply least-privilege database access, and maintain tested database backups. Replace development contact details with synthetic data before screenshots or presentations.
+## Security notes
+
+- Never commit `.env`, connection strings, bootstrap keys, mail/SMS credentials, or real customer exports.
+- Keep the owner bootstrap key in API user secrets or deployment environment variables. Do not prefix server secrets with `VITE_`.
+- Use synthetic accounts and customer data in demos. Replace any real contact information in development databases before screenshots or presentations.
+- Use HTTPS in deployment. The API uses an HttpOnly authentication cookie and role-based endpoint authorization.
 
 ## Team
 
