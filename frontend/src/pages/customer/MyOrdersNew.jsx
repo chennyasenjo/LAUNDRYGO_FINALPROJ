@@ -1,29 +1,58 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import QRCode from 'qrcode';
+import { QrCode, X } from 'lucide-react';
 import CustomerLayout from '../../components/CustomerLayout.jsx';
-import { useStore } from '../admin/AdminUI.jsx';
+import { getServicePicture, useStore } from '../admin/AdminUI.jsx';
 import { getOrders } from '../../services/adminService.js';
 import { getCurrentCustomer } from '../../services/authService.js';
+import CustomerPageHeader from '../../components/CustomerPageHeader.jsx';
+import './MyOrdersNew.css';
 
 const isComplete = order => ['Released', 'Rejected'].includes(order.status);
 const statusClass = status => ({
-  'Pending Approval': 'bg-amber-50 text-amber-700',
-  Received: 'bg-blue-50 text-blue-700',
-  Weighed: 'bg-blue-50 text-blue-700',
-  Paid: 'bg-emerald-50 text-emerald-700',
-  Washing: 'bg-cyan-50 text-cyan-700',
-  Drying: 'bg-cyan-50 text-cyan-700',
-  Folding: 'bg-cyan-50 text-cyan-700',
-  'Ready for Pickup': 'bg-violet-50 text-violet-700',
-  Released: 'bg-emerald-50 text-emerald-700',
-  Rejected: 'bg-rose-50 text-rose-700',
-}[status] || 'bg-slate-100 text-slate-700');
+  'Pending Approval': 'pending',
+  Received: 'in-progress',
+  Weighed: 'in-progress',
+  Paid: 'in-progress',
+  Washing: 'in-progress',
+  Drying: 'in-progress',
+  Folding: 'in-progress',
+  'Ready for Pickup': 'ready',
+  Released: 'complete',
+  Rejected: 'rejected',
+}[status] || 'in-progress');
+
+function OrderServiceImage({ service }) {
+  const { icon, photo } = getServicePicture(service);
+  const [imageType, setImageType] = useState(photo ? 'photo' : icon ? 'icon' : 'placeholder');
+
+  if (imageType === 'placeholder') {
+    return (
+      <div className="customer-order-card__image-fallback" role="img" aria-label={`${service} image unavailable`}>
+        Image unavailable
+      </div>
+    );
+  }
+
+  return (
+    <div className="customer-order-card__image">
+      <img
+        src={imageType === 'photo' ? photo : icon}
+        alt={imageType === 'photo' ? `${service} service` : `${service} service icon`}
+        onError={() => setImageType(imageType === 'photo' && icon ? 'icon' : 'placeholder')}
+      />
+    </div>
+  );
+}
 
 export default function MyOrdersNew() {
   const navigate = useNavigate();
   const allOrders = useStore(getOrders);
   const [customer, setCustomer] = useState(null);
   const [activeTab, setActiveTab] = useState('all');
+  const [qrOrder, setQrOrder] = useState(null);
+  const [qrResult, setQrResult] = useState({ orderId: '', image: '', error: '' });
 
   useEffect(() => {
     let active = true;
@@ -42,15 +71,56 @@ export default function MyOrdersNew() {
   const activeOrders = orders.filter(order => !isComplete(order));
   const completedOrders = orders.filter(isComplete);
   const shown = activeTab === 'active' ? activeOrders : activeTab === 'completed' ? completedOrders : orders;
+  const selectedQrOrder = qrOrder && orders.find(order => order.id === qrOrder.id);
+
+  useEffect(() => {
+    if (!selectedQrOrder || isComplete(selectedQrOrder)) return undefined;
+
+    let active = true;
+    const orderId = selectedQrOrder.id;
+    const qrValue = `${window.location.origin}/orders/${encodeURIComponent(orderId)}`;
+    QRCode.toDataURL(qrValue, {
+      errorCorrectionLevel: 'M',
+      margin: 2,
+      width: 240,
+      color: { dark: '#092A30', light: '#FFFFFF' },
+    }).then(image => {
+      if (active) setQrResult({ orderId, image, error: '' });
+    }).catch(error => {
+      if (active) {
+        setQrResult({
+          orderId,
+          image: '',
+          error: error instanceof Error ? error.message : 'QR code could not be generated.',
+        });
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedQrOrder]);
+
+  const qrImage = selectedQrOrder && qrResult.orderId === selectedQrOrder.id ? qrResult.image : '';
+  const qrError = selectedQrOrder && qrResult.orderId === selectedQrOrder.id ? qrResult.error : '';
+
+  useEffect(() => {
+    if (!selectedQrOrder) return undefined;
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') setQrOrder(null);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [selectedQrOrder]);
 
   return (
     <CustomerLayout>
-      <header className="bg-gradient-to-br from-[#1E9FB4] to-[#178CA0] text-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-8 sm:px-6 md:py-10 lg:px-8">
-          <div><h1 className="my-0 text-xl font-bold text-white md:text-2xl">My orders</h1><p className="mt-1 text-xs text-white/85">{activeOrders.length} active, {completedOrders.length} completed</p></div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <CustomerPageHeader
+        title="My orders"
+        subtitle={`${activeOrders.length} active, ${completedOrders.length} completed`}
+        showBookNow={false}
+      />
+      <main className="customer-orders-content mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="customer-orders-tabs mb-6 flex flex-wrap gap-2" role="group" aria-label="Filter orders">
           {[['all', `All (${orders.length})`], ['active', `Active (${activeOrders.length})`], ['completed', `Completed (${completedOrders.length})`]].map(([key, label]) => (
             <button
@@ -64,26 +134,101 @@ export default function MyOrdersNew() {
             </button>
           ))}
         </div>
-        {!customer ? <div className="rounded-xl border bg-white p-12 text-center text-slate-600">Loading your orders…</div>
-          : shown.length ? <div className="ptbl-wrap customer-orders-table-wrap bg-white">
-            <div className="hidden overflow-x-auto lg:block"><table className="ptbl-table">
-              <thead><tr className="text-left text-xs text-white"><th className="px-6 py-3">Order</th><th className="px-6 py-3">Service</th><th className="px-6 py-3">Weight</th><th className="px-6 py-3">Status</th><th className="px-6 py-3 text-right">Total</th><th className="px-6 py-3 text-right">Action</th></tr></thead>
-              <tbody>{shown.map(order => <tr key={order.id} className="border-b last:border-0">
-                <td className="px-6 py-4"><b>#{order.id}</b><small className="mt-1 block text-xs text-slate-500">{new Date(order.createdAt).toLocaleDateString()}</small></td>
-                <td className="px-6 py-4">{order.service}</td>
-                <td className="px-6 py-4">{order.weight ? `${order.weight} kg` : `~${order.estWeight || '—'} kg`}</td>
-                <td className="px-6 py-4"><span className={`ptbl-order-status rounded-full px-2.5 py-1 text-xs font-medium ${statusClass(order.status)}`}>{order.status}</span></td>
-                <td className="px-6 py-4 text-right">₱{Number(order.total || 0).toFixed(2)}</td>
-                <td className="px-6 py-4 text-right"><button type="button" className="font-semibold text-[#0E7490]" onClick={() => navigate(`/orders/${encodeURIComponent(order.id)}`)}>Track order</button></td>
-              </tr>)}</tbody>
-            </table></div>
-            <div className="divide-y divide-slate-100 lg:hidden">{shown.map(order => <button type="button" key={order.id} onClick={() => navigate(`/orders/${encodeURIComponent(order.id)}`)} className="block w-full p-4 text-left">
-              <div className="flex items-start justify-between gap-3"><span><b>#{order.id}</b><small className="mt-1 block text-xs text-slate-500">{new Date(order.createdAt).toLocaleDateString()}</small></span><b>₱{Number(order.total || 0).toFixed(2)}</b></div>
-              <p className="my-2 text-sm text-slate-700">{order.service} · {order.weight ? `${order.weight} kg` : `~${order.estWeight || '—'} kg`}</p>
-              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusClass(order.status)}`}>{order.status}</span>
-            </button>)}</div>
-          </div> : <div className="rounded-xl border border-[#D5EEF1] bg-white p-12 text-center shadow-sm"><h2 className="text-lg font-semibold">{activeTab === 'completed' ? 'No completed orders' : activeTab === 'active' ? 'No active orders' : 'No orders yet'}</h2><p className="my-3 text-sm text-slate-600">Your bookings will appear here and update automatically.</p><button type="button" className="rounded-lg bg-[#0E7490] px-5 py-2.5 text-sm font-semibold text-white" onClick={() => navigate('/book')}>Book a service</button></div>}
+        {!customer ? <div className="customer-orders-empty" role="status">Loading your orders…</div>
+          : shown.length ? <div className="customer-orders-list">
+            {shown.map(order => {
+              const isReady = order.status === 'Ready for Pickup';
+              const orderIsActive = !isComplete(order);
+              const weight = order.weight ? `${order.weight} kg` : `~${order.estWeight || '—'} kg`;
+
+              return (
+                <article className="customer-order-card" key={order.id}>
+                  <OrderServiceImage key={order.service} service={order.service} />
+                  <div className="customer-order-card__body">
+                    <div className="customer-order-card__top">
+                      <div className="customer-order-card__identity">
+                        <h2>#{order.id}</h2>
+                        {order.status === 'Pending Approval' && <span className="customer-order-card__tag">BOOKING</span>}
+                      </div>
+                      <strong className="customer-order-card__total">₱{Number(order.total || 0).toFixed(2)}</strong>
+                    </div>
+                    <p className="customer-order-card__details">{weight} · {order.service}</p>
+                    <div className="customer-order-card__status-row">
+                      <span className={`customer-order-card__status ${statusClass(order.status)}`}>{order.status}</span>
+                      <time dateTime={order.createdAt}>{new Date(order.createdAt).toLocaleDateString()}</time>
+                    </div>
+                    <div className="customer-order-card__actions">
+                      <button
+                        type="button"
+                        className={`customer-order-card__track${isReady ? ' ready' : ''}`}
+                        onClick={() => navigate(`/orders/${encodeURIComponent(order.id)}`)}
+                      >
+                        {isReady ? 'READY FOR PICKUP ✓' : order.status === 'Pending Approval' ? 'TRACK BOOKING' : 'TRACK ORDER'}
+                      </button>
+                      {orderIsActive && (
+                        <button
+                          type="button"
+                          className="customer-order-card__qr"
+                          onClick={() => setQrOrder(order)}
+                          aria-label={`Show tracking QR code for order ${order.id}`}
+                        >
+                          <QrCode size={22} aria-hidden="true" />
+                          <span>QR</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div> : <div className="customer-orders-empty"><h2>{activeTab === 'completed' ? 'No completed orders' : activeTab === 'active' ? 'No active orders' : 'No orders yet'}</h2><p>Your bookings will appear here and update automatically.</p><button type="button" onClick={() => navigate('/book')}>Book a service</button></div>}
       </main>
+      {selectedQrOrder && (
+        <div className="customer-qr-backdrop" role="presentation" onClick={() => setQrOrder(null)}>
+          <section
+            className="customer-qr-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="customer-qr-title"
+            onClick={event => event.stopPropagation()}
+          >
+            <div className="customer-qr-dialog__header">
+              <div>
+                <h2 id="customer-qr-title">Order tracking QR</h2>
+                <p>#{selectedQrOrder.id}</p>
+              </div>
+              <button type="button" onClick={() => setQrOrder(null)} aria-label="Close QR code">
+                <X size={24} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="customer-qr-image">
+              {qrImage ? <img src={qrImage} alt={`Order tracking QR code for ${selectedQrOrder.id}`} />
+                : qrError ? <p role="alert">QR code could not be generated. {qrError}</p>
+                  : <p role="status">Generating QR code…</p>}
+            </div>
+            <dl className="customer-qr-details" aria-live="polite">
+              <div><dt>Order</dt><dd>#{selectedQrOrder.id}</dd></div>
+              <div><dt>Customer</dt><dd>{customer?.name || 'Customer'}</dd></div>
+              <div><dt>Service</dt><dd>{selectedQrOrder.weight ? `${selectedQrOrder.weight} kg · ` : ''}{selectedQrOrder.service}</dd></div>
+              <div><dt>Status</dt><dd className={statusClass(selectedQrOrder.status)}>{selectedQrOrder.status}</dd></div>
+              <div><dt>Payment</dt><dd>{selectedQrOrder.payment?.state === 'paid' ? 'Paid' : 'Not paid'}</dd></div>
+              <div><dt>Last updated</dt><dd>{new Date(selectedQrOrder.updatedAt || selectedQrOrder.createdAt).toLocaleString()}</dd></div>
+            </dl>
+            <p className="customer-qr-note">
+              {selectedQrOrder.status === 'Released'
+                ? 'This order has been released. Its QR code can no longer be used for pickup.'
+                : selectedQrOrder.status === 'Rejected'
+                  ? 'This booking was rejected. Its QR code can no longer be used for pickup.'
+                : selectedQrOrder.status === 'Ready for Pickup' && selectedQrOrder.payment?.state === 'paid'
+                ? 'Present this QR code when claiming your laundry.'
+                : selectedQrOrder.status === 'Ready for Pickup'
+                  ? 'Payment must be confirmed before this order can be released.'
+                  : 'Use this code to identify your order. Pickup is available once the order is ready and paid.'}
+            </p>
+            <button type="button" className="customer-qr-done" onClick={() => setQrOrder(null)}>DONE</button>
+          </section>
+        </div>
+      )}
     </CustomerLayout>
   );
 }

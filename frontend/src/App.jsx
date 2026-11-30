@@ -24,6 +24,7 @@ import StaffLayout from "./pages/staff/StaffLayout.jsx";
 // ── Admin / Owner pages ──────────────────────────────
 import Dashboard          from "./pages/admin/Dashboard.jsx";
 import Queue              from "./pages/admin/Queue.jsx";
+import PickupVerification from "./pages/admin/PickupVerification.jsx";
 import OrderManage        from "./pages/admin/OrderManage.jsx";
 import Payments           from "./pages/admin/Payments.jsx";
 import AdminNotifications from "./pages/admin/Notifications.jsx";
@@ -80,6 +81,7 @@ export default function App() {
       <Route path="/admin/dashboard"     element={<AdminRoute><Dashboard /></AdminRoute>} />
       <Route path="/admin/orders"        element={<AdminRoute><Queue /></AdminRoute>} />
       <Route path="/admin/orders/:id"    element={<AdminRoute><OrderManage /></AdminRoute>} />
+      <Route path="/admin/pickup"        element={<AdminRoute><PickupVerification /></AdminRoute>} />
       <Route path="/admin/payments"      element={<AdminRoute><Payments /></AdminRoute>} />
       <Route path="/admin/notifications" element={<AdminRoute><AdminNotifications /></AdminRoute>} />
       <Route path="/admin/audit-log"     element={<AdminRoute><AuditLog /></AdminRoute>} />

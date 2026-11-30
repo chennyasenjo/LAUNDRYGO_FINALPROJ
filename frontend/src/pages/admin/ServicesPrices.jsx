@@ -53,8 +53,9 @@ export default function ServicesPrices() {
     <AdminPage
       title="Services & Prices"
       subtitle={activeCount + (activeCount === 1 ? " active service" : " active services")}
+      className="admin-services-page"
       actions={
-        <button type="button" className="ad-btn primary" onClick={() => setModal({ service: null })}>
+        <button type="button" className="ad-btn primary ad-service-add-btn" onClick={() => setModal({ service: null })}>
           <Icon name="plus" /> Add service
         </button>
       }
@@ -84,20 +85,35 @@ export default function ServicesPrices() {
         <div className="ad-services">
           {list.map((s) => (
             <article key={s.id} className={"ad-card ad-service" + (s.active ? "" : " is-off")}>
-              <ServicePhoto key={s.photo} url={s.photo} name={s.name} />
+              <ServicePhoto key={`${s.id}-${s.photo}-${s.name}`} url={s.photo} name={s.name} />
               <div className="ad-service-body">
                 <div className="ad-service-top">
                   <h3>{s.name}</h3>
-                  <span className="ad-service-price">{peso(s.pricePerKg)}/kg</span>
                 </div>
-                <p className="ad-text" style={{ marginTop: 0 }}>
+                <p className="ad-service-description">
                   {s.description}
                 </p>
-                <div className="ad-service-meta">
-                  <Pill tone={s.active ? "green" : "gray"}>{s.active ? "Active" : "Inactive"}</Pill>
-                  <span className="ad-muted">⏱ Est. {s.est}</span>
+                <div className="ad-service-price-row">
+                  <div>
+                    <span className="ad-service-price">{peso(s.pricePerKg)}/kg</span>
+                    <span className="ad-service-minimum">Minimum 0.5 kg</span>
+                  </div>
+                  <span className="ad-service-turnaround">
+                    <Icon name="clock" size={15} />
+                    {s.est || "Turnaround varies"}
+                  </span>
                 </div>
-                <div className="ad-btn-row">
+                <div className="ad-service-included">
+                  <h4>Included</h4>
+                  <div>
+                    <Icon name="check" size={15} />
+                    <span>{s.description}</span>
+                  </div>
+                </div>
+                <div className="ad-service-status">
+                  <Pill tone={s.active ? "green" : "gray"}>{s.active ? "Active" : "Inactive"}</Pill>
+                </div>
+                <div className="ad-service-actions">
                   <button type="button" className="ad-btn ghost small" onClick={() => setModal({ service: s })}>
                     <Icon name="edit" size={14} /> Edit
                   </button>
@@ -162,20 +178,20 @@ export default function ServicesPrices() {
 
 /* ---------- Service photo ---------- */
 function ServicePhoto({ url, name = "" }) {
-  const [failed, setFailed] = useState(false);
-  // Prefer the stored photo URL; fall back to service-matched icon
-  const { icon } = getServicePicture(name);
-  const src = (url && !failed) ? url : icon;
+  const { icon, photo } = getServicePicture(name);
+  const sources = [...new Set([url, photo, icon].filter(Boolean))];
+  const [sourceIndex, setSourceIndex] = useState(0);
+  const src = sources[sourceIndex];
   
   if (src) {
     return (
       <div className="ad-service-photo">
         <img
           src={src}
-          alt=""
+          alt={`${name} service`}
           loading="lazy"
-          className={url && !failed ? undefined : "ad-icon"}
-          onError={() => setFailed(true)}
+          className={src === icon ? "ad-service-photo-icon" : undefined}
+          onError={() => setSourceIndex(index => index + 1)}
         />
       </div>
     );

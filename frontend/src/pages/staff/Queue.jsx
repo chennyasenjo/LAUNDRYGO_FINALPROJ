@@ -58,7 +58,7 @@ function QueueCard({ order, onOpen, onAdvance, onScan }) {
       <div className="st-queue-service">
         {getServicePicture(order.service).icon
           ? <ServiceThumb name={order.service} className="st-queue-service-thumb" />
-          : <PortalIcon name="package" size={20} />}
+          : <PortalIcon name="package" size={20} scale={1} />}
         <span>{order.service}</span>
         <small>{order.weight ? `${order.weight} kg` : order.estWeight ? `~${order.estWeight} kg (estimate)` : 'Not weighed yet'}</small>
       </div>

@@ -26,7 +26,7 @@ function formatMoney(value) {
   return `₱${Number(value || 0).toFixed(2)}`;
 }
 
-export default function Pickup({ onScan, orders = [] }) {
+export default function Pickup({ onScan, orders = [], embedded = false }) {
   const [code, setCode] = useState('');
   const [candidate, setCandidate] = useState(null);
   const [result, setResult] = useState(null);
@@ -44,6 +44,31 @@ export default function Pickup({ onScan, orders = [] }) {
     .sort((a, b) => new Date(b.releasedAt) - new Date(a.releasedAt))
     .slice(0, 5),
   [orders]);
+  const liveCandidate = candidate
+    ? orders.find(order => order.id === candidate.id)
+    : null;
+  const candidateChanged = candidate && liveCandidate?.updatedAt !== candidate.updatedAt;
+  const candidateReady = Boolean(
+    candidate
+    && liveCandidate
+    && !candidateChanged
+    && liveCandidate.status === 'Ready for Pickup'
+    && liveCandidate.payment?.state === 'paid'
+  );
+  const currentResult = candidate && !candidateReady
+    ? {
+      ok: false,
+      result: liveCandidate?.status === 'Released' ? 'used' : 'not_ready',
+      order: liveCandidate || candidate,
+      message: !liveCandidate
+        ? 'This order is no longer available.'
+        : candidateChanged
+          ? 'This order changed after it was scanned. Scan it again to verify the latest information.'
+          : liveCandidate.status === 'Released'
+            ? 'This order has already been released.'
+            : `This order is now ${liveCandidate.status}.`,
+    }
+    : result;
 
   const verify = useCallback(rawCode => {
     const id = parsePickupCode(rawCode);
@@ -150,17 +175,17 @@ export default function Pickup({ onScan, orders = [] }) {
   }
 
   return (
-    <section className="st-page st-scan-page">
-      <header className="st-page-heading">
+    <section className={`st-page st-scan-page${embedded ? ' st-scan-page--embedded' : ''}`}>
+      {!embedded && <header className="st-page-heading">
         <div>
           <p className="st-eyebrow">ORDER HANDOFF</p>
-          <p className="st-scan-intro">
+          <p className="st-scan-intro" aria-live="polite">
             {readyOrders.length
               ? `${readyOrders.length} ${readyOrders.length === 1 ? 'order is' : 'orders are'} ready for pickup · scan a code or release from the list`
               : 'No paid orders are currently ready for pickup.'}
           </p>
         </div>
-      </header>
+      </header>}
 
       <div className="st-scan-layout">
         <section className="st-card st-scanner">
@@ -202,12 +227,12 @@ export default function Pickup({ onScan, orders = [] }) {
           </form>
           <p className="st-scan-hint">Accepts a LaundryGo pickup code or order link.</p>
 
-          {candidate && (
+          {candidateReady && (
             <div className="st-scan-result is-success" role="status">
-              <b>Order verified · {candidate.customer}</b>
-              <span>{candidate.service}{candidate.weight ? ` · ${candidate.weight} kg` : ''} · {formatMoney(candidate.total)} · Paid</span>
+              <b>Order verified · {liveCandidate.customer}</b>
+              <span>{liveCandidate.service}{liveCandidate.weight ? ` · ${liveCandidate.weight} kg` : ''} · {formatMoney(liveCandidate.total)} · Paid</span>
               <div className="st-scan-confirm-actions">
-                <button type="button" className="st-button st-button--primary" disabled={Boolean(busyOrderId)} onClick={() => release(candidate)}>
+                <button type="button" className="st-button st-button--primary" disabled={Boolean(busyOrderId)} onClick={() => release(liveCandidate)}>
                   Release order
                 </button>
                 <button type="button" className="st-button" onClick={() => { setCandidate(null); setResult(null); }}>
@@ -216,11 +241,11 @@ export default function Pickup({ onScan, orders = [] }) {
               </div>
             </div>
           )}
-          {result && !candidate && (
-            <div className={`st-scan-result ${result.ok ? 'is-success' : 'is-error'}`} role="status">
-              <b>{result.ok ? 'Pickup complete' : result.result === 'payment_required' ? 'Payment required' : 'Pickup not released'}</b>
-              <span>{result.message}</span>
-              {result.order && <small>#{result.order.id} · {result.order.customer}</small>}
+          {currentResult && !candidateReady && (
+            <div className={`st-scan-result ${currentResult.ok ? 'is-success' : 'is-error'}`} role="status">
+              <b>{currentResult.ok ? 'Pickup complete' : currentResult.result === 'payment_required' ? 'Payment required' : 'Pickup not released'}</b>
+              <span>{currentResult.message}</span>
+              {currentResult.order && <small>#{currentResult.order.id} · {currentResult.order.customer}</small>}
             </div>
           )}
         </section>

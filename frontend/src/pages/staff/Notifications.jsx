@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AnimatedIcon from '../../components/AnimatedIcon.jsx';
+import NotificationTable from '../../components/notifications/NotificationTable.jsx';
 import { FLOW, peso } from '../../services/adminService.js';
 import '../../styles/notifications.css';
 
@@ -17,15 +18,6 @@ function getType(title = '') {
   if (value.includes('ready') || value.includes('released')) return 'completed';
   if (value.includes('delay') || value.includes('correction')) return 'warning';
   return 'order';
-}
-
-function getIcon(type) {
-  return {
-    order: 'package',
-    payment: 'wallet',
-    completed: 'package-check',
-    warning: 'triangle-alert',
-  }[type] || 'bell';
 }
 
 function getIconColors(type) {
@@ -131,81 +123,50 @@ export default function Notifications({
 
   return (
     <section className="st-page notif-role-page">
-      <header className="st-page-heading notif-role-heading">
+      <header className="st-page-heading">
         <div>
-          <p className="st-eyebrow">STAFF UPDATES</p>
           <h1>Notifications</h1>
           <p className="st-muted">{unreadCount} unread, {actionCount} need action</p>
         </div>
-        {unreadCount > 0 && (
-          <button type="button" className="notif-mark-all" onClick={markAllRead}>
-            Mark all as read
-          </button>
-        )}
       </header>
 
-      <div className="notif-tabs" role="tablist" aria-label="Filter notifications">
-        {[
-          { key: 'all', label: 'All', count: items.length },
-          { key: 'unread', label: 'Unread', count: unreadCount },
-          { key: 'action', label: 'Needs action', count: actionCount },
-        ].map(tab => (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            aria-selected={filter === tab.key}
-            className={`notif-tab${filter === tab.key ? ' active' : ''}`}
-            onClick={() => setFilter(tab.key)}
-          >
-            {tab.label}<span className="notif-tab-badge">{tab.count}</span>
-          </button>
-        ))}
+      <div className="notif-role-controls">
+        {unreadCount > 0 && (
+          <div className="notif-customer-actions">
+            <button type="button" className="notif-mark-all" onClick={markAllRead}>
+              Mark all as read
+            </button>
+          </div>
+        )}
+
+        <div className="notif-tabs" role="tablist" aria-label="Filter notifications">
+          {[
+            { key: 'all', label: 'All', count: items.length },
+            { key: 'unread', label: 'Unread', count: unreadCount },
+            { key: 'action', label: 'Needs action', count: actionCount },
+          ].map(tab => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={filter === tab.key}
+              className={`notif-tab${filter === tab.key ? ' active' : ''}`}
+              onClick={() => setFilter(tab.key)}
+            >
+              {tab.label}<span className="notif-tab-badge">{tab.count}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="notif-layout">
         <div className="notif-list-panel">
-          {filtered.length === 0 ? (
-            <div className="notif-empty">
-              <AnimatedIcon name="bell" size={32} className="notif-empty-icon" />
-              <p className="notif-empty-text">No notifications</p>
-            </div>
-          ) : (
-            Object.entries(grouped).map(([group, groupItems]) => groupItems.length > 0 && (
-              <div key={group} className="notif-group">
-                <div className="notif-group-label">{group}</div>
-                {groupItems.map(item => {
-                  const colors = getIconColors(item.type);
-                  const isSelected = selected?.id === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={`notif-card${isSelected ? ' selected' : ''}${item.needsAction ? ' urgent' : ''}`}
-                      onClick={() => selectNotification(item)}
-                      aria-pressed={isSelected}
-                    >
-                      {item.needsAction && <span className="notif-card-accent" />}
-                      <span className="notif-card-icon" style={{ background: colors.bg, color: colors.color }}>
-                        <AnimatedIcon name={getIcon(item.type)} size={19} />
-                      </span>
-                      <span className="notif-card-body">
-                        <span className="notif-card-title">
-                          {!item.read && <span className="notif-unread-dot" />}
-                          <span className={item.read ? '' : 'is-unread'}>{item.title}</span>
-                        </span>
-                        <span className="notif-card-subtitle">
-                          {item.order?.customer || item.text}
-                          {item.orderId ? ` · #${item.orderId}` : ''}
-                        </span>
-                      </span>
-                      <time className="notif-card-time" dateTime={item.at}>{relativeTime(item.at)}</time>
-                    </button>
-                  );
-                })}
-              </div>
-            ))
-          )}
+          <NotificationTable
+            groups={Object.entries(grouped)}
+            selectedId={selected?.id}
+            onSelect={selectNotification}
+            getSummary={item => `${item.order?.customer || item.text}${item.orderId ? ` · #${item.orderId}` : ''}`}
+          />
         </div>
 
         <div className={`notif-detail-panel${mobileDetailOpen ? ' mobile-open' : ''}`}>

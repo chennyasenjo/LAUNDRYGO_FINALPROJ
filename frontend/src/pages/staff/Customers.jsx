@@ -28,6 +28,22 @@ function customerStatus(customer) {
   return { label: 'Returning', key: 'returning' };
 }
 
+function CustomerActions({ customer, onViewOrders, onClaimReward }) {
+  return (
+    <div className="st-customer-actions">
+      <button type="button" className="st-button" onClick={onViewOrders}>View orders</button>
+      <button
+        type="button"
+        className={`st-button ${customer.rewardReady ? 'st-button--primary' : ''}`}
+        disabled={!customer.rewardReady}
+        onClick={() => onClaimReward(customer.id)}
+      >
+        {customer.isClaimed ? 'Reward claimed' : customer.rewardReady ? 'Mark reward claimed' : 'Reward not ready'}
+      </button>
+    </div>
+  );
+}
+
 export default function Customers({ customers = [], orders = [], rewardClaims = [], onClaimReward }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -99,38 +115,34 @@ export default function Customers({ customers = [], orders = [], rewardClaims = 
             const progress = Math.min(customer.orders.length, 10);
             return (
               <article className="st-card st-customer-card" key={customer.id}>
-                <div className="st-customer-identity">
+                <header className="st-customer-card-header">
                   <span className="st-customer-avatar">{customer.name?.trim().charAt(0).toUpperCase() || '?'}</span>
                   <div className="st-customer-name">
                     <h2>{customer.name}</h2>
                     <p>{customer.phone || customer.email || 'No contact recorded'}</p>
                   </div>
                   <span className={`st-customer-badge st-customer-badge--${status.key}`}>{status.label}</span>
-                </div>
+                </header>
 
-                <div className="st-customer-stats">
-                  <span><b>{customer.orders.length}</b><small>Orders</small></span>
-                  <span><b>{customer.activeOrders}</b><small>Active</small></span>
-                  <span><b>{formatDate(customer.lastOrderAt)}</b><small>Last order</small></span>
-                </div>
-
-                <div className="st-customer-loyalty">
-                  <div><span>Loyalty progress</span><b>{progress}/10</b></div>
-                  <div className="st-customer-progress" role="progressbar" aria-label={`${customer.name} loyalty progress`} aria-valuemin="0" aria-valuemax="10" aria-valuenow={progress}>
-                    <i style={{ width: `${progress * 10}%` }} />
+                <div className="st-customer-card-body">
+                  <div className="st-customer-stats">
+                    <span><b>{customer.orders.length}</b><small>Orders</small></span>
+                    <span><b>{customer.activeOrders}</b><small>Active</small></span>
+                    <span><b>{formatDate(customer.lastOrderAt)}</b><small>Last order</small></span>
                   </div>
-                </div>
 
-                <div className="st-customer-actions">
-                  <button type="button" className="st-button" onClick={() => setSelected(customer.id)}>View orders</button>
-                  <button
-                    type="button"
-                    className={`st-button ${customer.rewardReady ? 'st-button--primary' : ''}`}
-                    disabled={!customer.rewardReady}
-                    onClick={() => onClaimReward(customer.id)}
-                  >
-                    {customer.isClaimed ? 'Reward claimed' : customer.rewardReady ? 'Mark reward claimed' : 'Reward not ready'}
-                  </button>
+                  <div className="st-customer-loyalty">
+                    <div><span>Loyalty progress</span><b>{progress}/10</b></div>
+                    <div className="st-customer-progress" role="progressbar" aria-label={`${customer.name} loyalty progress`} aria-valuemin="0" aria-valuemax="10" aria-valuenow={progress}>
+                      <i style={{ width: `${progress * 10}%` }} />
+                    </div>
+                  </div>
+
+                  <CustomerActions
+                    customer={customer}
+                    onViewOrders={() => setSelected(customer.id)}
+                    onClaimReward={onClaimReward}
+                  />
                 </div>
               </article>
             );

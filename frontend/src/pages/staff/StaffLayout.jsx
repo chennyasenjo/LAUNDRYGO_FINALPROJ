@@ -181,7 +181,7 @@ export default function StaffLayout() {
           const isActive = section === key || (key === 'profile' && section === 'more');
           return (
           <button type="button" className={isActive ? 'is-active' : ''} aria-current={isActive ? 'page' : undefined} key={key} onClick={() => go(key)}>
-            <PortalIcon name={icon} size={20} /><span>{label}</span>
+            <PortalIcon name={icon} size={20} scale={1} /><span>{label}</span>
             {key === 'orders' && pendingCount > 0 && <i>{pendingCount}</i>}
             {key === 'notifications' && unreadCount > 0 && <i>{unreadCount}</i>}
           </button>
@@ -194,8 +194,8 @@ export default function StaffLayout() {
         <header className="st-topbar">
           <div><small>Shop Management</small><b>{TITLES[section] || 'Dashboard'}</b></div>
           <div className="st-topbar-actions">
-            <button type="button" aria-label={`Notifications${unreadCount ? ` (${unreadCount} unread)` : ''}`} onClick={() => go('notifications')}><PortalIcon name="bell" size={20} />{unreadCount > 0 && <i>{unreadCount}</i>}</button>
-            <button type="button" onClick={() => go('profile')} aria-label="Open profile"><PortalIcon name="user" size={20} /></button>
+            <button type="button" aria-label={`Notifications${unreadCount ? ` (${unreadCount} unread)` : ''}`} onClick={() => go('notifications')}><PortalIcon name="bell" size={20} scale={1} />{unreadCount > 0 && <i>{unreadCount}</i>}</button>
+            <button type="button" onClick={() => go('profile')} aria-label="Open profile"><PortalIcon name="user" size={20} scale={1} /></button>
           </div>
         </header>
 
@@ -210,7 +210,7 @@ export default function StaffLayout() {
           const isActive = section === key || (key === 'profile' && section === 'more');
           return (
           <button type="button" className={isActive ? 'is-active' : ''} aria-current={isActive ? 'page' : undefined} aria-label={label} key={key} onClick={() => go(key)}>
-            <PortalIcon name={icon} size={20} /><span>{label}</span>
+            <PortalIcon name={icon} size={20} scale={1} /><span>{label}</span>
             {key === 'notifications' && unreadCount > 0 && <i>{unreadCount}</i>}
           </button>
           );

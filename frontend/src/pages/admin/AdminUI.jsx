@@ -147,16 +147,16 @@ const IMG_ICON_MAP = {
   blanket:           "/images/icon/blanket.png",
 };
 
-export function Icon({ name, size = 18, className = "", ...props }) {
+export function Icon({ name, size = 18, scale = 1.15, className = "", ...props }) {
   const imgSrc = IMG_ICON_MAP[name];
 
   if (imgSrc) {
-    return <ImgIcon src={imgSrc} size={size} name={name} className={className} {...props} />;
+    return <ImgIcon src={imgSrc} size={size} scale={scale} name={name} className={className} {...props} />;
   }
   return null;
 }
 
-function ImgIcon({ src, size, name, className = "", ...props }) {
+function ImgIcon({ src, size, scale, name, className = "", ...props }) {
   const [errored, setErrored] = useState(false);
   if (errored) {
     return null;
@@ -164,15 +164,16 @@ function ImgIcon({ src, size, name, className = "", ...props }) {
   const displaySize = ["arrow-left", "arrow-right", "chevron-left", "chevron-right", "back"].includes(name)
     ? Math.max(size, 22)
     : size;
+  const scaledSize = Math.round(displaySize * scale);
   return (
     <img
       src={src}
       alt=""
       aria-hidden="true"
       className={`ad-icon ${className}`.trim()}
-      width={displaySize}
-      height={displaySize}
-      style={{ width: displaySize, height: displaySize }}
+      width={scaledSize}
+      height={scaledSize}
+      style={{ width: scaledSize, height: scaledSize }}
       onError={() => setErrored(true)}
       {...props}
     />
@@ -247,6 +248,7 @@ const NAV_GROUPS = [
     label: "Operations",
     items: [
       { to: "/admin/orders",         label: "Order Queue",     icon: "clipboard" },
+      { to: "/admin/pickup",         label: "Pickup Scan",     icon: "pickup" },
       { to: "/admin/payments",       label: "Payments",        icon: "wallet" },
     ],
   },

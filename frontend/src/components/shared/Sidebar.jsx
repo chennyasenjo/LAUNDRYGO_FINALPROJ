@@ -38,7 +38,7 @@ export default function Sidebar({
         <div
           className={isDark ? 'portal-sidebar-role' : ''}
           style={{
-            fontSize: typography.size.section,   /* 11px */
+            fontSize: '13px',
             fontWeight: typography.weight.medium, /* 500  */
             color: isDark ? '#9dbbc1' : colors.textMuted,
             letterSpacing: '0.02em',
@@ -60,7 +60,7 @@ export default function Sidebar({
               <div 
                 className={isDark ? 'portal-nav-label' : ''}
                 style={{
-                  fontSize: typography.size.section,
+                  fontSize: '13px',
                   fontWeight: typography.weight.medium,
                   color: sectionColor,
                   letterSpacing: typography.letterSpacing.section,
@@ -112,7 +112,7 @@ export default function Sidebar({
                         {Icon && (
                           typeof Icon === 'string'
                             ? <span className={`portal-sidebar-icon${isDark ? ' portal-sidebar-icon--dark' : ''}`} style={{ marginRight: '10px', flexShrink: 0, display: 'inline-flex' }}>
-                                <PortalIcon name={Icon} size={20} />
+                                <PortalIcon name={Icon} size={24} scale={isDark ? 1.15 : 1} />
                               </span>
                             : <Icon
                                 size={16}

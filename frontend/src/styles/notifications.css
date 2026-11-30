@@ -22,6 +22,22 @@
   margin-bottom: 12px;
 }
 
+.notif-role-page {
+  min-width: 0;
+}
+
+.notif-role-controls {
+  min-width: 0;
+}
+
+.notif-role-controls .notif-customer-actions {
+  margin-bottom: 12px;
+}
+
+.notif-role-controls .notif-tabs {
+  margin-bottom: 0;
+}
+
 .notif-role-heading {
   display: flex;
   align-items: flex-start;
@@ -258,6 +274,48 @@
   text-align: left;
   cursor: pointer;
   font: inherit;
+}
+
+.notif-row-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.notif-row-cell.with-dismiss .notif-row-select {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+}
+
+.notif-row-dismiss {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  margin-right: 8px;
+  border: 1px solid #D5EEF1;
+  background: #fff;
+  color: #607880;
+  cursor: pointer;
+}
+
+.notif-row-dismiss:hover {
+  border-color: #8CC3C9;
+  background: #F0F9FA;
+  color: #0E7490;
+}
+
+.notif-status-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.notif-status-stack .notif-row-action {
+  margin: 0;
 }
 
 .notif-row-select:focus-visible {

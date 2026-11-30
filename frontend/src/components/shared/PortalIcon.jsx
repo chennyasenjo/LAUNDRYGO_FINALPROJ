@@ -9,4 +9,12 @@
  *
  * Visual-only file. No logic, routes, or data changed.
  */
-export { Icon, getServicePicture, ServiceThumb } from '../../pages/admin/AdminUI';
+import { Icon as AdminIcon, getServicePicture, ServiceThumb } from '../../pages/admin/AdminUI';
+
+// Shared exports include both the icon component and service helpers.
+export function Icon(props) {
+  return <AdminIcon {...props} scale={1} />;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export { getServicePicture, ServiceThumb };

@@ -26,7 +26,7 @@ export default function CustomerLayout({ children, unreadCount = 0 }) {
   const { pathname } = useLocation();
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#F8FAFA' }}>
+    <div className="customer-portal min-h-screen" style={{ backgroundColor: '#F8FAFA' }}>
       {/* Desktop Sidebar */}
       <Sidebar 
         navGroups={NAV_GROUPS} 
@@ -65,8 +65,8 @@ export default function CustomerLayout({ children, unreadCount = 0 }) {
                   color: active ? '#0F5C66' : '#5A6F73',
                 }}
               >
-                <PortalIcon name={item.icon} size={20} />
-                <span style={{ fontSize: '10px', fontWeight: 500 }}>
+                <PortalIcon name={item.icon} size={24} scale={1} />
+                <span style={{ fontSize: '12px', fontWeight: 600 }}>
                   {item.label}
                 </span>
                 

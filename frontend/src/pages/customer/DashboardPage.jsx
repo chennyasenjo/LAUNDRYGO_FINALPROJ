@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
-import Logo from "../../components/shared/Logo.jsx";
+import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
 import { getOrders, getServices, FLOW, peso } from "../../services/adminService.js";
-import { getCurrentCustomer } from "../../services/authService.js";
+import { getCustomerOrders, getLoyaltyProgress } from "../../services/customerPortalData.js";
+import useCustomerSession from "../../hooks/useCustomerSession.js";
 import { getServicePicture, useStore } from "../admin/AdminUI.jsx";
 import "./DashboardPage.css";
 
@@ -149,25 +150,18 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const storedOrders = useStore(getOrders);
   const services = useStore(getServices).filter(service => service.active);
-  const [customer, setCustomer] = useState(null);
-  const [user, setUser] = useState({ name: "", address: "" });
+  const { customer } = useCustomerSession();
+  const user = {
+    name: customer?.name || "",
+    address: customer?.address || "",
+  };
   const [unreadCount] = useState(0);
-  useEffect(() => {
-    let active = true;
-    getCurrentCustomer().then(account => {
-      if (active && account) {
-        setCustomer(account);
-        setUser({ name: account.name, address: account.address || "" });
-      }
-    });
-    return () => { active = false; };
-  }, []);
 
-  const customerOrders = storedOrders.filter(order =>
-    customer && (order.customerId
-      ? order.customerId === customer.id
-      : (customer.phone && order.phone === customer.phone) || order.customer === customer.name),
-  ).filter(order => order.status !== "Rejected").map(toCustomerOrder);
+  const ownedOrders = getCustomerOrders(storedOrders, customer);
+  const customerOrders = ownedOrders
+    .filter(order => order.status !== "Rejected")
+    .map(toCustomerOrder);
+  const loyaltyProgress = getLoyaltyProgress(ownedOrders);
   const focusOrder = selectFocusOrder(customerOrders);
   const activePromos = PROMOS.filter(isPromoActive);
   
@@ -230,7 +224,7 @@ export default function DashboardPage() {
             </div>
 
             <aside className="dashboard-right-stack">
-              <LoyaltyCard />
+              <LoyaltyCard progress={loyaltyProgress} />
               <ShopInfoCard shop={SHOP_INFO} />
               <PreparationTips />
               <PickupSteps />
@@ -251,31 +245,27 @@ function DashboardHeader({ user, unreadCount, onNotificationClick, onProfileClic
   const firstName = user.name.split(/\s+/)[0] || "there";
   
   return (
-    <header className="customer-dashboard-header">
-      <div className="customer-dashboard-header-inner">
-        <div className="customer-dashboard-top">
-          <Logo variant="light" className="customer-dashboard-logo" />
-          <div className="customer-dashboard-header-actions">
-            <button type="button" className="customer-header-icon" onClick={onNotificationClick} aria-label="Notifications">
-              <PictureIcon name="bell" size={19} />
-              {unreadCount > 0 && <span className="customer-header-unread" />}
-            </button>
-            <button type="button" className="customer-header-avatar" onClick={onProfileClick} aria-label="Open profile">
-              {firstName.charAt(0).toUpperCase()}
-            </button>
-          </div>
+    <CustomerPageHeader
+      title={`${greeting}, ${firstName}`}
+      subtitle={
+        <span className="customer-dashboard-address">
+          <PictureIcon name="map-pin" size={20} />
+          <span>{user.address || "Cebu City, Cebu"}</span>
+        </span>
+      }
+      showBookNow={false}
+      actions={
+        <div className="customer-dashboard-header-actions">
+          <button type="button" className="customer-header-icon" onClick={onNotificationClick} aria-label="Notifications">
+            <PictureIcon name="bell" size={28} />
+            {unreadCount > 0 && <span className="customer-header-unread" />}
+          </button>
+          <button type="button" className="customer-header-avatar" onClick={onProfileClick} aria-label="Open profile">
+            {firstName.charAt(0).toUpperCase()}
+          </button>
         </div>
-
-        <div className="customer-dashboard-greeting">
-          <p>{greeting},</p>
-          <h1>{firstName} <span aria-hidden="true">👋</span></h1>
-          <div className="customer-dashboard-address">
-            <PictureIcon name="map-pin" size={13} />
-            <span>{user.address || "Cebu City, Cebu"}</span>
-          </div>
-        </div>
-      </div>
-    </header>
+      }
+    />
   );
 }
 
@@ -292,7 +282,7 @@ function QuickActions({ onBook, onOrders, onPayment, onNotifications }) {
       {actions.map(action => (
         <button key={action.label} type="button" onClick={action.onClick}>
           <span className={`customer-quick-icon ${action.tone}`}>
-            <PictureIcon name={action.icon} size={30} />
+            <PictureIcon name={action.icon} size={36} />
           </span>
           <span>{action.label}</span>
         </button>
@@ -449,7 +439,7 @@ function PromoCarousel({ promos, onBook }) {
             onClick={goToPrevious}
             aria-label="Previous promo"
           >
-            <PictureIcon name="chevron" size={22} />
+            <PictureIcon name="chevron" size={28} />
           </button>
           
           <button 
@@ -458,7 +448,7 @@ function PromoCarousel({ promos, onBook }) {
             onClick={goToNext}
             aria-label="Next promo"
           >
-            <PictureIcon name="chevron" size={22} />
+            <PictureIcon name="chevron" size={28} />
           </button>
           
           <div className="promo-banner-dots">
@@ -520,7 +510,7 @@ function OrderInFocus({ order, onTrack }) {
           return (
             <div className={`focus-step ${done ? "done" : ""} ${current ? "current" : ""}`} key={step.key}>
               <span className="focus-step-circle">
-                {done ? <PictureIcon name="check" size={12} /> : current ? <span /> : null}
+                {done ? <PictureIcon name="check" size={16} /> : current ? <span /> : null}
               </span>
               <span>{step.label === "Ready for Pickup" ? <>Ready for<br />Pickup</> : step.label}</span>
             </div>
@@ -654,7 +644,7 @@ function ServicesRow({ services, onViewAll }) {
               <div className="service-image-wrap">
                 {imageFailed ? (
                   <div className="service-image-fallback">
-                    <PictureIcon name={SERVICE_ICONS[service.id] || "fold"} size={32} />
+                    <PictureIcon name={SERVICE_ICONS[service.id] || "fold"} size={40} />
                   </div>
                 ) : (
                   <img 
@@ -679,11 +669,13 @@ function ServicesRow({ services, onViewAll }) {
   );
 }
 
-function LoyaltyCard() {
+function LoyaltyCard({ progress }) {
   return (
     <section className="loyalty-card">
       <h2 className="loyalty-title">Loyalty rewards</h2>
-      <p className="loyalty-message">Ask our team about rewards available on your next visit.</p>
+      <p className="loyalty-message">
+        {progress.current} of {progress.target} orders completed
+      </p>
     </section>
   );
 }
@@ -692,7 +684,7 @@ function ShopInfoCard({ shop }) {
   return (
     <section className="shop-info-card">
       <div className="shop-info-header">
-        <span className="shop-info-icon"><PictureIcon name="map-pin" size={22} /></span>
+        <span className="shop-info-icon"><PictureIcon name="map-pin" size={28} /></span>
         <h2 className="shop-info-title">{shop.name}</h2>
       </div>
       <p className="shop-info-hours">
@@ -726,7 +718,7 @@ function PreparationTips() {
       <div className="preparation-grid">
         {PREPARATION_TIPS.map(tip => (
           <article className="preparation-card" key={tip.title}>
-            <span className={`preparation-icon ${tip.tone}`}><PictureIcon name={tip.icon} size={18} /></span>
+            <span className={`preparation-icon ${tip.tone}`}><PictureIcon name={tip.icon} size={24} /></span>
             <h3>{tip.title}</h3>
             <p>{tip.text}</p>
           </article>
@@ -766,7 +758,7 @@ function PickupSteps() {
 function HelpCard({ shop }) {
   return (
     <aside className="dashboard-help-card">
-      <span className="dashboard-help-icon"><PictureIcon name="phone" size={20} /></span>
+      <span className="dashboard-help-icon"><PictureIcon name="phone" size={26} /></span>
       <div><h2>Need Help?</h2><p>For questions about your laundry, ask the team at the store in {shop.address}.</p></div>
     </aside>
   );

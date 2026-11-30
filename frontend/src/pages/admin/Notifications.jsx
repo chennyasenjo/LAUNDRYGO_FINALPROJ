@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useMemo, useState } from "react";
 import AnimatedIcon from "../../components/AnimatedIcon";
+import NotificationTable from "../../components/notifications/NotificationTable.jsx";
 import { AdminPage, ServiceThumb, useToastState } from "./AdminUI";
 import { peso } from "../../services/adminService";
 import "../../styles/notifications.css";
@@ -126,28 +126,6 @@ const SAMPLE_NOTIFICATIONS = [
    HELPERS
    ═══════════════════════════════════════════════════════ */
 
-function getNotificationIcon(type) {
-  const iconMap = {
-    order: "package",
-    payment: "wallet",
-    completed: "package-check",
-    warning: "triangle-alert",
-    system: "bell",
-  };
-  return iconMap[type] || "bell";
-}
-
-function getNotificationColor(type) {
-  const colorMap = {
-    order: { bg: "#CFF0F7", icon: "#0E7490" },
-    payment: { bg: "#FED7AA", icon: "#EA580C" },
-    completed: { bg: "#D1FAE5", icon: "#059669" },
-    warning: { bg: "#FEF0D0", icon: "#D97706" },
-    system: { bg: "#E0F2FE", icon: "#0284C7" },
-  };
-  return colorMap[type] || colorMap.system;
-}
-
 function fmtRelativeTime(iso) {
   if (!iso) return "";
   const diff = Date.now() - new Date(iso).getTime();
@@ -195,7 +173,6 @@ function avatarColor(name) {
    ═══════════════════════════════════════════════════════ */
 
 export default function Notifications() {
-  const navigate = useNavigate();
   const [toastEl, toast] = useToastState();
 
   const [notifications, setNotifications] = useState(SAMPLE_NOTIFICATIONS);
@@ -207,7 +184,7 @@ export default function Notifications() {
 
   // Filtered and sorted notifications
   const filtered = useMemo(() => {
-    let result = notifications;
+    let result = [...notifications];
 
     // Filter by tab
     if (filter === "unread") {
@@ -244,26 +221,13 @@ export default function Notifications() {
     action: actionCount,
   };
 
-  const selected = notifications.find((n) => n.id === selectedId) || null;
-
-  // Mark as read on select
-  useEffect(() => {
-    if (selectedId) {
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === selectedId ? { ...n, isRead: true } : n))
-      );
-    }
-  }, [selectedId]);
-
-  // Auto-select first on desktop
-  useEffect(() => {
-    if (!isMobile && !selectedId && filtered.length > 0) {
-      setSelectedId(filtered[0].id);
-    }
-  }, [filtered, isMobile, selectedId]);
+  const selected = filtered.find((n) => n.id === selectedId) || filtered[0] || null;
 
   function handleSelect(id) {
     setSelectedId(id);
+    setNotifications(prev => prev.map(notification =>
+      notification.id === id ? { ...notification, isRead: true } : notification
+    ));
     if (isMobile) {
       setMobileDetailOpen(true);
     }
@@ -303,69 +267,48 @@ export default function Notifications() {
     <AdminPage
       title="Notifications"
       subtitle={`${unreadCount} unread, ${actionCount} need action`}
-      actions={
-        unreadCount > 0 && (
-          <button
-            type="button"
-            className="ad-btn ghost small"
-            onClick={handleMarkAllRead}
-          >
-            Mark all as read
-          </button>
-        )
-      }
+      className="notif-role-page"
     >
-      {/* Filter tabs */}
-      <div className="notif-tabs">
-        {[
-          { key: "all", label: "All" },
-          { key: "unread", label: "Unread" },
-          { key: "action", label: "Needs action" },
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            className={`notif-tab ${filter === tab.key ? "active" : ""}`}
-            onClick={() => setFilter(tab.key)}
-          >
-            {tab.label}
-            <span className="notif-tab-badge">{counts[tab.key]}</span>
-          </button>
-        ))}
+      <div className="notif-role-controls">
+        {unreadCount > 0 && (
+          <div className="notif-customer-actions">
+            <button type="button" className="notif-mark-all" onClick={handleMarkAllRead}>
+              Mark all as read
+            </button>
+          </div>
+        )}
+        <div className="notif-tabs" role="tablist" aria-label="Filter notifications">
+          {[
+            { key: "all", label: "All" },
+            { key: "unread", label: "Unread" },
+            { key: "action", label: "Needs action" },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={filter === tab.key}
+              className={`notif-tab ${filter === tab.key ? "active" : ""}`}
+              onClick={() => setFilter(tab.key)}
+            >
+              {tab.label}
+              <span className="notif-tab-badge">{counts[tab.key]}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Two-panel layout */}
       <div className="notif-layout">
-        {/* Left: List */}
         <div className="notif-list-panel">
-          {filtered.length === 0 ? (
-            <div className="notif-empty">
-              <AnimatedIcon name="bell" size={32} className="notif-empty-icon" />
-              <p className="notif-empty-text">No notifications</p>
-            </div>
-          ) : (
-            <>
-              {["Today", "Yesterday", "Earlier"].map((group) =>
-                grouped[group].length > 0 ? (
-                  <div key={group} className="notif-group">
-                    <div className="notif-group-label">{group}</div>
-                    {grouped[group].map((n) => (
-                      <NotificationCard
-                        key={n.id}
-                        notification={n}
-                        isSelected={n.id === selectedId}
-                        onSelect={() => handleSelect(n.id)}
-                        onDismiss={() => handleDismiss(n.id)}
-                      />
-                    ))}
-                  </div>
-                ) : null
-              )}
-            </>
-          )}
+          <NotificationTable
+            groups={["Today", "Yesterday", "Earlier"].map(group => [group, grouped[group]])}
+            selectedId={selected?.id}
+            onSelect={item => handleSelect(item.id)}
+            getSummary={item => `${item.customer} · ${item.text}`}
+            onDismiss={item => handleDismiss(item.id)}
+          />
         </div>
 
-        {/* Right: Detail */}
         <div
           className={`notif-detail-panel ${
             mobileDetailOpen ? "mobile-open" : ""
@@ -385,6 +328,7 @@ export default function Notifications() {
             <NotificationDetail
               notification={selected}
               onAction={handleAction}
+              onDismiss={() => handleDismiss(selected.id)}
               onClose={() => {
                 setSelectedId(null);
                 setMobileDetailOpen(false);
@@ -405,73 +349,10 @@ export default function Notifications() {
 }
 
 /* ═══════════════════════════════════════════════════════
-   NOTIFICATION CARD
-   ═══════════════════════════════════════════════════════ */
-
-function NotificationCard({ notification, isSelected, onSelect, onDismiss }) {
-  const [isHovered, setIsHovered] = useState(false);
-  const iconName = getNotificationIcon(notification.type);
-  const colors = getNotificationColor(notification.type);
-  const needsAction = notification.needsAction && !notification.resolvedAt;
-
-  return (
-    <button
-      type="button"
-      className={`notif-card ${isSelected ? "selected" : ""} ${
-        needsAction ? "urgent" : ""
-      }`}
-      onClick={onSelect}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      aria-label={`${notification.title} for ${notification.customer}`}
-    >
-      {needsAction && <div className="notif-card-accent" />}
-
-      <div
-        className="notif-card-icon"
-        style={{ background: colors.bg, color: colors.icon }}
-      >
-        <AnimatedIcon name={iconName} size={20} />
-      </div>
-
-      <div className="notif-card-body">
-        <div className="notif-card-title">
-          {!notification.isRead && <span className="notif-unread-dot" />}
-          <span style={{ fontWeight: notification.isRead ? 400 : 600 }}>
-            {notification.title}
-          </span>
-        </div>
-        <div className="notif-card-subtitle">
-          {notification.customer} · #{notification.orderId}
-        </div>
-      </div>
-
-      <div className="notif-card-time">
-        {fmtRelativeTime(notification.createdAt)}
-      </div>
-
-      {isHovered && (
-        <button
-          type="button"
-          className="notif-card-dismiss"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDismiss();
-          }}
-          aria-label="Dismiss notification"
-        >
-          <AnimatedIcon name="x" size={16} />
-        </button>
-      )}
-    </button>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════
    NOTIFICATION DETAIL
    ═══════════════════════════════════════════════════════ */
 
-function NotificationDetail({ notification, onAction, onClose }) {
+function NotificationDetail({ notification, onAction, onDismiss, onClose }) {
   const { customer, orderId, orderData, needsAction, resolvedAt, resolvedBy } =
     notification;
   const { bg, fg } = avatarColor(customer);
@@ -623,7 +504,7 @@ function NotificationDetail({ notification, onAction, onClose }) {
             <button type="button" className="notif-action-btn secondary">
               Open full order
             </button>
-            <button type="button" className="notif-action-btn ghost">
+            <button type="button" className="notif-action-btn ghost" onClick={onDismiss}>
               Dismiss
             </button>
           </div>

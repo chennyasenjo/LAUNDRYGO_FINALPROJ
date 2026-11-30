@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getServicePicture, Icon as PictureIcon } from "../../components/shared/PortalIcon";
-import { createCustomerOrder, getServices } from "../../services/adminService.js";
+import { createCustomerOrder, getServices, getSettings } from "../../services/adminService.js";
 import { getCurrentCustomer } from "../../services/authService.js";
+import { getAvailablePaymentMethods } from "../../services/customerPortalData.js";
 import { useStore } from "../admin/AdminUI.jsx";
 
 /* =====================================================================
@@ -35,7 +36,7 @@ const ADDONS = [
 ];
 
 const PAYMENTS = [
-  { id: "cash", label: "Cash", title: "Pay with cash.", desc: "The final amount will be shown once your laundry has been weighed, and payment will be collected when you pick up your laundry." },
+  { id: "cash", label: "Cash on pickup", title: "Pay with cash.", desc: "The final amount will be shown once your laundry has been weighed, and payment will be collected when you pick up your laundry." },
   { id: "gcash", label: "GCash", title: "Pay via GCash.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
   { id: "maya", label: "Maya", title: "Pay via Maya.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
 ];
@@ -68,6 +69,12 @@ export default function Booking() {
   const { state } = useLocation();
   const days = useMemo(() => buildDays(), []);
   const serviceRecords = useStore(getServices);
+  const shopSettings = useStore(getSettings);
+  const allowedPaymentIds = useMemo(
+    () => new Set(getAvailablePaymentMethods(shopSettings).map((method) => method.id.toLowerCase())),
+    [shopSettings],
+  );
+  const visiblePayments = PAYMENTS.filter((option) => allowedPaymentIds.has(option.id));
   const services = useMemo(() => serviceRecords
     .filter(service => service.active)
     .map(service => {
@@ -86,6 +93,7 @@ export default function Booking() {
   const [step, setStep] = useState(0); // 0–4
   const [submitting, setSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState("");
+  const [customerProfile, setCustomerProfile] = useState(null);
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
@@ -104,6 +112,18 @@ export default function Booking() {
     addons: [],
     payment: "",
   }));
+
+  useEffect(() => {
+    let active = true;
+    getCurrentCustomer()
+      .then((account) => {
+        if (active) setCustomerProfile(account);
+      })
+      .catch((error) => {
+        if (active) setBookingError(error instanceof Error ? error.message : "Could not load your profile preferences.");
+      });
+    return () => { active = false; };
+  }, []);
 
   const update = (field, value) => setForm((f) => ({ ...f, [field]: value }));
   const toggleAddon = (id) =>
@@ -159,7 +179,23 @@ export default function Booking() {
       year: "numeric",
     })
     : "";
-  const payment = PAYMENTS.find((p) => p.id === form.payment);
+  const savedPayment = String(customerProfile?.preferences?.defaultPaymentMethod || "").toLowerCase();
+  const selectedPaymentId = allowedPaymentIds.has(form.payment)
+    ? form.payment
+    : allowedPaymentIds.has(savedPayment) ? savedPayment : "cash";
+  const payment = PAYMENTS.find((p) => p.id === selectedPaymentId);
+  const laundryPreferences = customerProfile?.preferences?.laundry;
+  const orderNotes = [
+    laundryPreferences && [
+      "Customer laundry preferences:",
+      `Detergent scent: ${laundryPreferences.detergentScent || "No preference"}`,
+      `Fabric softener: ${laundryPreferences.fabricSoftener ? "Yes" : "No"}`,
+      laundryPreferences.specialInstructions?.trim()
+        ? `Special instructions: ${laundryPreferences.specialInstructions.trim()}`
+        : "",
+    ].filter(Boolean).join("\n"),
+    form.notes.trim() ? `Booking instructions: ${form.notes.trim()}` : "",
+  ].filter(Boolean).join("\n\n");
   const chosenAddons = ADDONS.filter((a) => form.addons.includes(a.id));
   const paymentIcons = {
     cash: "coin",
@@ -178,7 +214,7 @@ export default function Booking() {
     !!service,
     !!form.date && !!form.time,
     weightValid,
-    !!form.payment,
+    !!selectedPaymentId,
     true,
   ][step];
 
@@ -232,9 +268,9 @@ export default function Booking() {
         serviceId: service.id,
         service: service.name,
         weight: Number(form.weight),
-        paymentMethod: form.payment === "gcash" ? "GCash" : form.payment === "maya" ? "Maya" : "Cash",
+        paymentMethod: selectedPaymentId === "gcash" ? "GCash" : selectedPaymentId === "maya" ? "Maya" : "Cash",
         scheduledAt: `${form.date} ${form.time}`,
-        notes: form.notes,
+        notes: orderNotes,
         addons: chosenAddons,
       });
       if (!result.ok) {
@@ -621,8 +657,8 @@ export default function Booking() {
               </div>
 
               <div className="bk-pay-list" role="radiogroup" aria-label="Payment method">
-                {PAYMENTS.map((p) => {
-                  const on = form.payment === p.id;
+                {visiblePayments.map((p) => {
+                  const on = selectedPaymentId === p.id;
                   const paymentIcon = paymentIcons[p.id];
                   return (
                     <button type="button" role="radio" aria-checked={on} key={p.id} className={`bk-pay${on ? " selected" : ""}`} onClick={() => update("payment", p.id)}>
@@ -663,7 +699,7 @@ export default function Booking() {
                     <Row k="Add-ons total" v={peso(addonsTotal)} />
                     <Row k="Estimated total" v={peso(total)} total />
                   </dl>
-                  {form.notes && <p className="bk-notes-view"><b>Instructions:</b> {form.notes}</p>}
+                  {orderNotes && <p className="bk-notes-view"><b>Instructions:</b><br />{orderNotes}</p>}
                   <p className="bk-hint center">Final price will be based on the actual weight measured by our staff.</p>
                 </div>
 
