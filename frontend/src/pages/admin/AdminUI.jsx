@@ -234,14 +234,14 @@ function ImgIcon({ src, size, name }) {
    ────────────────────────────────────────────────────── */
 const SERVICE_RULES = [
   {
-    re:    /fold|wash/i,
-    icon:  "/images/icon/fold.png",
-    photo: "/images/service-wash-fold.jpg",
-  },
-  {
     re:    /press|iron/i,
     icon:  "/images/icon/press.png",
     photo: "/images/service-wash-press.jpg",
+  },
+  {
+    re:    /fold|wash/i,
+    icon:  "/images/icon/fold.png",
+    photo: "/images/service-wash-fold.jpg",
   },
   {
     re:    /heavy/i,
