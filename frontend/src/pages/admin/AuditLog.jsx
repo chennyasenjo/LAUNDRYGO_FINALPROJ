@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AdminPage, Icon, cleanDisplayName, useToastState } from "./AdminUI";
-import { getOwnerAuditLogs } from "../../services/adminService";
+import { downloadCsv, getOwnerAuditLogs } from "../../services/adminService";
 import "../../styles/admin.css";
 
 /* =====================================================================
@@ -172,8 +172,8 @@ export default function AuditLog() {
   }, [logs, query, category, role, sort]);
 
   /* Stats */
-  const failedCount   = useMemo(() => logs.filter((l) => l.status === "failed").length, [logs]);
   const securityCount = useMemo(() => logs.filter((l) => l.category === "security").length, [logs]);
+  const failedAttempts = useMemo(() => logs.filter((l) => l.action === "auth.login_failed").length, [logs]);
   const filtersActive = query || category !== "all" || role !== "all" || sort !== "newest";
 
   /* Pagination */
@@ -201,7 +201,8 @@ export default function AuditLog() {
   }, [grouped]);
   const BUCKET_LABEL = { today: "Today", yesterday: "Yesterday" };
 
-  const effectiveSelectedId = selectedId || (!isMobile() ? logs[0]?.id : null);
+  const selectedIsVisible = visible.some((entry) => entry.id === selectedId);
+  const effectiveSelectedId = selectedIsVisible ? selectedId : (!isMobile() ? visible[0]?.id : null);
   const selected = logs.find((l) => l.id === effectiveSelectedId) || null;
 
   function selectEntry(l) {
@@ -214,7 +215,6 @@ export default function AuditLog() {
 
   /* Export — identical to original */
   function exportCsv() {
-    const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
     const rows = [
       ["Time","Actor","Role","Action","Target","Status","IP","Details"],
       ...filtered.map((l) => [
@@ -222,11 +222,7 @@ export default function AuditLog() {
         l.action, l.target, l.status, l.ip || "—", l.detail || l.details || "",
       ]),
     ];
-    const blob = new Blob([rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement("a");
-    a.href = url; a.download = "laundrygo-audit-log.csv"; a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv("laundrygo-audit-log.csv", rows);
     toast("Exported " + filtered.length + " entries.");
   }
 
@@ -261,8 +257,8 @@ export default function AuditLog() {
             <Icon name="alert-triangle" size={20} style={{ color: "#991B1B" }} />
           </div>
           <div className="al-stat-body">
-            <span className="al-stat-label">Failed</span>
-            <strong className="al-stat-num">{failedCount}</strong>
+            <span className="al-stat-label" title="Failed login attempts recorded by the API.">Failed attempts</span>
+            <strong className="al-stat-num">{failedAttempts}</strong>
           </div>
         </div>
         <div className="al-stat al-stat-gray">

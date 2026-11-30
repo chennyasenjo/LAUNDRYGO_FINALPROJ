@@ -131,7 +131,8 @@ export default function StaffLayout() {
   /* ── UI state ── */
   const [selected,       setSelected]       = useState(null);
   const [query,          setQuery]          = useState('');
-  const [notice,         setNotice]         = useState('');
+  const [notice,         setNotice]         = useState(null);
+  const noticeTimer = useRef(null);
   const [showWalkIn,     setShowWalkIn]     = useState(false);
   const [walkInCustomer, setWalkInCustomer] = useState(null);
   const [scanHistory,    setScanHistory]    = useState([]);
@@ -141,10 +142,13 @@ export default function StaffLayout() {
 
   const Page = pages[section];
   const go   = useCallback(key => { setSelected(null); navigate(`/staff/${key}`); }, [navigate]);
-  const flash = useCallback(message => {
-    setNotice(message);
-    window.setTimeout(() => setNotice(''), 2600);
+  const flash = useCallback((message, type = 'success') => {
+    window.clearTimeout(noticeTimer.current);
+    setNotice({ message, type });
+    noticeTimer.current = window.setTimeout(() => setNotice(null), type === 'error' ? 5000 : 3000);
   }, []);
+
+  useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
 
   /* ── Order helpers (write to adminService) ── */
 
@@ -162,7 +166,7 @@ export default function StaffLayout() {
   const updateOrder = useCallback((id, changes) => {
     if (changes.acceptIt) {
       const r = acceptOrder(id);
-      if (!r.ok) flash(r.error || 'Could not accept this order.');
+      if (!r.ok) flash(r.error || 'Could not accept this order.', 'error');
       return r;
     }
     if (changes.rejectIt) {
@@ -171,12 +175,12 @@ export default function StaffLayout() {
         note:   changes.rejectNote   || (changes.rejectReason === 'Other' ? changes.rejectReasonText || '' : ''),
       };
       const r = rejectOrder(id, form);
-      if (!r.ok) flash(r.error || (r.errors ? Object.values(r.errors).join(' ') : 'Could not reject this order.'));
+      if (!r.ok) flash(r.error || (r.errors ? Object.values(r.errors).join(' ') : 'Could not reject this order.'), 'error');
       return r;
     }
     if (changes.weightKg !== undefined) {
       const r = recordWeight(id, changes.weightKg);
-      if (!r.ok) flash(r.error || 'Invalid weight.');
+      if (!r.ok) flash(r.error || 'Invalid weight.', 'error');
       return r;
     }
     if (changes.confirmPayIt) {
@@ -185,12 +189,12 @@ export default function StaffLayout() {
         amount:    String(changes.paymentAmount || 0),
         reference: changes.paymentRef    || '',
       });
-      if (!r.ok) flash(r.error || (r.errors ? Object.values(r.errors).join(' ') : 'Could not confirm payment.'));
+      if (!r.ok) flash(r.error || (r.errors ? Object.values(r.errors).join(' ') : 'Could not confirm payment.'), 'error');
       return r;
     }
     if (changes.advanceIt) {
       const r = advanceOrder(id);
-      if (!r.ok) flash(r.error || 'Cannot advance this order.');
+      if (!r.ok) flash(r.error || 'Cannot advance this order.', 'error');
       return r;
     }
     // Generic advance (legacy path, still used by some components)
@@ -488,7 +492,16 @@ export default function StaffLayout() {
       )}
 
       {/* ── Toast notification ── */}
-      {notice && <div className="staff-toast">✓ &nbsp;{notice}</div>}
+      {notice && (
+        <div
+          className={`staff-toast ${notice.type}`}
+          role={notice.type === 'error' ? 'alert' : 'status'}
+          aria-live={notice.type === 'error' ? 'assertive' : 'polite'}
+        >
+          <span aria-hidden="true">{notice.type === 'error' ? '!' : '✓'}</span>
+          <span>{notice.message}</span>
+        </div>
+      )}
     </div>
   );
 }

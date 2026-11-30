@@ -480,13 +480,17 @@ export function useToastState() {
   const show = useCallback((text, type = "success") => {
     clearTimeout(timer.current);
     setMsg({ text, type });
-    timer.current = setTimeout(() => setMsg(null), 2800);
+    timer.current = setTimeout(() => setMsg(null), type === "error" ? 5000 : 3000);
   }, []);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const node = msg ? (
-    <div className={"ad-toast " + msg.type} role="status">
+    <div
+      className={"ad-toast " + msg.type}
+      role={msg.type === "error" ? "alert" : "status"}
+      aria-live={msg.type === "error" ? "assertive" : "polite"}
+    >
       {msg.text}
     </div>
   ) : null;

@@ -1,20 +1,24 @@
 # Architecture and deployment notes
 
+## Technology stack
+
+The implementation follows the project guideline's recommended stack: React + Vite for the frontend and Node.js + Express for the backend API. SQL Server is the selected relational DBMS; the guideline permits any relational DBMS. The active API source is `backend/src`.
+
 ## Three-tier design
 
 ```mermaid
 flowchart LR
     Browser[React + Vite client<br/>Customer / Staff / Owner views]
-    API[ASP.NET Core 8 REST API<br/>authentication, authorization, validation, workflow]
-    EF[EF Core SQL Server provider]
+    API[Node.js + Express REST API<br/>authentication, authorization, validation, workflow]
+    Driver[mssql driver]
     DB[(SQL Server<br/>LaundryGo relational database)]
     Mail[Configured email/SMS provider<br/>for password reset delivery]
     Browser -->|HTTPS / JSON + HttpOnly cookie| API
-    API --> EF --> DB
+    API --> Driver --> DB
     API -. only reset codes .-> Mail
 ```
 
-The UI is the presentation tier. Endpoint groups and DTOs form the application/service boundary. `LaundryGoDbContext` and SQL Server form the persistence tier. Frontend route guards improve navigation but do not replace server authorization: API endpoint groups separately enforce customer, staff, or owner roles.
+The UI is the presentation tier. Express route modules and JSON DTOs form the application/service boundary. The `mssql` driver connects the API to the existing LaundryGo schema. Frontend route guards improve navigation but do not replace server authorization: API middleware separately enforces customer, staff, or owner roles.
 
 ## Deployment diagram
 
@@ -23,7 +27,7 @@ flowchart TB
     User[Customer or shop workstation]
     Static[Static frontend hosting]
     Proxy[Same-origin reverse proxy / HTTPS ingress]
-    ApiHost[.NET 8 API host]
+    ApiHost[Node.js + Express API host]
     Sql[(Managed or secured SQL Server)]
     User --> Static
     Static -->|/api requests| Proxy --> ApiHost --> Sql
@@ -33,19 +37,19 @@ This is the recommended production shape, not evidence of an existing deployment
 
 ## Request and security boundaries
 
-- The API issues an HttpOnly cookie; the React app includes credentials in API requests. Role claims are checked by server policies.
-- Inactive users and changed security stamps invalidate an existing cookie during principal validation.
-- EF Core parameterizes database operations. Input validation and database constraints provide separate checks.
-- Owner account operations and staff workflow actions write audit entries; order transitions also append status history.
-- Owner-only report, audit-log read, and service-management endpoints use persisted SQL Server data. The Service Prices and Audit Log screens remain to be connected to those endpoints.
-- Password reset codes are generated and hashed by the API, then sent through configured SMTP/Twilio providers. Credentials and the reset-code pepper belong in user-secrets or the deployment secret store.
+- The API issues an HttpOnly cookie; the React app includes credentials in API requests. Role middleware checks authorization on the server.
+- Inactive users and changed security stamps invalidate an existing cookie on authenticated requests.
+- The API validates inputs and uses parameterized SQL queries. Database constraints remain a separate integrity layer.
+- Owner account operations and staff workflow actions write audit entries; order transitions append status history.
+- Owner report, audit-log, and service-management endpoints use persisted SQL Server data. Some Owner dashboard and shop settings data still use local demonstration data.
+- Password-reset codes are generated and hashed by the API, then sent through configured SMTP/Twilio providers. Credentials and reset-code pepper belong in `backend/.env` locally or the deployment secret store.
 - Configure all secrets outside source control. Frontend build-time variables are public; server secrets must not use the `VITE_` prefix.
-- Production must use HTTPS, a least-privilege SQL account, backups, monitoring, and tested restoration procedures.
+- Production must use HTTPS, a least-privilege SQL login, backups, monitoring, and tested restoration procedures.
 
 ## Scale discussion (10x growth)
 
 The current single API and relational database are appropriate for a class project. At roughly 10x order volume, first measure API latency and SQL query plans; add indexes based on observed filters, bounded pagination, connection-pool/host capacity, structured logs and monitoring, and database backup/restore drills. Consider a queue for notification delivery only after synchronous work becomes a measured bottleneck. Preserve transaction boundaries and one-time token concurrency checks when scaling.
 
-## Repository source of truth
+## Local configuration
 
-The intended backend is `backend/LaundryGo.Api` (.NET 8 / EF Core / SQL Server). Git also contains a legacy path named `backend/LaundryGo.API`, differing only by capitalization. This is unsafe on case-insensitive Windows filesystems and ambiguous on Linux. The checked-in root README now documents the intended lowercase-casing path; a repository-level case-only rename/removal still needs careful staging and review because Windows may merge both paths.
+Copy `backend/.env.example` to `backend/.env`, configure the SQL Server endpoint/database/login and unique secrets, then run `npm install` and `npm run dev` from `backend/`. The API requires the schema to exist already and does not apply EF migrations or create tables at startup. For the API database login, see `database/grant_laundrygo_api.sql`.

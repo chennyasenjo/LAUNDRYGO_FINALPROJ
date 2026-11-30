@@ -1105,7 +1105,7 @@ export function downloadCsv(filename, rows) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export async function getOwnerReport(from, to) {
@@ -1184,7 +1184,7 @@ export async function getOwnerAuditLogs() {
       target: item.entityId ? `${item.entityType} ${item.entityId}` : item.entityType,
       detail: "",
       category: undefined,
-      status: "success",
+      status: item.action === "auth.login_failed" ? "failed" : "success",
     })));
     page += 1;
   } while (items.length < totalCount && page <= Math.ceil(totalCount / pageSize));

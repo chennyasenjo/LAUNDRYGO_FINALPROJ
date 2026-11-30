@@ -37,7 +37,7 @@ export default function StaffProfile({ orders = [], go, flash, onSignOut, onNoti
     const errs = validateProfile(draft);
     if (Object.keys(errs).length) { setFieldErrors(errs); return; }
     const result = updateProfile(draft);
-    if (!result.ok) { flash(result.error || 'Could not save profile.'); return; }
+    if (!result.ok) { flash(result.error || 'Could not save profile.', 'error'); return; }
     closeDialog();
     flash('Staff information saved.');
   }
@@ -48,7 +48,7 @@ export default function StaffProfile({ orders = [], go, flash, onSignOut, onNoti
     const errs = validatePasswordChange(passwords);
     if (Object.keys(errs).length) { setFieldErrors(errs); return; }
     const result = await changeOwnPassword(passwords.current, passwords.next);
-    if (!result.ok) { setFieldErrors({ current: result.error || 'Could not update password.' }); return; }
+    if (!result.ok) { setFieldErrors({ current: result.error || 'Could not update password.' }); flash(result.error || 'Could not update password.', 'error'); return; }
     setPasswords({ current: '', next: '', confirm: '' });
     closeDialog();
     flash('Password updated successfully.');

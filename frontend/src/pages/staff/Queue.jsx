@@ -120,7 +120,10 @@ export default function Queue({
               key={order.id}
               order={order}
               onDetails={() => setSelected(order)}
-              onAccept={() => { updateOrder(order.id, { acceptIt: true }); flash('Order accepted.'); }}
+              onAccept={() => {
+                const result = updateOrder(order.id, { acceptIt: true });
+                if (result?.ok) flash('Order accepted.');
+              }}
               onReject={() => setRejectTarget(order)}
               onAdvance={() => { updateOrder(order.id, { advanceIt: true }); }}
               onRelease={() => go('pickup')}
@@ -145,14 +148,14 @@ export default function Queue({
           order={rejectTarget}
           onCancel={() => setRejectTarget(null)}
           onConfirm={(reason, note) => {
-            updateOrder(rejectTarget.id, {
+            const result = updateOrder(rejectTarget.id, {
               rejectIt:        true,
               rejectReason:    reason,
               rejectNote:      note,
               rejectReasonText: note,
             });
             setRejectTarget(null);
-            flash('Booking rejected.');
+            if (result?.ok) flash('Booking rejected.');
           }}
         />
       )}

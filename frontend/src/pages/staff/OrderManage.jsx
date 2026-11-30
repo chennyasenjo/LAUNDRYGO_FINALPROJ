@@ -77,12 +77,13 @@ export default function OrderManage({ order, onClose, onUpdate, flash }) {
     if (rejectReason === 'Other' && rejectNote.trim().length < 5)
       e.rejectNote = 'Please explain (at least 5 characters).';
     if (Object.keys(e).length) { setErrors(e); return; }
-    onUpdate(order.id, {
+    const result = onUpdate(order.id, {
       rejectIt:         true,
       rejectReason,
       rejectNote:       rejectReason === 'Other' ? rejectNote.trim() : '',
       rejectReasonText: rejectReason === 'Other' ? rejectNote.trim() : '',
     });
+    if (!result?.ok) return;
     flash('Booking rejected with reason.');
     onClose();
   }
@@ -91,7 +92,8 @@ export default function OrderManage({ order, onClose, onUpdate, flash }) {
   function handleConfirmWeight() {
     const err = validateWeight();
     if (err) { setErrors({ weight: err }); return; }
-    onUpdate(order.id, { weightKg: Number(weight) });
+    const result = onUpdate(order.id, { weightKg: Number(weight) });
+    if (!result?.ok) return;
     flash(`Final weight confirmed: ${weight} kg.`);
   }
 
@@ -99,19 +101,20 @@ export default function OrderManage({ order, onClose, onUpdate, flash }) {
   function handleConfirmPayment() {
     const e = validatePayment();
     if (Object.keys(e).length) { setErrors(e); return; }
-    onUpdate(order.id, {
+    const result = onUpdate(order.id, {
       confirmPayIt:   true,
       paymentMethod:  payMethod,
       paymentAmount:  order.total,
       paymentRef:     payRef.trim(),
     });
+    if (!result?.ok) return;
     flash(`Payment confirmed via ${payMethod}.`);
   }
 
   /* ── Advance to next stage (Paid and beyond) ── */
   function handleAdvance() {
-    onUpdate(order.id, { advanceIt: true });
-    if (nextStage) flash(`Order moved to ${nextStage}.`);
+    const result = onUpdate(order.id, { advanceIt: true });
+    if (result?.ok && nextStage) flash(`Order moved to ${nextStage}.`);
   }
 
   return (

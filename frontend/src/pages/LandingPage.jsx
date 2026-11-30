@@ -2,12 +2,60 @@
 import { Link } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import {
-  Clock, Shield, Award, DollarSign, Bell, ChevronRight,
+  Clock, Shield, Award, DollarSign, Bell,
   ChevronDown, Menu, X, MapPin, Phone, Mail, Sparkles,
-  Package, TrendingUp, Users, Star, ChevronLeft, Check,
+  Package, TrendingUp, Users, Star, Check,
   Shirt, Wind, BedDouble, ArrowRight, Play, Sparkle
 } from 'lucide-react';
 import './LandingPage.css';
+
+const DEMO_REVIEWS = [
+  {
+    name: 'Maria Santos',
+    initials: 'MS',
+    rating: 5,
+    text: 'Booking a laundry service was straightforward, and the order status was easy to follow.'
+  },
+  {
+    name: 'Juan Dela Cruz',
+    initials: 'JD',
+    rating: 5,
+    text: 'The service options were clear, and I could check my order progress online.'
+  },
+  {
+    name: 'Ana Reyes',
+    initials: 'AR',
+    rating: 4,
+    text: 'A convenient way to arrange laundry and keep track of the booking.'
+  }
+];
+
+function DemoReviewCard({ name, initials, rating, text }) {
+  return (
+    <article className="testimonial-card">
+      <span className="demo-review-label">Demo review · not verified</span>
+      <div className="testimonial-stars" aria-label={`${rating} out of 5 demo stars`}>
+        {[...Array(5)].map((_, index) => (
+          <Star
+            key={index}
+            size={16}
+            fill={index < rating ? '#F59E0B' : 'none'}
+            stroke={index < rating ? '#F59E0B' : '#CBD5E1'}
+            aria-hidden="true"
+          />
+        ))}
+      </div>
+      <p className="testimonial-text">“{text}”</p>
+      <div className="testimonial-author">
+        <span className="testimonial-avatar" aria-hidden="true">{initials}</span>
+        <div className="testimonial-info">
+          <div className="testimonial-name">{name}</div>
+          <div className="testimonial-role">Sample customer account</div>
+        </div>
+      </div>
+    </article>
+  );
+}
 
 // ============================================
 // ANIMATED COUNTER
@@ -162,38 +210,6 @@ function FAQItem({ question, answer, isOpen, onToggle, id }) {
 }
 
 // ============================================
-// TESTIMONIAL CARD
-// ============================================
-
-function TestimonialCard({ name, role, photo, rating, text }) {
-  return (
-    <div className="testimonial-card">
-      <div className="testimonial-stars" aria-label={`${rating} out of 5 stars`}>
-        {[...Array(5)].map((_, index) => (
-          <Star
-            key={index}
-            size={16}
-            fill={index < rating ? '#F59E0B' : 'none'}
-            stroke={index < rating ? '#F59E0B' : '#CBD5E1'}
-            aria-hidden="true"
-          />
-        ))}
-      </div>
-
-      <p className="testimonial-text">“{text}”</p>
-
-      <div className="testimonial-author">
-        <img src={photo} alt="" className="testimonial-photo" loading="lazy" />
-        <div className="testimonial-info">
-          <div className="testimonial-name">{name}</div>
-          <div className="testimonial-role">{role}</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ============================================
 // MAIN COMPONENT
 // ============================================
 
@@ -201,8 +217,6 @@ export default function LandingPage() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [openFAQ, setOpenFAQ] = useState(null);
-  const [currentTestimonial, setCurrentTestimonial] = useState(0);
-  const [isTestimonialPaused, setIsTestimonialPaused] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -367,30 +381,6 @@ export default function LandingPage() {
     }
   ];
 
-  const testimonials = [
-    {
-      name: 'Customer Review',
-      role: 'Replace with approved customer name',
-      photo: 'https://i.pravatar.cc/150?img=5',
-      rating: 5,
-      text: 'Add an approved customer testimonial here before publishing the landing page.'
-    },
-    {
-      name: 'Customer Review',
-      role: 'Replace with approved customer name',
-      photo: 'https://i.pravatar.cc/150?img=12',
-      rating: 5,
-      text: 'Add an approved customer testimonial here before publishing the landing page.'
-    },
-    {
-      name: 'Customer Review',
-      role: 'Replace with approved customer name',
-      photo: 'https://i.pravatar.cc/150?img=9',
-      rating: 5,
-      text: 'Add an approved customer testimonial here before publishing the landing page.'
-    }
-  ];
-
   const faqs = [
     {
       question: 'What are your operating hours?',
@@ -425,30 +415,6 @@ export default function LandingPage() {
       answer: '[ADD YOUR COMPLETE SHOP ADDRESS HERE] Include the street, barangay, city, and a nearby landmark.'
     }
   ];
-
-  const showPreviousTestimonial = () => {
-    setCurrentTestimonial((previous) =>
-      previous === 0 ? testimonials.length - 1 : previous - 1
-    );
-  };
-
-  const showNextTestimonial = () => {
-    setCurrentTestimonial((previous) =>
-      (previous + 1) % testimonials.length
-    );
-  };
-
-  useEffect(() => {
-    if (isTestimonialPaused || testimonials.length <= 1) return;
-
-    const timer = window.setInterval(() => {
-      setCurrentTestimonial((previous) =>
-        (previous + 1) % testimonials.length
-      );
-    }, 6000);
-
-    return () => window.clearInterval(timer);
-  }, [isTestimonialPaused, testimonials.length]);
 
   return (
     <div className="landing-production">
@@ -799,48 +765,10 @@ export default function LandingPage() {
             <h2 className="section-heading">
               A better laundry <span className="heading-accent">experience.</span>
             </h2>
-            <p className="section-subheading">Customer feedback will appear here.</p>
+            <p className="section-subheading">Sample content for the review section. These are not submitted or verified customer reviews.</p>
           </div>
-
-          <div
-            className={`testimonials-carousel ${testimonialsVisible ? 'visible' : ''}`}
-            onMouseEnter={() => setIsTestimonialPaused(true)}
-            onMouseLeave={() => setIsTestimonialPaused(false)}
-            onFocus={() => setIsTestimonialPaused(true)}
-            onBlur={() => setIsTestimonialPaused(false)}
-          >
-            <button className="carousel-nav prev" type="button" onClick={showPreviousTestimonial} aria-label="Previous testimonial">
-              <ChevronLeft size={23} />
-            </button>
-
-            <div className="testimonials-track" aria-live="polite">
-              {testimonials.map((testimonial, index) => (
-                <div
-                  key={`${testimonial.name}-${index}`}
-                  className={`testimonial-slide ${index === currentTestimonial ? 'active' : ''}`}
-                  aria-hidden={index !== currentTestimonial}
-                >
-                  <TestimonialCard {...testimonial} />
-                </div>
-              ))}
-            </div>
-
-            <button className="carousel-nav next" type="button" onClick={showNextTestimonial} aria-label="Next testimonial">
-              <ChevronRight size={23} />
-            </button>
-
-            <div className="carousel-dots">
-              {testimonials.map((_, index) => (
-                <button
-                  key={index}
-                  type="button"
-                  className={`dot ${index === currentTestimonial ? 'active' : ''}`}
-                  onClick={() => setCurrentTestimonial(index)}
-                  aria-label={`Show testimonial ${index + 1}`}
-                  aria-current={index === currentTestimonial ? 'true' : undefined}
-                />
-              ))}
-            </div>
+          <div className={`demo-reviews-grid ${testimonialsVisible ? 'visible' : ''}`}>
+            {DEMO_REVIEWS.map((review) => <DemoReviewCard key={review.name} {...review} />)}
           </div>
         </div>
       </section>
