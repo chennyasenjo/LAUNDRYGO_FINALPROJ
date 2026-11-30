@@ -8,7 +8,7 @@ import {
   MoreHorizontal, ChevronRight, ChevronDown, RefreshCw, Camera, ImagePlus,
   Banknote, Smartphone, PackageCheck, WashingMachine, Wind,
   Shirt, CircleCheck, TriangleAlert, Loader2, ArrowLeft, ArrowRight,
-  FileSearch, Sparkles, ChartColumn, Crown, UserX, Key, User, Coins, Hourglass,
+  FileSearch, Sparkles, ChartColumn, Crown, UserX, Key, Coins, Hourglass,
   List, Shield, ShieldAlert, ShieldCheck, Store, MapPin, Mail
 } from "lucide-react";
 import "../../styles/admin.css";
@@ -193,7 +193,7 @@ const IMG_ICON_MAP = {
 export function Icon({ name, size = 18 }) {
   const imgSrc = IMG_ICON_MAP[name];
 
-  if (!imgSrc && process.env.NODE_ENV !== "production" && !ICON_MAP[name]) {
+  if (!imgSrc && import.meta.env.DEV && !ICON_MAP[name]) {
     // eslint-disable-next-line no-console
     console.warn(`[Icon] no picture or SVG mapped for "${name}"`);
   }
@@ -560,9 +560,9 @@ export function PasswordField({ id, label, error, hint, ...props }) {
 /* ---------- Modal (pop-up window) ---------- */
 export function Modal({ title, onClose, footer, wide, children }) {
   const closeRef = useRef(onClose);
-  closeRef.current = onClose;
 
   useEffect(() => {
+    closeRef.current = onClose;
     const onKey = (e) => { if (e.key === "Escape") closeRef.current(); };
     document.addEventListener("keydown", onKey);
     const old = document.body.style.overflow;
@@ -571,7 +571,7 @@ export function Modal({ title, onClose, footer, wide, children }) {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = old;
     };
-  }, []);
+  }, [onClose]);
 
   return (
     <div

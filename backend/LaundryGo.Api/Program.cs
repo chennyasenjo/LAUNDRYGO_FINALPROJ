@@ -6,10 +6,24 @@ using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+// Avoid Windows Event Log provider failures under non-elevated/dev processes;
+// console logging keeps database and request diagnostics available in the terminal.
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+
+if (OperatingSystem.IsWindows())
+{
+    var dataProtectionKeysPath = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "DataProtectionKeys");
+    Directory.CreateDirectory(dataProtectionKeysPath);
+    builder.Services.AddDataProtection()
+        .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath))
+        .ProtectKeysWithDpapi();
+}
 
 var connectionString = builder.Configuration.GetConnectionString("LaundryGo");
 if (string.IsNullOrWhiteSpace(connectionString) && builder.Environment.IsDevelopment())
@@ -27,6 +41,10 @@ builder.Services.AddDbContext<LaundryGoDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddHttpClient();
+builder.Services.AddHttpClient("customer-assistant", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(25);
+});
 builder.Services.AddScoped<IPasswordResetDelivery, PasswordResetDelivery>();
 builder.Services.AddRateLimiter(options =>
 {
@@ -38,6 +56,16 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = 5,
                 Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            }));
+    options.AddPolicy("customer-assistant", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 12,
+                Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
                 AutoReplenishment = true,
             }));
@@ -123,5 +151,6 @@ app.MapStaffOrderEndpoints();
 app.MapAccountProvisioningEndpoints();
 app.MapOwnerDataEndpoints();
 app.MapNotificationEndpoints();
+app.MapCustomerAssistantEndpoints();
 
 app.Run();

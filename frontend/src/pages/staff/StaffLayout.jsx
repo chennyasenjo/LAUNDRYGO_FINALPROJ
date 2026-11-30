@@ -30,7 +30,6 @@ import {
   getNotifications,
   getOrders,
   getServices,
-  loginAdmin,
   logout,
   markAllRead,
   markRead,
@@ -81,18 +80,16 @@ const staffNav = [
 
 /* ─── Hook: reactive adminService data ─────────────── */
 function useAdminStore(getter) {
-  const [value, setValue] = useState(getter);
-  const ref = useRef(getter);
-  ref.current = getter;
+  const [value, setValue] = useState(() => getter());
   useEffect(() => {
-    const refresh = () => setValue(ref.current());
+    const refresh = () => setValue(getter());
     window.addEventListener('lg-admin-change', refresh);
     window.addEventListener('storage', refresh);
     return () => {
       window.removeEventListener('lg-admin-change', refresh);
       window.removeEventListener('storage', refresh);
     };
-  }, []);
+  }, [getter]);
   return value;
 }
 
@@ -104,9 +101,6 @@ export default function StaffLayout() {
 
   /* ── Auth check ── */
   const me = currentAccount();
-  if (!me || (me.role !== 'staff' && me.role !== 'owner')) {
-    return <Navigate to="/login" replace />;
-  }
 
   /* ── Shared data from adminService ── */
   const orders        = useAdminStore(getOrders);
@@ -137,8 +131,6 @@ export default function StaffLayout() {
   const [walkInCustomer, setWalkInCustomer] = useState(null);
   const [scanHistory,    setScanHistory]    = useState([]);
   const [rewards,        setRewards]        = useState({});
-
-  if (!pages[routeSection]) return <Navigate to="/staff/dashboard" replace />;
 
   const Page = pages[section];
   const go   = useCallback(key => { setSelected(null); navigate(`/staff/${key}`); }, [navigate]);
@@ -308,6 +300,11 @@ export default function StaffLayout() {
     setShowWalkIn(true);
   }, []);
 
+  if (!me || (me.role !== 'staff' && me.role !== 'owner')) {
+    return <Navigate to="/login" replace />;
+  }
+  if (!pages[routeSection]) return <Navigate to="/staff/dashboard" replace />;
+
   const unreadCount  = notifications.filter(n => !n.read).length;
   const pendingCount = orders.filter(o => o.status === 'Pending Approval').length;
 
@@ -349,7 +346,6 @@ export default function StaffLayout() {
     onSignOut:                 handleSignOut,
     onNotifications:           () => go('notifications'),
     onProfile:                 () => go('more'),
-    unreadCount,
     notifications:             staffNotifications,
     onMarkNotificationRead:    handleMarkRead,
     onMarkAllNotificationsRead: handleMarkAllRead,

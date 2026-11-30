@@ -2,8 +2,8 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
 function readError(payload, fallback) {
   if (!payload || typeof payload !== "object") return fallback;
-  if (payload.error || payload.message || payload.title) {
-    return payload.error || payload.message || payload.title;
+  if (payload.error || payload.message || payload.detail || payload.title) {
+    return payload.error || payload.message || payload.detail || payload.title;
   }
   if (payload.errors && typeof payload.errors === "object") {
     return Object.values(payload.errors).flat().join(" ") || fallback;
