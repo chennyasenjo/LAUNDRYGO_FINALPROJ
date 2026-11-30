@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AdminPage, ConfirmModal, Field, Icon, Modal, PasswordField,
-  cleanDisplayName, getInitials, useStore, useToastState,
+  cleanDisplayName, getInitials, useToastState,
 } from "./AdminUI";
 import {
   addStaff, currentAccount, fmtDateTime, getAudit, getTeam,
@@ -27,28 +27,22 @@ function avatarStyle(str = "") {
   return AVT[h % AVT.length];
 }
 
-/* ── Relative time (short) ───────────────────────── */
 function fmtRel(iso) {
-  if (!iso) return "Never";
-  const d  = new Date(iso);
-  if (isNaN(d.getTime())) return "Never";
-  const now = new Date();
-  const diff = now - d;
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1)  return "Just now";
-  if (mins < 60) return mins + "m ago";
-  const h = Math.floor(mins / 60);
-  if (h < 24) {
-    return "Today, " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-  }
-  if (h < 48) {
-    return "Yesterday, " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-  }
-  return Math.floor(h / 24) + "d ago";
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  const minutes = Math.floor((Date.now() - date.getTime()) / 60000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? "Yesterday" : `${days}d ago`;
 }
 
 export default function UserManagement() {
-  const team       = useStore(getTeam);
+  const [team, setTeam] = useState([]);
+  const [loadingTeam, setLoadingTeam] = useState(true);
   const me         = currentAccount();
   const [toastEl, toast] = useToastState();
 
@@ -58,6 +52,25 @@ export default function UserManagement() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [modal,      setModal]      = useState(null); // "add" | { reset: account }
   const [confirm,    setConfirm]    = useState(null); // { kind, account, role }
+
+  const refreshTeam = useCallback(async () => {
+    try {
+      setTeam(await getTeam());
+    } catch (error) {
+      toast(error.message || "Could not load staff accounts.", "error");
+    } finally {
+      setLoadingTeam(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    let active = true;
+    getTeam()
+      .then((accounts) => { if (active) setTeam(accounts); })
+      .catch((error) => { if (active) toast(error.message || "Could not load staff accounts.", "error"); })
+      .finally(() => { if (active) setLoadingTeam(false); });
+    return () => { active = false; };
+  }, [toast]);
 
   /* Stats */
   const stats = {
@@ -70,15 +83,8 @@ export default function UserManagement() {
   const list = useMemo(() => filterTeam(team, query, roleFilter), [team, query, roleFilter]);
   const filtersOn = query.trim() !== "" || roleFilter !== "All";
 
-  /* Auto-select first user */
-  useEffect(() => {
-    if (!selectedId && list.length > 0 && !isMobile()) {
-      setSelectedId(list[0].id);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [list]);
-
-  const selected = team.find((a) => a.id === selectedId) || null;
+  const effectiveSelectedId = selectedId || list[0]?.id || null;
+  const selected = team.find((a) => a.id === effectiveSelectedId) || null;
 
   const isMe = (a) => !!me && me.id === a.id;
 
@@ -97,22 +103,24 @@ export default function UserManagement() {
   }
 
   /* ── Existing handlers, unchanged ─────────────── */
-  function activate(account) {
-    const r = setActive(account.id, true);
+  async function activate(account) {
+    const r = await setActive(account.id, true);
     if (r.ok) toast(account.name + " is active again.");
     else toast(r.error, "error");
+    if (r.ok) await refreshTeam();
   }
 
-  function runConfirm() {
+  async function runConfirm() {
     const { kind, account, role } = confirm;
-    const r = kind === "role"
+    const r = await (kind === "role"
       ? setRole(account.id, role)
-      : setActive(account.id, false);
+      : setActive(account.id, false));
     if (r.ok) toast(kind === "role"
       ? account.name + " is now " + role + "."
       : account.name + " was deactivated.");
     else toast(r.error, "error");
     setConfirm(null);
+    if (r.ok) await refreshTeam();
   }
 
   return (
@@ -126,7 +134,7 @@ export default function UserManagement() {
           onClick={() => setModal("add")}
         >
           <Icon name="plus" size={15} />
-          {team.length === 0 ? "Add first owner" : "Add account"}
+          "Add staff account"
         </button>
       }
     >
@@ -191,20 +199,22 @@ export default function UserManagement() {
       </div>
 
       {/* ── Split layout ─────────────────────────── */}
-      {team.length === 0 ? (
+      {loadingTeam ? (
+        <div className="um-empty" role="status"><strong>Loading staff accounts…</strong></div>
+      ) : team.length === 0 ? (
         /* First-run empty state */
         <div className="um-empty">
           <span className="um-empty-icon" aria-hidden="true">
             <Icon name="users" size={28} />
           </span>
-          <strong>No accounts yet</strong>
-          <p>Add the first owner account to get started.</p>
+          <strong>No staff accounts yet</strong>
+          <p>Create the first staff account to begin managing shop access.</p>
           <button
             type="button"
             className="ad-btn primary small"
             onClick={() => setModal("add")}
           >
-            Add first owner
+            Add staff account
           </button>
         </div>
       ) : (
@@ -232,7 +242,7 @@ export default function UserManagement() {
             ) : (
               <ul className="um-list" aria-label="User accounts">
                 {list.map((a) => {
-                  const sel = a.id === selectedId;
+                  const sel = a.id === effectiveSelectedId;
                   const [avBg, avFg] = avatarStyle(a.id + a.email);
                   return (
                     <li key={a.id}>
@@ -275,9 +285,9 @@ export default function UserManagement() {
                           </span>
                           <span
                             className="um-last-login"
-                            title={a.lastLoginAt ? fmtDateTime(a.lastLoginAt) : "Never logged in"}
+                            title={a.createdAt ? fmtDateTime(a.createdAt) : "Account creation date unavailable"}
                           >
-                            {fmtRel(a.lastLoginAt)}
+                            {fmtRel(a.createdAt)}
                           </span>
                         </div>
                       </button>
@@ -322,7 +332,6 @@ export default function UserManagement() {
             {selected ? (
               <ProfilePanel
                 account={selected}
-                team={team}
                 isMe={isMe(selected)}
                 onRoleChange={(role) => setConfirm({ kind: "role", account: selected, role })}
                 onReset={() => setModal({ reset: selected })}
@@ -344,14 +353,14 @@ export default function UserManagement() {
         <AddModal
           team={team}
           onClose={() => setModal(null)}
-          onDone={(msg) => { setModal(null); toast(msg); }}
+          onDone={async (msg) => { setModal(null); await refreshTeam(); toast(msg); }}
         />
       )}
       {modal && modal.reset && (
         <ResetModal
           account={modal.reset}
           onClose={() => setModal(null)}
-          onDone={(msg) => { setModal(null); toast(msg); }}
+          onDone={async (msg) => { setModal(null); await refreshTeam(); toast(msg); }}
         />
       )}
       {confirm && (
@@ -374,7 +383,7 @@ export default function UserManagement() {
    PROFILE PANEL
    ═══════════════════════════════════════════════════════ */
 
-function ProfilePanel({ account: a, team, isMe, onRoleChange, onReset, onDeactivate, onActivate }) {
+function ProfilePanel({ account: a, isMe, onRoleChange, onReset, onDeactivate, onActivate }) {
   const [avBg, avFg] = avatarStyle(a.id + a.email);
 
   /* Audit log entries for this user (last 5) */
@@ -415,17 +424,12 @@ function ProfilePanel({ account: a, team, isMe, onRoleChange, onReset, onDeactiv
       {/* 2. Info tiles */}
       <div className="um-info-tiles">
         <div className="um-info-tile">
-          <span className="um-info-tile-l">Staff ID</span>
-          <span className="um-info-tile-v">{a.staffId || "—"}</span>
+          <span className="um-info-tile-l">Account ID</span>
+          <span className="um-info-tile-v">{a.accountId || "—"}</span>
         </div>
         <div className="um-info-tile">
-          <span className="um-info-tile-l">Last login</span>
-          <span
-            className="um-info-tile-v"
-            title={a.lastLoginAt ? fmtDateTime(a.lastLoginAt) : ""}
-          >
-            {fmtRel(a.lastLoginAt)}
-          </span>
+          <span className="um-info-tile-l">Account created</span>
+          <span className="um-info-tile-v">{fmtDateTime(a.createdAt)}</span>
         </div>
       </div>
 
@@ -515,7 +519,7 @@ function ProfilePanel({ account: a, team, isMe, onRoleChange, onReset, onDeactiv
 function AddModal({ team, onClose, onDone }) {
   const [form, setForm] = useState({
     name: "", email: "",
-    role: team.length === 0 ? "owner" : "staff",
+    role: "staff",
     password: "", confirm: "",
   });
   const [touched, setTouched]       = useState({});
@@ -528,7 +532,6 @@ function AddModal({ team, onClose, onDone }) {
     const e = validateStaffForm(form, team);
     if (!form.confirm) e.confirm = "Confirm the password.";
     else if (form.confirm !== form.password) e.confirm = "Passwords do not match.";
-    if (team.length === 0 && form.role !== "owner") e.role = "The first account must be an owner.";
     return e;
   }, [form, team]);
 
@@ -550,13 +553,13 @@ function AddModal({ team, onClose, onDone }) {
     setBusy(true);
     let done = false;
     try { await addStaff(form); done = true; }
-    catch { setNotice("Something went wrong. Please use https or localhost and try again."); }
+    catch (error) { setNotice(error.message || "Could not create the staff account."); }
     setBusy(false);
     if (done) onDone("Account added. Share the password with " + form.name.trim().split(" ")[0] + " in person.");
   }
 
   return (
-    <Modal wide title="Add account" onClose={onClose}
+      <Modal wide title="Add staff account" onClose={onClose}
       footer={<>
         <button type="button" className="ad-btn ghost" onClick={onClose}>Cancel</button>
         <button type="submit" form="add-form" className="ad-btn primary" disabled={busy}>
@@ -571,10 +574,7 @@ function AddModal({ team, onClose, onDone }) {
             <Field id="us-name" label="Full name" error={show("name")} maxLength={60} autoComplete="off" value={form.name} onChange={set("name")} onBlur={blur("name")} />
           </div>
           <Field id="us-email" label="Email" type="email" inputMode="email" autoCapitalize="none" error={show("email")} maxLength={100} autoComplete="off" value={form.email} onChange={set("email")} onBlur={blur("email")} />
-          <Field id="us-role" as="select" label="Role" hint={form.role === "owner" ? "Owners can see all income and settings." : "Staff handle daily orders only."} error={show("role")} value={form.role} onChange={set("role")} onBlur={blur("role")}>
-            <option value="staff">Staff</option>
-            <option value="owner">Owner</option>
-          </Field>
+          <div className="full ad-modal-lead">Role: <strong>Staff</strong>. An existing Owner can grant or change account roles.</div>
           <PasswordField id="us-password" label="Temporary password" hint="At least 8 characters with upper case, lower case and a number." error={show("password")} maxLength={64} autoComplete="new-password" value={form.password} onChange={set("password")} onBlur={blur("password")} />
           <PasswordField id="us-confirm" label="Confirm password" error={show("confirm")} maxLength={64} autoComplete="new-password" value={form.confirm} onChange={set("confirm")} onBlur={blur("confirm")} />
         </div>
@@ -633,7 +633,7 @@ function ResetModal({ account, onClose, onDone }) {
         </button>
       </>}
     >
-      <p className="ad-modal-lead">{cleanDisplayName(account.name)} · {account.staffId}</p>
+      <p className="ad-modal-lead">{cleanDisplayName(account.name)} · Account {account.accountId}</p>
       {notice && <div className="ad-notice error" role="alert">{notice}</div>}
       <form id="reset-form" onSubmit={submit} noValidate>
         <PasswordField id="rs-password" label="New password" hint="At least 8 characters with upper case, lower case and a number." error={show("password")} maxLength={64} autoComplete="new-password" value={form.password} onChange={set("password")} onBlur={blur("password")} />
@@ -655,7 +655,7 @@ function filterTeam(team, query, roleFilter) {
     return (
       a.name.toLowerCase().includes(q) ||
       a.email.includes(q) ||
-      (a.staffId || "").toLowerCase().includes(q)
+      (a.accountId || "").toLowerCase().includes(q)
     );
   });
 }

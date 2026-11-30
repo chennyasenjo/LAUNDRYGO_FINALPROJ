@@ -1,36 +1,14 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+namespace LaundryGo.Api.Models;
 
-namespace LaundryGo_api.Models;
-
-[Table("SERVICE")]
-public class Service
+public sealed class Service
 {
-    [Key]
-    [Column("service_id")]
     public int ServiceId { get; set; }
-
-    [Column("shop_id")]
-    public int ShopId { get; set; }
-
-    [Column("name")]
-    public string? Name { get; set; }
-
-    [Column("description")]
+    public required string Code { get; set; }
+    public required string Name { get; set; }
     public string? Description { get; set; }
-
-    [Column("price_per_kg")]
     public decimal PricePerKg { get; set; }
-
-    [Column("photo_url")]
-    public string? PhotoUrl { get; set; }
-
-    [Column("est_turnaround_hours")]
-    public int? EstTurnaroundHours { get; set; }
-
-    [Column("is_active")]
-    public bool IsActive { get; set; }
-
-    [ForeignKey(nameof(ShopId))]
-    public Shop? Shop { get; set; }
+    public int TurnaroundHours { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
 }

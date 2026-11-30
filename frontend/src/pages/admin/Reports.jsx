@@ -10,10 +10,10 @@ import {
   Tooltip as RTooltip,
   ResponsiveContainer,
 } from "recharts";
-import { AdminPage, Icon, useStore, useToastState } from "./AdminUI";
+import { AdminPage, Icon, useToastState } from "./AdminUI";
 import {
-  buildReport, dayKey, downloadCsv, fmtDateTime,
-  getOrders, log, peso, validateDateRange,
+  dayKey, downloadCsv, fmtDateTime, getOwnerReport,
+  log, peso, validateDateRange,
 } from "../../services/adminService";
 
 /* ╔═══════════════════════════════════════════════════╗
@@ -23,8 +23,10 @@ import {
    ╚═══════════════════════════════════════════════════╝ */
 
 export default function Reports() {
-  const orders    = useStore(getOrders);
   const [toastEl, toast] = useToastState();
+  const [serverReport, setServerReport] = useState(null);
+  const [reportLoading, setReportLoading] = useState(true);
+  const [reportError, setReportError] = useState("");
 
   const todayKey  = dayKey(new Date());
   const [form, setForm] = useState(() => ({
@@ -35,6 +37,7 @@ export default function Reports() {
   const [showExportMenu,  setShowExportMenu]  = useState(false);
   const exportRef = useRef(null);
   const popoverRef = useRef(null);
+  const [datePopoverStyle, setDatePopoverStyle] = useState({ position: "fixed", top: 100, right: 16, zIndex: 1000 });
 
   /* Close menus on outside click */
   useEffect(() => {
@@ -60,8 +63,54 @@ export default function Reports() {
     return () => document.removeEventListener('keydown', handleEscape);
   }, [showDatePopover]);
 
-  const errors  = useMemo(() => validateDateRange(form), [form]);
-  const report  = useMemo(() => (Object.keys(errors).length ? null : buildReport(orders, form)), [orders, form, errors]);
+  const errors  = useMemo(() => validateDateRange({ from: form.from, to: form.to }), [form.from, form.to]);
+  useEffect(() => {
+    if (Object.keys(errors).length) return undefined;
+    let current = true;
+    getOwnerReport(form.from, form.to)
+      .then((value) => { if (current) setServerReport(value); })
+      .catch((error) => { if (current) { setServerReport(null); setReportError(error.message || "Could not load report data."); } })
+      .finally(() => { if (current) setReportLoading(false); });
+    return () => { current = false; };
+  }, [form.from, form.to, errors]);
+
+  const report = useMemo(() => {
+    if (Object.keys(errors).length || !serverReport) return null;
+    let buckets = serverReport.buckets || [];
+    if (form.groupBy === "weekly") {
+      const weeks = new Map();
+      for (const bucket of buckets) {
+        const date = new Date(`${bucket.date}T00:00:00Z`);
+        const weekday = (date.getUTCDay() + 6) % 7;
+        date.setUTCDate(date.getUTCDate() - weekday);
+        const key = date.toISOString().slice(0, 10);
+        const current = weeks.get(key) || { key, label: fmtDateShort(key), orders: 0, income: 0, avgHours: null };
+        current.orders += bucket.orders;
+        current.income += bucket.confirmedIncome;
+        weeks.set(key, current);
+      }
+      buckets = [...weeks.values()];
+    } else {
+      buckets = buckets.map((bucket) => ({
+        key: bucket.date,
+        label: fmtDateShort(bucket.date),
+        orders: bucket.orders,
+        income: bucket.confirmedIncome,
+        avgHours: null,
+      }));
+    }
+    return {
+      ...serverReport,
+      buckets,
+      orders: serverReport.orders || [],
+      totals: {
+        orders: serverReport.totals.orders,
+        income: serverReport.totals.confirmedIncome,
+        avgOrder: serverReport.totals.orders ? serverReport.totals.confirmedIncome / serverReport.totals.orders : 0,
+        avgHours: serverReport.totals.averageProcessingHours,
+      },
+    };
+  }, [serverReport, form.groupBy, errors]);
   const hasData = !!report && (report.totals.orders > 0 || report.totals.income > 0);
   const previousReport = useMemo(() => {
     if (!report) return null;
@@ -130,10 +179,16 @@ export default function Reports() {
 
   const set = (field) => (e) => {
     setForm((f) => ({ ...f, [field]: e.target.value }));
-    if (field === "from" || field === "to") setActivePreset(null);
+    if (field === "from" || field === "to") {
+      setActivePreset(null);
+      setReportLoading(true);
+      setReportError("");
+    }
   };
   const applyPreset = (p) => {
     setForm({ from: p.from(), to: todayKey, groupBy: p.groupBy });
+    setReportLoading(true);
+    setReportError("");
     setActivePreset(p.label);
     setShowDatePopover(false);
   };
@@ -255,6 +310,7 @@ export default function Reports() {
             className={"rp-date-btn" + (showDatePopover ? " is-open" : "")}
             onClick={(e) => {
               e.stopPropagation();
+              setDatePopoverStyle(getPopoverStyle());
               setShowDatePopover((v) => !v);
             }}
             aria-haspopup="dialog"
@@ -273,7 +329,7 @@ export default function Reports() {
                 className="rp-date-popover-portal"
                 role="dialog"
                 aria-label="Date range"
-                style={getPopoverStyle()}
+                style={datePopoverStyle}
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="rp-date-row">
@@ -325,8 +381,14 @@ export default function Reports() {
       </div>
 
       {/* ── Results ──────────────────────────────── */}
-      {!report ? (
+      {Object.keys(errors).length ? (
         <p className="ad-hint" style={{ marginTop: 16 }}>Fix the dates above to see the report.</p>
+      ) : reportLoading ? (
+        <p className="ad-hint" style={{ marginTop: 16 }} role="status">Loading report data…</p>
+      ) : reportError ? (
+        <p className="ad-error" style={{ marginTop: 16 }} role="alert">{reportError}</p>
+      ) : !report ? (
+        <p className="ad-hint" style={{ marginTop: 16 }}>No report data available.</p>
       ) : !hasData ? (
         <div className="rp-empty">
           <span className="rp-empty-icon" aria-hidden="true">
@@ -438,8 +500,6 @@ export default function Reports() {
               buckets={report.buckets}
               valueOf={(b) => b.income}
               format={compactPeso}
-              barColor="#0891B2"
-              barColorPast="#CFF0F7"
               isPartial={isBucketPartial}
             />
             <BarChart
@@ -447,8 +507,6 @@ export default function Reports() {
               buckets={report.buckets}
               valueOf={(b) => b.orders}
               format={String}
-              barColor="#8B5CF6"
-              barColorPast="#EDE7FE"
               isPartial={isBucketPartial}
             />
           </div>
@@ -577,13 +635,12 @@ function MiniSparkline({ values }) {
 /* ═══════════════════════════════════════════════════════
    BAR CHART — fixed height, smart grouping, no overlap
    ═══════════════════════════════════════════════════════ */
-function BarChart({ title, buckets, valueOf, format, barColor, barColorPast, isPartial }) {
+function BarChart({ title, buckets, valueOf, format, isPartial }) {
   const [hovered, setHovered] = useState(null);
   const noMotion = typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const values = buckets.map(valueOf);
-  const maxVal = Math.max(...values, 1);
   const hasAny = values.some((v) => v > 0);
 
   // Smart grouping: limit to 7-14 bars
@@ -630,7 +687,7 @@ function BarChart({ title, buckets, valueOf, format, barColor, barColorPast, isP
           : chunk[0].label,
         value: totalValue,
         isLast: i + groupSize >= buckets.length,
-        isPartialGroup: chunk.some((b, idx) => isPartial(b, buckets.indexOf(b), buckets)),
+        isPartialGroup: chunk.some((b) => isPartial(b, buckets.indexOf(b), buckets)),
         originalIndex: i,
       });
     }

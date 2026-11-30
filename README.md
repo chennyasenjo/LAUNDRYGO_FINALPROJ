@@ -1,34 +1,86 @@
-# LAUNDRYGO_FINALPROJ
+# LaundryGo
 
+LaundryGo is a QR-assisted laundry booking and shop workflow application. The repository contains a React/Vite frontend and an ASP.NET Core 8 Web API using Entity Framework Core and SQL Server.
 
+## Run locally
 
-Members:
+Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separate development database).
 
-ALCALA, LADYJANE
-ASENJO, CHENNY MAE
-ESCOBIDO, JAMES AARON
-GEALON, PRINCESS EARL
+1. Configure the API connection string using .NET user secrets from `backend/LaundryGo.Api`:
 
-## Customer account recovery
+   ```powershell
+   dotnet user-secrets init
+   dotnet user-secrets set "ConnectionStrings:LaundryGo" "Server=<server>;Database=<database>;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True"
+   ```
 
-Customer registration and login use the ASP.NET API, HttpOnly authentication cookies, and its local SQLite database. Forgot Password lets the customer select email or SMS. Email delivery uses an SMTP relay (including providers such as SendGrid's SMTP relay); SMS delivery uses Twilio. Reset codes expire after 10 minutes, can be tried at most 5 times, and are limited to one send per account every 60 seconds.
+   The checked-in development settings currently target the project author's local SQL Express instance. Override that value on each machine; do not commit credentials or production connection strings.
 
-Start the API from `backend/LaundryGo.API` with `dotnet run --launch-profile http`, and start the frontend from `frontend` with `npm run dev`. The Vite development server proxies `/api` requests to `http://localhost:5148`.
+2. Start the API and apply its EF Core migrations:
 
-Configure secrets outside source control, for example with .NET user-secrets from the API project directory:
+   ```powershell
+   dotnet tool install --global dotnet-ef --version "8.0.*"
+   cd backend/LaundryGo.Api
+   dotnet ef database update
+   dotnet run
+   ```
 
-```powershell
-dotnet user-secrets init
-dotnet user-secrets set "PasswordReset:CodePepper" "<stable random secret of at least 32 characters>"
-dotnet user-secrets set "Email:SmtpHost" "<SMTP host>"
-dotnet user-secrets set "Email:SmtpPort" "587"
-dotnet user-secrets set "Email:EnableSsl" "true"
-dotnet user-secrets set "Email:FromAddress" "<verified sender address>"
-dotnet user-secrets set "Email:SmtpUsername" "<SMTP username>"
-dotnet user-secrets set "Email:SmtpPassword" "<SMTP password>"
-dotnet user-secrets set "Twilio:AccountSid" "<Twilio account SID>"
-dotnet user-secrets set "Twilio:AuthToken" "<Twilio auth token>"
-dotnet user-secrets set "Twilio:FromNumber" "<Twilio E.164 number>"
-```
+   Swagger is enabled in Development. The frontend Vite server proxies `/api` to `http://localhost:5148`.
 
-Only configure the delivery method(s) that the shop will offer. The reset screen reports a configuration error instead of claiming a code was sent when the selected provider is unavailable. For deployment, configure `Frontend:Origins` for the deployed frontend origin, route `/api` to the backend, and use HTTPS. Existing accounts stored only in browser local storage are not migrated automatically; customers must register with the API-backed account system.
+3. To enable password-reset delivery, configure secrets locally (do not commit them). Email example:
+
+   ```powershell
+   cd backend/LaundryGo.Api
+   dotnet user-secrets set "PasswordReset:CodePepper" "<random secret with at least 32 bytes>"
+   dotnet user-secrets set "Email:SmtpHost" "<smtp-host>"
+   dotnet user-secrets set "Email:SmtpPort" "587"
+   dotnet user-secrets set "Email:FromAddress" "<verified-sender-address>"
+   dotnet user-secrets set "Email:SmtpUsername" "<smtp-username>"
+   dotnet user-secrets set "Email:SmtpPassword" "<smtp-password-or-app-password>"
+   dotnet user-secrets set "Email:EnableSsl" "true"
+   ```
+
+   SMS can be configured with `Twilio:AccountSid`, `Twilio:AuthToken`, and `Twilio:FromNumber`. After configuring a provider and pepper, start the API and request a reset for a test account you control, confirm the message arrives, and complete the reset. The route returns a generic response for unknown accounts, enforces expiry/cooldown/attempt limits and API rate limiting, and returns 503 when delivery is not configured. Provider credentials are not currently present in this checkout's user-secrets store, so real delivery still needs setup and a test.
+
+4. In a second terminal, start the frontend:
+
+   ```powershell
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+   Open the URL printed by Vite (normally `http://localhost:5173`).
+
+## Active application areas
+
+- Customer: registration/login, service selection, booking, order tracking, notifications, pickup token, and profile.
+- Staff: dashboard, queue, order processing, pickup verification, customer lookup, and notifications.
+- Owner: dashboard, order queue, payments, notifications, audit log, account management, service pricing, reports, and shop settings.
+
+The role guard is enforced in both the frontend routes and API endpoints. Owner endpoints require the `owner` role; staff endpoints allow `staff` and `owner`; customer order endpoints require `customer`.
+
+## API and schema references
+
+- [API and workflow reference](docs/API_AND_WORKFLOWS.md)
+- [Database ERD and data dictionary](docs/DATABASE.md)
+- [Requirements traceability and submission checklist](docs/REQUIREMENTS_TRACEABILITY.md)
+- [Architecture and deployment notes](docs/ARCHITECTURE.md)
+- [Project risks, ethics, and analysis](docs/PROJECT_ANALYSIS.md)
+
+## Current integration boundaries
+
+The customer ordering, staff order-processing, notifications, account authentication, owner account provisioning, pickup-token redemption, password reset, reports, Services & Prices editor, and Audit Log view use the API. Service photos remain cached in the current browser because the service API does not store image files; service names, descriptions, prices, turnaround times, and active state are persisted in SQL Server. Owner dashboards and shop settings still use local demonstration data. Password reset requires configured SMTP/Twilio credentials and a code pepper; these are not present in this checkout's user-secrets store. Public deployment URLs, instructor approval of the LaundryGo topic, and usability-study evidence must be supplied by the team; this repository does not claim those have been completed.
+
+## Security notes
+
+- Never commit `.env`, connection strings, bootstrap keys, mail/SMS credentials, or real customer exports.
+- Keep the owner bootstrap key in API user secrets or deployment environment variables. Do not prefix server secrets with `VITE_`.
+- Use synthetic accounts and customer data in demos. Replace any real contact information in development databases before screenshots or presentations.
+- Use HTTPS in deployment. The API uses an HttpOnly authentication cookie and role-based endpoint authorization.
+
+## Team
+
+- ALCALA, LADYJANE
+- ASENJO, CHENNY MAE
+- ESCOBIDO, JAMES AARON
+- GEALON, PRINCESS EARL

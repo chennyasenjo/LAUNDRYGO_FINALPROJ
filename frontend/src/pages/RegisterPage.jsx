@@ -780,6 +780,8 @@ const css = `
 
 .lg-reg .reg-card {
   width: 100%;
+  max-width: 615px;
+  margin-inline: auto;
   padding: 22px 28px 20px;
 
   border: 2px solid #8cdeea;

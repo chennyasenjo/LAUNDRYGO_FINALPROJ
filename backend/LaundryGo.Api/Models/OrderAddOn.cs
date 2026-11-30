@@ -1,30 +1,12 @@
-using System.ComponentModel.DataAnnotations.Schema;
-using Microsoft.EntityFrameworkCore;
+namespace LaundryGo.Api.Models;
 
-namespace LaundryGo_api.Models;
-
-[Table("ORDER_ADDON")]
-[PrimaryKey(nameof(OrderId), nameof(AddonId))]
-public class OrderAddon
+public sealed class OrderAddOn
 {
-    [Column("order_id")]
-    public int OrderId { get; set; }
+    public long OrderId { get; set; }
+    public int AddOnId { get; set; }
+    public required string NameSnapshot { get; set; }
+    public decimal PriceSnapshot { get; set; }
 
-    [Column("addon_id")]
-    public int AddonId { get; set; }
-
-    [Column("loads")]
-    public int Loads { get; set; }
-
-    [Column("unit_price")]
-    public decimal UnitPrice { get; set; }
-
-    [Column("subtotal")]
-    public decimal Subtotal { get; set; }
-
-    [ForeignKey(nameof(OrderId))]
-    public LaundryOrder? Order { get; set; }
-
-    [ForeignKey(nameof(AddonId))]
-    public Addon? Addon { get; set; }
+    public Order Order { get; set; } = null!;
+    public AddOn AddOn { get; set; } = null!;
 }

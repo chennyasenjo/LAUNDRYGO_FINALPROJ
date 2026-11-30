@@ -1,0 +1,346 @@
+using System.Globalization;
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
+using LaundryGo.Api.Data;
+using LaundryGo.Api.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace LaundryGo.Api.Endpoints;
+
+public static class OwnerDataEndpoints
+{
+    public static IEndpointRouteBuilder MapOwnerDataEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        var owner = endpoints.MapGroup("/api/owner")
+            .WithTags("Owner Reports and Configuration")
+            .RequireAuthorization("Owner");
+
+        owner.MapGet("/reports", GetReportsAsync);
+        owner.MapGet("/audit-logs", GetAuditLogsAsync);
+        owner.MapGet("/services", GetServicesAsync);
+        owner.MapPost("/services", CreateServiceAsync);
+        owner.MapPatch("/services/{serviceId:int}", UpdateServiceAsync);
+        owner.MapPatch("/services/{serviceId:int}/active", SetServiceActiveAsync);
+        owner.MapDelete("/services/{serviceId:int}", DeleteServiceAsync);
+        return endpoints;
+    }
+
+    private static async Task<IResult> GetReportsAsync(
+        LaundryGoDbContext db,
+        DateOnly? from,
+        DateOnly? to,
+        CancellationToken cancellationToken)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var startDate = from ?? today.AddDays(-29);
+        var endDate = to ?? today;
+        if (endDate < startDate)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["to"] = ["End date must be on or after the start date."] });
+        if (endDate.DayNumber - startDate.DayNumber > 365)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["range"] = ["Choose a date range of no more than 366 days."] });
+
+        var start = new DateTimeOffset(startDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+        var endExclusive = new DateTimeOffset(endDate.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+        var orders = await db.Orders.AsNoTracking()
+            .Where(order => order.CreatedAt >= start && order.CreatedAt < endExclusive)
+            .Select(order => new
+            {
+                order.OrderId,
+                order.OrderCode,
+                order.CreatedAt,
+                order.CustomerNameSnapshot,
+                order.CustomerPhoneSnapshot,
+                order.ServiceNameSnapshot,
+                order.EstimatedWeightKg,
+                order.ActualWeightKg,
+                order.PreferredPaymentMethod,
+                Status = order.Status.Name,
+                ReleasedAt = order.ReleasedAt,
+                SubmittedAt = order.StatusHistory.OrderBy(history => history.ChangedAt)
+                    .Select(history => (DateTimeOffset?)history.ChangedAt).FirstOrDefault(),
+                PaidAmount = order.Payments.Where(payment => payment.Status == "confirmed")
+                    .Select(payment => (decimal?)payment.Amount).Sum() ?? 0m,
+                PaymentStatus = order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.Status).FirstOrDefault() ?? "unpaid",
+                PaymentReference = order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.Reference).FirstOrDefault(),
+                OrderTotal = order.Payments.Where(payment => payment.Status == "confirmed")
+                    .Select(payment => (decimal?)payment.Amount).Sum()
+                    ?? (order.PricePerKgSnapshot * (order.ActualWeightKg ?? order.EstimatedWeightKg) + order.AddOns.Sum(addOn => addOn.PriceSnapshot)),
+            })
+            .ToListAsync(cancellationToken);
+
+        var daily = orders.GroupBy(order => DateOnly.FromDateTime(order.CreatedAt.UtcDateTime))
+            .ToDictionary(group => group.Key, group => new
+            {
+                Orders = group.Count(),
+                ConfirmedIncome = decimal.Round(group.Sum(order => order.PaidAmount), 2, MidpointRounding.AwayFromZero),
+            });
+        var buckets = Enumerable.Range(0, endDate.DayNumber - startDate.DayNumber + 1)
+            .Select(offset =>
+            {
+                var date = startDate.AddDays(offset);
+                var value = daily.GetValueOrDefault(date);
+                return new { Date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Orders = value?.Orders ?? 0, ConfirmedIncome = value?.ConfirmedIncome ?? 0m };
+            }).ToArray();
+
+        var statusCounts = orders.GroupBy(order => order.Status)
+            .OrderBy(group => group.Key)
+            .Select(group => new { Status = group.Key, Count = group.Count() })
+            .ToArray();
+        var completedDurations = orders
+            .Where(order => order.ReleasedAt is not null && order.SubmittedAt is not null)
+            .Select(order => (order.ReleasedAt!.Value - order.SubmittedAt!.Value).TotalHours)
+            .Where(hours => hours >= 0)
+            .ToArray();
+
+        return Results.Ok(new
+        {
+            from = startDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            to = endDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            totals = new
+            {
+                orders = orders.Count,
+                confirmedIncome = decimal.Round(orders.Sum(order => order.PaidAmount), 2, MidpointRounding.AwayFromZero),
+                averageProcessingHours = completedDurations.Length == 0 ? (double?)null : Math.Round(completedDurations.Average(), 1),
+                releasedOrders = orders.Count(order => order.ReleasedAt is not null),
+            },
+            statusCounts,
+            buckets,
+            orders = orders.OrderByDescending(order => order.CreatedAt).Select(order => new
+            {
+                id = order.OrderCode,
+                customer = order.CustomerNameSnapshot,
+                phone = order.CustomerPhoneSnapshot,
+                service = order.ServiceNameSnapshot,
+                weight = order.ActualWeightKg ?? order.EstimatedWeightKg,
+                total = order.OrderTotal,
+                status = order.Status,
+                payment = new { method = order.PreferredPaymentMethod, state = order.PaymentStatus, reference = order.PaymentReference },
+                createdAt = order.CreatedAt,
+                releasedAt = order.ReleasedAt,
+            }).ToArray(),
+        });
+    }
+
+    private static async Task<IResult> GetAuditLogsAsync(
+        LaundryGoDbContext db,
+        string? search,
+        string? action,
+        DateOnly? from,
+        DateOnly? to,
+        int page = 1,
+        int pageSize = 50,
+        CancellationToken cancellationToken = default)
+    {
+        if (page < 1) page = 1;
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var query = db.AuditLogs.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(action))
+        {
+            var actionFilter = action.Trim();
+            query = query.Where(item => item.ActionCode == actionFilter);
+        }
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(item => item.ActionCode.Contains(term)
+                || item.EntityType.Contains(term)
+                || (item.EntityId != null && item.EntityId.Contains(term))
+                || (item.Actor != null && item.Actor.FullName.Contains(term)));
+        }
+        if (from is not null)
+        {
+            var start = new DateTimeOffset(from.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+            query = query.Where(item => item.CreatedAt >= start);
+        }
+        if (to is not null)
+        {
+            var end = new DateTimeOffset(to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+            query = query.Where(item => item.CreatedAt < end);
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query.OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.AuditLogId)
+            .Skip((Math.Min(page, int.MaxValue / pageSize) - 1) * pageSize)
+            .Take(pageSize)
+            .Select(item => new
+            {
+                id = item.AuditLogId,
+                actorName = item.Actor == null ? "System" : item.Actor.FullName,
+                actorRole = item.Actor == null ? "system" : item.Actor.Role.Code,
+                action = item.ActionCode,
+                entityType = item.EntityType,
+                entityId = item.EntityId,
+                createdAt = item.CreatedAt,
+            })
+            .ToListAsync(cancellationToken);
+        return Results.Ok(new { items, page, pageSize, totalCount = total });
+    }
+
+    private static async Task<IResult> GetServicesAsync(LaundryGoDbContext db, CancellationToken cancellationToken)
+    {
+        var items = await db.Services.AsNoTracking().OrderBy(item => item.Name)
+            .Select(item => new ServiceItem(item.ServiceId, item.Code, item.Name, item.Description, item.PricePerKg, item.TurnaroundHours, item.IsActive))
+            .ToListAsync(cancellationToken);
+        return Results.Ok(items);
+    }
+
+    private static async Task<IResult> CreateServiceAsync(
+        ServiceWriteRequest request,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var errors = ValidateService(request);
+        if (errors.Count != 0) return Results.ValidationProblem(errors);
+        var name = request.Name!.Trim();
+        if (await db.Services.AnyAsync(item => item.Name == name, cancellationToken))
+            return Results.Conflict(new { error = "A service with that name already exists." });
+
+        var now = DateTimeOffset.UtcNow;
+        var codeBase = MakeCode(name);
+        var code = codeBase;
+        for (var suffix = 2; await db.Services.AnyAsync(item => item.Code == code, cancellationToken); suffix++)
+            code = $"{codeBase}-{suffix}";
+        var service = new Service
+        {
+            Code = code,
+            Name = name,
+            Description = NormalizeDescription(request.Description),
+            PricePerKg = request.PricePerKg!.Value,
+            TurnaroundHours = request.TurnaroundHours!.Value,
+            IsActive = true,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        db.Services.Add(service);
+        AddServiceAudit(db, principal, service, "service.created", null, now);
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.Created($"/api/owner/services/{service.ServiceId}", ToItem(service));
+    }
+
+    private static async Task<IResult> UpdateServiceAsync(
+        int serviceId,
+        ServiceWriteRequest request,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var errors = ValidateService(request);
+        if (errors.Count != 0) return Results.ValidationProblem(errors);
+        var service = await db.Services.SingleOrDefaultAsync(item => item.ServiceId == serviceId, cancellationToken);
+        if (service is null) return Results.NotFound(new { error = "Service not found." });
+        var name = request.Name!.Trim();
+        if (await db.Services.AnyAsync(item => item.ServiceId != serviceId && item.Name == name, cancellationToken))
+            return Results.Conflict(new { error = "A service with that name already exists." });
+
+        var before = new { service.Name, service.Description, service.PricePerKg, service.TurnaroundHours, service.IsActive };
+        service.Name = name;
+        service.Description = NormalizeDescription(request.Description);
+        service.PricePerKg = request.PricePerKg!.Value;
+        service.TurnaroundHours = request.TurnaroundHours!.Value;
+        service.UpdatedAt = DateTimeOffset.UtcNow;
+        AddServiceAudit(db, principal, service, "service.updated", JsonSerializer.Serialize(before), service.UpdatedAt);
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.Ok(ToItem(service));
+    }
+
+    private static async Task<IResult> SetServiceActiveAsync(
+        int serviceId,
+        ServiceActiveRequest request,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var service = await db.Services.SingleOrDefaultAsync(item => item.ServiceId == serviceId, cancellationToken);
+        if (service is null) return Results.NotFound(new { error = "Service not found." });
+        if (!request.IsActive && service.IsActive
+            && await db.Services.CountAsync(item => item.IsActive, cancellationToken) <= 1)
+            return Results.Conflict(new { error = "Keep at least one service active." });
+        var before = service.IsActive;
+        service.IsActive = request.IsActive;
+        service.UpdatedAt = DateTimeOffset.UtcNow;
+        AddServiceAudit(db, principal, service, request.IsActive ? "service.activated" : "service.deactivated", JsonSerializer.Serialize(new { isActive = before }), service.UpdatedAt);
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.Ok(ToItem(service));
+    }
+
+    private static async Task<IResult> DeleteServiceAsync(
+        int serviceId,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var service = await db.Services.SingleOrDefaultAsync(item => item.ServiceId == serviceId, cancellationToken);
+        if (service is null) return Results.NotFound(new { error = "Service not found." });
+        if (await db.Orders.AnyAsync(order => order.ServiceId == serviceId, cancellationToken))
+            return Results.Conflict(new { error = "This service is used by existing orders. Deactivate it instead to preserve order history." });
+        if (service.IsActive && await db.Services.CountAsync(item => item.IsActive, cancellationToken) <= 1)
+            return Results.Conflict(new { error = "Keep at least one service active." });
+
+        var now = DateTimeOffset.UtcNow;
+        AddServiceAudit(db, principal, service, "service.deleted", JsonSerializer.Serialize(new { service.Name, service.Code, service.PricePerKg }), now);
+        db.Services.Remove(service);
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.NoContent();
+    }
+
+    private static Dictionary<string, string[]> ValidateService(ServiceWriteRequest request)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length is < 2 or > 100)
+            errors["name"] = ["Enter a service name between 2 and 100 characters."];
+        if (request.Description?.Length > 1000)
+            errors["description"] = ["Description must be 1000 characters or fewer."];
+        if (request.PricePerKg is null or < 0 or > 100000)
+            errors["pricePerKg"] = ["Enter a price from 0 to 100000."];
+        if (request.TurnaroundHours is null or < 1 or > 720)
+            errors["turnaroundHours"] = ["Enter a turnaround from 1 to 720 hours."];
+        return errors;
+    }
+
+    private static string? NormalizeDescription(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string MakeCode(string name)
+    {
+        var normalized = name.Normalize(NormalizationForm.FormD);
+        var builder = new StringBuilder();
+        var separator = false;
+        foreach (var character in normalized)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark) continue;
+            if (char.IsLetterOrDigit(character))
+            {
+                if (separator && builder.Length > 0) builder.Append('-');
+                builder.Append(char.ToLowerInvariant(character));
+                separator = false;
+            }
+            else separator = true;
+        }
+        return builder.Length == 0 ? $"service-{Guid.NewGuid():N}"[..16] : builder.ToString()[..Math.Min(builder.Length, 64)];
+    }
+
+    private static ServiceItem ToItem(Service item) =>
+        new(item.ServiceId, item.Code, item.Name, item.Description, item.PricePerKg, item.TurnaroundHours, item.IsActive);
+
+    private static void AddServiceAudit(LaundryGoDbContext db, ClaimsPrincipal principal, Service service, string action, string? before, DateTimeOffset now)
+    {
+        var actorValue = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+        long? actor = long.TryParse(actorValue, out var userId) ? userId : null;
+        db.AuditLogs.Add(new AuditLog
+        {
+            ActorUserId = actor,
+            ActionCode = action,
+            EntityType = "Service",
+            EntityId = service.ServiceId == 0 ? service.Code : service.ServiceId.ToString(CultureInfo.InvariantCulture),
+            BeforeJson = before,
+            AfterJson = JsonSerializer.Serialize(new { service.Code, service.Name, service.PricePerKg, service.TurnaroundHours, service.IsActive }),
+            CreatedAt = now,
+        });
+    }
+
+    private sealed record ServiceWriteRequest(string? Name, string? Description, decimal? PricePerKg, int? TurnaroundHours);
+    private sealed record ServiceActiveRequest(bool IsActive);
+    private sealed record ServiceItem(int Id, string Code, string Name, string? Description, decimal PricePerKg, int TurnaroundHours, bool IsActive);
+}

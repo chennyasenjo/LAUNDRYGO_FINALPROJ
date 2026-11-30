@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { AdminPage, Icon, cleanDisplayName, useStore, useToastState } from "./AdminUI";
-import { getAudit, getOrders } from "../../services/adminService";
+import { AdminPage, Icon, cleanDisplayName, useToastState } from "./AdminUI";
+import { downloadCsv, getOwnerAuditLogs } from "../../services/adminService";
 import "../../styles/admin.css";
 
 /* =====================================================================
@@ -116,8 +116,9 @@ function initials(name = "") {
 export default function AuditLog() {
   const [toastEl, toast] = useToastState();
 
-  const [rawLogs, setRawLogs]  = useState(() => getAudit());
-  const orders = useMemo(() => { try { return getOrders(); } catch { return []; } }, [rawLogs]); // eslint-disable-line
+  const [rawLogs, setRawLogs]  = useState([]);
+  const [logsLoading, setLogsLoading] = useState(true);
+  const [logsError, setLogsError] = useState("");
   const [query,    setQuery]    = useState("");
   const [category, setCategory] = useState("all");
   const [role,     setRole]     = useState("all");
@@ -125,6 +126,23 @@ export default function AuditLog() {
   const [page,     setPage]     = useState(1);
   const [selectedId, setSelectedId] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const loadAuditLogs = useCallback(async () => {
+    setLogsLoading(true);
+    setLogsError("");
+    try {
+      const result = await getOwnerAuditLogs();
+      setRawLogs(result.items);
+    } catch (error) {
+      setLogsError(error.message || "Could not load saved audit entries.");
+    } finally {
+      setLogsLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(loadAuditLogs, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadAuditLogs]);
 
   /* Enrich entries with derived fields — same logic as original */
   const logs = useMemo(() =>
@@ -135,25 +153,6 @@ export default function AuditLog() {
       _parsed:  parseActor(l.actor || ""),
     })),
   [rawLogs]);
-
-  useEffect(() => {
-    const refresh = () => setRawLogs(getAudit());
-    window.addEventListener("lg-admin-change", refresh);
-    window.addEventListener("storage", refresh);
-    return () => {
-      window.removeEventListener("lg-admin-change", refresh);
-      window.removeEventListener("storage", refresh);
-    };
-  }, []);
-
-  /* Reset pagination on filter change */
-  useEffect(() => { setPage(1); }, [query, category, role, sort]);
-
-  /* Auto-select newest entry on first load */
-  useEffect(() => {
-    if (!selectedId && logs.length > 0 && !isMobile()) setSelectedId(logs[0]?.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [logs]);
 
   /* Filtered list (same logic as original) */
   const filtered = useMemo(() => {
@@ -173,8 +172,8 @@ export default function AuditLog() {
   }, [logs, query, category, role, sort]);
 
   /* Stats */
-  const failedCount   = useMemo(() => logs.filter((l) => l.status === "failed").length, [logs]);
   const securityCount = useMemo(() => logs.filter((l) => l.category === "security").length, [logs]);
+  const failedAttempts = useMemo(() => logs.filter((l) => l.action === "auth.login_failed").length, [logs]);
   const filtersActive = query || category !== "all" || role !== "all" || sort !== "newest";
 
   /* Pagination */
@@ -202,21 +201,20 @@ export default function AuditLog() {
   }, [grouped]);
   const BUCKET_LABEL = { today: "Today", yesterday: "Yesterday" };
 
-  const selected = logs.find((l) => l.id === selectedId) || null;
-  const selOrderId = selected ? orderIdFromEntry(selected) : null;
-  const selOrder   = selOrderId ? orders.find((o) => o.id === selOrderId) : null;
+  const selectedIsVisible = visible.some((entry) => entry.id === selectedId);
+  const effectiveSelectedId = selectedIsVisible ? selectedId : (!isMobile() ? visible[0]?.id : null);
+  const selected = logs.find((l) => l.id === effectiveSelectedId) || null;
 
   function selectEntry(l) {
     setSelectedId(l.id);
     if (isMobile()) setDrawerOpen(true);
   }
   function clearFilters() {
-    setQuery(""); setCategory("all"); setRole("all"); setSort("newest"); setPage(1);
+    setQuery(""); setCategory("all"); setRole("all"); setSort("newest"); setPage(1); setSelectedId(null);
   }
 
   /* Export — identical to original */
   function exportCsv() {
-    const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
     const rows = [
       ["Time","Actor","Role","Action","Target","Status","IP","Details"],
       ...filtered.map((l) => [
@@ -224,11 +222,7 @@ export default function AuditLog() {
         l.action, l.target, l.status, l.ip || "—", l.detail || l.details || "",
       ]),
     ];
-    const blob = new Blob([rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement("a");
-    a.href = url; a.download = "laundrygo-audit-log.csv"; a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv("laundrygo-audit-log.csv", rows);
     toast("Exported " + filtered.length + " entries.");
   }
 
@@ -263,8 +257,8 @@ export default function AuditLog() {
             <Icon name="alert-triangle" size={20} style={{ color: "#991B1B" }} />
           </div>
           <div className="al-stat-body">
-            <span className="al-stat-label">Failed</span>
-            <strong className="al-stat-num">{failedCount}</strong>
+            <span className="al-stat-label" title="Failed login attempts recorded by the API.">Failed attempts</span>
+            <strong className="al-stat-num">{failedAttempts}</strong>
           </div>
         </div>
         <div className="al-stat al-stat-gray">
@@ -289,14 +283,14 @@ export default function AuditLog() {
             className="al-search-input"
             placeholder="Search actor, action, order…"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setPage(1); }}
             aria-label="Search audit log"
           />
         </div>
         <select
           className="al-select"
           value={role}
-          onChange={(e) => setRole(e.target.value)}
+          onChange={(e) => { setRole(e.target.value); setPage(1); }}
           aria-label="Filter by role"
         >
           <option value="all">All roles</option>
@@ -308,7 +302,7 @@ export default function AuditLog() {
         <select
           className="al-select"
           value={sort}
-          onChange={(e) => setSort(e.target.value)}
+          onChange={(e) => { setSort(e.target.value); setPage(1); }}
           aria-label="Sort order"
         >
           <option value="newest">Newest first</option>
@@ -327,7 +321,7 @@ export default function AuditLog() {
               role="tab"
               aria-selected={on}
               className={"al-cat-btn" + (on ? " on" : "")}
-              onClick={() => setCategory(c.key)}
+              onClick={() => { setCategory(c.key); setPage(1); }}
             >
               {c.dot && (
                 <span
@@ -356,7 +350,15 @@ export default function AuditLog() {
       </p>
 
       {/* ── Split layout ─────────────────────────── */}
-      {filtered.length === 0 ? (
+      {logsLoading ? (
+        <p className="ad-hint" role="status">Loading saved audit entries…</p>
+      ) : logsError ? (
+        <div className="al-empty" role="alert">
+          <strong>Audit log unavailable</strong>
+          <p>{logsError}</p>
+          <button type="button" className="ad-btn ghost small" onClick={loadAuditLogs}>Retry</button>
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="al-empty">
           <span className="al-empty-icon" aria-hidden="true">
             <Icon name="shield-check" size={28} />
@@ -382,7 +384,7 @@ export default function AuditLog() {
                   </div>
                   <ul>
                     {grouped[bucket].map((l) => {
-                      const sel     = l.id === selectedId;
+                      const sel     = l.id === effectiveSelectedId;
                       const failed  = l.status === "failed";
                       const catSt   = CAT_STYLE[l.category] || CAT_STYLE.orders;
                       const catIcon = failed ? "shield-x" : (l._parsed.role === "system" ? "settings" : CAT_ICON[l.category] || "list-details");
@@ -495,7 +497,7 @@ export default function AuditLog() {
             )}
 
             {selected ? (
-              <DetailPanel entry={selected} order={selOrder} orders={orders} />
+              <DetailPanel entry={selected} />
             ) : (
               <div className="al-panel-placeholder">
                 <Icon name="list-details" size={28} />
@@ -515,7 +517,7 @@ export default function AuditLog() {
    DETAIL PANEL
    ═══════════════════════════════════════════════════════ */
 
-function DetailPanel({ entry: l, order, orders }) {
+function DetailPanel({ entry: l, order = null }) {
   const failed   = l.status === "failed";
   const catSt    = CAT_STYLE[l.category] || CAT_STYLE.orders;
   const catIcon  = failed ? "shield-x" : (CAT_ICON[l.category] || "list-details");

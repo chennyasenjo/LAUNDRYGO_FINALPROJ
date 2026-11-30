@@ -18,4 +18,15 @@ public sealed record AuthUserResponse(
     string? Email,
     string? Phone,
     string Role,
-    string? Address = null);
+    string? Address = null,
+    DateTimeOffset? CreatedAt = null);
+
+public sealed record UpdateCustomerProfileRequest(string? Name, string? Phone, string? Address);
+
+public sealed record PasswordResetRequest(string? Identifier, string? Channel);
+
+public sealed record CompletePasswordResetRequest(
+    string? Identifier,
+    string? Channel,
+    string? Code,
+    string? NewPassword);

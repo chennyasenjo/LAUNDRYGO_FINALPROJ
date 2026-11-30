@@ -15,7 +15,6 @@ namespace LaundryGo.Api.Endpoints;
 public static class OrderEndpoints
 {
     private const string PendingStatusCode = "pending_approval";
-    private static readonly TimeSpan ShopUtcOffset = TimeSpan.FromHours(8);
 
     public static IEndpointRouteBuilder MapOrderEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -75,17 +74,9 @@ public static class OrderEndpoints
         LaundryGoDbContext db,
         CancellationToken cancellationToken)
     {
-        var settings = await ShopSettingsEndpoints.ReadSettingsAsync(db, cancellationToken);
-        var errors = ValidateOrder(request, settings);
+        var errors = ValidateOrder(request);
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
-        if (!settings.AcceptingBookings)
-        {
-            return Results.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["booking"] = ["The shop is not accepting new bookings right now."],
-            });
-        }
 
         if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Results.Unauthorized();
@@ -94,14 +85,6 @@ public static class OrderEndpoints
             .SingleOrDefaultAsync(user => user.UserId == userId && user.IsActive && user.Role.Code == "customer", cancellationToken);
         if (customer is null)
             return Results.Unauthorized();
-
-        await using var transaction = await db.Database.BeginTransactionAsync(
-            System.Data.IsolationLevel.Serializable,
-            cancellationToken);
-        var requestedAt = request.RequestedAt!.Value;
-        var slotErrors = await ValidateBookingSlotAsync(requestedAt, settings, db, cancellationToken);
-        if (slotErrors.Count > 0)
-            return Results.ValidationProblem(slotErrors);
 
         var serviceCode = request.ServiceCode!.Trim().ToLowerInvariant();
         var service = await db.Services.AsNoTracking()
@@ -139,23 +122,19 @@ public static class OrderEndpoints
             });
         }
 
-        var isReturningCustomer = settings.BookingRules.AutoApproveReturningCustomers
-            && await db.Orders.AsNoTracking().AnyAsync(order =>
-                order.CustomerUserId == customer.UserId && order.Status.Code == "released",
-                cancellationToken);
-        var statusCode = isReturningCustomer ? "received" : PendingStatusCode;
-        var initialStatus = await db.OrderStatuses.AsNoTracking()
-            .SingleOrDefaultAsync(status => status.Code == statusCode, cancellationToken);
-        if (initialStatus is null)
+        var pendingStatus = await db.OrderStatuses.AsNoTracking()
+            .SingleOrDefaultAsync(status => status.Code == PendingStatusCode, cancellationToken);
+        if (pendingStatus is null)
             return Results.Problem("Order statuses are not configured.", statusCode: StatusCodes.Status500InternalServerError);
 
         var now = DateTimeOffset.UtcNow;
+        var requestedAt = request.RequestedAt!.Value;
         var order = new Order
         {
             OrderCode = $"LG-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..28].ToUpperInvariant(),
             CustomerUserId = customer.UserId,
             CreatedByUserId = customer.UserId,
-            OrderStatusId = initialStatus.OrderStatusId,
+            OrderStatusId = pendingStatus.OrderStatusId,
             ServiceId = service.ServiceId,
             CustomerNameSnapshot = customer.FullName,
             CustomerPhoneSnapshot = customer.Phone ?? string.Empty,
@@ -187,6 +166,7 @@ public static class OrderEndpoints
             .Select(user => user.UserId)
             .ToListAsync(cancellationToken);
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.Orders.Add(order);
         await db.SaveChangesAsync(cancellationToken);
 
@@ -194,11 +174,9 @@ public static class OrderEndpoints
         {
             OrderId = order.OrderId,
             FromStatusId = null,
-            ToStatusId = initialStatus.OrderStatusId,
+            ToStatusId = pendingStatus.OrderStatusId,
             ChangedByUserId = customer.UserId,
-            Reason = isReturningCustomer
-                ? "Booking submitted and automatically approved for a returning customer."
-                : "Booking submitted.",
+            Reason = "Booking submitted.",
             ChangedAt = now,
         });
         db.AuditLogs.Add(new AuditLog
@@ -218,17 +196,15 @@ public static class OrderEndpoints
             }),
             CreatedAt = now,
         });
-        foreach (var staffId in settings.NotifyNewOrder ? staffAndOwners : [])
+        foreach (var staffId in staffAndOwners)
         {
             db.Notifications.Add(new Notification
             {
                 UserId = staffId,
                 OrderId = order.OrderId,
                 TriggeredByUserId = customer.UserId,
-                Title = isReturningCustomer ? "Returning Customer Booking" : "New Order Booking",
-                Message = isReturningCustomer
-                    ? $"A returning customer booking ({order.OrderCode}) was automatically approved."
-                    : $"A new booking ({order.OrderCode}) is waiting for approval.",
+                Title = "New Order Booking",
+                Message = $"A new booking ({order.OrderCode}) is waiting for approval.",
                 CreatedAt = now,
             });
         }
@@ -236,10 +212,8 @@ public static class OrderEndpoints
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return Results.Json(ToResponse(order, initialStatus.Name,
-                [new OrderStatusEventResponse(initialStatus.Name, now,
-                    isReturningCustomer ? "Booking submitted and automatically approved." : "Booking submitted.")],
-                estimatedTotal, null),
+        return Results.Json(ToResponse(order, pendingStatus.Name,
+                [new OrderStatusEventResponse(pendingStatus.Name, now, "Booking submitted.")], estimatedTotal, null),
             statusCode: StatusCodes.Status201Created);
     }
 
@@ -257,7 +231,6 @@ public static class OrderEndpoints
             .Include(order => order.Service)
             .Include(order => order.Status)
             .Include(order => order.AddOns).ThenInclude(orderAddOn => orderAddOn.AddOn)
-            .Include(order => order.Payments)
             .Include(order => order.PickupTokens)
             .Include(order => order.StatusHistory).ThenInclude(history => history.ToStatus)
             .OrderByDescending(order => order.CreatedAt)
@@ -360,27 +333,14 @@ public static class OrderEndpoints
         new(
             order.OrderCode,
             order.ServiceNameSnapshot,
-            order.ServiceId,
-            order.PricePerKgSnapshot,
             status,
             order.EstimatedWeightKg,
-            order.ActualWeightKg,
             estimatedTotal,
-            order.ActualWeightKg is { } weight
-                ? decimal.Round(order.PricePerKgSnapshot * weight + order.AddOns.Sum(addOn => addOn.PriceSnapshot), 2, MidpointRounding.AwayFromZero)
-                : null,
             order.RequestedAt,
-            order.EstimatedReadyAt,
             order.BagsCount,
             order.PreferredPaymentMethod,
-            order.Payments.Any(payment => payment.Status == "confirmed") ? "paid" : "unpaid",
-            order.Payments.Where(payment => payment.Status == "confirmed").Sum(payment => (decimal?)payment.Amount),
-            order.Payments.Where(payment => payment.Status == "confirmed")
-                .OrderByDescending(payment => payment.ConfirmedAt)
-                .Select(payment => payment.ConfirmedAt)
-                .FirstOrDefault(),
             order.Notes,
-            order.AddOns.Select(addOn => new OrderAddOnResponse(addOn.NameSnapshot, addOn.PriceSnapshot)).ToArray(),
+            order.AddOns.Select(addOn => addOn.NameSnapshot).ToArray(),
             pickupQrValue,
             history,
             order.CreatedAt);
@@ -404,19 +364,15 @@ public static class OrderEndpoints
         }
     }
 
-    private static Dictionary<string, string[]> ValidateOrder(
-        CreateOrderRequest request,
-        ShopSettingsDocument settings)
+    private static Dictionary<string, string[]> ValidateOrder(CreateOrderRequest request)
     {
         var errors = new Dictionary<string, string[]>();
         void Add(string key, string message) => errors[key] = [message];
 
         if (string.IsNullOrWhiteSpace(request.ServiceCode) || request.ServiceCode.Length > 64)
             Add("serviceCode", "Choose a valid laundry service.");
-        var minimumWeight = settings.BookingRules.MinimumOrderKg ?? 0.5m;
-        var maximumWeight = settings.BookingRules.MaximumWeightKg ?? 50m;
-        if (request.EstimatedWeightKg < minimumWeight || request.EstimatedWeightKg > maximumWeight)
-            Add("estimatedWeightKg", $"Estimated weight must be between {minimumWeight:0.##} and {maximumWeight:0.##} kg.");
+        if (request.EstimatedWeightKg < 3 || request.EstimatedWeightKg > 1000)
+            Add("estimatedWeightKg", "Estimated weight must be between 3 and 1000 kg.");
         if (request.RequestedAt is null)
             Add("requestedAt", "Choose a drop-off date and time.");
         else if (request.RequestedAt <= DateTimeOffset.UtcNow)
@@ -431,67 +387,6 @@ public static class OrderEndpoints
             Add("addOnCodes", "Choose no more than 20 add-ons.");
         if (request.AddOnCodes?.Any(string.IsNullOrWhiteSpace) == true)
             Add("addOnCodes", "Add-on codes must be valid.");
-
-        return errors;
-    }
-
-    private static async Task<Dictionary<string, string[]>> ValidateBookingSlotAsync(
-        DateTimeOffset requestedAt,
-        ShopSettingsDocument settings,
-        LaundryGoDbContext db,
-        CancellationToken cancellationToken)
-    {
-        var errors = new Dictionary<string, string[]>();
-        void Add(string key, string message) => errors[key] = [message];
-
-        var shopTime = requestedAt.ToOffset(ShopUtcOffset);
-        var requestedDate = DateOnly.FromDateTime(shopTime.Date);
-        if (settings.Closures.Any(closure => closure.Date == requestedDate))
-            Add("requestedAt", "The shop is closed on the selected date. Choose another date.");
-        var schedule = settings.Schedule.FirstOrDefault(item =>
-            Enum.TryParse<DayOfWeek>(item.Day, true, out var dayOfWeek) && dayOfWeek == shopTime.DayOfWeek);
-        if (schedule is null)
-        {
-            Add("requestedAt", "The shop's schedule is unavailable for the selected day. Contact the shop.");
-        }
-        else
-        {
-            if (schedule.IsClosed)
-            {
-                Add("requestedAt", "The shop is closed on the selected day. Choose another date.");
-            }
-            else
-            {
-                var time = shopTime.ToString("HH:mm");
-                if (string.CompareOrdinal(time, schedule.OpensAt) < 0
-                    || string.CompareOrdinal(time, schedule.ClosesAt) >= 0)
-                    Add("requestedAt", "Choose a drop-off time within the shop's opening hours.");
-            }
-        }
-
-        if (settings.BookingRules.SameDayCutoff is { Length: > 0 } cutoff)
-        {
-            var nowAtShopTime = DateTimeOffset.UtcNow.ToOffset(ShopUtcOffset);
-            if (requestedDate == DateOnly.FromDateTime(nowAtShopTime.Date)
-                && string.CompareOrdinal(nowAtShopTime.ToString("HH:mm"), cutoff) >= 0)
-                Add("requestedAt", "Same-day booking has closed. Choose a later date.");
-        }
-
-        if (settings.BookingRules.OrdersPerDay is { } dailyLimit)
-        {
-            var shopDateTime = requestedDate.ToDateTime(TimeOnly.MinValue);
-            var dayStart = new DateTimeOffset(
-                shopDateTime,
-                ShopUtcOffset);
-            var dayEnd = dayStart.AddDays(1);
-            var existingBookings = await db.Orders.AsNoTracking()
-                .CountAsync(order => order.RequestedAt >= dayStart
-                    && order.RequestedAt < dayEnd
-                    && order.Status.Code != "rejected",
-                    cancellationToken);
-            if (existingBookings >= dailyLimit)
-                Add("requestedAt", "The shop has reached its booking limit for the selected date. Choose another date.");
-        }
 
         return errors;
     }

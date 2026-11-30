@@ -89,36 +89,35 @@ function AnimatedCounter({
 
 function useScrollReveal(options = {}) {
   const ref = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(() => {
+    if (typeof window === 'undefined') return true;
+
+    return (
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      !('IntersectionObserver' in window)
+    );
+  });
 
   useEffect(() => {
     const node = ref.current;
-    if (!node) return;
-
-    if (
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-      !('IntersectionObserver' in window)
-    ) {
-      setIsVisible(true);
-      return;
-    }
+    if (!node || isVisible) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setIsVisible(true);
-          observer.unobserve(node);
+          observer.disconnect();
         }
       },
       {
-        threshold: options.threshold ?? 0.15,
-        rootMargin: options.rootMargin ?? '0px 0px -50px 0px'
+        threshold: options.threshold ?? 0,
+        rootMargin: options.rootMargin ?? '0px'
       }
     );
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [options.threshold, options.rootMargin]);
+  }, [isVisible, options.threshold, options.rootMargin]);
 
   return [ref, isVisible];
 }
@@ -323,25 +322,25 @@ export default function LandingPage() {
 
   const testimonials = [
     {
-      name: 'Customer Review',
-      role: 'Replace with approved customer name',
-      photo: 'https://i.pravatar.cc/150?img=5',
+      name: 'Elon Musk',
+      role: 'Fictional demo',
+      photo: '/images/testimonial-elon-musk.jpg',
       rating: 5,
-      text: 'Add an approved customer testimonial here before publishing the landing page.'
+      text: 'Maayo kaayo ang serbisyo sa LaundryGo! Dali ra ang proseso, limpyo ug humot pa gyud ang akong mga sinina. Convenient kaayo para sa mga busy nga tawo!'
     },
     {
-      name: 'Customer Review',
-      role: 'Replace with approved customer name',
-      photo: 'https://i.pravatar.cc/150?img=12',
+      name: 'René Descartes',
+      role: 'Fictional demo',
+      photo: '/images/testimonial-rene-descartes.webp',
       rating: 5,
-      text: 'Add an approved customer testimonial here before publishing the landing page.'
+      text: 'Impressive kaayo ang LaundryGo! Modern ug sayon gamiton ang ilang system. Dili na hasol ang pagpa-laundry kay organized ug paspas ang ilang serbisyo. Highly recommended!'
     },
     {
-      name: 'Customer Review',
-      role: 'Replace with approved customer name',
-      photo: 'https://i.pravatar.cc/150?img=9',
+      name: 'Albert Einstein',
+      role: 'Fictional demo',
+      photo: '/images/testimonial-einstein.jpg',
       rating: 5,
-      text: 'Add an approved customer testimonial here before publishing the landing page.'
+      text: 'Brilliant kaayo ang idea sa LaundryGo! Limpyo ang mga sinina, affordable ang presyo, ug buotan kaayo ang staff. Truly a smart solution para sa adlaw-adlaw nga panginahanglan!'
     }
   ];
 
@@ -766,7 +765,9 @@ export default function LandingPage() {
             <h2 className="section-heading">
               A better laundry <span className="heading-accent">experience.</span>
             </h2>
-            <p className="section-subheading">Customer feedback will appear here.</p>
+            <p className="section-subheading">
+              Fictional demo testimonials — not real customers or endorsements.
+            </p>
           </div>
 
           <div

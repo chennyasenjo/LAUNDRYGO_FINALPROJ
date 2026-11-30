@@ -1,6 +1,0 @@
-@LaundryGo.API_HostAddress = http://localhost:5148
-
-GET {{LaundryGo.API_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
