@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import '../../styles/portal.css';
 import {
   LayoutDashboard,
   ClipboardList,

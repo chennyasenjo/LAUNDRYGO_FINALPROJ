@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
+import "./styles/portal.css";
 
 // ── Shared pages ─────────────────────────────────────
 import LandingPage from "./pages/LandingPage.jsx";
