@@ -10,7 +10,7 @@ import { colors, layout, typography } from '../../theme/tokens';
  * Same component, different nav items passed as props.
  * 
  * Width: 220px fixed, padding 12px, never wider
- * Background: #FFFFFF with 1px #DCE6E8 right border (or #092A30 dark variant)
+ * Background: white, dark, or teal customer variant
  * Nav items: 32px high, 12px horizontal padding, 2px gap between
  * Nav label: 13px, weight 500, color #5A6F73
  * Icons: 16px, 1.5px stroke, 10px gap before label
@@ -29,24 +29,27 @@ export default function Sidebar({
   unreadCount = 0,
   onLogout
 }) {
+  const isCustomer = variant === 'customer';
   const isDark = variant === 'dark';
   const bgColor = isDark ? colors.darkBg : colors.cardBg;
-  const borderColor = isDark ? 'rgba(255,255,255,0.1)' : colors.border;
-  const sectionColor = isDark ? colors.darkText : colors.textFaint;
+  const borderColor = isDark || isCustomer ? 'rgba(255,255,255,0.2)' : colors.border;
+  const sectionColor = isDark || isCustomer ? colors.darkText : colors.textFaint;
   
   return (
     <aside 
       className="fixed left-0 top-0 bottom-0 z-30 hidden lg:flex flex-col"
       style={{
         width: `${layout.sidebarWidth}px`,
-        backgroundColor: bgColor,
+        background: isCustomer
+          ? 'linear-gradient(160deg, #087f91 0%, #16a6b9 100%)'
+          : bgColor,
         borderRight: `1px solid ${borderColor}`,
-        padding: `${layout.sidebarPadding}px`,
+        padding: isCustomer ? '16px 12px' : `${layout.sidebarPadding}px`,
       }}
     >
       {/* Logo */}
       <div style={{ padding: `${layout.logoPadding}px 0`, marginBottom: '16px' }}>
-        <Logo variant={isDark ? 'light' : 'teal'} />
+        <Logo variant={isDark || isCustomer ? 'light' : 'teal'} />
       </div>
       
       {/* Role badge (if provided) */}
@@ -71,7 +74,7 @@ export default function Sidebar({
         {navGroups.map((group, groupIdx) => (
           <div key={groupIdx}>
             {/* Section label */}
-            {group.label && (
+            {group.label && !isCustomer && (
               <div 
                 style={{
                   fontSize: typography.size.section,
@@ -100,25 +103,36 @@ export default function Sidebar({
                     to={item.to}
                     className={({ isActive }) => {
                       const baseClasses = 'relative flex items-center transition-all duration-150';
-                      const activeClasses = isActive
-                        ? `bg-primary-tint text-hover-text`
-                        : isDark
-                        ? 'text-dark-text hover:bg-white hover:bg-opacity-8'
-                        : 'text-text-muted hover:bg-hover-bg hover:text-hover-text';
+                      const activeClasses = isCustomer
+                        ? isActive
+                          ? 'text-white'
+                          : 'text-white/80 hover:bg-white/10 hover:text-white'
+                        : isActive
+                          ? `bg-primary-tint text-hover-text`
+                          : isDark
+                            ? 'text-dark-text hover:bg-white hover:bg-opacity-8'
+                            : 'text-text-muted hover:bg-hover-bg hover:text-hover-text';
                       return `${baseClasses} ${activeClasses}`;
                     }}
-                    style={{
-                      height: `${layout.sidebarItemHeight}px`,
+                    style={({ isActive }) => ({
+                      height: `${isCustomer ? 44 : layout.sidebarItemHeight}px`,
                       padding: `0 ${layout.sidebarItemPadding}px`,
-                      fontSize: typography.size.base,
-                      fontWeight: typography.weight.medium,
-                      borderLeft: '2px solid transparent',
-                    }}
+                      fontSize: isCustomer ? '13px' : typography.size.base,
+                      fontWeight: isCustomer ? 750 : typography.weight.medium,
+                      borderLeft: isCustomer ? '1px solid transparent' : '2px solid transparent',
+                      border: isCustomer
+                        ? `1px solid ${isActive ? 'rgba(255,255,255,0.18)' : 'transparent'}`
+                        : undefined,
+                      borderRadius: isCustomer ? '12px' : 0,
+                      backgroundColor: isCustomer && isActive
+                        ? 'rgba(255,255,255,0.16)'
+                        : undefined,
+                    })}
                   >
                     {({ isActive }) => (
                       <>
                         {/* Active indicator */}
-                        {isActive && (
+                        {isActive && !isCustomer && (
                           <div 
                             className="absolute left-0 top-0 bottom-0"
                             style={{
@@ -176,7 +190,7 @@ export default function Sidebar({
         }}
       >
         <LogoutButton 
-          variant={isDark ? 'dark' : 'default'}
+          variant={isDark || isCustomer ? 'dark' : 'default'}
           fullWidth 
           onLogout={onLogout}
         />

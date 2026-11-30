@@ -1,6 +1,7 @@
 .services-page {
   min-height: 100vh;
-  background: #f4f7f9;
+  background: var(--customer-page-background);
+  background-attachment: fixed;
   color: #23343a;
 }
 

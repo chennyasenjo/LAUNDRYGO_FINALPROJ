@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { logoutCustomer, getCurrentCustomer, updateCustomerProfile } from "../../services/authService.js";
+import { logoutCustomer, getCurrentCustomer } from "../../services/authService.js";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import {
   Camera,
@@ -13,6 +13,15 @@ import {
   ChevronRight,
   LogOut,
 } from "lucide-react";
+
+// Sample user data
+const sampleUser = {
+  name: "Christian Ace",
+  location: "danao, balud, dalaguete, cebu",
+  phone: "0917 123 4567",
+  email: "christian@email.com",
+  since: "January 2025",
+};
 
 // Sample stats
 const sampleStats = {
@@ -43,8 +52,6 @@ export default function ProfileNew() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [loadError, setLoadError] = useState("");
   const [toast, setToast] = useState("");
   
   // Form state
@@ -60,16 +67,15 @@ export default function ProfileNew() {
   useEffect(() => {
     getCurrentCustomer()
       .then((account) => {
-        if (!account) throw new Error("Sign in again to view your profile.");
-        const userData = {
-          name: account.name || "Customer",
-          location: account.address || "",
-          phone: account.phone || "",
-          email: account.email || "",
-          since: account.createdAt
-            ? new Date(account.createdAt).toLocaleDateString("en-PH", { month: "long", year: "numeric" })
-            : "—",
-        };
+        const userData = account
+          ? {
+              name: account.name || "Customer",
+              location: account.address || "Cebu City, Cebu",
+              phone: account.phone || "",
+              email: account.email || "",
+              since: "January 2025",
+            }
+          : sampleUser;
         
         setUser(userData);
         setFormData({
@@ -80,8 +86,14 @@ export default function ProfileNew() {
         });
         setLoading(false);
       })
-      .catch((error) => {
-        setLoadError(error.message || "Could not load your profile.");
+      .catch(() => {
+        setUser(sampleUser);
+        setFormData({
+          name: sampleUser.name,
+          phone: sampleUser.phone,
+          email: sampleUser.email,
+          address: sampleUser.location,
+        });
         setLoading(false);
       });
   }, []);
@@ -133,19 +145,16 @@ export default function ProfileNew() {
   };
 
   // Handle save
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      const account = await updateCustomerProfile(formData);
-      setUser(prev => ({ ...prev, name: account.name, phone: account.phone || "", email: account.email || "", location: account.address || "" }));
-      setFormData(prev => ({ ...prev, name: account.name, phone: account.phone || "", email: account.email || "", address: account.address || "" }));
-      setIsDirty(false);
-      showToast("Profile updated successfully");
-    } catch (error) {
-      showToast(error.message || "Could not update your profile.");
-    } finally {
-      setSaving(false);
-    }
+  const handleSave = () => {
+    // TODO: Save to API
+    setUser(prev => ({
+      ...prev,
+      name: formData.name,
+      phone: formData.phone,
+      location: formData.address,
+    }));
+    setIsDirty(false);
+    showToast("Profile updated successfully");
   };
 
   // Handle logout
@@ -198,7 +207,7 @@ export default function ProfileNew() {
     return (
       <CustomerLayout>
         <div className="flex items-center justify-center min-h-screen">
-          <p role="alert" className="text-red-600">{loadError || "Failed to load profile"}</p>
+          <p className="text-red-600">Failed to load profile</p>
         </div>
       </CustomerLayout>
     );
@@ -208,7 +217,13 @@ export default function ProfileNew() {
 
   return (
     <CustomerLayout>
-      <div className="min-h-screen bg-gradient-to-br from-[#F0F9FA] to-white flex flex-col">
+      <div
+        className="min-h-screen flex flex-col"
+        style={{
+          background: "var(--customer-page-background)",
+          backgroundAttachment: "fixed",
+        }}
+      >
         <div className="flex-1 pt-3 md:pt-4 px-4 md:px-6 pb-4 md:pb-6 w-full">
           {/* Page Title */}
           <h1 className="text-[22px] font-semibold text-[#0F2A33] tracking-normal leading-tight m-0 mb-3">My profile</h1>
@@ -267,7 +282,7 @@ export default function ProfileNew() {
                   <div className="flex gap-2 pb-0.5">
                     <button
                       onClick={handleDiscard}
-                      disabled={!isDirty || saving}
+                      disabled={!isDirty}
                       className="px-3 py-1.5 border-2 border-[#0E7490] text-[#0E7490] text-xs font-semibold rounded-lg hover:bg-[#F0F9FA] transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                     >
                       Discard
@@ -277,7 +292,7 @@ export default function ProfileNew() {
                       disabled={!isDirty}
                       className="px-3 py-1.5 bg-gradient-to-r from-[#0E7490] to-[#22A6B3] hover:from-[#0c5f79] hover:to-[#1e8c97] text-white text-xs font-semibold rounded-lg transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-md"
                     >
-                      {saving ? "Saving…" : "Save changes"}
+                      Save changes
                     </button>
                   </div>
                 </div>

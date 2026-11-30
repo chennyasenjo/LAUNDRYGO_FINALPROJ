@@ -1,6 +1,5 @@
 import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
-import "./styles/portal.css";
 
 // ── Shared pages ─────────────────────────────────────
 import LandingPage from "./pages/LandingPage.jsx";
@@ -9,7 +8,7 @@ import LoginPage    from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 
 // ── Customer pages ───────────────────────────────────
-import DashboardPage from "./pages/customer/DashboardPage.jsx";
+import CustomerDashboard from "./pages/customer/CustomerDashboard.jsx";
 import Services          from "./pages/customer/ServicesNew.jsx";
 import Booking           from "./pages/customer/Booking.jsx";
 import MyOrders          from "./pages/customer/MyOrdersNew.jsx";
@@ -65,7 +64,7 @@ export default function App() {
       <Route path="/register" element={<RegisterPage />} />
 
       {/* ── Customer (auth-guarded) ── */}
-      <Route path="/dashboard"  element={<CustomerRoute><DashboardPage /></CustomerRoute>} />
+      <Route path="/dashboard"  element={<CustomerRoute><CustomerDashboard /></CustomerRoute>} />
       <Route path="/services"   element={<CustomerRoute><Services /></CustomerRoute>} />
       <Route path="/book"       element={<CustomerRoute><Booking /></CustomerRoute>} />
       <Route path="/booking"    element={<CustomerRoute><Booking /></CustomerRoute>} />
