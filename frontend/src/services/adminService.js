@@ -1035,7 +1035,7 @@ function seedServices() {
       description: "Everyday clothes washed, dried, and neatly folded.",
       est: "24 hours",
       active: true,
-      photo: "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=1200&q=85"
+      photo: "/images/service-wash-fold.jpg"
     },
     {
       id: "S2",
@@ -1044,7 +1044,7 @@ function seedServices() {
       description: "Clothes washed, dried, and pressed for a ready-to-wear finish.",
       est: "24–48 hours",
       active: true,
-      photo: "https://images.unsplash.com/photo-1489274495757-95c7c837b101?auto=format&fit=crop&w=1200&q=85"
+      photo: "/images/service-wash-press.jpg"
     },
     {
       id: "S3",
@@ -1053,7 +1053,7 @@ function seedServices() {
       description: "For bedsheets, towels, tablecloths, and other heavier household laundry.",
       est: "24–48 hours",
       active: true,
-      photo: "/images/how-collection.jpg"
+      photo: "/images/service-heavy-laundry.jpg"
     },
     {
       id: "S4",
@@ -1062,7 +1062,7 @@ function seedServices() {
       description: "Special care for bulky bedding and curtains.",
       est: "48–72 hours",
       active: true,
-      photo: "/images/hero-commercial-laundry.jpg"
+      photo: "/images/service-comforters-curtains.jpg"
     },
   ];
 }

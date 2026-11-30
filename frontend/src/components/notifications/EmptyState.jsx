@@ -1,5 +1,4 @@
-import { motion } from "framer-motion";
-import { BellOff, CheckCircle } from "lucide-react";
+import { Icon as PictureIcon } from "../shared/PortalIcon";
 
 export default function EmptyState({ hasNotifications }) {
   return (
@@ -12,9 +11,9 @@ export default function EmptyState({ hasNotifications }) {
       {/* Icon */}
       <div className="w-20 h-20 rounded-full bg-slate-100 flex items-center justify-center mb-4">
         {hasNotifications ? (
-          <BellOff className="w-10 h-10 text-slate-400" strokeWidth={1.5} />
+          <PictureIcon name="bell" className="w-10 h-10 text-slate-400" />
         ) : (
-          <CheckCircle className="w-10 h-10 text-teal-500" strokeWidth={1.5} />
+          <PictureIcon name="shield-check" className="w-10 h-10 text-teal-500" />
         )}
       </div>
 

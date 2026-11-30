@@ -1,9 +1,4 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { 
-  Search, Bell, Plus, Package, AlertCircle, Clipboard, DollarSign, 
-  TrendingUp, Users, Clock, CheckCircle 
-} from "lucide-react";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import { useStore } from "./AdminUI";
 import { getOrders, getNotifications, peso, PENDING, REJECTED } from "../../services/adminService";
 import './admin-premium.css';
@@ -138,7 +133,7 @@ export default function DashboardPremium() {
             <div className="premium-nav-label">Main</div>
             <Link to="/admin/dashboard" className="premium-nav-link active">
               <span className="premium-nav-icon">
-                <TrendingUp size={20} />
+                <PictureIcon name="trending-up" size={20} />
               </span>
               Dashboard
             </Link>
@@ -153,7 +148,7 @@ export default function DashboardPremium() {
             </Link>
             <Link to="/admin/payments" className="premium-nav-link">
               <span className="premium-nav-icon">
-                <DollarSign size={20} />
+                <PictureIcon name="peso" size={20} />
               </span>
               Payments
             </Link>
@@ -163,19 +158,19 @@ export default function DashboardPremium() {
             <div className="premium-nav-label">Manage</div>
             <Link to="/admin/services" className="premium-nav-link">
               <span className="premium-nav-icon">
-                <Package size={20} />
+                <PictureIcon name="package" size={20} />
               </span>
               Services
             </Link>
             <Link to="/admin/users" className="premium-nav-link">
               <span className="premium-nav-icon">
-                <Users size={20} />
+                <PictureIcon name="user" size={20} />
               </span>
               Customers
             </Link>
             <Link to="/admin/reports" className="premium-nav-link">
               <span className="premium-nav-icon">
-                <TrendingUp size={20} />
+                <PictureIcon name="trending-up" size={20} />
               </span>
               Reports
             </Link>
@@ -188,7 +183,7 @@ export default function DashboardPremium() {
         {/* Top Bar */}
         <header className="premium-topbar">
           <div className="premium-search">
-            <Search size={18} className="premium-search-icon" />
+            <PictureIcon name="search" size={18} className="premium-search-icon" />
             <input 
               type="text" 
               placeholder="Search orders, customers..." 
@@ -203,14 +198,14 @@ export default function DashboardPremium() {
             </div>
 
             <button className="premium-icon-btn">
-              <Bell size={18} />
+              <PictureIcon name="bell" size={18} />
               {unreadNotifs > 0 && (
                 <span className="premium-icon-btn-badge">{unreadNotifs}</span>
               )}
             </button>
 
             <button className="premium-btn-primary">
-              <Plus size={18} />
+              <PictureIcon name="plus" size={18} />
               New order
             </button>
 

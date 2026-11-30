@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import AdminLayout from '../../components/AdminLayout';
 import PageHeader from '../../components/shared/PageHeader';
 import Table, { TableButton } from '../../components/shared/Table';
@@ -122,7 +122,7 @@ export default function ServicesPricesUpdated() {
           </TableButton>
           <TableButton
             variant="ghost"
-            icon={<Trash2 size={14} strokeWidth={1.5} />}
+            icon={<PictureIcon name="trash" size={14} />}
             onClick={(e) => {
               e.stopPropagation();
               console.log('Delete service:', row.id);

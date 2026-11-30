@@ -1,14 +1,8 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  CalendarCheck,
-  Scale,
-  PackageCheck,
-  Wallet,
-  RefreshCw,
-  Bell,
-} from "lucide-react";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
+import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
 import "../../styles/notifications.css";
 
 // Sample notification data with proper structure
@@ -136,12 +130,12 @@ function needsCustomerAction(notification) {
 }
 
 function NotificationIcon({ type, size = 19 }) {
-  if (type === "booking") return <CalendarCheck size={size} aria-hidden="true" />;
-  if (type === "payment") return <Wallet size={size} aria-hidden="true" />;
-  if (type === "ready") return <PackageCheck size={size} aria-hidden="true" />;
-  if (type === "weighed") return <Scale size={size} aria-hidden="true" />;
-  if (type === "order") return <RefreshCw size={size} aria-hidden="true" />;
-  return <Bell size={size} aria-hidden="true" />;
+  if (type === "booking") return <PictureIcon name="calendar" size={size} />;
+  if (type === "payment") return <PictureIcon name="wallet" size={size} />;
+  if (type === "ready") return <PictureIcon name="package" size={size} />;
+  if (type === "weighed") return <PictureIcon name="scale" size={size} />;
+  if (type === "order") return <PictureIcon name="refresh" size={size} />;
+  return <PictureIcon name="bell" size={size} />;
 }
 
 function notificationTone(type) {
@@ -212,21 +206,21 @@ export default function Alerts() {
 
   return (
     <CustomerLayout unreadCount={unreadCount}>
+      <>
+        <CustomerPageHeader
+          title="Notifications"
+          subtitle={`${unreadCount} unread, ${actionCount} need action`}
+        />
       <section className="notif-customer-page">
-        <header className="notif-role-heading">
-          <div>
-            <p className="notif-role-eyebrow">YOUR LAUNDRY UPDATES</p>
-            <h1>Notifications</h1>
-            <p>{unreadCount} unread, {actionCount} need action</p>
-          </div>
-          {unreadCount > 0 && (
+        {unreadCount > 0 && (
+          <div className="notif-customer-actions">
             <button type="button" className="notif-mark-all" onClick={markAllAsRead}>
               Mark all as read
             </button>
-          )}
-        </header>
+          </div>
+        )}
 
-        <div className="notif-tabs" role="tablist" aria-label="Filter notifications">
+        <div className="notif-tabs" role="group" aria-label="Filter notifications">
           {[
             { key: "all", label: "All", count: notifications.length },
             { key: "unread", label: "Unread", count: unreadCount },
@@ -235,8 +229,7 @@ export default function Alerts() {
             <button
               key={tab.key}
               type="button"
-              role="tab"
-              aria-selected={activeFilter === tab.key}
+              aria-pressed={activeFilter === tab.key}
               className={`notif-tab${activeFilter === tab.key ? " active" : ""}`}
               onClick={() => setActiveFilter(tab.key)}
             >
@@ -249,55 +242,90 @@ export default function Alerts() {
           <div className="notif-list-panel">
             {filteredNotifications.length === 0 ? (
               <div className="notif-empty">
-                <Bell size={30} className="notif-empty-icon" />
+                <PictureIcon name="bell" size={30} className="notif-empty-icon" />
                 <p className="notif-empty-text">No notifications</p>
               </div>
             ) : (
-              [
-                ["New", groupedNotifications.new],
-                ["Today", groupedNotifications.today],
-                ["Earlier this week", groupedNotifications.earlierThisWeek],
-                ["Older", groupedNotifications.older],
-              ].map(([group, groupItems]) => groupItems.length > 0 && (
-                <div key={group} className="notif-group">
-                  <div className="notif-group-label">{group}</div>
-                  {groupItems.map(notification => {
-                    const tone = notificationTone(notification.type);
-                    const isSelected = selected?.id === notification.id;
-                    return (
-                      <button
-                        key={notification.id}
-                        type="button"
-                        className={`notif-card${isSelected ? " selected" : ""}${needsCustomerAction(notification) ? " urgent" : ""}`}
-                        onClick={() => handleNotificationClick(notification)}
-                        aria-pressed={isSelected}
-                      >
-                        {needsCustomerAction(notification) && <span className="notif-card-accent" />}
-                        <span className="notif-card-icon" style={{ background: tone.bg, color: tone.color }}>
-                          <NotificationIcon type={notification.type} />
-                        </span>
-                        <span className="notif-card-body">
-                          <span className="notif-card-title">
-                            {!notification.isRead && <span className="notif-unread-dot" />}
-                            <span className={notification.isRead ? "" : "is-unread"}>{notification.title}</span>
-                          </span>
-                          <span className="notif-card-subtitle">{notification.orderId || notification.message}</span>
-                        </span>
-                        <time className="notif-card-time" dateTime={notification.createdAt.toISOString()}>
-                          {relativeTime(notification.createdAt)}
-                        </time>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))
+              <div className="ptbl-wrap notif-table-wrap" role="region" aria-label="Notifications list" tabIndex={0}>
+                <table className="ptbl-table notif-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Notification</th>
+                      <th scope="col">Order</th>
+                      <th scope="col">Status</th>
+                      <th scope="col" className="text-right">Time</th>
+                    </tr>
+                  </thead>
+                  {[
+                    ["New", groupedNotifications.new],
+                    ["Today", groupedNotifications.today],
+                    ["Earlier this week", groupedNotifications.earlierThisWeek],
+                    ["Older", groupedNotifications.older],
+                  ].map(([group, groupItems]) => groupItems.length > 0 && (
+                    <tbody key={group}>
+                      <tr className="notif-table-group">
+                        <th scope="rowgroup" colSpan="4">{group}</th>
+                      </tr>
+                      {groupItems.map(notification => {
+                        const tone = notificationTone(notification.type);
+                        const isSelected = selected?.id === notification.id;
+                        const needsAction = needsCustomerAction(notification);
+                        return (
+                          <tr
+                            key={notification.id}
+                            className={`notif-table-row${isSelected ? " selected" : ""}${needsAction ? " urgent" : ""}`}
+                          >
+                            <td>
+                              <button
+                                type="button"
+                                className="notif-row-select"
+                                onClick={() => handleNotificationClick(notification)}
+                                aria-pressed={isSelected}
+                              >
+                                <span className="notif-card-icon" style={{ background: tone.bg, color: tone.color }}>
+                                  <NotificationIcon type={notification.type} />
+                                </span>
+                                <span className="notif-row-body">
+                                  <span className="notif-card-title">
+                                    {!notification.isRead && <span className="notif-unread-dot" />}
+                                    <span className={notification.isRead ? "" : "is-unread"}>{notification.title}</span>
+                                  </span>
+                                  <span className="notif-card-subtitle">{notification.message}</span>
+                                  <span className="notif-mobile-meta">
+                                    <span>{notification.orderId || "No linked order"}</span>
+                                    <span>{notification.isRead ? "Read" : "Unread"}</span>
+                                    {needsAction && <span>Needs action</span>}
+                                    <span>{relativeTime(notification.createdAt)}</span>
+                                  </span>
+                                </span>
+                              </button>
+                            </td>
+                            <td className="notif-order-cell">{notification.orderId || "—"}</td>
+                            <td>
+                              <span className={`notif-row-status ${notification.isRead ? "read" : "unread"}`}>
+                                {notification.isRead ? "Read" : "Unread"}
+                              </span>
+                              {needsAction && <span className="notif-row-action">Needs action</span>}
+                            </td>
+                            <td className="text-right">
+                              <time className="notif-table-time" dateTime={notification.createdAt.toISOString()}>
+                                {relativeTime(notification.createdAt)}
+                              </time>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  ))}
+                </table>
+              </div>
             )}
           </div>
 
           <div className={`notif-detail-panel${mobileDetailOpen ? " mobile-open" : ""}`}>
             {mobileDetailOpen && (
               <button type="button" className="notif-mobile-back" onClick={() => setMobileDetailOpen(false)}>
-                <span aria-hidden="true">←</span> Back to notifications
+                <PictureIcon name="arrow-left" size={16} /> Back to notifications
               </button>
             )}
             {selected ? (
@@ -311,13 +339,14 @@ export default function Alerts() {
               />
             ) : (
               <div className="notif-detail-empty">
-                <Bell size={42} className="notif-detail-empty-icon" />
+                <PictureIcon name="bell" size={42} className="notif-detail-empty-icon" />
                 <p>Select a notification to see its details</p>
               </div>
             )}
           </div>
         </div>
       </section>
+      </>
     </CustomerLayout>
   );
 }

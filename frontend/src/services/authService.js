@@ -12,6 +12,8 @@ const KEY = {
   session:   "laundrygo_customer_session",
 };
 
+export const CUSTOMER_UPDATED_EVENT = "lg-customer-change";
+
 /* ── Storage helpers ── */
 function readCustomers() {
   try {
@@ -24,6 +26,7 @@ function readCustomers() {
 function writeCustomers(list) {
   localStorage.setItem(KEY.customers, JSON.stringify(list));
   window.dispatchEvent(new Event("lg-admin-change"));
+  window.dispatchEvent(new Event(CUSTOMER_UPDATED_EVENT));
 }
 
 function readSession() {
@@ -176,6 +179,37 @@ export async function getCurrentCustomer() {
 
   const { salt: _s, hash: _h, ...publicData } = still;
   return publicData;
+}
+
+export function updateCurrentCustomerProfile(profile) {
+  const session = readSession();
+  if (!session?.id) return { ok: false, error: "Please sign in again." };
+
+  const customers = readCustomers();
+  const index = customers.findIndex((customer) => customer.id === session.id);
+  if (index < 0) return { ok: false, error: "Customer account not found." };
+
+  const name = String(profile.name || "").trim();
+  const phone = normalize(String(profile.phone || ""));
+  const errors = {};
+  if (!name) errors.name = "Name is required.";
+  if (!/^09\d{9}$/.test(phone)) errors.phone = "Enter a valid Philippine mobile number (09XXXXXXXXX).";
+  if (Object.keys(errors).length) return { ok: false, errors };
+
+  const updated = {
+    ...customers[index],
+    name,
+    phone,
+    address: String(profile.address || "").trim(),
+    preferences: profile.preferences,
+  };
+  customers[index] = updated;
+  writeCustomers(customers);
+
+  const { salt: _salt, hash: _hash, ...publicData } = updated;
+  const remember = localStorage.getItem(KEY.session) !== null;
+  writeSession(publicData, remember);
+  return { ok: true, customer: publicData };
 }
 
 /**

@@ -1,42 +1,48 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowRight,
-  BedDouble,
-  CalendarCheck2,
-  Check,
-  Clock3,
-  PackageCheck,
-  Scale,
-  Shirt,
-  Sparkles,
-  WashingMachine,
-} from "lucide-react";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
-import AnimatedIcon from "../../components/AnimatedIcon.jsx";
+import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
 import { getServices, peso } from "../../services/adminService.js";
 import { useStore } from "../admin/AdminUI.jsx";
 import "./ServicesNew.css";
 
 const ICON_MAP = {
-  "wash-dry-fold": Sparkles,
-  "wash-dry-press": Shirt,
-  "heavy-laundry": BedDouble,
-  "comforter-curtains": BedDouble,
+  "wash-dry-fold": "fold",
+  "wash-dry-press": "press",
+  "heavy-laundry": "heavy",
+  "comforter-curtains": "blanket",
 };
 
 const PROCESS_STEPS = [
-  { label: "Book", icon: CalendarCheck2 },
-  { label: "We pick up and weigh", icon: Scale },
-  { label: "We clean", icon: WashingMachine },
-  { label: "Pick up or delivery", icon: PackageCheck },
+  { label: "Book", icon: "calendar" },
+  { label: "We pick up and weigh", icon: "scale" },
+  { label: "We clean", icon: "wash-machine" },
+  { label: "Pick up or delivery", icon: "package" },
 ];
 
+function defaultServicePhoto(service) {
+  const name = service.name.toLowerCase();
+  if (name.includes("comforter") || name.includes("curtain")) {
+    return "/images/service-comforters-curtains.jpg";
+  }
+  if (name.includes("heavy")) return "/images/service-heavy-laundry.jpg";
+  if (name.includes("press")) return "/images/service-wash-press.jpg";
+  return "/images/service-wash-fold.jpg";
+}
+
+function defaultServiceIcon(service) {
+  const name = service.name.toLowerCase();
+  if (name.includes("comforter") || name.includes("curtain")) return "blanket";
+  if (name.includes("heavy")) return "heavy";
+  if (name.includes("press")) return "press";
+  return ICON_MAP[service.id] || "fold";
+}
+
 function ServiceCard({ service, index, navigate }) {
-  const [failedImage, setFailedImage] = useState(null);
-  const imageFailed = failedImage === service.image;
-  const Icon = service.icon;
+  const [imageFailed, setImageFailed] = useState(false);
+  const fallbackImage = defaultServicePhoto(service);
 
   return (
     <motion.article
@@ -52,13 +58,7 @@ function ServiceCard({ service, index, navigate }) {
             role="img"
             aria-label={`${service.name} photo placeholder`}
           >
-            <AnimatedIcon
-              icon={Icon}
-              variant="default"
-              size="w-12 h-12"
-              containerClass="w-auto h-auto bg-transparent border-0 text-current"
-              strokeWidth={1.5}
-            />
+            <PictureIcon name={service.icon} size={48} />
           </div>
         ) : (
           <img
@@ -67,7 +67,14 @@ function ServiceCard({ service, index, navigate }) {
             alt={service.imageAlt}
             loading="lazy"
             decoding="async"
-            onError={() => setFailedImage(service.image)}
+            onError={(event) => {
+              if (!event.currentTarget.dataset.fallbackApplied && service.image !== fallbackImage) {
+                event.currentTarget.dataset.fallbackApplied = "true";
+                event.currentTarget.src = fallbackImage;
+                return;
+              }
+              setImageFailed(true);
+            }}
           />
         )}
 
@@ -90,7 +97,7 @@ function ServiceCard({ service, index, navigate }) {
             </p>
           </div>
           <span className="service-card__turnaround">
-            <Clock3 size={15} aria-hidden="true" />
+            <PictureIcon name="clock" size={15} />
             {service.turnaround}
           </span>
         </div>
@@ -100,7 +107,7 @@ function ServiceCard({ service, index, navigate }) {
           <ul>
             {service.included.map((item) => (
               <li key={item}>
-                <Check size={16} aria-hidden="true" />
+                <PictureIcon name="check" size={16} />
                 <span>{item}</span>
               </li>
             ))}
@@ -115,7 +122,7 @@ function ServiceCard({ service, index, navigate }) {
           }
         >
           <span>Book this service</span>
-          <ArrowRight size={17} aria-hidden="true" />
+          <PictureIcon name="arrowright" size={17} />
         </button>
       </div>
     </motion.article>
@@ -126,10 +133,7 @@ export default function ServicesNew() {
   const navigate = useNavigate();
   const serviceRecords = useStore(getServices);
   const services = useMemo(() => serviceRecords.filter(service => service.active).map(service => {
-    const name = service.name.toLowerCase();
-    const icon = name.includes("heavy") || name.includes("comforter")
-      ? BedDouble
-      : name.includes("press") ? Shirt : ICON_MAP[service.id] || Sparkles;
+    const icon = defaultServiceIcon(service);
     return {
       ...service,
       icon,
@@ -138,7 +142,7 @@ export default function ServicesNew() {
       minWeight: 0.5,
       turnaround: service.est || "Turnaround varies",
       included: [service.description].filter(Boolean),
-      image: service.photo || "",
+      image: service.photo || defaultServicePhoto(service),
       imageAlt: `${service.name} service`,
     };
   }), [serviceRecords]);
@@ -146,21 +150,10 @@ export default function ServicesNew() {
   return (
     <CustomerLayout>
       <div className="services-page">
-        <header className="services-header">
-          <div className="services-header__inner">
-            <div>
-              <h1>Our services</h1>
-              <p>Clear pricing for every kind of laundry</p>
-            </div>
-            <button
-              type="button"
-              className="services-header__book"
-              onClick={() => navigate("/book")}
-            >
-              Book now
-            </button>
-          </div>
-        </header>
+        <CustomerPageHeader
+          title="Our services"
+          subtitle="Clear pricing for every kind of laundry"
+        />
 
         <main className="services-page__content">
           <section className="services-grid" aria-label="Laundry services">
@@ -185,15 +178,9 @@ export default function ServicesNew() {
           >
             <h2 id="services-process-title">How it works</h2>
             <ol>
-              {PROCESS_STEPS.map(({ label, icon: StepIcon }) => (
+              {PROCESS_STEPS.map(({ label, icon }) => (
                 <li key={label}>
-                  <AnimatedIcon
-                    icon={StepIcon}
-                    variant="default"
-                    size="w-4.5 h-4.5"
-                    containerClass="services-process__icon"
-                    strokeWidth={1.75}
-                  />
+                  <PictureIcon name={icon} size={18} className="services-process__icon" />
                   <span>{label}</span>
                 </li>
               ))}

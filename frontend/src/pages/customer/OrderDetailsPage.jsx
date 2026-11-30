@@ -1,21 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import {
-  PackageCheck,
-  Scale,
-  Wallet,
-  WashingMachine,
-  Wind,
-  Shirt,
-  Package,
-  CheckCircle,
-  ArrowLeft,
-  Bell,
-  Phone,
-  Download,
-  AlertCircle,
-  Check,
-} from "lucide-react";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import { confirmPayment, FLOW, getOrder, getOrders, validatePaymentForm } from "../../services/adminService.js";
 import { getCurrentCustomer } from "../../services/authService.js";
 import { useStore } from "../admin/AdminUI.jsx";
@@ -30,14 +15,14 @@ import "./OrderDetailsPage.css";
 
 // Step configuration with icons
 const STEP_CONFIG = [
-  { key: "received", label: "Received", icon: PackageCheck },
-  { key: "weighed", label: "Weighed", icon: Scale },
-  { key: "paid", label: "Paid", icon: Wallet },
-  { key: "washing", label: "Washing", icon: WashingMachine },
-  { key: "drying", label: "Drying", icon: Wind },
-  { key: "folding", label: "Folding", icon: Shirt },
-  { key: "ready", label: "Ready", icon: Package },
-  { key: "released", label: "Released", icon: CheckCircle },
+  { key: "received", label: "Received", icon: "package" },
+  { key: "weighed", label: "Weighed", icon: "scale" },
+  { key: "paid", label: "Paid", icon: "wallet" },
+  { key: "washing", label: "Washing", icon: "wash-machine" },
+  { key: "drying", label: "Drying", icon: "heavy" },
+  { key: "folding", label: "Folding", icon: "shirt" },
+  { key: "ready", label: "Ready", icon: "package" },
+  { key: "released", label: "Released", icon: "shield-check" },
 ];
 
 // Status messages for each step
@@ -151,7 +136,7 @@ export default function OrderDetailsPage() {
   const statusInfo = storedOrder?.status === "Pending Approval"
     ? { title: "Booking awaiting approval", message: "The shop will review your booking shortly." }
     : order && STATUS_MESSAGES[order.status];
-  const StepIcon = order ? STEP_CONFIG[order.currentStep]?.icon || PackageCheck : PackageCheck;
+  const stepIcon = order ? STEP_CONFIG[order.currentStep]?.icon || "package" : "package";
   if (!customer || !storedOrder) return <div className="order-page"><main className="order-container"><p role="status">Loading order details…</p></main></div>;
   if (!ownsOrder) return <div className="order-page"><main className="order-container"><section className="details-card"><h1>Order not found</h1><p>This order is not linked to your customer account.</p><button type="button" className="dialog-btn-secondary" onClick={() => navigate("/orders")}>Back to my orders</button></section></main></div>;
 
@@ -165,7 +150,7 @@ export default function OrderDetailsPage() {
           onClick={() => navigate("/orders")}
           aria-label="Go back"
         >
-          <ArrowLeft size={18} />
+          <PictureIcon name="arrow-left" size={18} />
         </button>
         <div className="header-title-group">
           <h1 className="header-title">
@@ -180,7 +165,7 @@ export default function OrderDetailsPage() {
             onClick={() => navigate("/alerts")}
             aria-label="Notifications"
           >
-            <Bell size={18} />
+            <PictureIcon name="bell" size={18} />
           </button>
           <button
             type="button"
@@ -198,7 +183,7 @@ export default function OrderDetailsPage() {
         <main className="order-main">
           {/* Status Card */}
           <StatusCard
-            icon={StepIcon}
+            icon={stepIcon}
             title={statusInfo.title}
             message={statusInfo.message}
             estimatedReady={order.estimatedReady}
@@ -308,12 +293,12 @@ function CustomerPaymentForm({ order }) {
 /* =====================================================================
    STATUS CARD
    ===================================================================== */
-function StatusCard({ icon: Icon, title, message, estimatedReady, currentStep, steps, status, isBooking }) {
+function StatusCard({ icon, title, message, estimatedReady, currentStep, steps, status, isBooking }) {
   return (
     <section className="status-card">
       <div className="status-header">
         <div className="status-icon-tile">
-          <Icon size={24} />
+          <PictureIcon name={icon} size={24} />
         </div>
         <div className="status-content">
           <h2 className="status-title">{title}</h2>
@@ -347,7 +332,7 @@ function OrderStepper({ currentStep, steps }) {
           return (
             <div key={step.key} className="stepper-item">
               <div className={`stepper-circle ${isDone ? "done" : ""} ${isCurrent ? "current" : ""}`}>
-                {isDone ? <Check size={14} /> : isCurrent ? <div className="stepper-pulse" /> : null}
+                {isDone ? <PictureIcon name="check" size={14} /> : isCurrent ? <div className="stepper-pulse" /> : null}
               </div>
               {index < steps.length - 1 && (
                 <div className={`stepper-line ${isDone ? "done" : ""}`} />
@@ -397,29 +382,22 @@ function OrderDetailsCard({ service, dropOffDate, dropOffTime, bags, specialInst
   return (
     <section className="details-card">
       <h2 className="card-heading">Order details</h2>
-      <div className="details-grid">
-        <div className="detail-item">
-          <span className="detail-label">Service</span>
-          <span className="detail-value">{service}</span>
-        </div>
-        <div className="detail-item">
-          <span className="detail-label">Drop-off date</span>
-          <span className="detail-value">{dropOffDate}</span>
-        </div>
-        <div className="detail-item">
-          <span className="detail-label">Drop-off time</span>
-          <span className="detail-value">{dropOffTime}</span>
-        </div>
-        <div className="detail-item">
-          <span className="detail-label">Bags / items</span>
-          <span className="detail-value">{bags}</span>
-        </div>
-        <div className="detail-item">
-          <span className="detail-label">Special instructions</span>
-          <span className="detail-value detail-muted">
-            {specialInstructions || "None"}
-          </span>
-        </div>
+      <div className="ptbl-wrap order-detail-table-wrap">
+        <table className="ptbl-table order-detail-table" aria-label="Booking details">
+          <thead>
+            <tr>
+              <th scope="col">Booking detail</th>
+              <th scope="col">Information</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Service</th><td>{service || "—"}</td></tr>
+            <tr><th scope="row">Drop-off date</th><td>{dropOffDate || "Not scheduled"}</td></tr>
+            <tr><th scope="row">Drop-off time</th><td>{dropOffTime || "Not specified"}</td></tr>
+            <tr><th scope="row">Bags / items</th><td>{bags || "Not specified"}</td></tr>
+            <tr><th scope="row">Special instructions</th><td>{specialInstructions || "None"}</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
   );
@@ -452,7 +430,7 @@ function PaymentSummary({
 
         {estimatedWeight && finalWeight !== estimatedWeight && (
           <div className="weight-comparison">
-            <Scale size={14} />
+            <PictureIcon name="scale" size={14} />
             <span className="weight-est">Estimated {estimatedWeight} kg</span>
             <span className="weight-arrow">→</span>
             <span className="weight-final">Final {finalWeight} kg</span>
@@ -483,14 +461,14 @@ function PaymentSummary({
 
       {paymentStatus === "paid" ? (
         <div className="payment-status paid">
-          <Check size={14} />
+          <PictureIcon name="check" size={14} />
           <span>Paid</span>
           <span className="payment-status-method">via {paymentMethod}</span>
           <span className="payment-status-date">{formatDateTime(paymentDate)}</span>
         </div>
       ) : (
         <div className="payment-status unpaid">
-          <AlertCircle size={14} />
+          <PictureIcon name="alert-circle" size={14} />
           <span>Unpaid</span>
           <span className="payment-status-amount">₱{total} due</span>
         </div>
@@ -498,7 +476,7 @@ function PaymentSummary({
 
       {paymentStatus === "paid" && (
         <button type="button" className="download-btn">
-          <Download size={16} />
+          <PictureIcon name="download" size={16} />
           Download receipt
         </button>
       )}
@@ -519,7 +497,7 @@ function HelpCard({ shopName, shopAddress, shopHours }) {
         <p className="help-shop-hours">{shopHours}</p>
 
         <button type="button" className="contact-btn">
-          <Phone size={16} />
+          <PictureIcon name="phone" size={16} />
           Contact shop
         </button>
 

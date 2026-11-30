@@ -5,7 +5,7 @@
  * Unread = items where `n.read === false`.
  */
 
-import { Bell, CheckCheck } from 'lucide-react';
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import { colors, typography } from '../../theme/tokens';
 
 export default function NotificationsNew({
@@ -27,7 +27,7 @@ export default function NotificationsNew({
         </div>
         {unread.length > 0 && (
           <button type="button" className="st-nf-mark-all" onClick={onMarkAllRead}>
-            <CheckCheck width={15} height={15} strokeWidth={1.5} aria-hidden="true" />
+            <PictureIcon name="shield-check" />
             Mark all read
           </button>
         )}
@@ -41,7 +41,7 @@ export default function NotificationsNew({
           <div className="st-nf-card">
             {unread.length === 0 ? (
               <div className="st-nf-empty">
-                <CheckCheck width={40} height={40} strokeWidth={1} aria-hidden="true" />
+                <PictureIcon name="shield-check" />
                 <p>All caught up!</p>
               </div>
             ) : (
@@ -63,7 +63,7 @@ export default function NotificationsNew({
           <div className="st-nf-card">
             {read.length === 0 ? (
               <div className="st-nf-empty">
-                <Bell width={40} height={40} strokeWidth={1} aria-hidden="true" />
+                <PictureIcon name="bell" />
                 <p>No read notifications</p>
               </div>
             ) : (
@@ -96,7 +96,7 @@ function NotifItem({ notif, isUnread, onClick }) {
       onKeyDown={onClick ? e => e.key === 'Enter' && onClick() : undefined}
     >
       <div className={`st-nf-icon${isUnread ? ' st-nf-icon--unread' : ''}`} aria-hidden="true">
-        <Bell width={15} height={15} strokeWidth={1.5} />
+        <PictureIcon name="bell" />
       </div>
       <div className="st-nf-body">
         <div className={`st-nf-item-title${isUnread ? ' st-nf-item-title--unread' : ''}`}>

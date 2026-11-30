@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { FileDown } from 'lucide-react';
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import {
   LineChart,
   Line,

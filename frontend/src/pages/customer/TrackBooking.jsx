@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 
 /* =====================================================================
    TrackBooking.jsx  –  LaundryGo "Booking Details" screen
@@ -191,9 +192,7 @@ export default function TrackBooking() {
             <div className="tb-header-inner">
               <div className="tb-header-top">
                 <button type="button" className="tb-icon-btn" aria-label="Go back" onClick={() => navigate("/orders")}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M15 5l-7 7 7 7" />
-                  </svg>
+                  <PictureIcon name="arrow-left" size={18} />
                 </button>
                 <div className="tb-header-actions">
                   <button type="button" className="tb-icon-btn small" aria-label="Notifications" onClick={() => navigate("/alerts")}>
@@ -231,7 +230,7 @@ export default function TrackBooking() {
                   return (
                     <li key={s.key} className={`tb-stepper-item ${st}${i === selected ? " selected" : ""}`}>
                       <button type="button" className="tb-dot" onClick={() => setSelected(i)} aria-label={`${s.label}: ${st}`} aria-current={i === selected ? "step" : undefined}>
-                        {st === "done" ? <Check size={11} color="#fff" /> : st === "active" ? <span className="tb-dot-core" /> : null}
+                        {st === "done" ? <PictureIcon name="check" size={11} /> : st === "active" ? <span className="tb-dot-core" /> : null}
                       </button>
                       <span className="tb-stepper-label">{s.label}</span>
                     </li>
@@ -244,7 +243,7 @@ export default function TrackBooking() {
               {/* LEFT: selected step + booking info */}
               <div className="tb-col">
                 <section className={`tb-selected ${selState}`}>
-                  <span className="tb-selected-check">{selState === "done" || selState === "active" ? <Check size={16} /> : sel.emoji}</span>
+                  <span className="tb-selected-check">{selState === "done" || selState === "active" ? <PictureIcon name="check" size={16} /> : sel.emoji}</span>
                   <div className="tb-selected-body">
                     <p className="tb-selected-title">{selected === 0 ? "Laundry Received" : sel.label}</p>
                     <p className="tb-selected-text">{selState === "done" ? fill(sel.done) : selState === "active" ? fill(sel.active) : fill(sel.pending)}</p>

@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { UserPlus } from 'lucide-react';
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import AdminLayout from '../../components/AdminLayout';
 import PageHeader from '../../components/shared/PageHeader';
 import SummaryCards from '../../components/shared/SummaryCards';

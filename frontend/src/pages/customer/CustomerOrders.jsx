@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 
 /* =====================================================================
    CustomerOrders.jsx  –  LaundryGo "Book Laundry" (5 steps in one component)
@@ -159,9 +160,7 @@ export default function CustomerOrders() {
           <div className="bk-header-inner">
             <div className="bk-header-top">
               <button type="button" className="bk-back" aria-label="Go back" onClick={back}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M15 5l-7 7 7 7" />
-                </svg>
+                <PictureIcon name="arrow-left" size={18} />
               </button>
               <button type="button" className="bk-avatar" aria-label="Profile" onClick={() => navigate("/profile")}>MS</button>
             </div>
@@ -177,7 +176,7 @@ export default function CustomerOrders() {
               const st = i < step ? "done" : i === step ? "current" : "todo";
               return (
                 <li key={label} className={`bk-stepper-item ${st}`} aria-current={st === "current" ? "step" : undefined}>
-                  <span className="bk-stepper-circle">{st === "done" ? <Check size={13} color="#fff" /> : i + 1}</span>
+                  <span className="bk-stepper-circle">{st === "done" ? <PictureIcon name="check" size={13} /> : i + 1}</span>
                   <span className="bk-stepper-label">{label}</span>
                 </li>
               );
@@ -317,7 +316,7 @@ export default function CustomerOrders() {
                         const on = form.addons.includes(a.id);
                         return (
                           <button type="button" role="checkbox" aria-checked={on} key={a.id} className={`bk-addon${on ? " selected" : ""}`} onClick={() => toggleAddon(a.id)}>
-                            <span className="bk-check">{on && <Check size={12} color="#fff" />}</span>
+                            <span className="bk-check">{on && <PictureIcon name="check" size={12} />}</span>
                             <span className="bk-addon-name">{a.name}</span>
                             <span className="bk-addon-price">{peso(a.price)}/load</span>
                           </button>

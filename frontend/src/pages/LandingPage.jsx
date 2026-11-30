@@ -1,14 +1,9 @@
 
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useState, useEffect, useRef } from 'react';
-import { getServices, peso } from '../services/adminService.js';
-import { useStore } from './admin/AdminUI.jsx';
-import {
-  Clock, Shield, Award, DollarSign, Bell, ChevronRight,
-  ChevronDown, Menu, X, MapPin, Phone, Mail, Sparkles,
-  Package, TrendingUp, Users, Star, ChevronLeft, Check,
-  Shirt, Wind, BedDouble, ArrowRight, Play, Sparkle
-} from 'lucide-react';
+import { Icon as PictureIcon } from "../components/shared/PortalIcon";
+import { getServices, peso } from "../services/adminService.js";
+import { useStore } from "./admin/AdminUI.jsx";
 import './LandingPage.css';
 
 // ============================================
@@ -145,11 +140,7 @@ function FAQItem({ question, answer, isOpen, onToggle, id }) {
         aria-controls={answerId}
       >
         <span>{question}</span>
-        <ChevronDown
-          className={`faq-chevron ${isOpen ? 'rotated' : ''}`}
-          size={20}
-          aria-hidden="true"
-        />
+        <PictureIcon name="chevron" size={20} className={`faq-chevron ${isOpen ? 'rotated' : ''}`} />
       </button>
 
       <div
@@ -172,13 +163,7 @@ function TestimonialCard({ name, role, photo, rating, text }) {
     <div className="testimonial-card">
       <div className="testimonial-stars" aria-label={`${rating} out of 5 stars`}>
         {[...Array(5)].map((_, index) => (
-          <Star
-            key={index}
-            size={16}
-            fill={index < rating ? '#F59E0B' : 'none'}
-            stroke={index < rating ? '#F59E0B' : '#CBD5E1'}
-            aria-hidden="true"
-          />
+          <PictureIcon key={index} name="crown" size={16} />
         ))}
       </div>
 
@@ -252,32 +237,32 @@ export default function LandingPage() {
 
   const features = [
     {
-      icon: Bell,
+      icon: 'bell',
       title: 'SMS & Email Notifications',
       description: 'Receive updates throughout the order process, from order confirmation to pickup readiness.'
     },
     {
-      icon: Package,
+      icon: 'package',
       title: 'Real-Time Order Tracking',
       description: 'Check your laundry order status through the web portal and stay informed at every stage.'
     },
     {
-      icon: DollarSign,
+      icon: 'peso',
       title: 'Flexible Payment Options',
       description: 'Choose from the payment methods supported by the laundry service for a convenient checkout.'
     },
     {
-      icon: Clock,
+      icon: 'clock',
       title: 'Digital Weighing & Receipts',
       description: 'Get clear order details with recorded weight, selected service, and total cost.'
     },
     {
-      icon: Shield,
+      icon: 'shield-check',
       title: 'Walk-in or Registered',
       description: 'Visit the shop as a walk-in customer or create an account to access online order tracking.'
     },
     {
-      icon: Award,
+      icon: 'crown',
       title: 'Promos & Discounts',
       description: 'Keep track of available promotions and applicable discounts when placing your order.'
     }
@@ -310,9 +295,9 @@ export default function LandingPage() {
     .filter((service) => service.active)
     .map((service) => {
       const name = service.name.toLowerCase();
-      const icon = name.includes('heavy') ? Wind
-        : name.includes('comforter') || name.includes('curtain') ? BedDouble
-          : name.includes('press') ? Shirt : Sparkles;
+      const icon = name.includes('heavy') ? 'heavy'
+        : name.includes('comforter') || name.includes('curtain') ? 'blanket'
+          : name.includes('press') ? 'press' : 'fold';
       return {
         id: service.id,
         name: service.name,
@@ -462,7 +447,7 @@ export default function LandingPage() {
           </ul>
 
           <Link to="/login" className="cta-nav-button">
-            Get Started <ArrowRight size={16} />
+            Get Started <PictureIcon name="arrowright" size={16} />
           </Link>
 
           <button
@@ -473,7 +458,7 @@ export default function LandingPage() {
             aria-expanded={isMenuOpen}
             aria-controls="mobile-navigation"
           >
-            {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            {isMenuOpen ? <PictureIcon name="x" size={24} /> : <PictureIcon name="more" size={24} />}
           </button>
         </div>
       </nav>
@@ -487,7 +472,7 @@ export default function LandingPage() {
         <div className="hero-centered-content">
           <div className="hero-content-inner">
             <div className="hero-eyebrow slide-up-stagger">
-              <span className="hero-eyebrow-icon"><Sparkle size={15} /></span>
+              <span className="hero-eyebrow-icon"><PictureIcon name="crown" size={15} /></span>
               LAUNDRY CARE, MADE SIMPLE
             </div>
 
@@ -504,22 +489,22 @@ export default function LandingPage() {
 
             <div className="hero-actions slide-up-stagger delay-3">
               <Link to="/login" className="hero-cta-btn">
-                Get Started <ArrowRight size={18} />
+                Get Started <PictureIcon name="arrowright" size={18} />
               </Link>
               <button
                 type="button"
                 className="hero-cta-secondary"
                 onClick={() => scrollToSection('how-it-works')}
               >
-                <Play size={16} fill="currentColor" />
+                <PictureIcon name="arrowright" size={16} />
                 See How It Works
               </button>
             </div>
 
             <div className="hero-trust-line">
-              <span><Check size={15} /> Clear service pricing</span>
-              <span><Check size={15} /> Convenient order updates</span>
-              <span><Check size={15} /> Walk-ins welcome</span>
+              <span><PictureIcon name="check" size={15} /> Clear service pricing</span>
+              <span><PictureIcon name="check" size={15} /> Convenient order updates</span>
+              <span><PictureIcon name="check" size={15} /> Walk-ins welcome</span>
             </div>
           </div>
         </div>
@@ -532,7 +517,7 @@ export default function LandingPage() {
 
           <div className="proof-stat">
             <span className="proof-icon-wrap">
-              <TrendingUp size={23} className="proof-icon" />
+              <PictureIcon name="trending-up" size={23} className="proof-icon" />
             </span>
             <div className="proof-content">
               <div className="proof-number">
@@ -546,7 +531,7 @@ export default function LandingPage() {
 
           <div className="proof-stat">
             <span className="proof-icon-wrap">
-              <Users size={23} className="proof-icon" />
+              <PictureIcon name="user" size={23} className="proof-icon" />
             </span>
             <div className="proof-content">
               <div className="proof-number">
@@ -560,7 +545,7 @@ export default function LandingPage() {
 
           <div className="proof-stat">
             <span className="proof-icon-wrap">
-              <Star size={23} className="proof-icon" fill="currentColor" />
+              <PictureIcon name="crown" size={23} className="proof-icon" />
             </span>
             <div className="proof-content">
               <div className="proof-number">
@@ -589,7 +574,6 @@ export default function LandingPage() {
 
           <div className="features-grid">
             {features.map((feature, index) => {
-              const FeatureIcon = feature.icon;
               return (
                 <article
                   key={feature.title}
@@ -597,7 +581,7 @@ export default function LandingPage() {
                   style={{ transitionDelay: `${index * 0.08}s` }}
                 >
                   <div className="feature-icon-wrapper">
-                    <FeatureIcon size={27} strokeWidth={1.7} />
+                    <PictureIcon name={feature.icon} size={27} />
                   </div>
                   <h3 className="feature-title">{feature.title}</h3>
                   <p className="feature-description">{feature.description}</p>
@@ -636,7 +620,7 @@ export default function LandingPage() {
                 </div>
                 {index < howItWorksSteps.length - 1 && (
                   <div className="timeline-connector" aria-hidden="true">
-                    <ArrowRight size={17} />
+                    <PictureIcon name="arrowright" size={17} />
                   </div>
                 )}
               </div>
@@ -685,7 +669,7 @@ export default function LandingPage() {
             </div>
 
             <div className="showcase-floating-card showcase-floating-top">
-              <span className="showcase-floating-icon"><Package size={18} /></span>
+              <span className="showcase-floating-icon"><PictureIcon name="package" size={18} /></span>
               <span>
                 <strong>Order tracking</strong>
                 <small>Stay updated on your laundry</small>
@@ -693,7 +677,7 @@ export default function LandingPage() {
             </div>
 
             <div className="showcase-floating-card showcase-floating-bottom">
-              <span className="showcase-floating-icon"><Bell size={18} /></span>
+              <span className="showcase-floating-icon"><PictureIcon name="bell" size={18} /></span>
               <span>
                 <strong>Helpful notifications</strong>
                 <small>Know when your order is ready</small>
@@ -719,7 +703,6 @@ export default function LandingPage() {
 
           <div className="pricing-grid">
             {pricingPlans.length ? pricingPlans.map((plan, index) => {
-              const PlanIcon = plan.icon;
               return (
                 <article
                   key={plan.id}
@@ -728,7 +711,7 @@ export default function LandingPage() {
                 >
                   {plan.badge && <div className="pricing-badge">{plan.badge}</div>}
                   <div className={`pricing-icon${plan.photo ? ' has-photo' : ''}`}>
-                    <PlanIcon size={27} strokeWidth={1.7} aria-hidden="true" />
+                    <PictureIcon name={plan.icon} size={27} />
                     {plan.photo && (
                       <img
                         key={plan.photo}
@@ -750,7 +733,7 @@ export default function LandingPage() {
                   <ul className="pricing-features">
                     {plan.features.map((feature) => (
                       <li key={feature}>
-                        <span className="pricing-check"><Check size={13} strokeWidth={2.5} /></span>
+                        <span className="pricing-check"><PictureIcon name="check" size={13} /></span>
                         <span>{feature}</span>
                       </li>
                     ))}
@@ -759,7 +742,7 @@ export default function LandingPage() {
                     to="/login"
                     className={`pricing-cta ${plan.highlighted ? 'primary' : 'secondary'}`}
                   >
-                    Choose Service <ArrowRight size={16} />
+                    Choose Service <PictureIcon name="arrowright" size={16} />
                   </Link>
                 </article>
               );
@@ -769,7 +752,7 @@ export default function LandingPage() {
           </div>
 
           <p className="pricing-note">
-            <Shield size={15} />
+            <PictureIcon name="shield-check" size={15} />
             Final order cost is based on the recorded laundry weight and selected service.
           </p>
         </div>
@@ -794,7 +777,7 @@ export default function LandingPage() {
             onBlur={() => setIsTestimonialPaused(false)}
           >
             <button className="carousel-nav prev" type="button" onClick={showPreviousTestimonial} aria-label="Previous testimonial">
-              <ChevronLeft size={23} />
+              <PictureIcon name="chevron" size={23} />
             </button>
 
             <div className="testimonials-track" aria-live="polite">
@@ -810,7 +793,7 @@ export default function LandingPage() {
             </div>
 
             <button className="carousel-nav next" type="button" onClick={showNextTestimonial} aria-label="Next testimonial">
-              <ChevronRight size={23} />
+              <PictureIcon name="chevron" size={23} />
             </button>
 
             <div className="carousel-dots">
@@ -861,7 +844,7 @@ export default function LandingPage() {
       <section className="final-cta-section">
         <div className="final-cta-content">
           <span className="final-cta-kicker">
-            <Sparkles size={15} /> A FRESHER WAY TO DO LAUNDRY
+            <PictureIcon name="crown" size={15} /> A FRESHER WAY TO DO LAUNDRY
           </span>
           <h2>Make laundry day a little easier.</h2>
           <p>
@@ -869,7 +852,7 @@ export default function LandingPage() {
             to manage your laundry orders.
           </p>
           <Link to="/login" className="final-cta-button">
-            Get Started <ArrowRight size={18} />
+            Get Started <PictureIcon name="arrowright" size={18} />
           </Link>
         </div>
         <div className="final-cta-decoration final-cta-decoration-one" />
@@ -920,9 +903,9 @@ export default function LandingPage() {
             <div className="footer-column">
               <h4 className="footer-heading">Contact Us</h4>
               <ul className="footer-contact">
-                <li><MapPin size={16} /><span>[Add actual shop address]</span></li>
-                <li><Phone size={16} /><span>[Add actual contact number]</span></li>
-                <li><Mail size={16} /><span>[Add actual business email]</span></li>
+                <li><PictureIcon name="map-pin" size={16} /><span>[Add actual shop address]</span></li>
+                <li><PictureIcon name="phone" size={16} /><span>[Add actual contact number]</span></li>
+                <li><PictureIcon name="envelope" size={16} /><span>[Add actual business email]</span></li>
               </ul>
             </div>
           </div>

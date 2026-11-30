@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { Icon as PictureIcon } from "../shared/PortalIcon";
 
 export default function SettingsRow({ item, index }) {
   const Icon = item.icon;
@@ -25,7 +25,7 @@ export default function SettingsRow({ item, index }) {
       </div>
 
       {/* Chevron */}
-      <ChevronRight className="w-4.5 h-4.5 text-slate-400 flex-shrink-0" strokeWidth={2} />
+      <PictureIcon name="chevron" className="w-4.5 h-4.5 text-slate-400 flex-shrink-0" />
     </button>
   );
 }

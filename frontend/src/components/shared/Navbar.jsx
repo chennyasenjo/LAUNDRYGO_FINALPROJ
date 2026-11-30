@@ -1,5 +1,4 @@
-import { Link, NavLink } from 'react-router-dom';
-import { Bell, Search, User } from 'lucide-react';
+import { Icon as PictureIcon } from "./PortalIcon";
 import Logo from './Logo';
 import LogoutButton from './LogoutButton';
 import { colors, layout, typography } from '../../theme/tokens';
@@ -106,7 +105,7 @@ export default function Navbar({
             onMouseEnter={(e) => e.currentTarget.style.color = colors.primary}
             onMouseLeave={(e) => e.currentTarget.style.color = textColor}
           >
-            <Search size={16} strokeWidth={1.5} />
+            <PictureIcon name="search" size={16} />
           </button>
         )}
         
@@ -124,7 +123,7 @@ export default function Navbar({
             onMouseEnter={(e) => e.currentTarget.style.color = colors.primary}
             onMouseLeave={(e) => e.currentTarget.style.color = textColor}
           >
-            <Bell size={16} strokeWidth={1.5} />
+            <PictureIcon name="bell" size={16} />
             
             {/* Unread badge */}
             {unreadCount > 0 && (
@@ -167,7 +166,7 @@ export default function Navbar({
               e.currentTarget.style.color = textColor;
             }}
           >
-            <User size={16} strokeWidth={1.5} />
+            <PictureIcon name="user" size={16} />
             {userName && <span className="hidden sm:inline">{userName}</span>}
           </button>
         )}

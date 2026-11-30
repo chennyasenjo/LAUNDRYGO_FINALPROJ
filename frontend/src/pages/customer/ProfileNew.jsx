@@ -1,18 +1,9 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { logoutCustomer, getCurrentCustomer } from "../../services/authService.js";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
-import {
-  Camera,
-  MapPin,
-  CreditCard,
-  Bell,
-  Shield,
-  HelpCircle,
-  FileText,
-  ChevronRight,
-  LogOut,
-} from "lucide-react";
+import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
+import { getCurrentCustomer, logoutCustomer } from "../../services/authService.js";
 
 // Sample user data
 const sampleUser = {
@@ -40,12 +31,12 @@ const sampleLoyalty = {
 
 // More menu items
 const moreItems = [
-  { id: "addresses", title: "Saved addresses", icon: MapPin },
-  { id: "payment", title: "Payment history", icon: CreditCard },
-  { id: "notifications", title: "Notifications", icon: Bell },
-  { id: "security", title: "Account security", icon: Shield },
-  { id: "help", title: "Help & support", icon: HelpCircle },
-  { id: "legal", title: "Terms & privacy", icon: FileText },
+  { id: "addresses", title: "Saved addresses", icon: "map-pin" },
+  { id: "payment", title: "Payment history", icon: "receipt" },
+  { id: "notifications", title: "Notifications", icon: "bell" },
+  { id: "security", title: "Account security", icon: "shield-check" },
+  { id: "help", title: "Help & support", icon: "alert-circle" },
+  { id: "legal", title: "Terms & privacy", icon: "audit" },
 ];
 
 export default function ProfileNew() {
@@ -196,6 +187,7 @@ export default function ProfileNew() {
   if (loading) {
     return (
       <CustomerLayout>
+        <CustomerPageHeader title="My profile" subtitle="Manage your personal information" />
         <div className="flex items-center justify-center min-h-screen">
           <p className="text-slate-600">Loading profile...</p>
         </div>
@@ -206,6 +198,7 @@ export default function ProfileNew() {
   if (!user) {
     return (
       <CustomerLayout>
+        <CustomerPageHeader title="My profile" subtitle="Manage your personal information" />
         <div className="flex items-center justify-center min-h-screen">
           <p className="text-red-600">Failed to load profile</p>
         </div>
@@ -218,10 +211,8 @@ export default function ProfileNew() {
   return (
     <CustomerLayout>
       <div className="portal-profile portal-profile--customer min-h-screen bg-gradient-to-br from-[#F0F9FA] to-white flex flex-col">
+        <CustomerPageHeader title="My profile" subtitle="Manage your personal information" />
         <div className="portal-profile__container flex-1 pt-3 md:pt-4 px-4 md:px-6 pb-4 md:pb-6 w-full">
-          {/* Page Title */}
-          <h1 className="portal-profile__page-title text-[22px] font-semibold text-[#0F2A33] tracking-normal leading-tight m-0 mb-3">My profile</h1>
-
           {/* Main Card - Full Width */}
           <div className="portal-profile__surface bg-white rounded-xl shadow-[0_4px_16px_rgba(14,116,144,0.08)] border border-[#D5EEF1] flex flex-col h-full">
             {/* Header Banner with Avatar */}
@@ -248,7 +239,7 @@ export default function ProfileNew() {
                   aria-label="Change cover photo"
                   onClick={() => showToast("Change cover photo coming soon")}
                 >
-                  <Camera className="w-3.5 h-3.5 text-[#0E7490]" strokeWidth={2} />
+                  <PictureIcon name="camera" className="w-3.5 h-3.5 text-[#0E7490]" />
                 </button>
               </div>
 
@@ -424,7 +415,6 @@ export default function ProfileNew() {
                   
                   <div className="space-y-1">
                     {moreItems.map((item) => {
-                      const Icon = item.icon;
                       return (
                         <button
                           key={item.id}
@@ -432,10 +422,10 @@ export default function ProfileNew() {
                           className="portal-profile__row w-full flex items-center gap-2.5 py-2 text-left hover:bg-[#F0F9FA] transition-all -mx-2 px-2 rounded-lg group"
                         >
                           <div className="w-8 h-8 rounded-lg bg-[#E6F6F8] flex items-center justify-center flex-shrink-0 group-hover:bg-[#D5EEF1] transition-colors">
-                            <Icon className="w-4 h-4 text-[#0E7490]" strokeWidth={2} />
+                            <PictureIcon name={item.icon} className="w-4 h-4 text-[#0E7490]" />
                           </div>
                           <span className="flex-1 text-sm font-medium text-[#0F2A33]">{item.title}</span>
-                          <ChevronRight className="w-4 h-4 text-[#7A929B] group-hover:translate-x-1 transition-transform" strokeWidth={2} />
+                          <PictureIcon name="chevron" className="w-4 h-4 text-[#7A929B] group-hover:translate-x-1 transition-transform" />
                         </button>
                       );
                     })}
@@ -446,7 +436,7 @@ export default function ProfileNew() {
                       className="portal-profile__row w-full flex items-center gap-2.5 py-2 text-left hover:bg-[#FEF2F2] transition-colors -mx-2 px-2 rounded-lg group"
                     >
                       <div className="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center flex-shrink-0 group-hover:bg-red-100 transition-colors">
-                        <LogOut className="w-4 h-4 text-red-600" strokeWidth={2} />
+                        <PictureIcon name="logout" className="w-4 h-4 text-red-600" />
                       </div>
                       <span className="flex-1 text-sm font-semibold text-red-600">Log out</span>
                     </button>

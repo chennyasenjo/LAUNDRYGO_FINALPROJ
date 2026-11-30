@@ -51,15 +51,23 @@ export default function MyOrdersNew() {
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mb-6 flex flex-wrap gap-2">
+        <div className="customer-orders-tabs mb-6 flex flex-wrap gap-2" role="group" aria-label="Filter orders">
           {[['all', `All (${orders.length})`], ['active', `Active (${activeOrders.length})`], ['completed', `Completed (${completedOrders.length})`]].map(([key, label]) => (
-            <button type="button" key={key} onClick={() => setActiveTab(key)} className={`rounded-full px-4 py-2 text-sm font-semibold ${activeTab === key ? 'bg-[#0E7490] text-white' : 'border border-slate-200 bg-white text-slate-700'}`}>{label}</button>
+            <button
+              type="button"
+              aria-pressed={activeTab === key}
+              key={key}
+              onClick={() => setActiveTab(key)}
+              className={`customer-orders-tab border px-4 py-2 text-sm font-semibold ${activeTab === key ? 'border-[#0E7490] bg-[#0E7490] text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-[#F0F9FA]'}`}
+            >
+              {label}
+            </button>
           ))}
         </div>
         {!customer ? <div className="rounded-xl border bg-white p-12 text-center text-slate-600">Loading your orders…</div>
           : shown.length ? <div className="ptbl-wrap customer-orders-table-wrap bg-white">
             <div className="hidden overflow-x-auto lg:block"><table className="ptbl-table">
-              <thead><tr className="border-b bg-[#F0F9FA] text-left text-xs text-slate-600"><th className="px-6 py-3">Order</th><th className="px-6 py-3">Service</th><th className="px-6 py-3">Weight</th><th className="px-6 py-3">Status</th><th className="px-6 py-3 text-right">Total</th><th className="px-6 py-3 text-right">Action</th></tr></thead>
+              <thead><tr className="text-left text-xs text-white"><th className="px-6 py-3">Order</th><th className="px-6 py-3">Service</th><th className="px-6 py-3">Weight</th><th className="px-6 py-3">Status</th><th className="px-6 py-3 text-right">Total</th><th className="px-6 py-3 text-right">Action</th></tr></thead>
               <tbody>{shown.map(order => <tr key={order.id} className="border-b last:border-0">
                 <td className="px-6 py-4"><b>#{order.id}</b><small className="mt-1 block text-xs text-slate-500">{new Date(order.createdAt).toLocaleDateString()}</small></td>
                 <td className="px-6 py-4">{order.service}</td>

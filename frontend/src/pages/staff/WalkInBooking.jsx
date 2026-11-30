@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { useState } from "react";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import { peso } from '../../services/adminService.js';
 
 const NAME_RE = /^\p{L}+(?:\s+\p{L}+)*$/u;
@@ -69,7 +69,7 @@ export default function WalkInBooking({ onClose, onCreate, initialCustomer, serv
           {service && (
             <div className="st-walkin-service-preview st-field--wide">
               <span className="st-walkin-service-photo" aria-hidden="true">
-                <Sparkles size={20} />
+                <PictureIcon name="crown" size={20} />
                 {service.photo && (
                   <img
                     key={`${service.id}-${service.photo}`}

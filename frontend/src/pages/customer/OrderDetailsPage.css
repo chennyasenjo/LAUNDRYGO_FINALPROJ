@@ -433,34 +433,34 @@
 /* =====================================================================
    ORDER DETAILS
    ===================================================================== */
-.details-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 20px;
+.order-detail-table-wrap {
+  border-radius: 0;
 }
 
-.detail-item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.order-detail-table {
+  table-layout: fixed;
 }
 
-.detail-label {
+.order-detail-table thead th:first-child {
+  width: 36%;
+}
+
+.order-detail-table tbody th {
+  width: 36%;
+  padding: 12px 14px;
+  background: #F8FCFC;
+  color: #3B5560;
   font-size: 13px;
-  color: #7A929B;
-  line-height: 1.3;
-}
-
-.detail-value {
-  font-size: 14px;
   font-weight: 600;
-  color: #0F2A33;
-  line-height: 1.3;
+  text-align: left;
+  vertical-align: middle;
 }
 
-.detail-muted {
-  color: #7A929B;
-  font-weight: 500;
+.order-detail-table tbody td {
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 /* =====================================================================
@@ -868,8 +868,9 @@
     align-items: flex-start;
   }
 
-  .details-grid {
-    grid-template-columns: 1fr;
+  .order-detail-table tbody th,
+  .order-detail-table tbody td {
+    padding: 10px;
   }
 
   .activity-content {

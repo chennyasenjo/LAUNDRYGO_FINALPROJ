@@ -1,5 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
-import { Plus, QrCode, Package, Clock, CheckCircle, TrendingUp, ArrowRight, Calendar, TrendingUpIcon } from 'lucide-react';
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import {
   LineChart,
   Line,
@@ -644,7 +643,7 @@ export default function DashboardNew({
               justifyContent: 'center',
               gap: '8px',
             }}>
-              <TrendingUpIcon size={16} strokeWidth={1.5} style={{ color: '#C9D8DB' }} />
+              <PictureIcon name="trending-up" size={16} />
               <div style={{ textAlign: 'center' }}>
                 <div style={{ fontSize: '13px', fontWeight: 500, color: '#132326', marginBottom: '4px' }}>
                   No orders yet for this period
@@ -1030,7 +1029,7 @@ export default function DashboardNew({
         >
           {needsAttention.length === 0 ? (
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#5A6F73', fontSize: '12px' }}>
-              <CheckCircle size={24} style={{ marginBottom: '8px', opacity: 0.4 }} />
+              <PictureIcon name="shield-check" size={24} />
               No orders need attention
             </div>
           ) : (
@@ -1161,7 +1160,7 @@ export default function DashboardNew({
                   {action.description}
                 </div>
               </div>
-              <ArrowRight className="arrow" size={14} strokeWidth={1.5} style={{ color: '#5A6F73', transition: 'transform 150ms', flexShrink: 0 }} />
+              <PictureIcon name="arrowright" size={14} className="arrow" />
             </motion.button>
           );
         })}

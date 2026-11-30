@@ -1,10 +1,4 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { 
-  FileDown,
-  Clock,
-  AlertCircle,
-} from 'lucide-react';
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import {
   LineChart,
   Line,

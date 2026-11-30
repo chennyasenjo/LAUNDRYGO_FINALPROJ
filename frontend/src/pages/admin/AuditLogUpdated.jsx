@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { FileDown, User, Package, Settings, Shield } from 'lucide-react';
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import AdminLayout from '../../components/AdminLayout';
 import { PageHeader, Table } from '../../components/shared';
 import { colors, typography, spacing } from '../../theme/tokens';
