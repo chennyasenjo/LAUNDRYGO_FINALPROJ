@@ -6,6 +6,7 @@ import {
   MapPin,
   ChevronRight,
   Clock,
+  X,
   Gift,
   Check,
   Sparkles,
@@ -17,13 +18,13 @@ import {
   WashingMachine,
   Package as PackageIcon,
   CheckCircle,
+  Zap,
   Bed,
 } from "lucide-react";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import { SERVICES_DATA } from "../../data/services.js";
-import { getMyOrders } from "../../services/orderService.js";
+import { SAMPLE_ORDERS } from "../../data/sampleOrders.js";
 import { getCurrentCustomer } from "../../services/authService.js";
-import { getMyNotifications } from "../../services/staffService.js";
 import "./DashboardPage.css";
 
 /* =====================================================================
@@ -43,7 +44,6 @@ const STEP_CONFIG = [
   { key: "ready", label: "Ready", icon: PackageIcon },
   { key: "released", label: "Released", icon: CheckCircle },
 ];
-const STATUS_KEYS = STEP_CONFIG.map((step) => step.key);
 
 // Service icons mapping
 const SERVICE_ICONS = {
@@ -126,11 +126,26 @@ const LOYALTY_DATA = {
   reward: "free 1 kg wash",
 };
 
-function getGreeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+function getTimeBasedReady(timestamp, isReady, readyTimestamp) {
+  const date = new Date(timestamp);
+  const now = new Date();
+  
+  // For ready orders, show "Ready since..."
+  if (isReady && readyTimestamp) {
+    const readyDate = new Date(readyTimestamp);
+    const isToday = readyDate.toDateString() === now.toDateString();
+    const time = readyDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+    
+    if (isToday) return `Ready since Today, ${time}`;
+    return `Ready since ${readyDate.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}, ${time}`;
+  }
+  
+  // For in-progress orders, show estimated ready time
+  const isToday = date.toDateString() === now.toDateString();
+  const time = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+  
+  if (isToday) return `Today, ${time}`;
+  return date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + `, ${time}`;
 }
 
 // Select the order to highlight (priority: ready, in-progress, pending)
@@ -151,7 +166,7 @@ function selectFocusOrder(orders) {
   const pending = orderList.find(o => o.isBooking);
   if (pending) return pending;
   
-  return orderList[0] || null;
+  return null;
 }
 
 // Check if promo is active (startDate <= today <= endDate)
@@ -174,51 +189,50 @@ function isPromoActive(promo) {
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const [user, setUser] = useState({ name: "", address: "" });
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [orders, setOrders] = useState([]);
-  const [dashboardError, setDashboardError] = useState("");
+  const [user, setUser] = useState({
+    name: "Customer",
+    address: "Location not provided",
+  });
+  const [unreadCount] = useState(3);
 
   useEffect(() => {
     let active = true;
-    Promise.all([getCurrentCustomer(), getMyOrders(), getMyNotifications()])
-      .then(([account, orderRows, notifications]) => {
-        if (!active) return;
-        setUser({ name: account?.name || "", address: account?.address || "" });
-        setOrders(orderRows.map((item) => {
-          const pending = item.status === "Pending Approval";
-          const status = pending ? "pending" : item.status === "Ready for Pickup"
-            ? "ready" : item.status.toLowerCase().replaceAll(" ", "_");
-          const currentStep = Math.max(0, STATUS_KEYS.indexOf(status));
-          return {
-            id: item.id,
-            service: item.service,
-            status,
-            currentStep,
-            isBooking: pending,
-            estimatedWeight: item.estimatedWeightKg,
-            finalWeight: 0,
-            total: Number(item.estimatedTotal || 0).toLocaleString("en-PH", { maximumFractionDigits: 2 }),
-          };
-        }).filter((order) => order.status !== "released" && order.status !== "rejected"));
-        setUnreadCount(notifications.filter((notification) => !notification.isRead).length);
+
+    getCurrentCustomer()
+      .then((account) => {
+        if (!active || !account) return;
+
+        const name =
+          account.name?.trim().split(/\s+/)[0] ||
+          account.firstName?.trim() ||
+          account.email?.split("@")[0] ||
+          "Customer";
+        const address = account.address?.trim() || "Location not provided";
+
+        setUser((currentUser) => ({ ...currentUser, name, address }));
       })
-      .catch((error) => { if (active) setDashboardError(error.message); });
-    return () => { active = false; };
+      .catch((error) => {
+        if (active) {
+          console.error("Unable to load the signed-in customer details.", error);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
   
-  const focusOrder = selectFocusOrder(orders);
+  const focusOrder = selectFocusOrder(SAMPLE_ORDERS);
   const activePromos = PROMOS.filter(isPromoActive);
   
   // Get all orders except the focus order
-  const otherOrders = orders
+  const otherOrders = Object.values(SAMPLE_ORDERS)
     .filter(o => o.id !== focusOrder?.id)
     .slice(0, 4);
 
   return (
     <CustomerLayout>
       <div className="dashboard-page">
-        {dashboardError && <p role="alert" className="mx-auto max-w-7xl px-4 pt-4 text-sm text-red-700">{dashboardError}</p>}
         {/* Header */}
         <DashboardHeader 
           user={user}
@@ -283,13 +297,11 @@ export default function DashboardPage() {
    DASHBOARD HEADER - WHITE
    ===================================================================== */
 function DashboardHeader({ user, unreadCount, onBookClick, onNotificationClick, onProfileClick }) {
-  const greeting = getGreeting();
-  
   return (
     <header className="dashboard-header-white">
       <div className="dashboard-header-left">
         <div>
-          <h1 className="dashboard-greeting-white">{greeting}, {user.name}</h1>
+          <h1 className="dashboard-greeting-white">Hello, {user.name}!</h1>
           <div className="dashboard-address-white">
             <MapPin size={13} />
             <span>{user.address}</span>
@@ -346,20 +358,21 @@ function PromoCarousel({ promos, onBook }) {
   const activePromos = promos.filter(isPromoActive);
   const hasPromos = activePromos.length > 0;
   const displayPromos = hasPromos ? activePromos : [];
+  
+  if (displayPromos.length === 0) return null;
+  
   const hasMultiple = displayPromos.length > 1;
-
+  
   // Auto-play with progress
   useEffect(() => {
     if (!hasMultiple || isPaused || prefersReducedMotion) return;
-
+    
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % displayPromos.length);
     }, 6000);
-
+    
     return () => clearInterval(interval);
   }, [hasMultiple, isPaused, displayPromos.length, prefersReducedMotion, currentIndex]);
-  
-  if (displayPromos.length === 0) return null;
   
   const goToSlide = (index) => {
     setCurrentIndex(index);

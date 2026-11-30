@@ -1,7 +1,6 @@
 import { Home, FileText, Clock, Bell, User } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { Sidebar } from "./shared";
-import { layout } from "../theme/tokens";
 
 /**
  * CustomerLayout
@@ -14,10 +13,10 @@ const NAV_GROUPS = [
   {
     label: "Menu",
     items: [
-      { to: "/dashboard", label: "Home", icon: Home },
+      { to: "/dashboard", label: "Dashboard", icon: Home },
       { to: "/orders", label: "Orders", icon: FileText },
       { to: "/services", label: "Services", icon: Clock },
-      { to: "/alerts", label: "Notifications", icon: Bell, badge: true },
+      { to: "/alerts", label: "Alerts", icon: Bell, badge: true },
       { to: "/profile", label: "Profile", icon: User },
     ],
   },
@@ -27,20 +26,23 @@ export default function CustomerLayout({ children, unreadCount = 0 }) {
   const { pathname } = useLocation();
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#F8FAFA' }}>
+    <div
+      className="min-h-screen"
+      style={{
+        background: "var(--customer-page-background)",
+        backgroundAttachment: "fixed",
+      }}
+    >
       {/* Desktop Sidebar */}
       <Sidebar 
         navGroups={NAV_GROUPS} 
         unreadCount={unreadCount}
-        variant="light"
+        variant="customer"
       />
 
       {/* Main Content */}
       <main 
-        className="lg:pl-sidebar min-h-screen"
-        style={{ 
-          marginLeft: `${layout.sidebarWidth}px`,
-        }}
+        className="min-h-screen lg:ml-sidebar"
       >
         {children}
       </main>

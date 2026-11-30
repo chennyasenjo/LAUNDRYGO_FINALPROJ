@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { getAddOnCatalog, getServiceCatalog, createCustomerOrder } from "../../services/orderService.js";
 import {
   ArrowLeft,
   Banknote,
@@ -42,7 +41,20 @@ const NEXT_LABEL = [
   "Submit booking",
 ];
 
+const SERVICES = [
+  { id: "wash-dry-fold", name: "Wash, dry & fold", price: 30, eta: "24 hours", desc: "Everyday clothes washed, dried, and neatly folded." },
+  { id: "wash-dry-press", name: "Wash, dry & press", price: 50, eta: "24–48 hours", desc: "Clothes washed, dried, and pressed for a ready-to-wear finish." },
+  { id: "heavy-laundry", name: "Heavy laundry", price: 40, eta: "24–48 hours", desc: "For bedsheets, towels, tablecloths, and other household laundry." },
+  { id: "comforter-curtains", name: "Comforters & curtains", price: 70, eta: "", desc: "Special care for bulky bedding and curtains." },
+];
+
 const TIME_SLOTS = ["8:00 AM", "10:00 AM", "12:00 PM", "2:00 PM", "4:00 PM"];
+
+const ADDONS = [
+  { id: "downy", name: "Fabric conditioner / Downy", price: 15 },
+  { id: "rinse", name: "Extra rinse", price: 10 },
+  { id: "stain", name: "Stain treatment", price: 20 },
+];
 
 const PAYMENTS = [
   { id: "cash", label: "Cash", title: "Pay with cash.", desc: "The final amount will be shown once your laundry has been weighed, and payment will be collected when you pick up your laundry." },
@@ -77,30 +89,6 @@ export default function Booking() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const days = useMemo(() => buildDays(), []);
-  const [services, setServices] = useState([]);
-  const [addons, setAddons] = useState([]);
-  const [catalogLoading, setCatalogLoading] = useState(true);
-  const [submitError, setSubmitError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    Promise.all([getServiceCatalog(), getAddOnCatalog()])
-      .then(([serviceRows, addonRows]) => {
-        if (!active) return;
-        setServices(serviceRows.map((item) => ({
-          id: item.code,
-          name: item.name,
-          price: Number(item.pricePerKg),
-          eta: item.turnaroundHours ? `${item.turnaroundHours} hours` : "",
-          desc: item.description || "Laundry care from LaundryGo.",
-        })));
-        setAddons(addonRows.map((item) => ({ id: item.code, name: item.name, price: Number(item.pricePerLoad) })));
-      })
-      .catch((error) => { if (active) setSubmitError(error.message); })
-      .finally(() => { if (active) setCatalogLoading(false); });
-    return () => { active = false; };
-  }, []);
 
   const [step, setStep] = useState(0); // 0–4
   const [calendarMonth, setCalendarMonth] = useState(() => {
@@ -110,7 +98,9 @@ export default function Booking() {
   const [focusedDate, setFocusedDate] = useState("");
   const dayButtonRefs = useRef({});
   const [form, setForm] = useState(() => ({
-    serviceId: state?.serviceId || "",
+    serviceId: SERVICES.some((service) => service.id === state?.serviceId)
+      ? state.serviceId
+      : "",
     date: "",
     time: "",
     weight: MIN_WEIGHT,
@@ -120,10 +110,7 @@ export default function Booking() {
     payment: "",
   }));
 
-  const update = (field, value) => {
-    setSubmitError("");
-    setForm((f) => ({ ...f, [field]: value }));
-  };
+  const update = (field, value) => setForm((f) => ({ ...f, [field]: value }));
   const toggleAddon = (id) =>
     setForm((f) => ({
       ...f,
@@ -140,7 +127,7 @@ export default function Booking() {
   }, [calendarMonth, focusedDate]);
 
   /* ---------- Derived values ---------- */
-  const service = services.find((s) => s.id === form.serviceId);
+  const service = SERVICES.find((s) => s.id === form.serviceId);
   const dateObj = days.find((d) => d.key === form.date);
   const availableDateKeys = useMemo(() => new Set(days.map((day) => day.key)), [days]);
   const firstAvailableDate = getDateFromKey(days[0].key);
@@ -176,7 +163,7 @@ export default function Booking() {
     })
     : "";
   const payment = PAYMENTS.find((p) => p.id === form.payment);
-  const chosenAddons = addons.filter((a) => form.addons.includes(a.id));
+  const chosenAddons = ADDONS.filter((a) => form.addons.includes(a.id));
   const serviceIcons = {
     "wash-dry-fold": Sparkles,
     "wash-dry-press": Shirt,
@@ -197,15 +184,8 @@ export default function Booking() {
   }, [service, form.weight, form.addons]);
 
   const canNext = [
-    !!form.serviceId && !catalogLoading,
-    !!form.date && !!form.time && (() => {
-      const [clock, meridiem] = form.time.split(" ");
-      if (!clock || !meridiem) return false;
-      let [hour, minute] = clock.split(":").map(Number);
-      if (meridiem === "PM" && hour !== 12) hour += 12;
-      if (meridiem === "AM" && hour === 12) hour = 0;
-      return new Date(`${form.date}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00`) > new Date();
-    })(),
+    !!form.serviceId,
+    !!form.date && !!form.time,
     form.weight >= MIN_WEIGHT,
     !!form.payment,
     true,
@@ -244,31 +224,21 @@ export default function Booking() {
     submit();
   };
 
-  const submit = async () => {
-    if (submitting || !service) return;
-    setSubmitting(true);
-    setSubmitError("");
-    try {
-      const [clock, meridiem] = form.time.split(" ");
-      let [hour, minute] = clock.split(":").map(Number);
-      if (meridiem === "PM" && hour !== 12) hour += 12;
-      if (meridiem === "AM" && hour === 12) hour = 0;
-      const requestedAt = new Date(`${form.date}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00`).toISOString();
-      const created = await createCustomerOrder({
-        serviceCode: service.id,
-        estimatedWeightKg: Number(form.weight),
-        requestedAt,
-        bagsCount: form.bags,
-        addOnCodes: form.addons,
-        preferredPaymentMethod: payment?.label || "Cash",
-        notes: form.notes.trim() || null,
-      });
-      navigate("/orders", { state: { newBooking: created } });
-    } catch (error) {
-      setSubmitError(error.message);
-    } finally {
-      setSubmitting(false);
-    }
+  const submit = () => {
+    // TODO: send to your API, e.g. const { id } = await api.createBooking(form);
+    const id = `LG-${String(Date.now()).slice(-4)}`;
+    navigate("/orders", {
+      state: {
+        newBooking: {
+          id,
+          price: `~${peso(total)}`,
+          details: `~${form.weight} kg · ${service.name}`,
+          status: "Pending Approval",
+          statusClass: "pending",
+          completed: false,
+        },
+      },
+    });
   };
 
   const paymentNote = payment
@@ -281,15 +251,12 @@ export default function Booking() {
     <>
       <style>{css}</style>
       <BookingLayout step={step} onBack={back} onProfile={() => navigate("/profile")}>
-        {submitError && <p role="alert" className="bk-error">{submitError}</p>}
-        {catalogLoading && <p role="status" className="bk-hint">Loading current services and add-ons…</p>}
         {step === 0 && (
           <div className="bk-service-layout">
             <section className="bk-service-section">
               <h2 className="bk-heading">Choose a service</h2>
               <div className="bk-svc-grid" role="radiogroup" aria-label="Choose a laundry service">
-                {!catalogLoading && services.length === 0 && <p className="bk-hint">No services are available right now.</p>}
-                {services.map((s) => {
+                {SERVICES.map((s) => {
                   const on = form.serviceId === s.id;
                   const ServiceIcon = serviceIcons[s.id];
                   return (
@@ -462,27 +429,20 @@ export default function Booking() {
                       {dateObj ? `Available times for ${dateObj.label}` : "Available times"}
                     </h3>
                     <div className="bk-times" role="radiogroup" aria-label="Available times">
-                      {TIME_SLOTS.map((t) => {
-                        const [clock, meridiem] = t.split(" ");
-                        let [hour, minute] = clock.split(":").map(Number);
-                        if (meridiem === "PM" && hour !== 12) hour += 12;
-                        if (meridiem === "AM" && hour === 12) hour = 0;
-                        const slotIsFuture = !form.date || new Date(`${form.date}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00`) > new Date();
-                        return (
+                      {TIME_SLOTS.map((t) => (
                         <button
                           type="button"
                           role="radio"
                           aria-checked={form.time === t}
                           key={t}
                           className={`bk-time${form.time === t ? " selected" : ""}`}
-                          disabled={!form.date || !slotIsFuture}
+                          disabled={!form.date}
                           onClick={() => update("time", t)}
                         >
                           <Clock3 size={15} aria-hidden="true" />
                           {t}
                         </button>
-                        );
-                      })}
+                      ))}
                     </div>
                     <div className="bk-schedule-actions">
                       <button type="button" className="bk-next bk-schedule-next" disabled={!canNext} onClick={next}>
@@ -538,7 +498,7 @@ export default function Booking() {
                   <div className="bk-card">
                     <h3 className="bk-label flat">Optional add-ons</h3>
                     <div className="bk-addons">
-                      {addons.map((a) => {
+                      {ADDONS.map((a) => {
                         const on = form.addons.includes(a.id);
                         return (
                           <button type="button" role="checkbox" aria-checked={on} key={a.id} className={`bk-addon${on ? " selected" : ""}`} onClick={() => toggleAddon(a.id)}>
@@ -648,8 +608,8 @@ export default function Booking() {
 
           {step !== 0 && step !== 1 && step !== 3 && (
             <div className="bk-footer">
-              <button type="button" className="bk-next" disabled={!canNext || submitting} onClick={next}>
-                {submitting ? "Submitting booking…" : NEXT_LABEL[step]}
+              <button type="button" className="bk-next" disabled={!canNext} onClick={next}>
+                {NEXT_LABEL[step]}
               </button>
             </div>
           )}
@@ -981,7 +941,8 @@ html, body, #root {
 .bk-app {
   min-height: 100vh;
   width: 100%;
-  background: #f0f9fa;
+  background: var(--customer-page-background);
+  background-attachment: fixed;
   color: #0f2a33;
   font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
 }

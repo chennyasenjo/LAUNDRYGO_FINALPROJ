@@ -1,48 +1,33 @@
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
+  /\/+$/,
+  "",
+);
 
-function readError(payload, fallback) {
-  if (!payload || typeof payload !== "object") return fallback;
-  if (payload.error || payload.message || payload.title) {
-    return payload.error || payload.message || payload.title;
-  }
-  if (payload.errors && typeof payload.errors === "object") {
-    return Object.values(payload.errors).flat().join(" ") || fallback;
-  }
-  return fallback;
-}
+export async function apiRequest(path, { method = "GET", body } = {}) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method,
+    credentials: "include",
+    headers:
+      body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
 
-export async function apiRequest(path, options = {}) {
-  const headers = new Headers(options.headers || {});
-  const hasBody = options.body !== undefined && options.body !== null;
-  if (hasBody && !(options.body instanceof FormData)) {
-    headers.set("Content-Type", "application/json");
-  }
+  const contentType = response.headers.get("content-type") || "";
+  const payload = contentType.includes("json") ? await response.json() : null;
 
-  let response;
-  try {
-    response = await fetch(`${API_BASE}/api${path}`, {
-      ...options,
-      headers,
-      credentials: "include",
-      body: hasBody && typeof options.body !== "string" && !(options.body instanceof FormData)
-        ? JSON.stringify(options.body)
-        : options.body,
-    });
-  } catch {
-    throw new Error("LaundryGo could not reach the server. Check that the API is running and try again.");
-  }
-
-  const text = await response.text();
-  let payload = null;
-  if (text) {
-    try { payload = JSON.parse(text); }
-    catch { payload = text; }
-  }
   if (!response.ok) {
-    const error = new Error(readError(payload, `Request failed (${response.status}).`));
+    const validationMessage = payload?.errors
+      ? Object.values(payload.errors).flat().find(Boolean)
+      : null;
+    const error = new Error(
+      payload?.message ||
+        payload?.title ||
+        validationMessage ||
+        `Request failed with status ${response.status}.`,
+    );
     error.status = response.status;
-    error.payload = payload;
     throw error;
   }
+
   return payload;
 }

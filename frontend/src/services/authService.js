@@ -1,94 +1,135 @@
 import { apiRequest } from "./api.js";
 
-const SESSION_KEY = "laundrygo_customer_session";
+const KEY = {
+  customers: "laundrygo_customers",
+};
 
-function normalizeIdentifier(value) {
-  const id = String(value || "").trim();
-  if (id.includes("@")) return id.toLowerCase();
-  const digits = id.replace(/[\s()-]/g, "");
-  return digits.startsWith("+63") ? `0${digits.slice(3)}` : digits;
-}
-
-function saveCustomerSession(customer, remember) {
-  clearCustomerSession();
-  const storage = remember ? localStorage : sessionStorage;
-  storage.setItem(SESSION_KEY, JSON.stringify(customer));
-}
-
-function clearCustomerSession() {
-  localStorage.removeItem(SESSION_KEY);
-  sessionStorage.removeItem(SESSION_KEY);
-}
-
-function requireCustomer(account) {
-  if (account?.role && account.role !== "customer") {
-    throw new Error("This account is not registered as a customer.");
+function readCustomers() {
+  try {
+    const customers = JSON.parse(localStorage.getItem(KEY.customers) || "[]");
+    return Array.isArray(customers) ? customers : [];
+  } catch {
+    return [];
   }
-  return { ...account, id: String(account.id) };
 }
 
+function writeCustomers(list) {
+  localStorage.setItem(KEY.customers, JSON.stringify(list));
+}
+
+function publicCustomer(stored) {
+  const customer = { ...stored };
+  delete customer.salt;
+  delete customer.hash;
+  return customer;
+}
+
+function normalize(identifier) {
+  const value = String(identifier || "").trim();
+  if (value.includes("@")) return value.toLowerCase();
+  const digits = value.replace(/[\s()-]/g, "");
+  return digits.startsWith("+63") ? "0" + digits.slice(3) : digits;
+}
+
+function cacheCustomer(account) {
+  const customer = {
+    id: String(account.id),
+    name: account.name || "",
+    email: account.email || "",
+    phone: account.phone || "",
+    address: account.address || "",
+    createdAt: account.createdAt || "",
+  };
+  const customers = readCustomers()
+    .filter((stored) => stored && typeof stored === "object")
+    .map(publicCustomer);
+  const existingIndex = customers.findIndex(
+    (stored) =>
+      String(stored.id) === customer.id ||
+      (customer.email &&
+        stored.email?.toLowerCase() === customer.email.toLowerCase()) ||
+      (customer.phone && normalize(stored.phone) === normalize(customer.phone)),
+  );
+
+  if (existingIndex < 0) customers.push(customer);
+  else customers[existingIndex] = { ...customers[existingIndex], ...customer };
+
+  try {
+    writeCustomers(customers);
+  } catch (error) {
+    console.error("Unable to update the staff customer cache.", error);
+  }
+
+  return customer;
+}
+
+/**
+ * Register a new customer account.
+ */
 export async function registerCustomer({ name, email, phone, password, address }) {
-  return apiRequest("/auth/register", {
+  const account = await apiRequest("/auth/register", {
     method: "POST",
     body: { name, email, phone, password, address },
   });
+  cacheCustomer(account);
+  return { message: "Account created successfully." };
 }
 
+/**
+ * Log in a customer.
+ */
 export async function loginCustomer(identifier, password, rememberMe = false) {
-  const account = requireCustomer(await apiRequest("/auth/login", {
+  const account = await apiRequest("/auth/login", {
     method: "POST",
-    body: { identifier: normalizeIdentifier(identifier), password, rememberMe },
-  }));
-  saveCustomerSession(account, rememberMe);
-  return account;
+    body: { identifier, password, rememberMe },
+  });
+  return cacheCustomer(account);
 }
 
+/**
+ * Return the currently logged-in customer, or null.
+ */
 export async function getCurrentCustomer() {
   try {
-    const account = requireCustomer(await apiRequest("/auth/me"));
-    const remember = Boolean(localStorage.getItem(SESSION_KEY));
-    saveCustomerSession(account, remember);
-    return account;
+    const account = await apiRequest("/auth/me");
+    return cacheCustomer(account);
   } catch (error) {
-    clearCustomerSession();
     if (error.status === 401) return null;
     throw error;
   }
 }
 
+/**
+ * Log out the current customer.
+ */
 export async function logoutCustomer() {
-  try {
-    return await apiRequest("/auth/logout", { method: "POST" });
-  } finally {
-    clearCustomerSession();
-  }
+  return apiRequest("/auth/logout", { method: "POST" });
 }
 
-export async function updateCustomerProfile({ name, phone, address }) {
-  const account = await apiRequest("/auth/customer/profile", {
-    method: "PATCH",
-    body: { name, phone: phone || null, address },
-  });
-  const remember = Boolean(localStorage.getItem(SESSION_KEY));
-  saveCustomerSession(account, remember);
-  return account;
-}
-
-export async function requestPasswordReset(identifier, channel = "email") {
+/**
+ * Request a password-reset code for the selected registered contact method.
+ */
+export async function requestPasswordReset(identifier, channel) {
   return apiRequest("/auth/password-reset/request", {
     method: "POST",
-    body: { identifier: normalizeIdentifier(identifier), channel },
+    body: { identifier, channel },
   });
 }
 
+/**
+ * Complete a password reset using the 6-digit code.
+ */
 export async function completePasswordReset(identifier, channel, code, newPassword) {
   return apiRequest("/auth/password-reset/complete", {
     method: "POST",
-    body: { identifier: normalizeIdentifier(identifier), channel, code, newPassword },
+    body: { identifier, channel, code, newPassword },
   });
 }
 
-// The API intentionally does not expose a customer directory to staff.
+/**
+ * Return the customer list safe for the staff panel (no credentials).
+ * Used by StaffLayout to populate the Customers page with real data.
+ */
 export function readCustomersForStaff() {
-  return [];
+  return readCustomers().map(publicCustomer);
 }
