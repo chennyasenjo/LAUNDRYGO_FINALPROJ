@@ -1,40 +1,25 @@
-using LaundryGo.Api.Data;
-using LaundryGo.Api.Endpoints;
-using LaundryGo.Api.Models;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.RateLimiting;
+using LaundryGo.API;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("LaundryGo");
-if (string.IsNullOrWhiteSpace(connectionString) && builder.Environment.IsDevelopment())
-{
-    // Local-only fallback so a fresh checkout can run migrations without committing credentials.
-    connectionString = "Server=(localdb)\\MSSQLLocalDB;Database=LaundryGoDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True";
-}
-
-if (string.IsNullOrWhiteSpace(connectionString))
-{
-    throw new InvalidOperationException("Connection string 'LaundryGo' must be configured outside Development.");
-}
-
-builder.Services.AddDbContext<LaundryGoDbContext>(options =>
-    options.UseSqlServer(connectionString));
-builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+// Add services to the container.
+builder.Services.AddControllers();
+builder.Services.AddOpenApi();
+builder.Services.AddHttpClient();
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.Cookie.Name = "LaundryGo.Auth";
         options.Cookie.HttpOnly = true;
-        options.Cookie.IsEssential = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
             ? CookieSecurePolicy.SameAsRequest
             : CookieSecurePolicy.Always;
-        options.ExpireTimeSpan = TimeSpan.FromHours(12);
+        options.ExpireTimeSpan = TimeSpan.FromDays(14);
         options.SlidingExpiration = true;
         options.Events.OnRedirectToLogin = context =>
         {
@@ -46,62 +31,47 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
         };
-        options.Events.OnValidatePrincipal = async context =>
-        {
-            var principal = context.Principal;
-            var idValue = principal?.FindFirstValue(ClaimTypes.NameIdentifier);
-            var stampValue = principal?.FindFirstValue("security_stamp");
-            if (!long.TryParse(idValue, out var userId) || !Guid.TryParse(stampValue, out var securityStamp))
-            {
-                context.RejectPrincipal();
-                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                return;
-            }
-
-            var db = context.HttpContext.RequestServices.GetRequiredService<LaundryGoDbContext>();
-            var valid = await db.Users.AsNoTracking().AnyAsync(user =>
-                user.UserId == userId && user.IsActive && user.SecurityStamp == securityStamp,
-                context.HttpContext.RequestAborted);
-            if (!valid)
-            {
-                context.RejectPrincipal();
-                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            }
-        };
     });
-builder.Services.AddAuthorization(options =>
+var frontendOrigins = builder.Configuration.GetSection("Frontend:Origins").Get<string[]>()
+    ?? ["http://localhost:5173", "http://127.0.0.1:5173"];
+builder.Services.AddCors(options =>
 {
-    options.AddPolicy("Staff", policy => policy.RequireRole("staff", "owner"));
-    options.AddPolicy("Owner", policy => policy.RequireRole("owner"));
+    options.AddPolicy("Frontend", policy =>
+        policy.WithOrigins(frontendOrigins)
+            .AllowCredentials()
+            .AllowAnyHeader()
+            .AllowAnyMethod());
 });
-
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("auth", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 
 var app = builder.Build();
 
+await AuthDatabase.InitializeAsync(
+    app.Configuration.GetConnectionString("AuthDatabase")
+    ?? throw new InvalidOperationException("ConnectionStrings:AuthDatabase is not configured."));
+
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger(options => options.SerializeAsV2 = true);
-    app.UseSwaggerUI();
+    app.MapOpenApi();
 }
 
-if (!app.Environment.IsDevelopment())
-{
-    app.UseHttpsRedirection();
-}
+app.UseCors("Frontend");
+app.UseRateLimiter();
+app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
-
-app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }))
-    .WithName("HealthCheck")
-    .WithOpenApi();
-
-app.MapAuthEndpoints();
-app.MapOrderEndpoints();
-app.MapStaffOrderEndpoints();
-app.MapAccountProvisioningEndpoints();
-app.MapNotificationEndpoints();
-app.MapShopSettingsEndpoints();
+app.MapControllers();
 
 app.Run();

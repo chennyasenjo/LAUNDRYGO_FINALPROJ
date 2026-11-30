@@ -1,17 +1,39 @@
-namespace LaundryGo.Api.Models;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
-public sealed class Notification
+namespace LaundryGo_api.Models;
+
+[Table("NOTIFICATION")]
+public class Notification
 {
-    public long NotificationId { get; set; }
-    public long UserId { get; set; }
-    public long? OrderId { get; set; }
-    public long? TriggeredByUserId { get; set; }
-    public required string Title { get; set; }
-    public required string Message { get; set; }
-    public DateTimeOffset? ReadAt { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
+    [Key]
+    [Column("notification_id")]
+    public int NotificationId { get; set; }
 
-    public User User { get; set; } = null!;
-    public Order? Order { get; set; }
-    public User? TriggeredBy { get; set; }
+    [Column("user_id")]
+    public int UserId { get; set; }
+
+    [Column("order_id")]
+    public int? OrderId { get; set; }
+
+    [Column("type")]
+    public string? Type { get; set; }
+
+    [Column("title")]
+    public string? Title { get; set; }
+
+    [Column("message")]
+    public string? Message { get; set; }
+
+    [Column("is_read")]
+    public bool IsRead { get; set; }
+
+    [Column("created_at")]
+    public DateTime? CreatedAt { get; set; }
+
+    [ForeignKey(nameof(UserId))]
+    public User? User { get; set; }
+
+    [ForeignKey(nameof(OrderId))]
+    public LaundryOrder? Order { get; set; }
 }
