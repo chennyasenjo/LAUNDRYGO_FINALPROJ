@@ -21,16 +21,6 @@ public static class AuthDatabase
                 Location TEXT NOT NULL,
                 CreatedAt TEXT NOT NULL
             );
-
-            CREATE TABLE IF NOT EXISTS PasswordResetCodes (
-                UserId INTEGER PRIMARY KEY REFERENCES Accounts(UserId) ON DELETE CASCADE,
-                Channel TEXT NOT NULL,
-                CodeSalt TEXT NOT NULL,
-                CodeHash TEXT NOT NULL,
-                ExpiresAt INTEGER NOT NULL,
-                LastSentAt INTEGER NOT NULL,
-                Attempts INTEGER NOT NULL DEFAULT 0
-            );
             """;
         await command.ExecuteNonQueryAsync();
     }

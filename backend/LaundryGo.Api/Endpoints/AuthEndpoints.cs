@@ -5,7 +5,6 @@ using System.Text.RegularExpressions;
 using LaundryGo.Api.Contracts;
 using LaundryGo.Api.Data;
 using LaundryGo.Api.Models;
-using LaundryGo.Api.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -18,22 +17,12 @@ namespace LaundryGo.Api.Endpoints;
 
 public static partial class AuthEndpoints
 {
-    private const int ResetCodeLifetimeMinutes = 10;
-    private const int ResetCodeCooldownSeconds = 60;
-    private const int MaxResetAttempts = 5;
-    private const string ResetCodeMessage = "If the account and selected contact method match, a verification code will be sent.";
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var auth = endpoints.MapGroup("/api/auth").WithTags("Authentication");
         auth.MapPost("/register", RegisterAsync).AllowAnonymous();
         auth.MapPost("/login", LoginAsync).AllowAnonymous();
-        auth.MapPost("/password-reset/request", RequestPasswordResetAsync)
-            .AllowAnonymous()
-            .RequireRateLimiting("password-reset");
-        auth.MapPost("/password-reset/complete", CompletePasswordResetAsync)
-            .AllowAnonymous()
-            .RequireRateLimiting("password-reset");
         auth.MapGet("/me", GetCurrentUser).RequireAuthorization();
         auth.MapPost("/logout", LogoutAsync).RequireAuthorization();
         auth.MapGet("/customer/profile", GetCustomerProfile)
@@ -42,193 +31,6 @@ public static partial class AuthEndpoints
             .RequireAuthorization(policy => policy.RequireRole("customer"));
         return endpoints;
     }
-
-    private static async Task<IResult> RequestPasswordResetAsync(
-        PasswordResetRequest request,
-        IConfiguration configuration,
-        IPasswordResetDelivery delivery,
-        LaundryGoDbContext db,
-        ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken)
-    {
-        var channel = request.Channel?.Trim().ToLowerInvariant();
-        if (channel is not ("email" or "sms"))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["channel"] = ["Choose email or SMS."] });
-
-        var pepper = configuration["PasswordReset:CodePepper"];
-        if (string.IsNullOrWhiteSpace(pepper) || Encoding.UTF8.GetByteCount(pepper) < 32 || !delivery.IsConfigured(channel))
-            return Results.Problem("Password reset delivery is not configured. Contact the administrator.", statusCode: StatusCodes.Status503ServiceUnavailable);
-
-        var rawIdentifier = request.Identifier?.Trim();
-        if (string.IsNullOrWhiteSpace(rawIdentifier) || rawIdentifier.Length > 254)
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["identifier"] = ["Enter the email address or phone number on the account."] });
-
-        var identifier = NormalizeIdentifier(rawIdentifier);
-        var user = channel == "email"
-            ? await db.Users.SingleOrDefaultAsync(item => item.Email == identifier && item.IsActive, cancellationToken)
-            : await db.Users.SingleOrDefaultAsync(item => item.Phone == identifier && item.IsActive, cancellationToken);
-        if (user is null)
-            return Results.Ok(new { message = ResetCodeMessage });
-
-        var destination = channel == "email" ? user.Email : user.Phone;
-        if (string.IsNullOrWhiteSpace(destination))
-            return Results.Ok(new { message = ResetCodeMessage });
-
-        var now = DateTimeOffset.UtcNow;
-        var reset = await db.PasswordResetTokens.SingleOrDefaultAsync(item => item.UserId == user.UserId, cancellationToken);
-        if (reset is not null && now - reset.LastSentAt < TimeSpan.FromSeconds(ResetCodeCooldownSeconds))
-            return Results.Ok(new { message = ResetCodeMessage });
-
-        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
-        var salt = RandomNumberGenerator.GetBytes(16);
-        if (reset is null)
-        {
-            reset = new PasswordResetToken
-            {
-                UserId = user.UserId,
-                Channel = channel,
-                CodeSalt = salt,
-                CodeHash = HashResetCode(user.UserId, code, salt, pepper),
-                ExpiresAt = now.AddMinutes(ResetCodeLifetimeMinutes),
-                LastSentAt = now,
-                Attempts = 0,
-            };
-            db.PasswordResetTokens.Add(reset);
-        }
-        else
-        {
-            reset.Channel = channel;
-            reset.CodeSalt = salt;
-            reset.CodeHash = HashResetCode(user.UserId, code, salt, pepper);
-            reset.ExpiresAt = now.AddMinutes(ResetCodeLifetimeMinutes);
-            reset.LastSentAt = now;
-            reset.Attempts = 0;
-        }
-
-        db.AuditLogs.Add(new AuditLog
-        {
-            ActorUserId = user.UserId,
-            ActionCode = "auth.password_reset_requested",
-            EntityType = "User",
-            EntityId = user.UserId.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            CreatedAt = now,
-        });
-        await db.SaveChangesAsync(cancellationToken);
-
-        try
-        {
-            await delivery.SendAsync(channel, destination, code, cancellationToken);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            loggerFactory.CreateLogger("PasswordReset").LogError(exception, "Password reset code delivery failed for channel {Channel}.", channel);
-            try
-            {
-                db.PasswordResetTokens.Remove(reset);
-                await db.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException cleanupException)
-            {
-                loggerFactory.CreateLogger("PasswordReset").LogError(cleanupException, "Could not remove an undelivered password reset code.");
-            }
-            return Results.Problem("We couldn't send the verification code. Check the delivery provider settings and try again.", statusCode: StatusCodes.Status503ServiceUnavailable);
-        }
-
-        return Results.Ok(new { message = ResetCodeMessage });
-    }
-
-    private static async Task<IResult> CompletePasswordResetAsync(
-        CompletePasswordResetRequest request,
-        IConfiguration configuration,
-        LaundryGoDbContext db,
-        IPasswordHasher<User> passwordHasher,
-        CancellationToken cancellationToken)
-    {
-        var channel = request.Channel?.Trim().ToLowerInvariant();
-        if (channel is not ("email" or "sms"))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["channel"] = ["Choose email or SMS."] });
-        if (request.Code is not { Length: 6 } code || !code.All(char.IsDigit))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["code"] = ["Enter the 6-digit verification code."] });
-        if (!PasswordMeetsRequirements(request.NewPassword))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["newPassword"] = ["Use 8–128 characters with an uppercase letter, lowercase letter, and number."] });
-        if (string.IsNullOrWhiteSpace(request.Identifier) || request.Identifier.Trim().Length > 254)
-            return InvalidResetCode();
-
-        var pepper = configuration["PasswordReset:CodePepper"];
-        if (string.IsNullOrWhiteSpace(pepper) || Encoding.UTF8.GetByteCount(pepper) < 32)
-            return Results.Problem("Password reset is not configured. Contact the administrator.", statusCode: StatusCodes.Status503ServiceUnavailable);
-
-        var identifier = NormalizeIdentifier(request.Identifier);
-        var user = channel == "email"
-            ? await db.Users.Include(item => item.Role).SingleOrDefaultAsync(item => item.Email == identifier && item.IsActive, cancellationToken)
-            : await db.Users.Include(item => item.Role).SingleOrDefaultAsync(item => item.Phone == identifier && item.IsActive, cancellationToken);
-        if (user is null)
-            return InvalidResetCode();
-
-        var reset = await db.PasswordResetTokens.SingleOrDefaultAsync(item => item.UserId == user.UserId, cancellationToken);
-        var now = DateTimeOffset.UtcNow;
-        if (reset is null || reset.Channel != channel || reset.ExpiresAt <= now || reset.Attempts >= MaxResetAttempts)
-            return InvalidResetCode();
-
-        var expectedHash = HashResetCode(user.UserId, code, reset.CodeSalt, pepper);
-        var expectedBytes = Convert.FromHexString(expectedHash);
-        var actualBytes = Convert.FromHexString(reset.CodeHash);
-        if (!CryptographicOperations.FixedTimeEquals(expectedBytes, actualBytes))
-        {
-            reset.Attempts = Math.Min(reset.Attempts + 1, MaxResetAttempts);
-            try
-            {
-                await db.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                // Concurrent guesses still count as failures; do not disclose row state.
-            }
-            return InvalidResetCode();
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        user.PasswordHash = passwordHasher.HashPassword(user, request.NewPassword!);
-        user.SecurityStamp = Guid.NewGuid();
-        user.UpdatedAt = now;
-        db.PasswordResetTokens.Remove(reset);
-        db.AuditLogs.Add(new AuditLog
-        {
-            ActorUserId = user.UserId,
-            ActionCode = "auth.password_reset_completed",
-            EntityType = "User",
-            EntityId = user.UserId.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            CreatedAt = now,
-        });
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return InvalidResetCode();
-        }
-
-        return Results.Ok(new { message = "Password reset successfully. You can now sign in." });
-    }
-
-    private static IResult InvalidResetCode() =>
-        Results.BadRequest(new { error = "The code is invalid or expired. Request a new code and try again." });
-
-    private static string HashResetCode(long userId, string code, byte[] salt, string pepper)
-    {
-        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(pepper));
-        var payload = Encoding.UTF8.GetBytes($"{userId}:{Convert.ToBase64String(salt)}:{code}");
-        return Convert.ToHexString(hmac.ComputeHash(payload));
-    }
-
-    private static bool PasswordMeetsRequirements(string? password) =>
-        password is { Length: >= 8 and <= 128 }
-        && password.Any(char.IsLower)
-        && password.Any(char.IsUpper)
-        && password.Any(char.IsDigit);
 
     private static async Task<IResult> RegisterAsync(
         RegisterRequest request,
