@@ -2,76 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Check, ChevronRight } from "lucide-react";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
-
-/* Sample order data */
-const initialOrders = [
-  {
-    id: "LG-1001",
-    date: "Sep 4, 2026",
-    service: "Wash, dry & fold",
-    weight: "~3 kg",
-    weightEstimated: true,
-    status: "Pending approval",
-    statusType: "pending",
-    total: "~₱135",
-    totalEstimated: true,
-    completed: false,
-    verified: false,
-  },
-  {
-    id: "LG-2001",
-    date: "Sep 3, 2026",
-    service: "Wash, dry & fold",
-    weight: "6.2 kg",
-    weightEstimated: false,
-    status: "Washing",
-    statusType: "washing",
-    total: "₱310",
-    totalEstimated: false,
-    completed: false,
-    verified: true,
-  },
-  {
-    id: "LG-2002",
-    date: "Sep 2, 2026",
-    service: "Wash & dry",
-    weight: "5.5 kg",
-    weightEstimated: false,
-    status: "Processing",
-    statusType: "processing",
-    total: "₱220",
-    totalEstimated: false,
-    completed: false,
-    verified: true,
-  },
-  {
-    id: "LG-2003",
-    date: "Sep 1, 2026",
-    service: "Wash & fold",
-    weight: "4 kg",
-    weightEstimated: false,
-    status: "Ready for pickup",
-    statusType: "ready",
-    total: "₱180",
-    totalEstimated: false,
-    completed: false,
-    verified: true,
-    ready: true,
-  },
-  {
-    id: "LG-1999",
-    date: "Aug 28, 2026",
-    service: "Wash & fold",
-    weight: "3 kg",
-    weightEstimated: false,
-    status: "Completed",
-    statusType: "completed",
-    total: "₱150",
-    totalEstimated: false,
-    completed: true,
-    verified: true,
-  },
-];
+import { getMyOrders, getPickupQr, toCustomerOrder } from "../../services/orderService.js";
+import { QRCodeSVG } from "qrcode.react";
 
 const statusConfig = {
   pending: {
@@ -108,15 +40,19 @@ export default function MyOrdersNew() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("all");
+  const [loadError, setLoadError] = useState("");
+  const [pickupQr, setPickupQr] = useState(null);
+  const [qrLoading, setQrLoading] = useState(false);
 
-  // Load orders
+  // Load orders from the authenticated customer API.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setOrders(initialOrders);
-      setLoading(false);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, []);
+    let active = true;
+    getMyOrders()
+      .then((items) => { if (active) setOrders(items.map(toCustomerOrder)); })
+      .catch((error) => { if (active) setLoadError(error.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [state?.newBooking?.id]);
 
   // Filter orders by tab
   const filteredOrders = useMemo(() => {
@@ -137,14 +73,20 @@ export default function MyOrdersNew() {
     navigate(`/orders/${orderId}`);
   };
 
-  const handleAction = (e, order) => {
+  const handleAction = async (e, order) => {
     e.stopPropagation();
     if (order.ready) {
-      // Pick up action
-      console.log("Pick up order:", order.id);
+      setQrLoading(true);
+      setLoadError("");
+      try {
+        setPickupQr(await getPickupQr(order.id));
+      } catch (error) {
+        setLoadError(error.message);
+      } finally {
+        setQrLoading(false);
+      }
     } else if (order.completed) {
-      // View receipt
-      console.log("View receipt:", order.id);
+      navigate(`/orders/${order.id}`);
     } else {
       // Track order
       navigate(`/orders/${order.id}`);
@@ -179,6 +121,7 @@ export default function MyOrdersNew() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {loadError && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{loadError}</p>}
         {/* Tabs */}
         <div className="flex gap-2 mb-6">
           <button
@@ -285,7 +228,7 @@ export default function MyOrdersNew() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredOrders.map((order, index) => {
+                  {filteredOrders.map((order) => {
                     const statusStyle = statusConfig[order.statusType];
                     return (
                       <tr
@@ -407,9 +350,10 @@ export default function MyOrdersNew() {
 
                       {order.ready ? (
                         <button
+                          disabled={qrLoading}
                           onClick={(e) => handleAction(e, order)}
                           className="w-8 h-8 flex items-center justify-center bg-[#0E7490] hover:bg-[#0c6279] text-white rounded-lg transition-colors"
-                          aria-label="Pick up"
+                          aria-label="Show pickup QR"
                         >
                           <ChevronRight className="w-4 h-4" strokeWidth={2.5} />
                         </button>
@@ -445,6 +389,35 @@ export default function MyOrdersNew() {
           </div>
         )}
       </main>
+      {pickupQr && (
+        <div role="dialog" aria-modal="true" aria-labelledby="pickup-qr-title" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4" onClick={() => setPickupQr(null)}>
+          <section className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4">
+              <div><h2 id="pickup-qr-title" className="text-lg font-bold text-slate-900">Pickup code</h2><p className="mt-1 text-sm text-slate-500">Order #{pickupQr.orderCode}</p></div>
+              <button type="button" className="rounded-lg px-3 py-1 text-slate-500 hover:bg-slate-100" aria-label="Close pickup code" onClick={() => setPickupQr(null)}>×</button>
+            </div>
+            <p className="mt-5 text-sm text-slate-600">Ask staff to scan this QR code at the counter. It can only be redeemed once.</p>
+            <div className="mx-auto mt-4 flex w-fit items-center justify-center rounded-2xl border border-[#D5EEF1] bg-white p-3 shadow-sm">
+              <QRCodeSVG
+                value={pickupQr.token}
+                size={224}
+                level="M"
+                title={`One-time pickup QR for order ${pickupQr.orderCode}`}
+                bgColor="#FFFFFF"
+                fgColor="#0E7490"
+              />
+            </div>
+            <p className="mt-3 text-center text-xs text-slate-500">Expires {new Date(pickupQr.expiresAt).toLocaleString("en-PH")}</p>
+            <details className="mt-4 rounded-lg border border-slate-200 px-3 py-2">
+              <summary className="cursor-pointer text-xs font-medium text-slate-600">Scanner not available? Show the code</summary>
+              <code className="mt-2 block break-all rounded-lg bg-[#F4FBFC] p-3 text-center text-xs font-semibold text-[#0E7490]">{pickupQr.token}</code>
+              <button type="button" className="mt-2 w-full rounded-lg border border-[#D5EEF1] px-3 py-2 text-xs font-semibold text-[#0E7490] hover:bg-[#F4FBFC]" onClick={() => navigator.clipboard?.writeText(pickupQr.token)}>
+                Copy pickup code
+              </button>
+            </details>
+          </section>
+        </div>
+      )}
     </CustomerLayout>
   );
 }

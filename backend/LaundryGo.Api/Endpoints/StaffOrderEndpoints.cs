@@ -31,6 +31,7 @@ public static class StaffOrderEndpoints
             .RequireAuthorization("Staff");
 
         staff.MapGet("/orders", GetQueueAsync);
+        staff.MapPost("/orders/walk-in", CreateWalkInOrderAsync);
         staff.MapGet("/orders/{orderCode}", GetOrderDetailsAsync);
         staff.MapPost("/orders/{orderCode}/accept", AcceptOrderAsync);
         staff.MapPost("/orders/{orderCode}/reject", RejectOrderAsync);
@@ -39,6 +40,97 @@ public static class StaffOrderEndpoints
         staff.MapPost("/orders/{orderCode}/advance", AdvanceOrderAsync);
         staff.MapPost("/pickup/redeem", RedeemPickupAsync);
         return endpoints;
+    }
+
+    private static async Task<IResult> CreateWalkInOrderAsync(
+        CreateWalkInOrderRequest request,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var name = request.CustomerName?.Trim();
+        var phone = NormalizeWalkInPhone(request.CustomerPhone);
+        var serviceCode = request.ServiceCode?.Trim().ToLowerInvariant();
+        var method = string.Equals(request.PreferredPaymentMethod, "Pay at pickup", StringComparison.OrdinalIgnoreCase)
+            ? "Cash"
+            : request.PreferredPaymentMethod?.Trim();
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 120)
+            errors["customerName"] = ["Enter a customer name up to 120 characters."];
+        if (phone is { Length: > 32 } || (phone is not null && !System.Text.RegularExpressions.Regex.IsMatch(phone, @"^[+]?\d{7,16}$")))
+            errors["customerPhone"] = ["Enter a valid phone number."];
+        if (string.IsNullOrWhiteSpace(serviceCode)) errors["serviceCode"] = ["Choose a service."];
+        if (request.EstimatedWeightKg <= 0 || request.EstimatedWeightKg > 50)
+            errors["estimatedWeightKg"] = ["Weight must be more than 0 and no more than 50 kg."];
+        if (method is not ("Cash" or "GCash" or "Maya"))
+            errors["preferredPaymentMethod"] = ["Choose Cash, GCash, or Maya."];
+        if (request.Notes?.Length > 2000) errors["notes"] = ["Notes must be 2000 characters or fewer."];
+        if (errors.Count > 0) return Results.ValidationProblem(errors);
+        if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
+            return Results.Unauthorized();
+
+        var service = await db.Services.AsNoTracking().SingleOrDefaultAsync(item => item.Code == serviceCode && item.IsActive, cancellationToken);
+        if (service is null)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["serviceCode"] = ["Choose an available laundry service."] });
+        var pending = await db.OrderStatuses.SingleOrDefaultAsync(item => item.Code == "pending_approval", cancellationToken);
+        if (pending is null) return Results.Problem("Order statuses are not configured.", statusCode: StatusCodes.Status500InternalServerError);
+
+        var now = DateTimeOffset.UtcNow;
+        var order = new Order
+        {
+            OrderCode = $"LG-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..28].ToUpperInvariant(),
+            CustomerUserId = null,
+            CreatedByUserId = actorId,
+            OrderStatusId = pending.OrderStatusId,
+            ServiceId = service.ServiceId,
+            CustomerNameSnapshot = name!,
+            CustomerPhoneSnapshot = phone ?? string.Empty,
+            ServiceNameSnapshot = service.Name,
+            PricePerKgSnapshot = service.PricePerKg,
+            EstimatedWeightKg = request.EstimatedWeightKg,
+            PreferredPaymentMethod = method!,
+            Source = "walk_in",
+            RequestedAt = now,
+            EstimatedReadyAt = now.AddHours(service.TurnaroundHours),
+            Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        var staffIds = await db.Users.AsNoTracking()
+            .Where(user => user.IsActive && (user.Role.Code == "staff" || user.Role.Code == "owner"))
+            .Select(user => user.UserId).ToListAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        db.Orders.Add(order);
+        await db.SaveChangesAsync(cancellationToken);
+        db.OrderStatusHistories.Add(new OrderStatusHistory
+        {
+            OrderId = order.OrderId, FromStatusId = null, ToStatusId = pending.OrderStatusId,
+            ChangedByUserId = actorId, Reason = "Walk-in booking recorded by staff.", ChangedAt = now,
+        });
+        db.AuditLogs.Add(new AuditLog
+        {
+            ActorUserId = actorId, ActionCode = "order.walk_in_created", EntityType = "Order",
+            EntityId = order.OrderCode,
+            AfterJson = JsonSerializer.Serialize(new { order.OrderCode, order.CustomerNameSnapshot, service.Code, order.EstimatedWeightKg }),
+            CreatedAt = now,
+        });
+        foreach (var userId in staffIds)
+            db.Notifications.Add(new Notification
+            {
+                UserId = userId, OrderId = order.OrderId, TriggeredByUserId = actorId,
+                Title = "Walk-in Order Recorded", Message = $"Walk-in order {order.OrderCode} was recorded.", CreatedAt = now,
+            });
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Results.Created($"/api/staff/orders/{order.OrderCode}", new
+        {
+            order.OrderCode,
+            customerName = order.CustomerNameSnapshot,
+            service = service.Name,
+            status = pending.Name,
+            estimatedTotal = decimal.Round(service.PricePerKg * order.EstimatedWeightKg, 2),
+            createdAt = now,
+        });
     }
 
     private static async Task<IResult> GetQueueAsync(
@@ -502,6 +594,13 @@ public static class StaffOrderEndpoints
 
     private static string NormalizeStatus(string value) =>
         value.Trim().Replace(' ', '_').Replace('-', '_').ToLowerInvariant();
+
+    private static string? NormalizeWalkInPhone(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var phone = System.Text.RegularExpressions.Regex.Replace(value.Trim(), @"[\s()\-]", "");
+        return phone.StartsWith("+63", StringComparison.Ordinal) ? "0" + phone[3..] : phone;
+    }
 
     private static string? NormalizePaymentMethod(string? value)
     {

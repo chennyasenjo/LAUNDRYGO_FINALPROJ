@@ -783,3 +783,41 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261130090000_AddPasswordResetTokens'
+)
+BEGIN
+    CREATE TABLE [PasswordResetTokens] (
+        [UserId] bigint NOT NULL,
+        [Channel] nvarchar(8) NOT NULL,
+        [CodeSalt] varbinary(16) NOT NULL,
+        [CodeHash] nvarchar(64) NOT NULL,
+        [ExpiresAt] datetimeoffset(0) NOT NULL,
+        [LastSentAt] datetimeoffset(0) NOT NULL,
+        [Attempts] int NOT NULL,
+        [RowVersion] rowversion NOT NULL,
+        CONSTRAINT [PK_PasswordResetTokens] PRIMARY KEY ([UserId]),
+        CONSTRAINT [CK_PasswordResetTokens_Attempts] CHECK ([Attempts] BETWEEN 0 AND 5),
+        CONSTRAINT [CK_PasswordResetTokens_Channel] CHECK ([Channel] IN ('email', 'sms')),
+        CONSTRAINT [FK_PasswordResetTokens_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([UserId]) ON DELETE CASCADE
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261130090000_AddPasswordResetTokens'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261130090000_AddPasswordResetTokens', N'8.0.34');
+END;
+GO
+
+COMMIT;
+GO
+

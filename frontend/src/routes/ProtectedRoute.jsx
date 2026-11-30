@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { currentAccount } from "../services/adminService.js";
+import { getCurrentAccount } from "../services/adminService.js";
 import { getCurrentCustomer } from "../services/authService.js";
 
 /**
@@ -29,7 +29,7 @@ export default function ProtectedRoute({ allow, children }) {
         const c = await getCurrentCustomer().catch(() => null);
         ok = Boolean(c);
       } else {
-        const acct = currentAccount();
+        const acct = await getCurrentAccount().catch(() => null);
         if (acct) {
           if (allow === "staff") ok = acct.role === "staff" || acct.role === "owner";
           else if (allow === "owner") ok = acct.role === "owner";

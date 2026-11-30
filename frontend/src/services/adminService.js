@@ -18,6 +18,8 @@
    PART 7  CSV export
 ========================================================= */
 
+import { apiRequest } from "./api.js";
+
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — SETTINGS AND SMALL HELPERS              ║
    ╚═══════════════════════════════════════════════════╝ */
@@ -66,12 +68,11 @@ export function groupOf(status) {
   if (status === "Ready for Pickup") return "Ready";
   return "Completed";
 }
-
 /* ---------- Saving and reading ---------- */
 
 // Read a list. If it was never saved, save the sample data first.
 function ensure(key, makeSeed) {
-  let raw = null;
+  let raw;
   try {
     raw = localStorage.getItem(key);
   } catch {
@@ -141,7 +142,6 @@ export const dayKey = (d) => {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^09\d{9}$/;
-const STAFF_ID_RE = /^[A-Za-z]{2}-\d{3,4}$/;
 const MONEY_RE = /^\d+(\.\d{1,2})?$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -392,8 +392,24 @@ const OK = { ok: true };
 
 export const getAccounts = () => ensure(KEY.accounts, () => []);
 export const hasAccounts = () => getAccounts().length > 0;
-const publicAccount = ({ salt, hash, iterations, ...rest }) => rest;
-export const getTeam = () => getAccounts().map(publicAccount);
+function mapManagedAccount(account) {
+  const id = String(account.id);
+  return {
+    id,
+    accountId: id,
+    name: account.name,
+    email: account.email || "",
+    phone: account.phone || "",
+    role: account.role,
+    active: Boolean(account.isActive),
+    createdAt: account.createdAt,
+  };
+}
+
+export async function getTeam() {
+  const accounts = await apiRequest("/owner/accounts");
+  return accounts.map(mapManagedAccount);
+}
 
 /* ---------- Session ---------- */
 export function getSession() {
@@ -417,13 +433,35 @@ function clearSession() {
 export function currentAccount() {
   const session = getSession();
   if (!session) return null;
-  const account = getAccounts().find((a) => a.id === session.id);
-  return account && account.active ? publicAccount(account) : null;
+  return session.active === false ? null : session;
 }
 
-export function logout() {
-  log("Logged out", currentAccount() ? currentAccount().staffId : "");
+export async function getCurrentAccount() {
+  try {
+    const account = await apiRequest("/auth/me");
+    if (!["staff", "owner"].includes(account?.role)) {
+      clearSession();
+      return null;
+    }
+    const session = { ...account, id: String(account.id), active: true };
+    const remember = Boolean(localStorage.getItem(KEY.session));
+    (remember ? localStorage : sessionStorage).setItem(KEY.session, JSON.stringify(session));
+    return session;
+  } catch (error) {
+    clearSession();
+    if (error.status === 401 || error.status === 403) return null;
+    throw error;
+  }
+}
+
+export async function logout() {
+  const actor = currentAccount();
   clearSession();
+  try {
+    await apiRequest("/auth/logout", { method: "POST" });
+  } finally {
+    if (actor) window.dispatchEvent(new Event("laundrygo-auth-change"));
+  }
 }
 
 const actorName = () => {
@@ -458,107 +496,61 @@ export function markAllRead() {
 }
 
 /* ---------- Setup and login ---------- */
-export async function createOwner({ name, email, password }) {
-  if (hasAccounts()) return fail("Setup is already done. Please sign in.");
-  const cred = await hashPassword(password);
-  const account = {
-    id: uid("U"),
-    staffId: "OW-001",
-    name: name.trim(),
-    email: normalizeEmail(email),
-    phone: "",
-    role: "owner",
-    active: true,
-    createdAt: nowIso(),
-    lastLoginAt: null,
-    ...cred,
-  };
-  write(KEY.accounts, [account]);
-  log("Owner account created", account.staffId, "", account.name + " (owner)");
-  return OK;
-}
-
 export async function loginAdmin(identifier, password, remember) {
-  const id = identifier.trim().toLowerCase();
-  const accounts = getAccounts();
-  const account = accounts.find((a) => a.email === id || a.staffId.toLowerCase() === id);
-  const generic = fail("Wrong email, staff ID or password.");
-
-  if (!account) {
-    await new Promise((r) => setTimeout(r, 400)); // slows down guessing
-    return generic;
+  try {
+    const account = await apiRequest("/auth/login", {
+      method: "POST",
+      body: { identifier: identifier.trim(), password, rememberMe: Boolean(remember) },
+    });
+    if (!["staff", "owner"].includes(account?.role)) {
+      await apiRequest("/auth/logout", { method: "POST" }).catch(() => {});
+      return fail("This account does not have staff or owner access.");
+    }
+    const session = { ...account, id: String(account.id), active: true };
+    clearSession();
+    (remember ? localStorage : sessionStorage).setItem(KEY.session, JSON.stringify(session));
+    window.dispatchEvent(new Event("laundrygo-auth-change"));
+    return { ok: true, account: session };
+  } catch (error) {
+    return fail(error.message || "Wrong email or password.");
   }
-  if (!account.active) return fail("This account is deactivated. Please ask the owner.");
-  if (!(await checkPassword(password, account))) return generic;
-
-  clearSession();
-  const session = { id: account.id, role: account.role, name: account.name, at: Date.now() };
-  (remember ? localStorage : sessionStorage).setItem(KEY.session, JSON.stringify(session));
-  write(KEY.accounts, accounts.map((a) => (a.id === account.id ? { ...a, lastLoginAt: nowIso() } : a)));
-  log("Logged in", account.staffId, "", account.name + " (" + account.role + ")");
-  return { ok: true, account: publicAccount(account) };
 }
 
 /* ---------- User management ---------- */
-const activeOwners = (accounts) => accounts.filter((a) => a.role === "owner" && a.active);
-
 export async function addStaff({ name, email, role, password }) {
-  const accounts = getAccounts();
-  const cred = await hashPassword(password);
-  const prefix = role === "owner" ? "OW" : "ST";
-  const count = accounts.filter((a) => a.staffId.startsWith(prefix)).length + 1;
-  const account = {
-    id: uid("U"),
-    staffId: prefix + "-" + String(count).padStart(3, "0"),
-    name: name.trim(),
-    email: normalizeEmail(email),
-    phone: "",
-    role,
-    active: true,
-    createdAt: nowIso(),
-    lastLoginAt: null,
-    ...cred,
-  };
-  write(KEY.accounts, [...accounts, account]);
-  log("Account added", account.staffId, account.name + " as " + role);
-  return OK;
+  if (role !== "staff") throw new Error("Only staff accounts can be created here.");
+  try {
+    await apiRequest("/owner/staff", {
+      method: "POST",
+      body: { name: name.trim(), email: normalizeEmail(email), phone: null, password },
+    });
+    return OK;
+  } catch (error) {
+    throw new Error(error.message || "Could not create the staff account.", { cause: error });
+  }
 }
 
-export function setRole(id, role) {
-  const accounts = getAccounts();
-  const target = accounts.find((a) => a.id === id);
-  const me = currentAccount();
-  if (!target) return fail("Account not found.");
-  if (me && me.id === id) return fail("You cannot change your own role.");
-  if (!["owner", "staff"].includes(role)) return fail("Choose a valid role.");
-  if (target.role === "owner" && role !== "owner" && activeOwners(accounts).length <= 1) return fail("There must be at least one active owner.");
-  write(KEY.accounts, accounts.map((a) => (a.id === id ? { ...a, role } : a)));
-  log("Role changed", target.staffId, target.name + ": " + target.role + " → " + role);
-  return OK;
+export async function setRole(id, role) {
+  try {
+    await apiRequest(`/owner/accounts/${encodeURIComponent(id)}/role`, { method: "PATCH", body: { role } });
+    return OK;
+  } catch (error) { return fail(error.message); }
 }
 
-export function setActive(id, active) {
-  const accounts = getAccounts();
-  const target = accounts.find((a) => a.id === id);
-  const me = currentAccount();
-  if (!target) return fail("Account not found.");
-  if (me && me.id === id && !active) return fail("You cannot deactivate your own account.");
-  if (!active && target.role === "owner" && activeOwners(accounts).length <= 1) return fail("There must be at least one active owner.");
-  write(KEY.accounts, accounts.map((a) => (a.id === id ? { ...a, active } : a)));
-  log(active ? "Account activated" : "Account deactivated", target.staffId, target.name);
-  return OK;
+export async function setActive(id, active) {
+  try {
+    await apiRequest(`/owner/accounts/${encodeURIComponent(id)}/active`, { method: "PATCH", body: { isActive: active } });
+    return OK;
+  } catch (error) { return fail(error.message); }
 }
 
 export async function resetPassword(id, password) {
-  const accounts = getAccounts();
-  const target = accounts.find((a) => a.id === id);
-  if (!target) return fail("Account not found.");
   const error = passwordError(password);
   if (error) return fail(error);
-  const cred = await hashPassword(password);
-  write(KEY.accounts, accounts.map((a) => (a.id === id ? { ...a, ...cred } : a)));
-  log("Password reset", target.staffId, target.name);
-  return OK;
+  try {
+    await apiRequest(`/owner/accounts/${encodeURIComponent(id)}/reset-password`, { method: "POST", body: { password } });
+    return OK;
+  } catch (error) { return fail(error.message); }
 }
 
 /* ---------- Own profile ---------- */
@@ -1116,63 +1108,85 @@ export function downloadCsv(filename, rows) {
   URL.revokeObjectURL(url);
 }
 
-/* ╔═══════════════════════════════════════════════════╗
-   ║  PART 8 — DEFAULT DEMO ACCOUNTS (dev convenience) ║
-   ║                                                   ║
-   ║  On every page load this function checks whether  ║
-   ║  the two built-in accounts already exist and      ║
-   ║  creates them (hashed) if they do not.            ║
-   ║                                                   ║
-   ║  Owner : earl@laundry.owner  / Owner2006          ║
-   ║  Staff : earl@laundry.staff  / Staff2006          ║
-   ╚═══════════════════════════════════════════════════╝ */
-
-const DEFAULT_ACCOUNTS = [
-  {
-    id:      "DEMO-OW-001",
-    staffId: "OW-001",
-    name:    "Earl (Owner)",
-    email:   "earl@laundry.owner",
-    phone:   "",
-    role:    "owner",
-    active:  true,
-    password: "Owner2006",
-  },
-  {
-    id:      "DEMO-ST-001",
-    staffId: "ST-001",
-    name:    "Earl (Staff)",
-    email:   "earl@laundry.staff",
-    phone:   "",
-    role:    "staff",
-    active:  true,
-    password: "Staff2006",
-  },
-];
-
-async function seedDefaultAccounts() {
-  const accounts = getAccounts();
-  const toAdd = DEFAULT_ACCOUNTS.filter(
-    (d) => !accounts.some((a) => a.id === d.id || a.email === d.email)
-  );
-  if (toAdd.length === 0) return; // already seeded
-
-  const now = new Date().toISOString();
-  const hashed = await Promise.all(
-    toAdd.map(async ({ password, ...rest }) => {
-      const cred = await hashPassword(password);
-      return { ...rest, ...cred, createdAt: now, lastLoginAt: null };
-    })
-  );
-
-  const updated = [...accounts, ...hashed];
-  try {
-    localStorage.setItem(KEY.accounts, JSON.stringify(updated));
-  } catch {
-    /* storage might be unavailable */
-  }
+export async function getOwnerReport(from, to) {
+  const query = new URLSearchParams({ from, to });
+  return apiRequest(`/owner/reports?${query.toString()}`);
 }
 
-// Run immediately when the module is imported.
-// Using .catch() so a WebCrypto unavailability never crashes the app.
-seedDefaultAccounts().catch(() => {});
+const ownerServiceToUi = (service) => ({
+  id: String(service.id),
+  code: service.code,
+  name: service.name,
+  description: service.description || "",
+  pricePerKg: service.pricePerKg,
+  turnaroundHours: service.turnaroundHours,
+  est: service.turnaroundHours <= 24 ? "24 hours" : service.turnaroundHours <= 48 ? "24–48 hours" : "48–72 hours",
+  active: service.isActive,
+  photo: getCachedOwnerServicePhoto(service.id),
+});
+
+const OWNER_SERVICE_PHOTOS_KEY = "laundrygo_owner_service_photos";
+function getCachedOwnerServicePhoto(id) {
+  try { return JSON.parse(localStorage.getItem(OWNER_SERVICE_PHOTOS_KEY) || "{}")[String(id)] || ""; }
+  catch { return ""; }
+}
+function setCachedOwnerServicePhoto(id, photo) {
+  try {
+    const photos = JSON.parse(localStorage.getItem(OWNER_SERVICE_PHOTOS_KEY) || "{}");
+    if (photo) photos[String(id)] = photo;
+    else delete photos[String(id)];
+    localStorage.setItem(OWNER_SERVICE_PHOTOS_KEY, JSON.stringify(photos));
+  } catch { /* Photos are optional presentation data; API service fields remain authoritative. */ }
+}
+
+export async function getOwnerServices() {
+  return (await apiRequest("/owner/services")).map(ownerServiceToUi);
+}
+
+export async function saveOwnerService(form, editingId) {
+  const turnaroundHours = form.est === "24 hours" ? 24 : form.est === "24–48 hours" ? 48 : 72;
+  const body = {
+    name: form.name.trim(),
+    description: form.description.trim() || null,
+    pricePerKg: Number(form.pricePerKg),
+    turnaroundHours,
+  };
+  const result = editingId
+    ? await apiRequest(`/owner/services/${encodeURIComponent(editingId)}`, { method: "PATCH", body })
+    : await apiRequest("/owner/services", { method: "POST", body });
+  setCachedOwnerServicePhoto(result.id, form.photo || "");
+  return ownerServiceToUi(result);
+}
+
+export async function setOwnerServiceActive(id, active) {
+  return ownerServiceToUi(await apiRequest(`/owner/services/${encodeURIComponent(id)}/active`, { method: "PATCH", body: { isActive: active } }));
+}
+
+export async function deleteOwnerService(id) {
+  await apiRequest(`/owner/services/${encodeURIComponent(id)}`, { method: "DELETE" });
+  setCachedOwnerServicePhoto(id, "");
+}
+
+export async function getOwnerAuditLogs() {
+  const pageSize = 100;
+  let page = 1;
+  let totalCount;
+  const items = [];
+  do {
+    const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+    const result = await apiRequest(`/owner/audit-logs?${query.toString()}`);
+    totalCount = result.totalCount;
+    items.push(...result.items.map((item) => ({
+      id: String(item.id),
+      at: item.createdAt,
+      actor: `${item.actorName} (${item.actorRole})`,
+      action: item.action,
+      target: item.entityId ? `${item.entityType} ${item.entityId}` : item.entityType,
+      detail: "",
+      category: undefined,
+      status: "success",
+    })));
+    page += 1;
+  } while (items.length < totalCount && page <= Math.ceil(totalCount / pageSize));
+  return { items, totalCount };
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useId } from 'react';
 import { Plus, QrCode, Package, Clock, CheckCircle, TrendingUp, ArrowRight, Calendar, TrendingUpIcon } from 'lucide-react';
 import {
   LineChart,
@@ -15,15 +15,6 @@ import {
 } from 'recharts';
 import { motion, useReducedMotion } from 'framer-motion';
 import { StatusTag } from '../../components/shared';
-import {
-  shouldUseDemoData,
-  generateDailyOrders,
-  generateHourlyOrders,
-  generateOrderAging,
-  generateRingProgress,
-  generateKPIMetrics,
-  generateNeedsAttention,
-} from '../../data/demoDashboard';
 
 /**
  * Staff Dashboard - Modern Data Visualization (Fixed Height Layout)
@@ -38,10 +29,7 @@ function AnimatedNumber({ value, duration = 900, delay = 0 }) {
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (shouldReduceMotion) {
-      setDisplayValue(value);
-      return;
-    }
+    if (shouldReduceMotion) return;
 
     const startTime = Date.now() + delay;
     const endTime = startTime + duration;
@@ -65,7 +53,7 @@ function AnimatedNumber({ value, duration = 900, delay = 0 }) {
     requestAnimationFrame(updateValue);
   }, [value, duration, delay, shouldReduceMotion]);
 
-  return <>{displayValue}</>;
+  return <>{shouldReduceMotion ? value : displayValue}</>;
 }
 
 // Compact ring progress component
@@ -74,19 +62,16 @@ function RingProgress({ percent, color, size = 56, strokeWidth = 6 }) {
   const shouldReduceMotion = useReducedMotion();
   
   useEffect(() => {
-    if (shouldReduceMotion) {
-      setProgress(percent);
-    } else {
-      const timer = setTimeout(() => setProgress(percent), 100);
-      return () => clearTimeout(timer);
-    }
+    if (shouldReduceMotion) return;
+    const timer = setTimeout(() => setProgress(percent), 100);
+    return () => clearTimeout(timer);
   }, [percent, shouldReduceMotion]);
 
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (progress / 100) * circumference;
+  const offset = circumference - ((shouldReduceMotion ? percent : progress) / 100) * circumference;
 
-  const gradientId = `ring-gradient-${color}-${Math.random().toString(36).substr(2, 9)}`;
+  const gradientId = `ring-gradient-${color}-${useId().replaceAll(':', '')}`;
 
   return (
     <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
@@ -144,15 +129,12 @@ export default function DashboardNew({
   go, 
   setSelected, 
   openWalkIn, 
-  notifications = [] 
 }) {
   const shouldReduceMotion = useReducedMotion();
   const [timeFilter, setTimeFilter] = useState('7days');
-  const [chartFilter, setChartFilter] = useState('All');
   const [visibleLines, setVisibleLines] = useState({ washFold: true, dryClean: true, heavy: true });
 
-  // Check if we should use demo data
-  const useDemoData = shouldUseDemoData(orders, timeFilter);
+  const useDemoData = false;
 
   // Calculate metrics from real data
   const today = new Date().toDateString();
@@ -166,39 +148,35 @@ export default function DashboardNew({
   const recentOrders = orders.slice(0, 10);
 
   // Use demo or real data
-  const demoKPI = useDemoData ? generateKPIMetrics() : null;
-  const ordersToday = useDemoData ? demoKPI.ordersToday : todayOrders.length;
-  const inProgressCount = useDemoData ? demoKPI.inProgress : inProgress;
-  const readyCount = useDemoData ? demoKPI.readyForPickup : ready;
-  const pickupsDueCount = useDemoData ? demoKPI.pickupsDue : ready;
+  const ordersToday = todayOrders.length;
+  const inProgressCount = inProgress;
+  const readyCount = ready;
+  const pickupsDueCount = ready;
 
   // Generate chart data for the past 14 days (use last 7 for display)
   const chartData = useMemo(() => {
-    if (useDemoData) {
-      return generateDailyOrders().slice(-7); // Last 7 days
-    }
-    
     const days = [];
     const now = new Date();
-    
-    for (let i = 6; i >= 0; i--) {
+    const dayCount = timeFilter === '30days' ? 30 : 7;
+    for (let i = dayCount - 1; i >= 0; i--) {
       const date = new Date(now);
       date.setDate(date.getDate() - i);
       const dateStr = date.toDateString();
       
       const dayOrders = orders.filter(o => new Date(o.createdAt).toDateString() === dateStr);
+      const serviceName = (order) => order.service.toLowerCase();
       
       days.push({
         day: date.toLocaleDateString('en', { weekday: 'short' }),
-        washFold: dayOrders.filter(o => o.service === 'Wash & Fold').length,
-        dryClean: dayOrders.filter(o => o.service === 'Dry Clean').length,
-        heavy: dayOrders.filter(o => o.service === 'Heavy Laundry').length,
+        washFold: dayOrders.filter(o => serviceName(o).includes('fold')).length,
+        dryClean: dayOrders.filter(o => serviceName(o).includes('press')).length,
+        heavy: dayOrders.filter(o => serviceName(o).includes('heavy') || serviceName(o).includes('comforter')).length,
         all: dayOrders.length,
       });
     }
     
     return days;
-  }, [orders, useDemoData]);
+  }, [orders, timeFilter]);
 
   // Calculate totals for legend
   const totals = useMemo(() => ({
@@ -220,10 +198,6 @@ export default function DashboardNew({
 
   // Orders by hour data (7am to 8pm)
   const ordersByHour = useMemo(() => {
-    if (useDemoData) {
-      return generateHourlyOrders();
-    }
-    
     const hours = Array.from({ length: 14 }, (_, i) => ({ hour: i + 7, count: 0 }));
     orders.forEach(o => {
       const hour = new Date(o.createdAt).getHours();
@@ -232,16 +206,12 @@ export default function DashboardNew({
       }
     });
     return hours;
-  }, [orders, useDemoData]);
+  }, [orders]);
 
   const currentHour = new Date().getHours();
 
   // Order aging data
   const orderAging = useMemo(() => {
-    if (useDemoData) {
-      return generateOrderAging();
-    }
-    
     const now = new Date();
     const buckets = [
       { label: '0-1 day', count: 0 },
@@ -261,35 +231,29 @@ export default function DashboardNew({
 
     const max = Math.max(...buckets.map(b => b.count), 1);
     return buckets.map(b => ({ ...b, percent: (b.count / max) * 100 }));
-  }, [orders, useDemoData]);
+  }, [orders]);
 
   // Ring progress data
   const ringData = useMemo(() => {
-    if (useDemoData) {
-      return generateRingProgress();
-    }
-    
+    const completed = orders.filter(order => order.status === 'Released').length;
+    const paid = orders.filter(order => ['Paid', 'Washing', 'Drying', 'Folding', 'Ready for Pickup', 'Released'].includes(order.status)).length;
     return {
-      ordersCompleted: 60,
-      pickupsOnTime: 85,
-      paymentsCollected: 40,
-      ordersCompletedCount: 24,
-      pickupsOnTimeCount: 34,
-      paymentsCollectedCount: 16,
+      ordersCompleted: orders.length ? Math.round(completed / orders.length * 100) : 0,
+      pickupsOnTime: orders.length ? Math.round(ready / orders.length * 100) : 0,
+      paymentsCollected: orders.length ? Math.round(paid / orders.length * 100) : 0,
+      ordersCompletedCount: completed,
+      pickupsOnTimeCount: ready,
+      paymentsCollectedCount: paid,
     };
-  }, [useDemoData]);
+  }, [orders, ready]);
 
   // Needs attention - first 4 items
   const needsAttention = useMemo(() => {
-    if (useDemoData) {
-      return generateNeedsAttention();
-    }
-    
     return [
       ...orders.filter(o => o.status === 'Pending Approval'),
       ...orders.filter(o => o.status === 'Ready for Pickup'),
     ].slice(0, 4);
-  }, [orders, useDemoData]);
+  }, [orders]);
 
   const kpiCards = [
     {
@@ -298,7 +262,7 @@ export default function DashboardNew({
       icon: Package,
       gradient: 'linear-gradient(135deg, #0F5C66 0%, #2B9AA8 100%)',
       color: '#0F5C66',
-      progress: 75,
+      progress: orders.length ? Math.round(ordersToday / orders.length * 100) : 0,
     },
     {
       label: 'In Progress',
@@ -306,7 +270,7 @@ export default function DashboardNew({
       icon: Clock,
       gradient: 'linear-gradient(135deg, #2F6FB5 0%, #7FB0E8 100%)',
       color: '#2F6FB5',
-      progress: 60,
+      progress: orders.length ? Math.round(inProgressCount / orders.length * 100) : 0,
     },
     {
       label: 'Ready for Pickup',
@@ -314,7 +278,7 @@ export default function DashboardNew({
       icon: CheckCircle,
       gradient: 'linear-gradient(135deg, #1E7E62 0%, #4CC9A0 100%)',
       color: '#1E7E62',
-      progress: 85,
+      progress: orders.length ? Math.round(readyCount / orders.length * 100) : 0,
     },
     {
       label: 'Pickups Due',
@@ -322,7 +286,7 @@ export default function DashboardNew({
       icon: TrendingUp,
       gradient: 'linear-gradient(135deg, #C58B2A 0%, #F0B95A 100%)',
       color: '#C58B2A',
-      progress: 40,
+      progress: orders.length ? Math.round(pickupsDueCount / orders.length * 100) : 0,
     },
   ];
 
@@ -605,8 +569,8 @@ export default function DashboardNew({
             {/* Inline Legend */}
             <div style={{ display: 'flex', gap: '12px', fontSize: '11px' }}>
               {[
-                { key: 'washFold', label: 'Wash & Fold', color: '#2B9AA8' },
-                { key: 'dryClean', label: 'Dry Clean', color: '#F0B95A' },
+                { key: 'washFold', label: 'Wash, Dry & Fold', color: '#2B9AA8' },
+                { key: 'dryClean', label: 'Wash, Dry & Press', color: '#F0B95A' },
                 { key: 'heavy', label: 'Heavy', color: '#5B9BE0' },
               ].map(series => (
                 <button
@@ -882,11 +846,11 @@ export default function DashboardNew({
             subtitle: 'completed today' 
           },
           { 
-            label: 'Pickups On Time', 
+            label: 'Ready for Pickup', 
             percent: ringData.pickupsOnTime, 
             color: 'emerald', 
             count: ringData.pickupsOnTimeCount, 
-            subtitle: 'on-time rate' 
+            subtitle: 'awaiting pickup' 
           },
           { 
             label: 'Payments Collected', 

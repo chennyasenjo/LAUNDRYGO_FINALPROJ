@@ -60,6 +60,13 @@ public sealed record RejectOrderRequest(string? Reason);
 public sealed record RecordWeightRequest(decimal WeightKg);
 public sealed record ConfirmPaymentRequest(string? Method, string? Reference);
 public sealed record RedeemPickupRequest(string? Token);
+public sealed record CreateWalkInOrderRequest(
+    string? CustomerName,
+    string? CustomerPhone,
+    string? ServiceCode,
+    decimal EstimatedWeightKg,
+    string? PreferredPaymentMethod,
+    string? Notes);
 
 public sealed record StaffOrderActionResponse(
     string OrderCode,

@@ -17,6 +17,7 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<PickupToken> PickupTokens => Set<PickupToken>();
+    public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -237,6 +238,23 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.Property(x => x.RowVersion).IsRowVersion();
             entity.HasOne(x => x.Order).WithMany(x => x.PickupTokens).HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(x => x.IssuedBy).WithMany().HasForeignKey(x => x.IssuedByUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<PasswordResetToken>(entity =>
+        {
+            entity.ToTable("PasswordResetTokens", table =>
+            {
+                table.HasCheckConstraint("CK_PasswordResetTokens_Channel", "[Channel] IN ('email', 'sms')");
+                table.HasCheckConstraint("CK_PasswordResetTokens_Attempts", "[Attempts] BETWEEN 0 AND 5");
+            });
+            entity.HasKey(x => x.UserId);
+            entity.Property(x => x.Channel).HasMaxLength(8).IsRequired();
+            entity.Property(x => x.CodeSalt).HasMaxLength(16).IsRequired();
+            entity.Property(x => x.CodeHash).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.ExpiresAt).HasColumnType("datetimeoffset(0)");
+            entity.Property(x => x.LastSentAt).HasColumnType("datetimeoffset(0)");
+            entity.Property(x => x.RowVersion).IsRowVersion();
+            entity.HasOne(x => x.User).WithOne().HasForeignKey<PasswordResetToken>(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

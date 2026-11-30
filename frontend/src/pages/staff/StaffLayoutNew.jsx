@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -8,27 +8,24 @@ import {
   MoreHorizontal,
   Bell,
   Search,
-  ChevronDown,
   LogOut,
 } from 'lucide-react';
-import { Logo, LogoutButton } from '../../components/shared';
+import { Logo } from '../../components/shared';
 import { colors, layout, typography } from '../../theme/tokens';
 import {
-  acceptOrder,
-  advanceOrder,
-  confirmPayment,
   currentAccount,
-  getNotifications,
-  getOrders,
-  getServices,
   logout,
-  markAllRead,
-  markRead,
-  notify,
-  rejectOrder,
-  recordWeight,
 } from '../../services/adminService.js';
-import { readCustomersForStaff } from '../../services/authService.js';
+import {
+  getStaffCatalog,
+  getStaffNotifications,
+  getStaffOrder,
+  getStaffOrders,
+  createStaffWalkInOrder,
+  markAllStaffNotificationsRead,
+  markStaffNotificationRead,
+  runStaffOrderAction,
+} from '../../services/staffService.js';
 
 // Import new staff pages
 import DashboardNew from './DashboardNew';
@@ -39,8 +36,9 @@ import MoreNew from './MoreNew';
 
 // Import existing components that might still be needed
 import OrderManage from './OrderManage';
-import WalkInBooking from './WalkInBooking';
 import NotificationsNew from './NotificationsNew';
+import WalkInBooking from './WalkInBooking';
+import '../../styles/staff.css';
 
 /**
  * StaffLayoutNew
@@ -67,23 +65,6 @@ const pageTitles = {
   notifications: 'Notifications',
 };
 
-// Hook: reactive adminService data
-function useAdminStore(getter) {
-  const [value, setValue] = useState(getter);
-  const ref = useRef(getter);
-  ref.current = getter;
-  useEffect(() => {
-    const refresh = () => setValue(ref.current());
-    window.addEventListener('lg-admin-change', refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener('lg-admin-change', refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, []);
-  return value;
-}
-
 export default function StaffLayoutNew() {
   const navigate = useNavigate();
   const { section: routeSection } = useParams();
@@ -91,33 +72,17 @@ export default function StaffLayoutNew() {
 
   // Auth check
   const me = currentAccount();
-  if (!me || (me.role !== 'staff' && me.role !== 'owner')) {
-    return <Navigate to="/login" replace />;
-  }
 
-  // Shared data from adminService
-  const orders = useAdminStore(getOrders);
-  const services = useAdminStore(getServices);
-  const notifications = useAdminStore(getNotifications);
-  const rawCustomers = useAdminStore(readCustomersForStaff);
-
-  // Build customer list enriched with order counts
-  const customers = rawCustomers.map(c => {
-    const custOrders = orders.filter(o => o.phone === c.phone || o.customer === c.name);
-    return {
-      ...c,
-      orderCount: custOrders.length,
-      activeOrders: custOrders.filter(o => !['Released', 'Rejected'].includes(o.status)).length,
-    };
-  });
+  const [orders, setOrders] = useState([]);
+  const [services, setServices] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [dataLoading, setDataLoading] = useState(true);
 
   // UI state
   const [selected, setSelected] = useState(null);
   const [notice, setNotice] = useState('');
   const [showWalkIn, setShowWalkIn] = useState(false);
   const [walkInCustomer, setWalkInCustomer] = useState(null);
-
-  if (!pages[routeSection]) return <Navigate to="/staff/dashboard" replace />;
 
   const Page = pages[section];
   const go = useCallback(key => { setSelected(null); navigate(`/staff/${key}`); }, [navigate]);
@@ -126,111 +91,111 @@ export default function StaffLayoutNew() {
     window.setTimeout(() => setNotice(''), 2600);
   }, []);
 
-  // Order helpers
-  const updateOrder = useCallback((id, changes) => {
-    if (changes.acceptIt) {
-      const r = acceptOrder(id);
-      if (!r.ok) flash(r.error || 'Could not accept this order.');
-      return r;
-    }
-    if (changes.rejectIt) {
-      const form = {
-        reason: changes.rejectReason || 'Other',
-        note: changes.rejectNote || (changes.rejectReason === 'Other' ? changes.rejectReasonText || '' : ''),
-      };
-      const r = rejectOrder(id, form);
-      if (!r.ok) flash(r.error || (r.errors ? Object.values(r.errors).join(' ') : 'Could not reject this order.'));
-      return r;
-    }
-    if (changes.weightKg !== undefined) {
-      const r = recordWeight(id, changes.weightKg);
-      if (!r.ok) flash(r.error || 'Invalid weight.');
-      return r;
-    }
-    if (changes.confirmPayIt) {
-      const r = confirmPayment(id, {
-        method: changes.paymentMethod || 'Cash',
-        amount: String(changes.paymentAmount || 0),
-        reference: changes.paymentRef || '',
-      });
-      if (!r.ok) flash(r.error || (r.errors ? Object.values(r.errors).join(' ') : 'Could not confirm payment.'));
-      return r;
-    }
-    if (changes.advanceIt) {
-      const r = advanceOrder(id);
-      if (!r.ok) flash(r.error || 'Cannot advance this order.');
-      return r;
-    }
-    return advanceOrder(id);
+  const loadOrders = useCallback(async () => {
+    const result = await getStaffOrders();
+    setOrders(result);
+    return result;
+  }, []);
+  const loadNotifications = useCallback(async () => {
+    const result = await getStaffNotifications();
+    setNotifications(result);
+    return result;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getStaffOrders(), getStaffCatalog(), getStaffNotifications()])
+      .then(([orderRows, serviceRows, notificationRows]) => {
+        if (!active) return;
+        setOrders(orderRows);
+        setServices(serviceRows.map(service => ({
+          id: service.code,
+          code: service.code,
+          name: service.name,
+          description: service.description || '',
+          pricePerKg: Number(service.pricePerKg),
+          est: service.turnaroundHours ? `${service.turnaroundHours} hours` : '',
+          active: true,
+        })));
+        setNotifications(notificationRows);
+      })
+      .catch(error => { if (active) flash(error.message); })
+      .finally(() => { if (active) setDataLoading(false); });
+    return () => { active = false; };
   }, [flash]);
 
+  const customers = [...new Map(orders.map(order => [order.phone || order.customer, order]))]
+    .map(([key, order]) => {
+      const customerOrders = orders.filter(item => (item.phone || item.customer) === key);
+      return {
+        id: order.id,
+        name: order.customer,
+        email: '',
+        phone: order.phone || '',
+        address: '',
+        orderCount: customerOrders.length,
+        activeOrders: customerOrders.filter(item => !['Released', 'Rejected'].includes(item.status)).length,
+      };
+    });
+
+  // Order helpers
+  const selectOrder = useCallback(async order => {
+    setSelected(order);
+    try { setSelected(await getStaffOrder(order.id)); }
+    catch (error) { flash(error.message); }
+  }, [flash]);
+
+  const updateOrder = useCallback(async (id, changes) => {
+    try {
+      await runStaffOrderAction(id, changes);
+      await loadOrders();
+      flash('Order updated.');
+      return { ok: true };
+    } catch (error) {
+      flash(error.message || 'Could not update this order.');
+      return { ok: false, error: error.message };
+    }
+  }, [flash, loadOrders]);
+
   // Walk-in order creation
-  const handleCreateWalkIn = useCallback(order => {
-    const svc = services.find(s => s.name === order.service) || services[0] || { pricePerKg: 0 };
-    const pricePerKg = svc.pricePerKg || 0;
-    const estWeight = Number(order.weight) || 0;
-    const total = Math.round(estWeight * pricePerKg * 100) / 100;
-    const id = 'LG-' + Date.now().toString(36).toUpperCase();
-    const now = new Date().toISOString();
-
-    const newOrder = {
-      id,
-      customer: order.name,
-      phone: order.contact || '',
-      service: order.service,
-      pricePerKg,
-      estWeight,
-      weight: null,
-      total,
-      status: 'Received',
-      rejectReason: '',
-      payment: {
-        method: order.paymentMethod || 'Cash',
-        state: 'unpaid',
-        amount: 0,
-        reference: '',
-        paidAt: null,
-      },
-      createdAt: now,
-      updatedAt: now,
-      receivedAt: now,
-      releasedAt: null,
-      notes: order.notes || '',
-      history: [
-        { at: now, by: me.name + ' (staff)', text: 'Walk-in order created' },
-      ],
-    };
-
-    const KEY_ORDERS = 'laundrygo_admin_orders';
-    const existing = (() => { try { return JSON.parse(localStorage.getItem(KEY_ORDERS) || 'null'); } catch { return null; } })();
-    const list = Array.isArray(existing) ? existing : getOrders();
-    localStorage.setItem(KEY_ORDERS, JSON.stringify([newOrder, ...list]));
-    window.dispatchEvent(new Event('lg-admin-change'));
-
-    notify('New Walk-in Order', `Walk-in #${id} for ${order.name} was created by ${me.name}.`, '/admin/orders/' + id);
-    setShowWalkIn(false);
-    setWalkInCustomer(null);
-    flash('Walk-in order created.');
-    go('orders');
-  }, [services, me, flash, go]);
-
-  const openWalkIn = useCallback(customer => {
-    setWalkInCustomer(customer || null);
+  const openWalkIn = useCallback((customer = null) => {
+    setWalkInCustomer(customer);
     setShowWalkIn(true);
   }, []);
 
-  const handleSignOut = useCallback(() => {
-    logout();
+  const handleCreateWalkIn = useCallback(async (draft) => {
+    try {
+      await createStaffWalkInOrder({
+        customerName: draft.name,
+        customerPhone: draft.contact || null,
+        serviceCode: draft.serviceId,
+        estimatedWeightKg: draft.weight,
+        preferredPaymentMethod: draft.paymentMethod === 'Pay at pickup' ? 'Cash' : draft.paymentMethod,
+        notes: draft.notes || null,
+      });
+      await loadOrders();
+      setShowWalkIn(false);
+      setWalkInCustomer(null);
+      flash('Walk-in order recorded.');
+    } catch (error) {
+      flash(error.message || 'Could not create the walk-in order.');
+    }
+  }, [flash, loadOrders]);
+
+  const handleSignOut = useCallback(async () => {
+    await logout().catch(() => {});
     navigate('/login');
   }, [navigate]);
 
-  const handleNotificationRead = useCallback(notif => {
-    markRead(notif.id);
-  }, []);
+  const handleNotificationRead = useCallback(async notif => {
+    try { await markStaffNotificationRead(notif.id); await loadNotifications(); }
+    catch (error) { flash(error.message); }
+  }, [flash, loadNotifications]);
 
-  const handleMarkAllRead = useCallback(() => {
-    markAllRead();
-  }, []);
+  const handleMarkAllRead = useCallback(async () => {
+    try { await markAllStaffNotificationsRead(); await loadNotifications(); }
+    catch (error) { flash(error.message); }
+  }, [flash, loadNotifications]);
 
   const unreadCount = notifications.filter(n => n.unread).length;
 
@@ -241,21 +206,18 @@ export default function StaffLayoutNew() {
     notifications,
     unreadCount,
     go,
-    setSelected,
+    setSelected: selectOrder,
     updateOrder,
     openWalkIn,
     onNotificationRead: handleNotificationRead,
     onMarkAllRead: handleMarkAllRead,
     onNewOrderForCustomer: customer => openWalkIn(customer),
+    onPickupRedeemed: loadOrders,
     me,
   };
 
-  // Get initials for avatar
-  const getInitials = (name) => {
-    const parts = name.trim().split(/\s+/);
-    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-    return parts[0]?.[0]?.toUpperCase() || '?';
-  };
+  if (!me || (me.role !== 'staff' && me.role !== 'owner')) return <Navigate to="/login" replace />;
+  if (!pages[routeSection]) return <Navigate to="/staff/dashboard" replace />;
 
   return (
     <div className="staff-portal-layout">
@@ -608,9 +570,19 @@ export default function StaffLayoutNew() {
 
         {/* Page Content */}
         <div>
-          <Page {...sharedProps} />
+          {dataLoading ? <div role="status" style={{ padding: '32px', color: colors.textMuted }}>Loading staff workspace…</div> : <Page {...sharedProps} />}
         </div>
       </main>
+
+      {/* Order detail drawer */}
+      {showWalkIn && (
+        <WalkInBooking
+          services={services}
+          initialCustomer={walkInCustomer}
+          onClose={() => { setShowWalkIn(false); setWalkInCustomer(null); }}
+          onCreate={handleCreateWalkIn}
+        />
+      )}
 
       {/* Order detail drawer */}
       {selected && (
@@ -618,24 +590,16 @@ export default function StaffLayoutNew() {
           order={selected}
           services={services}
           onClose={() => setSelected(null)}
-          onUpdate={(id, changes) => {
-            updateOrder(id, changes);
-            const updated = getOrders().find(o => o.id === id);
-            if (updated) setSelected(updated);
+          onUpdate={async (id, changes) => {
+            const result = await updateOrder(id, changes);
+            if (!result.ok) return result;
+            try { setSelected(await getStaffOrder(id)); }
+            catch (error) { flash(error.message); }
+            return result;
           }}
           flash={flash}
         />
       )}
-
-      {/* Walk-in booking modal - REMOVED */}
-      {/* {showWalkIn && (
-        <WalkInBooking
-          initialCustomer={walkInCustomer}
-          services={services}
-          onClose={() => { setShowWalkIn(false); setWalkInCustomer(null); }}
-          onCreate={handleCreateWalkIn}
-        />
-      )} */}
 
       {/* Toast notification */}
       {notice && (

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { StatusPill } from './StaffUi';
 import Icon from './Icon';
 
@@ -64,9 +64,9 @@ export default function OrderManage({ order, onClose, onUpdate, flash }) {
   }
 
   /* ── Accept ── */
-  function handleAccept() {
-    onUpdate(order.id, { acceptIt: true });
-    flash('Order accepted.');
+  async function handleAccept() {
+    const result = await onUpdate(order.id, { acceptIt: true });
+    if (!result?.ok) return;
     onClose();
   }
 

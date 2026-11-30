@@ -1,102 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import {
-  CalendarCheck,
-  Scale,
-  PackageCheck,
-  Wallet,
-  RefreshCw,
-  Bell,
-} from "lucide-react";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import NotificationFilters from "../../components/notifications/NotificationFilters.jsx";
 import NotificationGroup from "../../components/notifications/NotificationGroup.jsx";
 import EmptyState from "../../components/notifications/EmptyState.jsx";
-
-// Sample notification data with proper structure
-const initialNotifications = [
-  {
-    id: 1,
-    type: "booking",
-    title: "Booking Submitted",
-    message: "Your booking #LG-1001 has been submitted and is awaiting owner approval.",
-    createdAt: new Date(Date.now() - 2 * 60 * 1000), // 2 minutes ago
-    isRead: false,
-    actionLabel: "View booking",
-    actionLink: "/orders/LG-1001",
-    orderId: "#LG-1001",
-  },
-  {
-    id: 2,
-    type: "order",
-    title: "Laundry Weighed",
-    message: "Your estimated weight was 6 kg. Our staff measured your laundry at 6.5 kg. Updated total: ₱325.",
-    createdAt: new Date(Date.now() - 5 * 60 * 1000), // 5 minutes ago
-    isRead: false,
-    actionLabel: "View order",
-    actionLink: "/orders/LAU-2026-0158",
-    orderId: "#LAU-2026-0158",
-    amount: "₱325",
-  },
-  {
-    id: 3,
-    type: "order",
-    title: "Laundry Ready for Pickup",
-    message: "Your order #LAU-2026-0158 is ready for pickup at our store.",
-    createdAt: new Date(Date.now() - 25 * 60 * 1000), // 25 minutes ago
-    isRead: false,
-    actionLabel: "View order",
-    actionLink: "/orders/LAU-2026-0158",
-    orderId: "#LAU-2026-0158",
-  },
-  {
-    id: 4,
-    type: "payment",
-    title: "Payment Recorded",
-    message: "Your payment of ₱200 has been recorded for order #LAU-2026-0158.",
-    createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000), // 3 hours ago
-    isRead: true,
-    actionLabel: "View receipt",
-    actionLink: "/payment/LAU-2026-0158",
-    orderId: "#LAU-2026-0158",
-    amount: "₱200",
-  },
-  {
-    id: 5,
-    type: "order",
-    title: "Order Status Updated",
-    message: "Your laundry is currently being dried.",
-    createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000), // 5 hours ago
-    isRead: true,
-    actionLabel: "View order",
-    actionLink: "/orders/LG-2001",
-    orderId: "#LG-2001",
-  },
-  {
-    id: 6,
-    type: "payment",
-    title: "Payment Reminder",
-    message: "Order #LG-2001 has a remaining balance of ₱180. Please pay upon pickup.",
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
-    isRead: true,
-    actionLabel: "View order",
-    actionLink: "/orders/LG-2001",
-    orderId: "#LG-2001",
-    amount: "₱180",
-  },
-  {
-    id: 7,
-    type: "booking",
-    title: "Booking Approved",
-    message: "Your booking #LG-1002 has been approved. We will contact you for pickup scheduling.",
-    createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000), // 4 days ago
-    isRead: true,
-    actionLabel: "View booking",
-    actionLink: "/orders/LG-1002",
-    orderId: "#LG-1002",
-  },
-];
+import { getMyNotifications, markStaffNotificationRead, markAllStaffNotificationsRead } from "../../services/staffService.js";
 
 // Group notifications by time period
 const groupNotificationsByDate = (notifications) => {
@@ -135,8 +44,19 @@ const groupNotificationsByDate = (notifications) => {
 
 export default function Alerts() {
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
+
+  useEffect(() => {
+    let active = true;
+    getMyNotifications()
+      .then((items) => { if (active) setNotifications(items); })
+      .catch((requestError) => { if (active) setError(requestError.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.isRead).length,
@@ -144,7 +64,7 @@ export default function Alerts() {
   );
 
   const filteredNotifications = useMemo(() => {
-    let filtered = notifications;
+    let filtered;
 
     switch (activeFilter) {
       case "Unread":
@@ -171,14 +91,18 @@ export default function Alerts() {
     [filteredNotifications]
   );
 
-  const markAsRead = (id) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
+  const markAsRead = async (id) => {
+    try {
+      await markStaffNotificationRead(id);
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+    } catch (requestError) { setError(requestError.message); }
   };
 
-  const markAllAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+  const markAllAsRead = async () => {
+    try {
+      await markAllStaffNotificationsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    } catch (requestError) { setError(requestError.message); }
   };
 
   const handleNotificationClick = (notification) => {
@@ -231,6 +155,8 @@ export default function Alerts() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
+        {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {loading && <p role="status" className="mb-4 text-sm text-slate-600">Loading notifications…</p>}
         {/* Filter Tabs */}
         <NotificationFilters
           activeFilter={activeFilter}

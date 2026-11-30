@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Table, TableButton, StatusTag, Card } from '../../components/shared';
+import { Table, TableButton, StatusTag } from '../../components/shared';
 import { colors, typography } from '../../theme/tokens';
-import { Edit, Eye, Trash2 } from 'lucide-react';
+import { Eye } from 'lucide-react';
 
 /**
  * Orders Page (Queue)
@@ -11,9 +11,22 @@ import { Edit, Eye, Trash2 } from 'lucide-react';
  * Table with quick status actions using TableButton component
  */
 
-export default function QueueNew({ orders = [], setSelected, pendingCount = 0 }) {
+export default function QueueNew({ orders = [], setSelected, updateOrder }) {
   const [activeTab, setActiveTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [acceptingOrderId, setAcceptingOrderId] = useState(null);
+
+  async function handleAccept(orderId, event) {
+    event.stopPropagation();
+    if (!updateOrder || acceptingOrderId) return;
+
+    setAcceptingOrderId(orderId);
+    try {
+      await updateOrder(orderId, { acceptIt: true });
+    } finally {
+      setAcceptingOrderId(null);
+    }
+  }
 
   const tabs = [
     { key: 'all', label: 'All', count: orders.length },
@@ -107,12 +120,12 @@ export default function QueueNew({ orders = [], setSelected, pendingCount = 0 })
           {row.status === 'Pending Approval' && (
             <TableButton 
               variant="primary"
+              disabled={acceptingOrderId !== null}
               onClick={(e) => {
-                e.stopPropagation();
-                console.log('Accept order:', row.id);
+                handleAccept(row.id, e);
               }}
             >
-              Accept
+              {acceptingOrderId === row.id ? 'Accepting…' : 'Accept'}
             </TableButton>
           )}
           {row.status === 'Ready for Pickup' && (

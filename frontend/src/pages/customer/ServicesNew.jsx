@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import {
@@ -16,6 +16,7 @@ import {
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import AnimatedIcon from "../../components/AnimatedIcon.jsx";
 import { SERVICES_DATA, getServiceCoverImage } from "../../data/services.js";
+import { getServiceCatalog } from "../../services/orderService.js";
 import "./ServicesNew.css";
 
 const ICON_MAP = {
@@ -24,17 +25,6 @@ const ICON_MAP = {
   "heavy-laundry": BedDouble,
   "comforter-curtains": BedDouble,
 };
-
-const SERVICES = SERVICES_DATA.filter((service) => service.active).map(
-  (service) => ({
-    ...service,
-    icon: ICON_MAP[service.id] || Sparkles,
-    price: service.pricePerKg,
-    priceLabel: `₱${service.pricePerKg}/kg`,
-    image: getServiceCoverImage(service),
-    imageAlt: `${service.name} service`,
-  })
-);
 
 const PROCESS_STEPS = [
   { label: "Book", icon: CalendarCheck2 },
@@ -133,6 +123,42 @@ function ServiceCard({ service, index, navigate }) {
 
 export default function ServicesNew() {
   const navigate = useNavigate();
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    getServiceCatalog()
+      .then((items) => {
+        if (!active) return;
+        setServices(items.map((item) => {
+          const visual = SERVICES_DATA.find((service) => service.id === item.code) || {};
+          const service = {
+            ...visual,
+            id: item.code,
+            name: item.name,
+            description: item.description || visual.description || "Laundry care from LaundryGo.",
+            pricePerKg: Number(item.pricePerKg),
+            turnaround: item.turnaroundHours ? `${item.turnaroundHours} hours` : "Confirm at booking",
+            active: true,
+          };
+          return {
+            ...service,
+            icon: ICON_MAP[item.code] || Sparkles,
+            price: service.pricePerKg,
+            priceLabel: `₱${service.pricePerKg}/kg`,
+            image: getServiceCoverImage(service),
+            imageAlt: `${service.name} service`,
+            included: service.included || ["Professional laundry care", "Packed and ready for pickup"],
+            minWeight: service.minWeight || 3,
+          };
+        }));
+      })
+      .catch((loadError) => { if (active) setError(loadError.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   return (
     <CustomerLayout>
@@ -155,7 +181,10 @@ export default function ServicesNew() {
 
         <main className="services-page__content">
           <section className="services-grid" aria-label="Laundry services">
-            {SERVICES.map((service, index) => (
+            {loading && <p role="status">Loading current services…</p>}
+            {error && <p role="alert" className="services-pricing-note">{error}</p>}
+            {!loading && !error && services.length === 0 && <p>No services are currently available.</p>}
+            {services.map((service, index) => (
               <ServiceCard
                 key={service.id}
                 service={service}

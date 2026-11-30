@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Icon from './Icon';
 
 /**
@@ -53,6 +53,7 @@ export default function WalkInBooking({ onClose, onCreate, initialCustomer, serv
   });
   const [touched,   setTouched]   = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [busy,      setBusy]      = useState(false);
 
   const errors   = validate(form);
   const showErr  = field => (touched[field] || submitted) && errors[field];
@@ -63,20 +64,26 @@ export default function WalkInBooking({ onClose, onCreate, initialCustomer, serv
   const pricePerKg      = selectedService?.pricePerKg || 0;
   const estimatedTotal  = Math.round((Number(form.weight) || 0) * pricePerKg * 100) / 100;
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
+    if (busy) return;
     setSubmitted(true);
     if (Object.keys(errors).length) return;
 
-    onCreate({
-      name:          form.customer.trim(),
-      contact:       form.contact.replace(/\s/g, ''),
-      service:       selectedService?.name || '',
-      serviceId:     form.serviceId,
-      weight:        Number(form.weight),
-      paymentMethod: form.payment,
-      notes:         form.notes.trim(),
-    });
+    setBusy(true);
+    try {
+      await onCreate({
+        name:          form.customer.trim(),
+        contact:       form.contact.replace(/\s/g, ''),
+        service:       selectedService?.name || '',
+        serviceId:     form.serviceId,
+        weight:        Number(form.weight),
+        paymentMethod: form.payment,
+        notes:         form.notes.trim(),
+      });
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -201,8 +208,8 @@ export default function WalkInBooking({ onClose, onCreate, initialCustomer, serv
             <button type="button" className="button button-secondary" onClick={onClose}>
               Cancel
             </button>
-            <button type="submit" className="button button-primary">
-              Create order <Icon name="arrow" size={14} />
+            <button type="submit" className="button button-primary" disabled={busy}>
+              {busy ? 'Saving…' : 'Create order'} {!busy && <Icon name="arrow" size={14} />}
             </button>
           </footer>
         </form>

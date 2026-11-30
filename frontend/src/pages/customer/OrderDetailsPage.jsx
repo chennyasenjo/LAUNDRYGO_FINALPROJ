@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   PackageCheck,
@@ -12,12 +12,11 @@ import {
   ArrowLeft,
   Bell,
   Phone,
-  MessageSquare,
   Download,
   AlertCircle,
   Check,
 } from "lucide-react";
-import { SAMPLE_ORDERS } from "../../data/sampleOrders.js";
+import { getMyOrders, getAddOnCatalog } from "../../services/orderService.js";
 import "./OrderDetailsPage.css";
 
 /* =====================================================================
@@ -41,6 +40,10 @@ const STEP_CONFIG = [
 
 // Status messages for each step
 const STATUS_MESSAGES = {
+  pending: {
+    title: "Your booking is awaiting approval",
+    message: "We will update you when the shop confirms your booking.",
+  },
   received: {
     title: "Your laundry has been received",
     message: "We will weigh it and confirm the final price soon.",
@@ -73,16 +76,17 @@ const STATUS_MESSAGES = {
     title: "Order completed",
     message: "Thank you for choosing LaundryGo!",
   },
+  rejected: {
+    title: "This booking was declined",
+    message: "Please contact the shop if you need help with this booking.",
+  },
 };
 
-// Navigation items (kept from original)
-const navItems = [
-  { label: "Home", path: "/dashboard" },
-  { label: "Orders", path: "/orders" },
-  { label: "Services", path: "/services" },
-  { label: "Alerts", path: "/alerts" },
-  { label: "Profile", path: "/profile" },
-];
+const STATUS_KEYS = ["received", "weighed", "paid", "washing", "drying", "folding", "ready", "released"];
+const statusKey = (status) => status === "Pending Approval" ? "pending"
+  : status === "Ready for Pickup" ? "ready"
+    : String(status || "").toLowerCase().replaceAll(" ", "_") === "rejected" ? "rejected"
+      : String(status || "").toLowerCase().replaceAll(" ", "_");
 
 function formatDateTime(timestamp) {
   const date = new Date(timestamp);
@@ -112,12 +116,65 @@ function formatEstimatedReady(timestamp) {
 export default function OrderDetailsPage() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const order = SAMPLE_ORDERS[id] || SAMPLE_ORDERS["LG-2001"];
+  const [order, setOrder] = useState(null);
+  const [loadError, setLoadError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getMyOrders(), getAddOnCatalog()])
+      .then(([items, addonCatalog]) => {
+        const item = items.find((candidate) => candidate.id === id);
+        if (!item) throw new Error("We couldn't find that order in your account.");
+        const key = statusKey(item.status);
+        const addOns = (item.addOns || []).map((name) => {
+          const catalogItem = addonCatalog.find((addon) => addon.name === name);
+          return { name, price: catalogItem?.pricePerLoad ?? 0 };
+        });
+        const payment = key === "paid" || STATUS_KEYS.indexOf(key) > 2;
+        const orderStatusIndex = STATUS_KEYS.indexOf(key);
+        const requested = item.requestedAt ? new Date(item.requestedAt) : null;
+        setOrder({
+          id: item.id,
+          service: item.service,
+          status: key,
+          currentStep: Math.max(0, orderStatusIndex),
+          isBooking: key === "pending",
+          estimatedReady: null,
+          activity: [...(item.statusHistory || [])].reverse().map((event) => ({
+            event: event.reason || `Status updated to ${event.status}`,
+            timestamp: event.changedAt,
+          })),
+          dropOffDate: requested ? requested.toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "—",
+          dropOffTime: requested ? requested.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" }) : "—",
+          bags: item.bagsCount ?? "—",
+          specialInstructions: item.notes || "",
+          estimatedWeight: item.estimatedWeightKg,
+          finalWeight: 0,
+          pricePerKg: item.estimatedWeightKg ? Number(item.estimatedTotal) / Number(item.estimatedWeightKg) : 0,
+          addOns,
+          total: Number(item.estimatedTotal || 0),
+          paymentStatus: payment ? "paid" : "unpaid",
+          paymentMethod: item.preferredPaymentMethod,
+          paymentDate: item.statusHistory?.findLast((event) => event.status === "Paid")?.changedAt || null,
+          shopName: "LaundryGo",
+          shopAddress: "Contact the shop for location details.",
+          shopHours: "Contact the shop for operating hours.",
+          shopPhone: "",
+        });
+      })
+      .catch((error) => { if (active) setLoadError(error.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [id]);
 
   const [showAllActivity, setShowAllActivity] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
 
-  const statusInfo = STATUS_MESSAGES[order.status];
+  if (loading) return <div className="order-page"><p role="status">Loading order…</p></div>;
+  if (loadError || !order) return <div className="order-page"><button type="button" className="header-back-btn" onClick={() => navigate("/orders")}>Back to orders</button><p role="alert">{loadError || "Order not found."}</p></div>;
+
+  const statusInfo = STATUS_MESSAGES[order.status] || STATUS_MESSAGES.pending;
   const StepIcon = STEP_CONFIG[order.currentStep]?.icon || PackageCheck;
 
   return (
@@ -287,8 +344,6 @@ function OrderStepper({ currentStep, steps }) {
         {steps.map((step, index) => {
           const isDone = index < currentStep;
           const isCurrent = index === currentStep;
-          const StepIcon = step.icon;
-
           return (
             <div key={step.key} className="stepper-item">
               <div className={`stepper-circle ${isDone ? "done" : ""} ${isCurrent ? "current" : ""}`}>
@@ -383,8 +438,8 @@ function PaymentSummary({
   paymentMethod,
   paymentDate,
 }) {
-  const basePrice = finalWeight * pricePerKg;
-  const addOnsTotal = addOns.reduce((sum, addon) => sum + addon.price, 0);
+  const visibleWeight = finalWeight || estimatedWeight || 0;
+  const basePrice = visibleWeight * pricePerKg;
 
   return (
     <section className="payment-card">
@@ -392,11 +447,11 @@ function PaymentSummary({
 
       <div className="payment-rows">
         <div className="payment-row">
-          <span className="payment-label">Base ({finalWeight} kg × ₱{pricePerKg}/kg)</span>
+          <span className="payment-label">{finalWeight ? "Base" : "Estimated base"} ({visibleWeight} kg × ₱{pricePerKg}/kg)</span>
           <span className="payment-value">₱{basePrice}</span>
         </div>
 
-        {estimatedWeight && finalWeight !== estimatedWeight && (
+        {finalWeight && estimatedWeight && finalWeight !== estimatedWeight && (
           <div className="weight-comparison">
             <Scale size={14} />
             <span className="weight-est">Estimated {estimatedWeight} kg</span>
@@ -423,7 +478,7 @@ function PaymentSummary({
       <div className="payment-divider" />
 
       <div className="payment-total-row">
-        <span className="payment-total-label">Total</span>
+        <span className="payment-total-label">Estimated total</span>
         <span className="payment-total-value">₱{total}</span>
       </div>
 
@@ -464,10 +519,10 @@ function HelpCard({ shopName, shopAddress, shopHours, shopPhone }) {
         <p className="help-shop-address">{shopAddress}</p>
         <p className="help-shop-hours">{shopHours}</p>
 
-        <button type="button" className="contact-btn">
+        <a className="contact-btn" href={shopPhone ? `tel:${shopPhone}` : undefined} aria-disabled={!shopPhone}>
           <Phone size={16} />
           Contact shop
-        </button>
+        </a>
 
         <button type="button" className="report-link">
           Report a problem
