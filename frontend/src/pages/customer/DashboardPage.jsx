@@ -3,9 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
-import { getOrders, getServices, FLOW, peso } from "../../services/adminService.js";
+import { getServices, FLOW, peso } from "../../services/adminService.js";
 import { getCustomerOrders, getLoyaltyProgress } from "../../services/customerPortalData.js";
 import useCustomerSession from "../../hooks/useCustomerSession.js";
+import useCustomerOrders from "../../hooks/useCustomerOrders.js";
+import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
 import { getServicePicture, useStore } from "../admin/AdminUI.jsx";
 import "./DashboardPage.css";
 
@@ -35,43 +37,55 @@ const SERVICE_ICONS = {
   "comforter-curtains": "blanket",
 };
 
-// Sample promo data - 4 slides with full visual treatment
-const PROMOS = [
-  {
-    id: "weekly-wash-deal",
-    headline: "Weekly Wash Deal",
-    description: "Get 10% OFF on Wash-Dry-Fold services",
-    validUntil: "2026-12-31",
-    validFrom: "2026-11-30",
-    coverImage: "/images/hero-commercial-laundry.jpg",
-    accent: "#25A9BA",
-    badge: "WEEKLY WASH DEAL",
-    sticker: { text: "10% OFF" },
-  },
-];
-
-// Sample shop data
-const SHOP_INFO = {
-  name: "LaundryGo Central",
-  address: "Danao, Balud, Dalaguete, Cebu",
-  hours: {
-    monday: "8:00 AM - 8:00 PM",
-    tuesday: "8:00 AM - 8:00 PM",
-    wednesday: "8:00 AM - 8:00 PM",
-    thursday: "8:00 AM - 8:00 PM",
-    friday: "8:00 AM - 8:00 PM",
-    saturday: "8:00 AM - 8:00 PM",
-    sunday: "Closed",
-  },
-  todayHours: "8:00 AM - 8:00 PM",
-  isOpen: true,
-};
-
 function getGreeting() {
   const hour = new Date().getHours();
   if (hour < 12) return "Good morning";
   if (hour < 18) return "Good afternoon";
   return "Good evening";
+}
+
+function toPromo(promotion, coverUrl) {
+  const discount = Number(promotion.discountPercent);
+  return {
+    id: "shop-promotion",
+    headline: promotion.title,
+    description: promotion.description || `${discount}% off`,
+    validFrom: promotion.startsOn,
+    validUntil: promotion.endsOn,
+    coverImage: coverUrl || "",
+    accent: "#25A9BA",
+    badge: promotion.title.toUpperCase(),
+    sticker: { text: `${discount}% OFF` },
+  };
+}
+
+function toShopInfo(settings) {
+  if (!settings) return { name: "", address: "", todayHours: "Hours unavailable", isOpen: false, notice: "" };
+  const shopNow = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Manila" }));
+  const dayName = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][shopNow.getDay()];
+  const today = settings.schedule?.find((day) => day.day === dayName);
+  const formatTime = (value) => {
+    if (!value) return "";
+    const [hour, minute] = value.split(":").map(Number);
+    return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`;
+  };
+  const todayHours = !today
+    ? "Hours unavailable"
+    : today.isClosed ? "Closed today" : `${formatTime(today.opensAt)} - ${formatTime(today.closesAt)}`;
+  const now = shopNow;
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const opensAt = today?.opensAt?.split(":").map(Number) || [];
+  const closesAt = today?.closesAt?.split(":").map(Number) || [];
+  const isOpen = Boolean(settings.acceptingBookings && today && !today.isClosed
+    && nowMinutes >= opensAt[0] * 60 + opensAt[1]
+    && nowMinutes < closesAt[0] * 60 + closesAt[1]);
+  return {
+    name: settings.businessName || "",
+    address: settings.address || settings.location || "",
+    todayHours,
+    isOpen,
+    notice: settings.shopNotice || "",
+  };
 }
 
 // Select the order to highlight (priority: ready, in-progress, pending)
@@ -128,29 +142,12 @@ function toCustomerOrder(order) {
   };
 }
 
-// Check if promo is active (startDate <= today <= endDate)
-function isPromoActive(promo) {
-  const now = new Date();
-  now.setHours(0, 0, 0, 0); // Start of today
-  
-  const start = new Date(promo.validFrom);
-  start.setHours(0, 0, 0, 0);
-  
-  const end = new Date(promo.validUntil);
-  end.setHours(23, 59, 59, 999); // End of day
-  
-  // End date must be later than or equal to start date
-  if (end < start) return false;
-  
-  // Check if current date is within range
-  return now >= start && now <= end;
-}
-
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const storedOrders = useStore(getOrders);
   const services = useStore(getServices).filter(service => service.active);
   const { customer } = useCustomerSession();
+  const { orders: storedOrders } = useCustomerOrders(customer);
+  const { settings: shopSettings, error: shopSettingsError } = usePublicShopSettings();
   const user = {
     name: customer?.name || "",
     address: customer?.address || "",
@@ -161,9 +158,12 @@ export default function DashboardPage() {
   const customerOrders = ownedOrders
     .filter(order => order.status !== "Rejected")
     .map(toCustomerOrder);
-  const loyaltyProgress = getLoyaltyProgress(ownedOrders);
+  const loyaltyProgress = getLoyaltyProgress(ownedOrders, shopSettings?.loyalty);
   const focusOrder = selectFocusOrder(customerOrders);
-  const activePromos = PROMOS.filter(isPromoActive);
+  const activePromos = shopSettings?.activePromotion
+    ? [toPromo(shopSettings.activePromotion, shopSettings.coverUrl)]
+    : [];
+  const shopInfo = toShopInfo(shopSettings);
   
   const otherOrders = customerOrders
     .filter(order => order.status !== "released")
@@ -225,10 +225,10 @@ export default function DashboardPage() {
 
             <aside className="dashboard-right-stack">
               <LoyaltyCard progress={loyaltyProgress} />
-              <ShopInfoCard shop={SHOP_INFO} />
+              <ShopInfoCard shop={shopInfo} settingsError={shopSettingsError} />
               <PreparationTips />
               <PickupSteps />
-              <HelpCard shop={SHOP_INFO} />
+              <HelpCard shop={shopInfo} />
             </aside>
           </div>
         </div>
@@ -303,7 +303,7 @@ function PromoCarousel({ promos, onBook }) {
   const prefersReducedMotion = typeof window !== "undefined"
     && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   
-  const activePromos = promos.filter(isPromoActive);
+  const activePromos = promos;
   const hasPromos = activePromos.length > 0;
   const displayPromos = hasPromos ? activePromos : [];
   const hasMultiple = displayPromos.length > 1;
@@ -673,19 +673,24 @@ function LoyaltyCard({ progress }) {
   return (
     <section className="loyalty-card">
       <h2 className="loyalty-title">Loyalty rewards</h2>
-      <p className="loyalty-message">
-        {progress.current} of {progress.target} orders completed
-      </p>
+      {progress.enabled ? (
+        <>
+          <p className="loyalty-message">
+            {progress.current} of {progress.target} orders completed
+          </p>
+          <p className="loyalty-reward">{progress.reward}</p>
+        </>
+      ) : <p className="loyalty-message">The loyalty program is currently unavailable.</p>}
     </section>
   );
 }
 
-function ShopInfoCard({ shop }) {
+function ShopInfoCard({ shop, settingsError }) {
   return (
     <section className="shop-info-card">
       <div className="shop-info-header">
         <span className="shop-info-icon"><PictureIcon name="map-pin" size={28} /></span>
-        <h2 className="shop-info-title">{shop.name}</h2>
+        <h2 className="shop-info-title">{shop.name || "Shop information"}</h2>
       </div>
       <p className="shop-info-hours">
         <span>{shop.todayHours}</span>
@@ -694,7 +699,9 @@ function ShopInfoCard({ shop }) {
           {shop.isOpen ? "Open now" : "Closed"}
         </span>
       </p>
-      <p className="shop-info-address">{shop.address}</p>
+      {shop.address && <p className="shop-info-address">{shop.address}</p>}
+      {shop.notice && <p className="shop-info-notice">{shop.notice}</p>}
+      {settingsError && <p className="shop-info-error" role="status">Shop information could not be refreshed.</p>}
     </section>
   );
 }
@@ -759,7 +766,7 @@ function HelpCard({ shop }) {
   return (
     <aside className="dashboard-help-card">
       <span className="dashboard-help-icon"><PictureIcon name="phone" size={26} /></span>
-      <div><h2>Need Help?</h2><p>For questions about your laundry, ask the team at the store in {shop.address}.</p></div>
+      <div><h2>Need Help?</h2><p>For questions about your laundry, ask the team at {shop.address || "the shop"}.</p></div>
     </aside>
   );
 }

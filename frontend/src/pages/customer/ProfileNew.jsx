@@ -4,13 +4,14 @@ import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
 import useCustomerSession from "../../hooks/useCustomerSession.js";
+import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
 import {
   getAvailablePaymentMethods,
   getCustomerOrders,
   getLoyaltyProgress,
   getStatusColors,
 } from "../../services/customerPortalData.js";
-import { getOrders, getSettings, peso } from "../../services/adminService.js";
+import { getOrders, peso } from "../../services/adminService.js";
 import { updateCurrentCustomerProfile } from "../../services/authService.js";
 import { useStore } from "../admin/AdminUI.jsx";
 
@@ -82,7 +83,7 @@ function ToggleRow({ title, description, checked, onChange }) {
 export default function ProfileNew() {
   const { customer, loading, error: loadError } = useCustomerSession();
   const allOrders = useStore(getOrders);
-  const settings = useStore(getSettings);
+  const { settings, error: settingsError } = usePublicShopSettings();
 
   if (loading) {
     return (
@@ -104,10 +105,10 @@ export default function ProfileNew() {
     );
   }
 
-  return <ProfileEditor customer={customer} allOrders={allOrders} settings={settings} />;
+  return <ProfileEditor customer={customer} allOrders={allOrders} settings={settings} settingsError={settingsError} />;
 }
 
-function ProfileEditor({ customer, allOrders, settings }) {
+function ProfileEditor({ customer, allOrders, settings, settingsError }) {
   const navigate = useNavigate();
   const [formData, setFormData] = useState(() => formFromCustomer(customer));
   const [savedForm, setSavedForm] = useState(() => formFromCustomer(customer));
@@ -128,7 +129,7 @@ function ProfileEditor({ customer, allOrders, settings }) {
   }, [formData]);
 
   const orders = useMemo(() => getCustomerOrders(allOrders, customer), [allOrders, customer]);
-  const loyalty = getLoyaltyProgress(orders);
+  const loyalty = getLoyaltyProgress(orders, settings?.loyalty);
   const availablePayments = getAvailablePaymentMethods(settings);
   const validSavedPayment = availablePayments.some((method) => method.id === formData?.defaultPaymentMethod);
   const recentOrders = orders.slice(0, 3);
@@ -178,6 +179,7 @@ function ProfileEditor({ customer, allOrders, settings }) {
     setSaving(true);
     const result = updateCurrentCustomerProfile({
       name: formData.name,
+      email: formData.email,
       phone: normalizedPhone(formData.phone),
       address: formData.address,
       preferences: {
@@ -424,11 +426,17 @@ function ProfileEditor({ customer, allOrders, settings }) {
               <aside className="portal-profile__side">
                 <section className="portal-profile__highlight">
                   <div className="profile-highlight-title"><span aria-hidden="true" />Loyalty rewards</div>
-                  <p>{loyalty.current} of {loyalty.target} orders</p>
-                  <div className="profile-loyalty-track">
-                    <span style={{ width: `${(loyalty.current / loyalty.target) * 100}%` }} />
-                  </div>
-                  {loyalty.isUnlocked && <p className="profile-reward-ready">You’ve unlocked a reward.</p>}
+                  {loyalty.enabled ? (
+                    <>
+                      <p>{loyalty.current} of {loyalty.target} orders</p>
+                      <div className="profile-loyalty-track">
+                        <span style={{ width: `${(loyalty.current / loyalty.target) * 100}%` }} />
+                      </div>
+                      <p>{loyalty.reward}</p>
+                      {loyalty.isUnlocked && <p className="profile-reward-ready">You’ve unlocked: {loyalty.reward}.</p>}
+                    </>
+                  ) : <p>The loyalty program is currently unavailable.</p>}
+                  {settingsError && <p className="profile-page-state--error" role="status">Shop rewards could not be refreshed.</p>}
                 </section>
 
                 <section className="portal-profile__card profile-more-card">

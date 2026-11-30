@@ -213,10 +213,14 @@ export default function StaffLayoutNew() {
     setShowWalkIn(true);
   }, []);
 
-  const handleSignOut = useCallback(() => {
-    logout();
-    navigate('/login');
-  }, [navigate]);
+  const handleSignOut = useCallback(async () => {
+    try {
+      await logout();
+      navigate('/login');
+    } catch (error) {
+      flash(error.message || 'Unable to sign out from the server.');
+    }
+  }, [flash, navigate]);
 
   /* Notification field fix: service stores `read` not `unread` */
   const unreadCount = notifications.filter(n => !n.read).length;

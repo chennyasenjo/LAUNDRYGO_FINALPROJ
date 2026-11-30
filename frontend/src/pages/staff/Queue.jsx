@@ -118,10 +118,14 @@ export default function Queue({ orders = [], setSelected, openWalkIn, go, update
   }, [orders, query, filter, paymentFilter, sort]);
   const visible = filtered.slice(0, limit);
 
-  function advance(order, target) {
-    const result = updateOrder(order.id, { advanceIt: true });
-    if (result?.ok) flash(`Order moved to ${target}.`);
-    else flash(result?.error || 'The order could not be updated.');
+  async function advance(order, target) {
+    try {
+      const result = await updateOrder(order.id, { advanceIt: true });
+      if (result?.ok) flash(`Order moved to ${target}.`);
+      else flash(result?.error || 'The order could not be updated.');
+    } catch (error) {
+      flash(error.message || 'The order could not be updated.');
+    }
   }
 
   function resetLimit() {

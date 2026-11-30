@@ -8,9 +8,14 @@ public sealed record StaffOrderListItem(
     string Status,
     decimal EstimatedWeightKg,
     decimal? ActualWeightKg,
+    decimal PricePerKg,
     decimal EstimatedTotal,
+    decimal? FinalTotal,
+    bool IsPaid,
+    string PreferredPaymentMethod,
     DateTimeOffset? RequestedAt,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ReleasedAt);
 
 public sealed record StaffOrderPage(
     IReadOnlyList<StaffOrderListItem> Orders,
@@ -59,7 +64,19 @@ public sealed record StaffPaymentItem(
 public sealed record RejectOrderRequest(string? Reason);
 public sealed record RecordWeightRequest(decimal WeightKg);
 public sealed record ConfirmPaymentRequest(string? Method, string? Reference);
+public sealed record UpdateServicePriceRequest(decimal PricePerKg);
 public sealed record RedeemPickupRequest(string? Token);
+public sealed record VerifyPickupRequest(string? Token);
+public sealed record PickupVerificationResponse(
+    string OrderCode,
+    string CustomerName,
+    string Service,
+    decimal EstimatedWeightKg,
+    decimal? ActualWeightKg,
+    decimal? FinalTotal,
+    string Status,
+    bool IsPaid,
+    DateTimeOffset ExpiresAt);
 
 public sealed record StaffOrderActionResponse(
     string OrderCode,

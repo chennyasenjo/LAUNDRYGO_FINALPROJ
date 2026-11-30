@@ -2229,3 +2229,15 @@ a:focus-visible {
     font-size: 14px;
   }
 }
+.dashboard-page .loyalty-reward,
+.dashboard-page .shop-info-notice {
+  margin: 8px 0 0;
+  color: #0f766e;
+  font-size: 13px;
+  font-weight: 600;
+}
+.dashboard-page .shop-info-error {
+  margin: 8px 0 0;
+  color: #9a3412;
+  font-size: 12px;
+}

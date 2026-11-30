@@ -129,6 +129,7 @@ public static partial class AuthEndpoints
         };
         if (user.Email is not null) claims.Add(new Claim(ClaimTypes.Email, user.Email));
         if (user.Phone is not null) claims.Add(new Claim(ClaimTypes.MobilePhone, user.Phone));
+        if (user.Address is not null) claims.Add(new Claim(ClaimTypes.StreetAddress, user.Address));
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         var properties = new AuthenticationProperties
@@ -170,7 +171,8 @@ public static partial class AuthEndpoints
             name,
             principal.FindFirstValue(ClaimTypes.Email),
             principal.FindFirstValue(ClaimTypes.MobilePhone),
-            role));
+            role,
+            principal.FindFirstValue(ClaimTypes.StreetAddress)));
     }
 
     private static async Task<IResult> LogoutAsync(
@@ -200,7 +202,7 @@ public static partial class AuthEndpoints
         Results.Json(new { error = "Invalid email/phone or password." }, statusCode: StatusCodes.Status401Unauthorized);
 
     private static AuthUserResponse ToResponse(User user, string role) =>
-        new(user.UserId, user.FullName, user.Email, user.Phone, role);
+        new(user.UserId, user.FullName, user.Email, user.Phone, role, user.Address);
 
     private static Dictionary<string, string[]> ValidateRegistration(RegisterRequest request)
     {

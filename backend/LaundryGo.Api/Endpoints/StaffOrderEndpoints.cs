@@ -37,7 +37,10 @@ public static class StaffOrderEndpoints
         staff.MapPost("/orders/{orderCode}/weight", RecordWeightAsync);
         staff.MapPost("/orders/{orderCode}/confirm-payment", ConfirmPaymentAsync);
         staff.MapPost("/orders/{orderCode}/advance", AdvanceOrderAsync);
+        staff.MapPost("/pickup/verify", VerifyPickupAsync);
         staff.MapPost("/pickup/redeem", RedeemPickupAsync);
+        staff.MapPatch("/services/{serviceId:int}", UpdateServicePriceAsync);
+        staff.MapGet("/reports/summary", GetReportsSummaryAsync);
         return endpoints;
     }
 
@@ -83,9 +86,16 @@ public static class StaffOrderEndpoints
                 order.Status.Name,
                 order.EstimatedWeightKg,
                 order.ActualWeightKg,
+                order.PricePerKgSnapshot,
                 order.PricePerKgSnapshot * order.EstimatedWeightKg + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+                order.ActualWeightKg == null
+                    ? (decimal?)null
+                    : order.PricePerKgSnapshot * order.ActualWeightKg.Value + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+                order.Payments.Any(payment => payment.Status == "confirmed"),
+                order.PreferredPaymentMethod,
                 order.RequestedAt,
-                order.CreatedAt))
+                order.CreatedAt,
+                order.ReleasedAt))
             .ToListAsync(cancellationToken);
 
         return Results.Ok(new StaffOrderPage(orders, page, pageSize, count));
@@ -126,6 +136,9 @@ public static class StaffOrderEndpoints
         LaundryGoDbContext db,
         CancellationToken cancellationToken)
     {
+        var permissionError = await RequirePermissionAsync(principal, db, "approveOrders", cancellationToken);
+        if (permissionError is not null) return permissionError;
+
         var order = await GetTrackedOrderAsync(db, orderCode, cancellationToken);
         if (order is null) return Results.NotFound(new { error = "Order not found." });
         if (order.Status.Code != "pending_approval")
@@ -150,6 +163,9 @@ public static class StaffOrderEndpoints
         LaundryGoDbContext db,
         CancellationToken cancellationToken)
     {
+        var permissionError = await RequirePermissionAsync(principal, db, "approveOrders", cancellationToken);
+        if (permissionError is not null) return permissionError;
+
         var reason = request.Reason?.Trim();
         if (string.IsNullOrWhiteSpace(reason) || reason.Length < 8 || reason.Length > 500)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["reason"] = ["Provide a rejection reason between 8 and 500 characters."] });
@@ -207,6 +223,9 @@ public static class StaffOrderEndpoints
         LaundryGoDbContext db,
         CancellationToken cancellationToken)
     {
+        var permissionError = await RequirePermissionAsync(principal, db, "confirmPayments", cancellationToken);
+        if (permissionError is not null) return permissionError;
+
         var method = NormalizePaymentMethod(request.Method);
         if (method is null)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["method"] = ["Choose Cash, GCash, or Maya."] });
@@ -253,6 +272,70 @@ public static class StaffOrderEndpoints
         }
 
         return Results.Ok(ActionResponse(order, "Payment confirmed.", finalTotal));
+    }
+
+    private static async Task<IResult> UpdateServicePriceAsync(
+        int serviceId,
+        UpdateServicePriceRequest request,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var permissionError = await RequirePermissionAsync(principal, db, "editServicePrices", cancellationToken);
+        if (permissionError is not null) return permissionError;
+        if (request.PricePerKg <= 0 || request.PricePerKg > 10000)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["pricePerKg"] = ["Enter a price greater than 0 and no more than 10000."] });
+
+        var service = await db.Services.SingleOrDefaultAsync(item => item.ServiceId == serviceId, cancellationToken);
+        if (service is null) return Results.NotFound(new { error = "Service not found." });
+
+        var actorId = GetActorId(principal);
+        var oldPrice = service.PricePerKg;
+        var now = DateTimeOffset.UtcNow;
+        service.PricePerKg = decimal.Round(request.PricePerKg, 2, MidpointRounding.AwayFromZero);
+        service.UpdatedAt = now;
+        db.AuditLogs.Add(new AuditLog
+        {
+            ActorUserId = actorId,
+            ActionCode = "service.price_updated",
+            EntityType = "Service",
+            EntityId = service.ServiceId.ToString(),
+            BeforeJson = JsonSerializer.Serialize(new { pricePerKg = oldPrice }),
+            AfterJson = JsonSerializer.Serialize(new { pricePerKg = service.PricePerKg }),
+            CreatedAt = now,
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.Ok(new { serviceId, service.PricePerKg });
+    }
+
+    private static async Task<IResult> GetReportsSummaryAsync(
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var permissionError = await RequirePermissionAsync(principal, db, "viewReports", cancellationToken);
+        if (permissionError is not null) return permissionError;
+
+        var orderCount = await db.Orders.CountAsync(cancellationToken);
+        var releasedCount = await db.Orders.CountAsync(order => order.Status.Code == "released", cancellationToken);
+        var confirmedRevenue = await db.Payments
+            .Where(payment => payment.Status == "confirmed")
+            .SumAsync(payment => (decimal?)payment.Amount, cancellationToken) ?? 0;
+        return Results.Ok(new { orderCount, releasedCount, confirmedRevenue });
+    }
+
+    private static async Task<IResult?> RequirePermissionAsync(
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        string permission,
+        CancellationToken cancellationToken)
+    {
+        if (principal.IsInRole("owner")) return null;
+        if (await ShopSettingsEndpoints.IsStaffPermissionEnabledAsync(db, permission, cancellationToken))
+            return null;
+        return Results.Problem(
+            "Your account does not have permission to perform this action.",
+            statusCode: StatusCodes.Status403Forbidden);
     }
 
     private static async Task<IResult> AdvanceOrderAsync(
@@ -375,6 +458,51 @@ public static class StaffOrderEndpoints
         if (!await SaveAndCommitAsync(db, transaction, cancellationToken))
             return Results.Conflict(new { error = "The order changed while you were processing it. Refresh and try again." });
         return Results.Ok(new PickupRedeemResponse(order.OrderCode, released.Name, order.CustomerNameSnapshot, now));
+    }
+
+    private static async Task<IResult> VerifyPickupAsync(
+        VerifyPickupRequest request,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Token) || request.Token.Length > 256)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["token"] = ["Enter a valid pickup QR token."] });
+
+        var tokenHash = HashToken(request.Token.Trim());
+        var token = await db.PickupTokens.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.TokenHash == tokenHash, cancellationToken);
+        if (token is null) return Results.NotFound(new { error = "Pickup QR is invalid." });
+        if (token.UsedAt is not null) return Results.Conflict(new { error = "This pickup QR has already been used." });
+        if (token.RevokedAt is not null) return Results.Conflict(new { error = "This pickup QR is no longer valid." });
+        var now = DateTimeOffset.UtcNow;
+        if (token.ExpiresAt <= now)
+            return Results.Json(new { error = "This pickup QR has expired." }, statusCode: StatusCodes.Status410Gone);
+
+        var order = await db.Orders.AsNoTracking()
+            .Include(item => item.Status)
+            .Include(item => item.AddOns)
+            .SingleOrDefaultAsync(item => item.OrderId == token.OrderId, cancellationToken);
+        if (order is null) return Results.NotFound(new { error = "Order not found." });
+        if (order.Status.Code != "ready_for_pickup")
+            return Results.Conflict(new { error = "Order is not ready for pickup." });
+        var isPaid = await db.Payments.AnyAsync(
+            payment => payment.OrderId == order.OrderId && payment.Status == "confirmed",
+            cancellationToken);
+        if (!isPaid) return Results.Conflict(new { error = "Payment must be confirmed before release." });
+
+        var finalTotal = order.ActualWeightKg is { } weight
+            ? FinalTotal(order, weight)
+            : (decimal?)null;
+        return Results.Ok(new PickupVerificationResponse(
+            order.OrderCode,
+            order.CustomerNameSnapshot,
+            order.ServiceNameSnapshot,
+            order.EstimatedWeightKg,
+            order.ActualWeightKg,
+            finalTotal,
+            order.Status.Name,
+            isPaid,
+            token.ExpiresAt));
     }
 
     private static async Task<Order?> GetTrackedOrderAsync(

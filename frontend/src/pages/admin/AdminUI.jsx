@@ -288,9 +288,13 @@ function SidebarNav() {
   const notes = getNotifications();
   const unread = notes.filter((n) => !n.read).length;
 
-  function handleLogout() {
-    logout();
-    navigate("/login");
+  async function handleLogout() {
+    try {
+      await logout();
+      navigate("/login");
+    } catch (error) {
+      window.alert(error.message || "Unable to sign out from the server.");
+    }
   }
 
   /* ── dark sidebar colour tokens (staff-portal palette) ── */
@@ -398,7 +402,14 @@ function MobileNav() {
         <button
           type="button"
           className="ad-mobile-nav-item"
-          onClick={() => { logout(); navigate("/login"); }}
+          onClick={async () => {
+            try {
+              await logout();
+              navigate("/login");
+            } catch (error) {
+              window.alert(error.message || "Unable to sign out from the server.");
+            }
+          }}
           style={{ color: "#fca5a5" }}
         >
           <Icon name="logout" size={22} />

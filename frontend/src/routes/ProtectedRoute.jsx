@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { currentAccount } from "../services/adminService.js";
+import { getAuthenticatedAccount } from "../services/adminService.js";
 import { getCurrentCustomer } from "../services/authService.js";
 
 /**
@@ -13,34 +13,41 @@ import { getCurrentCustomer } from "../services/authService.js";
  * While the session is being checked a small loading note is shown so
  * the redirect does not flash.
  *
- * IMPORTANT: this is a client-side guard only. It keeps the UI honest
- * (a customer cannot wander into /admin/users), but real security must
- * come from the API server once the backend is connected.
+ * The role check is verified by the backend cookie session.
  */
 export default function ProtectedRoute({ allow, children }) {
   const location = useLocation();
-  const [state, setState] = useState({ ready: false, ok: false });
+  const [state, setState] = useState({ ready: false, ok: false, error: "" });
 
   useEffect(() => {
     let active = true;
     (async () => {
       let ok = false;
-      if (allow === "customer") {
-        const c = await getCurrentCustomer().catch(() => null);
-        ok = Boolean(c);
-      } else {
-        const acct = currentAccount();
-        if (acct) {
-          if (allow === "staff") ok = acct.role === "staff" || acct.role === "owner";
-          else if (allow === "owner") ok = acct.role === "owner";
+      try {
+        if (allow === "customer") {
+          const c = await getCurrentCustomer();
+          ok = Boolean(c);
+        } else {
+          const account = await getAuthenticatedAccount();
+          if (account) {
+            if (allow === "staff") ok = account.role === "staff" || account.role === "owner";
+            else if (allow === "owner") ok = account.role === "owner";
+          }
         }
+        if (active) setState({ ready: true, ok, error: "" });
+      } catch (error) {
+        if (active) setState({
+          ready: true,
+          ok: false,
+          error: error.message || "Unable to verify your session with the server.",
+        });
       }
-      if (active) setState({ ready: true, ok });
     })();
     return () => { active = false; };
   }, [allow, location.pathname]);
 
   if (!state.ready) return <p role="status" style={{ padding: 24 }}>Checking your session…</p>;
+  if (state.error) return <p role="alert" style={{ padding: 24 }}>{state.error}</p>;
   if (!state.ok) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   return children;
 }

@@ -1,0 +1,151 @@
+import { apiRequest } from "./api.js";
+
+function toStaffOrder(order) {
+  const latestRejection = [...(order.statusHistory || [])]
+    .reverse()
+    .find((entry) => entry.toStatus === "Rejected");
+  return {
+    id: order.orderCode,
+    customerId: order.customerUserId == null ? "" : String(order.customerUserId),
+    customer: order.customerName,
+    phone: order.customerPhone,
+    service: order.service,
+    serviceId: "",
+    pricePerKg: order.pricePerKg,
+    estWeight: order.estimatedWeightKg,
+    weight: order.actualWeightKg,
+    total: order.finalTotal ?? order.estimatedTotal,
+    addOns: (order.addOns || []).map((name) => ({ name, price: 0 })),
+    status: order.status,
+    rejectReason: latestRejection?.reason || "",
+    payment: {
+      method: order.payments?.find((payment) => payment.status === "confirmed")?.method
+        || order.preferredPaymentMethod,
+      state: order.payments?.some((payment) => payment.status === "confirmed") ? "paid" : "unpaid",
+      amount: order.finalTotal || order.estimatedTotal,
+      reference: order.payments?.find((payment) => payment.status === "confirmed")?.reference || "",
+      paidAt: order.payments?.find((payment) => payment.status === "confirmed")?.confirmedAt || null,
+    },
+    createdAt: order.createdAt,
+    updatedAt: order.createdAt,
+    receivedAt: null,
+    releasedAt: order.releasedAt,
+    scheduledAt: order.requestedAt,
+    notes: order.notes || "",
+    source: order.source,
+    history: (order.statusHistory || []).map((event) => ({
+      at: event.changedAt,
+      by: event.changedBy || "System",
+      text: event.reason || event.toStatus,
+    })),
+  };
+}
+
+function fromQueueItem(order) {
+  return toStaffOrder({
+    orderCode: order.orderCode,
+    customerUserId: null,
+    customerName: order.customerName,
+    customerPhone: order.customerPhone,
+    source: "",
+    service: order.service,
+    pricePerKg: order.pricePerKg,
+    estimatedWeightKg: order.estimatedWeightKg,
+    actualWeightKg: order.actualWeightKg,
+    estimatedTotal: order.estimatedTotal,
+    finalTotal: order.finalTotal,
+    bagsCount: null,
+    preferredPaymentMethod: order.preferredPaymentMethod,
+    status: order.status,
+    requestedAt: order.requestedAt,
+    estimatedReadyAt: null,
+    releasedAt: order.releasedAt,
+    notes: null,
+    addOns: [],
+    statusHistory: [],
+    payments: order.isPaid ? [{ status: "confirmed", method: order.preferredPaymentMethod }] : [],
+    createdAt: order.createdAt,
+  });
+}
+
+export async function getStaffOrders() {
+  const pageSize = 100;
+  const first = await apiRequest(`/api/staff/orders?page=1&pageSize=${pageSize}`);
+  const pages = [first];
+  for (let page = 2; page <= Math.ceil(first.totalCount / pageSize); page += 1) {
+    pages.push(await apiRequest(`/api/staff/orders?page=${page}&pageSize=${pageSize}`));
+  }
+  return pages.flatMap((page) => page.orders.map(fromQueueItem));
+}
+
+export async function getStaffOrder(orderCode) {
+  const order = await apiRequest(`/api/staff/orders/${encodeURIComponent(orderCode)}`);
+  return toStaffOrder(order);
+}
+
+export async function updateStaffOrder(orderCode, changes) {
+  let path;
+  let body;
+  if (changes.acceptIt) path = `/api/staff/orders/${encodeURIComponent(orderCode)}/accept`;
+  else if (changes.rejectIt) {
+    path = `/api/staff/orders/${encodeURIComponent(orderCode)}/reject`;
+    const reason = changes.rejectReason === "Other"
+      ? changes.rejectNote
+      : [changes.rejectReason, changes.rejectNote].filter(Boolean).join(": ");
+    body = { reason };
+  } else if (changes.weightKg !== undefined) {
+    path = `/api/staff/orders/${encodeURIComponent(orderCode)}/weight`;
+    body = { weightKg: changes.weightKg };
+  } else if (changes.confirmPayIt) {
+    path = `/api/staff/orders/${encodeURIComponent(orderCode)}/confirm-payment`;
+    body = { method: changes.paymentMethod, reference: changes.paymentRef };
+  } else if (changes.advanceIt) {
+    path = `/api/staff/orders/${encodeURIComponent(orderCode)}/advance`;
+  } else {
+    throw new Error("Choose a supported order action.");
+  }
+
+  return apiRequest(path, {
+    method: "POST",
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+}
+
+export async function verifyStaffPickupToken(token) {
+  const result = await apiRequest("/api/staff/pickup/verify", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+  return {
+    token,
+    id: result.orderCode,
+    customer: result.customerName,
+    service: result.service,
+    estWeight: result.estimatedWeightKg,
+    weight: result.actualWeightKg,
+    total: result.finalTotal || 0,
+    status: result.status,
+    payment: { state: result.isPaid ? "paid" : "unpaid" },
+    expiresAt: result.expiresAt,
+    updatedAt: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
+  };
+}
+
+export async function redeemStaffPickupToken(token) {
+  const result = await apiRequest("/api/staff/pickup/redeem", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+  return {
+    ok: true,
+    result: "released",
+    message: `${result.orderCode} was released to ${result.customerName}.`,
+    order: {
+      id: result.orderCode,
+      customer: result.customerName,
+      status: result.status,
+      releasedAt: result.releasedAt,
+    },
+  };
+}

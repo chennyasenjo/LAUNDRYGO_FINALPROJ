@@ -8,13 +8,17 @@ export const getCustomerOrders = (orders = [], customer) => {
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 };
 
-export function getLoyaltyProgress(orders = []) {
+export function getLoyaltyProgress(orders = [], loyaltySettings) {
   const completedOrders = orders.filter((order) => order.status === "Released").length;
-  const target = 10;
+  const target = Number(loyaltySettings?.ordersNeeded) > 0
+    ? Number(loyaltySettings.ordersNeeded)
+    : 10;
 
   return {
     current: Math.min(completedOrders, target),
     target,
+    reward: loyaltySettings?.reward || "Free 1 kg wash",
+    enabled: loyaltySettings?.enabled !== false,
     isUnlocked: completedOrders >= target,
   };
 }

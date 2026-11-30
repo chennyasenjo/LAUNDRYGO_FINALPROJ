@@ -102,5 +102,6 @@ app.MapOrderEndpoints();
 app.MapStaffOrderEndpoints();
 app.MapAccountProvisioningEndpoints();
 app.MapNotificationEndpoints();
+app.MapShopSettingsEndpoints();
 
 app.Run();

@@ -1,25 +1,26 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Icon as PortalIcon, useStore } from '../admin/AdminUI.jsx';
 import {
-  acceptOrder,
-  advanceOrder,
   claimReward,
-  confirmPayment,
   createWalkInOrder,
   currentAccount,
   getNotifications,
-  getOrders,
   getRewardClaims,
   getServices,
   logout,
   markAllRead,
   markRead,
-  rejectOrder,
-  recordWeight,
-  releasePickupOrder,
 } from '../../services/adminService.js';
 import { readCustomersForStaff as getCustomerAccounts } from '../../services/authService.js';
+import { apiRequest } from '../../services/api.js';
+import {
+  getStaffOrder,
+  getStaffOrders,
+  redeemStaffPickupToken,
+  updateStaffOrder,
+  verifyStaffPickupToken,
+} from '../../services/staffOrderService.js';
 import Dashboard from './Dashboard.jsx';
 import Queue from './Queue.jsx';
 import OrderManage from './OrderManage.jsx';
@@ -62,13 +63,16 @@ export default function StaffLayout() {
   const navigate = useNavigate();
   const { section: routeSection, id: orderId } = useParams();
   const me = currentAccount();
-  const orders = useStore(getOrders);
+  const [orders, setOrders] = useState([]);
+  const [selectedOrderDetails, setSelectedOrderDetails] = useState(null);
   const services = useStore(getServices);
   const notifications = useStore(getNotifications);
   const customerAccounts = useStore(getCustomerAccounts);
   const rewardClaims = useStore(getRewardClaims);
   const [notice, setNotice] = useState('');
   const [selectedWalkInCustomer, setSelectedWalkInCustomer] = useState(null);
+  const [staffPermissions, setStaffPermissions] = useState(null);
+  const [staffPermissionError, setStaffPermissionError] = useState('');
 
   const section = orderId ? 'orders' : routeSection === 'walk-in' ? 'dashboard' : routeSection;
   const showWalkIn = routeSection === 'walk-in';
@@ -86,14 +90,69 @@ export default function StaffLayout() {
       activeOrders: customerOrders.filter(order => !['Released', 'Rejected'].includes(order.status)).length,
     };
   }), [customerAccounts, orders]);
-  const selectedOrder = orderId ? orders.find(order => order.id === orderId) : null;
+  const selectedOrder = orderId
+    ? (selectedOrderDetails?.id === orderId
+      ? selectedOrderDetails
+      : orders.find(order => order.id === orderId))
+    : null;
   const unreadCount = notifications.filter(item => !item.read).length;
   const pendingCount = orders.filter(order => order.status === 'Pending Approval').length;
+
+  const refreshOrders = useCallback(async () => {
+    const nextOrders = await getStaffOrders();
+    setOrders(nextOrders);
+  }, []);
 
   const flash = useCallback(message => {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 2800);
   }, []);
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const [permissions, nextOrders] = await Promise.all([
+          apiRequest('/api/staff/permissions'),
+          getStaffOrders(),
+        ]);
+        if (active) {
+          setStaffPermissions(permissions);
+          setOrders(nextOrders);
+        }
+      } catch (error) {
+        if (active) {
+          setStaffPermissionError(error.message || 'Staff data could not be loaded.');
+          flash(error.message || 'Staff data could not be loaded.');
+        }
+      }
+    };
+    void load();
+    const refreshOnFocus = () => {
+      refreshOrders().catch(error => flash(error.message || 'Orders could not be refreshed.'));
+    };
+    const timer = window.setInterval(() => {
+      refreshOrders().catch(error => {
+        if (active) flash(error.message || 'Orders could not be refreshed.');
+      });
+    }, 15000);
+    window.addEventListener('focus', refreshOnFocus);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshOnFocus);
+    };
+  }, [flash, refreshOrders]);
+
+  useEffect(() => {
+    let active = true;
+    if (!orderId) return () => { active = false; };
+    getStaffOrder(orderId)
+      .then(order => { if (active) setSelectedOrderDetails(order); })
+      .catch(error => {
+        if (active) flash(error.message || 'Order details could not be loaded.');
+      });
+    return () => { active = false; };
+  }, [orderId, flash]);
   const go = useCallback(key => {
     const sectionKey = key === 'pickup' ? 'scan' : key;
     navigate(`/staff/${sectionKey}`);
@@ -110,21 +169,36 @@ export default function StaffLayout() {
     navigate('/staff/orders');
   }, [navigate]);
 
-  const updateOrder = useCallback((id, changes) => {
-    if (changes.acceptIt) return acceptOrder(id);
-    if (changes.rejectIt) return rejectOrder(id, {
-      reason: changes.rejectReason || '',
-      note: changes.rejectNote || '',
-    });
-    if (changes.weightKg !== undefined) return recordWeight(id, changes.weightKg);
-    if (changes.confirmPayIt) return confirmPayment(id, {
-      method: changes.paymentMethod || 'Cash',
-      amount: String(changes.paymentAmount ?? ''),
-      reference: changes.paymentRef || '',
-    });
-    if (changes.advanceIt) return advanceOrder(id);
-    return { ok: false, error: 'Choose a supported order action.' };
-  }, []);
+  const updateOrder = useCallback(async (id, changes) => {
+    if (changes.acceptIt || changes.rejectIt) {
+      if (!staffPermissions?.approveOrders) {
+        const error = staffPermissionError || 'Your account does not have permission to approve or reject bookings.';
+        flash(error);
+        return { ok: false, error };
+      }
+    }
+    if (changes.confirmPayIt && !staffPermissions?.confirmPayments) {
+      const error = staffPermissionError || 'Your account does not have permission to confirm payments.';
+      flash(error);
+      return { ok: false, error };
+    }
+    try {
+      await updateStaffOrder(id, changes);
+      await refreshOrders();
+      const updated = await getStaffOrder(id);
+      setSelectedOrderDetails(updated);
+      return { ok: true, order: updated };
+    } catch (error) {
+      return { ok: false, error: error.message || 'The order could not be updated.', errors: error.fieldErrors };
+    }
+  }, [staffPermissions, staffPermissionError, flash, refreshOrders]);
+
+  const verifyPickup = useCallback(token => verifyStaffPickupToken(token), []);
+  const redeemPickup = useCallback(async token => {
+    const result = await redeemStaffPickupToken(token);
+    await refreshOrders();
+    return result;
+  }, [refreshOrders]);
 
   function createWalkIn(form) {
     const result = createWalkInOrder(form);
@@ -144,9 +218,13 @@ export default function StaffLayout() {
     return result;
   }
 
-  function handleSignOut() {
-    logout();
-    navigate('/login?role=staff');
+  async function handleSignOut() {
+    try {
+      await logout();
+      navigate('/login?role=staff');
+    } catch (error) {
+      flash(error.message || 'Unable to sign out from the server.');
+    }
   }
 
   if (!me || !['staff', 'owner'].includes(me.role)) return <Navigate to="/login?role=staff" replace />;
@@ -164,7 +242,8 @@ export default function StaffLayout() {
     openWalkIn,
     updateOrder,
     flash,
-    onScan: releasePickupOrder,
+    onScan: redeemPickup,
+    onVerify: verifyPickup,
     onClaimReward: handleClaimReward,
     onMarkNotificationRead: markRead,
     onMarkAllNotificationsRead: markAllRead,

@@ -1,21 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon';
 
-function parsePickupCode(rawCode) {
-  const code = String(rawCode || '').trim();
-  const idPattern = /^(?:LG|WI)-[A-Z0-9]{3,30}$/i;
-  if (idPattern.test(code)) return code.toUpperCase();
-
-  try {
-    const url = new URL(code);
-    const match = url.pathname.match(/^\/orders\/((?:LG|WI)-[A-Z0-9]{3,30})\/?$/i);
-    if (url.origin === window.location.origin && match) return match[1].toUpperCase();
-  } catch {
-    return null;
-  }
-  return null;
-}
-
 function formatTime(value) {
   const date = new Date(value);
   if (!value || Number.isNaN(date.getTime())) return 'Time unavailable';
@@ -26,7 +11,7 @@ function formatMoney(value) {
   return `₱${Number(value || 0).toFixed(2)}`;
 }
 
-export default function Pickup({ onScan, orders = [], embedded = false }) {
+export default function Pickup({ onScan, onVerify, orders = [], embedded = false }) {
   const [code, setCode] = useState('');
   const [candidate, setCandidate] = useState(null);
   const [result, setResult] = useState(null);
@@ -47,7 +32,8 @@ export default function Pickup({ onScan, orders = [], embedded = false }) {
   const liveCandidate = candidate
     ? orders.find(order => order.id === candidate.id)
     : null;
-  const candidateChanged = candidate && liveCandidate?.updatedAt !== candidate.updatedAt;
+  const candidateChanged = candidate && liveCandidate
+    && (liveCandidate.status !== candidate.status || liveCandidate.payment?.state !== candidate.payment?.state);
   const candidateReady = Boolean(
     candidate
     && liveCandidate
@@ -70,48 +56,39 @@ export default function Pickup({ onScan, orders = [], embedded = false }) {
     }
     : result;
 
-  const verify = useCallback(rawCode => {
-    const id = parsePickupCode(rawCode);
-    if (!id) {
+  const verify = useCallback(async rawCode => {
+    const token = String(rawCode || '').trim();
+    if (!token || token.length > 256 || /^https?:\/\//i.test(token)) {
       setCandidate(null);
-      setResult({ ok: false, result: 'invalid', message: 'Enter a valid LaundryGo pickup QR code or order ID.' });
+      setResult({ ok: false, result: 'invalid', message: 'Scan or enter the secure pickup QR token shown on the customer order.' });
       return;
     }
+    setBusyOrderId('verify');
+    try {
+      const order = await onVerify(token);
+      setCandidate(order);
+      setResult({ ok: true, result: 'verified', order, message: 'Paid order verified. Confirm the handoff to release it.' });
+    } catch (error) {
+      setCandidate(null);
+      setResult({ ok: false, result: 'invalid', message: error.message || 'This pickup QR could not be verified.' });
+    } finally {
+      setBusyOrderId('');
+    }
+  }, [onVerify]);
 
-    const order = orders.find(item => item.id.toUpperCase() === id);
-    if (!order) {
-      setCandidate(null);
-      setResult({ ok: false, result: 'invalid', message: 'This code is not linked to an order.' });
-      return;
-    }
-    if (order.status === 'Released') {
-      setCandidate(null);
-      setResult({ ok: false, result: 'used', order, message: 'This order has already been released.' });
-      return;
-    }
-    if (order.status !== 'Ready for Pickup') {
-      setCandidate(null);
-      setResult({ ok: false, result: 'not_ready', order, message: `This order is currently ${order.status}.` });
-      return;
-    }
-    if (order.payment?.state !== 'paid') {
-      setCandidate(null);
-      setResult({ ok: false, result: 'payment_required', order, message: 'Payment must be confirmed before pickup.' });
-      return;
-    }
-
-    setCandidate(order);
-    setResult({ ok: true, result: 'verified', order, message: 'Paid order verified. Confirm the handoff to release it.' });
-  }, [orders]);
-
-  const release = useCallback(order => {
+  const release = useCallback(async order => {
     if (!order || busyOrderId) return;
     setBusyOrderId(order.id);
-    const response = onScan(order.id);
-    setResult(response);
-    setCandidate(null);
-    if (response.ok) setCode('');
-    setBusyOrderId('');
+    try {
+      const response = await onScan(order.token);
+      setResult(response);
+      setCandidate(null);
+      if (response.ok) setCode('');
+    } catch (error) {
+      setResult({ ok: false, result: 'invalid', message: error.message || 'Pickup release failed.' });
+    } finally {
+      setBusyOrderId('');
+    }
   }, [busyOrderId, onScan]);
 
   useEffect(() => {
@@ -212,7 +189,7 @@ export default function Pickup({ onScan, orders = [], embedded = false }) {
           </div>
 
           <form className="st-scan-form" onSubmit={submitCode}>
-            <label className="st-field">QR code or order ID
+            <label className="st-field">Secure pickup QR token
               <input
                 autoComplete="off"
                 maxLength={300}
@@ -221,18 +198,18 @@ export default function Pickup({ onScan, orders = [], embedded = false }) {
                 placeholder="Scan or enter a pickup code"
               />
             </label>
-            <button type="submit" className="st-button st-button--primary" disabled={!code.trim()}>
+            <button type="submit" className="st-button st-button--primary" disabled={!code.trim() || Boolean(busyOrderId)}>
               Verify
             </button>
           </form>
-          <p className="st-scan-hint">Accepts a LaundryGo pickup code or order link.</p>
+          <p className="st-scan-hint">Only the active secure QR displayed on the customer order can be redeemed.</p>
 
           {candidateReady && (
             <div className="st-scan-result is-success" role="status">
               <b>Order verified · {liveCandidate.customer}</b>
               <span>{liveCandidate.service}{liveCandidate.weight ? ` · ${liveCandidate.weight} kg` : ''} · {formatMoney(liveCandidate.total)} · Paid</span>
               <div className="st-scan-confirm-actions">
-                <button type="button" className="st-button st-button--primary" disabled={Boolean(busyOrderId)} onClick={() => release(liveCandidate)}>
+                <button type="button" className="st-button st-button--primary" disabled={Boolean(busyOrderId)} onClick={() => release(candidate)}>
                   Release order
                 </button>
                 <button type="button" className="st-button" onClick={() => { setCandidate(null); setResult(null); }}>
@@ -265,14 +242,7 @@ export default function Pickup({ onScan, orders = [], embedded = false }) {
                       <span>{formatMoney(order.total)} · Paid</span>
                       <small>{order.service}{order.weight ? ` · ${order.weight} kg` : ''}</small>
                     </div>
-                    <button
-                      type="button"
-                      className="st-button st-button--primary st-button--small"
-                      disabled={Boolean(busyOrderId)}
-                      onClick={() => release(order)}
-                    >
-                      Release
-                    </button>
+                    <span className="st-scan-hint">Scan customer QR to release</span>
                   </article>
                 ))}
               </div>

@@ -734,6 +734,23 @@ namespace LaundryGo.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LaundryGo.Api.Models.ShopSettings", b =>
+                {
+                    b.Property<short>("ShopSettingsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("ShopSettingsId"));
+
+                    b.Property<string>("SettingsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("ShopSettingsId");
+
+                    b.ToTable("ShopSettings", (string)null);
+                });
+
             modelBuilder.Entity("LaundryGo.Api.Models.User", b =>
                 {
                     b.Property<long>("UserId")

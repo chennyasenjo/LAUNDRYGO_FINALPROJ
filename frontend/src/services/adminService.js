@@ -17,6 +17,7 @@
    PART 6  Numbers for the dashboard and reports
    PART 7  CSV export
 ========================================================= */
+import { ApiError, apiRequest } from "./api.js";
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — SETTINGS AND SMALL HELPERS              ║
@@ -72,7 +73,7 @@ export function groupOf(status) {
 
 // Read a list. If it was never saved, save the sample data first.
 function ensure(key, makeSeed) {
-  let raw = null;
+  let raw;
   try {
     raw = localStorage.getItem(key);
   } catch {
@@ -142,7 +143,6 @@ export const dayKey = (d) => {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^09\d{9}$/;
-const STAFF_ID_RE = /^[A-Za-z]{2}-\d{3,4}$/;
 const MONEY_RE = /^\d+(\.\d{1,2})?$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -393,7 +393,9 @@ const OK = { ok: true };
 
 export const getAccounts = () => ensure(KEY.accounts, () => []);
 export const hasAccounts = () => getAccounts().length > 0;
-const publicAccount = ({ salt, hash, iterations, ...rest }) => rest;
+const publicAccount = (account) => Object.fromEntries(
+  Object.entries(account).filter(([key]) => !["salt", "hash", "iterations"].includes(key)),
+);
 export const getTeam = () => getAccounts().map(publicAccount);
 
 /* ---------- Session ---------- */
@@ -421,13 +423,45 @@ function clearSession() {
 export function currentAccount() {
   const session = getSession();
   if (!session) return null;
+  if (session.serverAuth) {
+    try {
+      const cached = JSON.parse(localStorage.getItem("laundrygo_backend_staff_account") || "null");
+      return cached && cached.id === session.id ? cached : null;
+    } catch {
+      return null;
+    }
+  }
   const account = getAccounts().find((a) => a.id === session.id);
   return account && account.active ? publicAccount(account) : null;
 }
 
-export function logout() {
-  log("Logged out", currentAccount() ? currentAccount().staffId : "");
-  clearSession();
+export async function getAuthenticatedAccount() {
+  try {
+    const account = await apiRequest("/api/auth/me");
+    if (account.role !== "owner" && account.role !== "staff") return null;
+    return {
+      ...account,
+      id: String(account.id),
+      staffId: account.email || account.phone || "",
+      active: true,
+      serverAuth: true,
+    };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
+  }
+}
+
+export async function logout() {
+  const account = currentAccount();
+  const session = getSession();
+  try {
+    if (session?.serverAuth) await apiRequest("/api/auth/logout", { method: "POST" });
+  } finally {
+    log("Logged out", account ? account.staffId : "");
+    clearSession();
+    localStorage.removeItem("laundrygo_backend_staff_account");
+  }
 }
 
 const actorName = () => {
@@ -489,24 +523,33 @@ export async function createOwner({ name, email, password }) {
 }
 
 export async function loginAdmin(identifier, password, remember) {
-  const id = identifier.trim().toLowerCase();
-  const accounts = getAccounts();
-  const account = accounts.find((a) => a.email === id || a.staffId.toLowerCase() === id);
-  const generic = fail("Wrong email, staff ID or password.");
-
-  if (!account) {
-    await new Promise((r) => setTimeout(r, 400)); // slows down guessing
-    return generic;
+  try {
+    const user = await apiRequest("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ identifier, password, rememberMe: remember }),
+    });
+    if (user.role !== "owner" && user.role !== "staff") {
+      await apiRequest("/api/auth/logout", { method: "POST" });
+      return fail("This account does not have staff or owner access.");
+    }
+    const account = {
+      ...user,
+      id: String(user.id),
+      staffId: user.email || user.phone || "",
+      active: true,
+      serverAuth: true,
+    };
+    const session = { id: account.id, role: account.role, name: account.name, serverAuth: true, at: Date.now() };
+    sessionStorage.setItem(KEY.session, JSON.stringify(session));
+    if (remember) localStorage.setItem(KEY.session, JSON.stringify(session));
+    else localStorage.removeItem(KEY.session);
+    localStorage.setItem("laundrygo_backend_staff_account", JSON.stringify(account));
+    window.dispatchEvent(new Event("lg-admin-change"));
+    return { ok: true, account };
+  } catch (error) {
+    if (error instanceof ApiError) return fail(error.message);
+    throw error;
   }
-  if (!account.active) return fail("This account is deactivated. Please ask the owner.");
-  if (!(await checkPassword(password, account))) return generic;
-
-  const session = { id: account.id, role: account.role, name: account.name, at: Date.now() };
-  sessionStorage.setItem(KEY.session, JSON.stringify(session));
-  if (remember) localStorage.setItem(KEY.session, JSON.stringify(session));
-  write(KEY.accounts, accounts.map((a) => (a.id === account.id ? { ...a, lastLoginAt: nowIso() } : a)));
-  log("Logged in", account.staffId, "", account.name + " (" + account.role + ")");
-  return { ok: true, account: publicAccount(account) };
 }
 
 /* ---------- User management ---------- */

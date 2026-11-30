@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { QrCode, X } from 'lucide-react';
 import CustomerLayout from '../../components/CustomerLayout.jsx';
-import { getServicePicture, useStore } from '../admin/AdminUI.jsx';
-import { getOrders } from '../../services/adminService.js';
+import { getServicePicture } from '../../components/shared/PortalIcon.jsx';
 import { getCurrentCustomer } from '../../services/authService.js';
+import { getMyPickupQr } from '../../services/customerApiService.js';
+import useCustomerOrders from '../../hooks/useCustomerOrders.js';
 import CustomerPageHeader from '../../components/CustomerPageHeader.jsx';
 import './MyOrdersNew.css';
 
@@ -48,26 +49,20 @@ function OrderServiceImage({ service }) {
 
 export default function MyOrdersNew() {
   const navigate = useNavigate();
-  const allOrders = useStore(getOrders);
   const [customer, setCustomer] = useState(null);
+  const [customerError, setCustomerError] = useState('');
   const [activeTab, setActiveTab] = useState('all');
   const [qrOrder, setQrOrder] = useState(null);
   const [qrResult, setQrResult] = useState({ orderId: '', image: '', error: '' });
 
   useEffect(() => {
     let active = true;
-    getCurrentCustomer().then(account => { if (active) setCustomer(account); });
+    getCurrentCustomer().then(account => { if (active) setCustomer(account); })
+      .catch(error => { if (active) setCustomerError(error.message || 'Unable to verify your customer session.'); });
     return () => { active = false; };
   }, []);
 
-  const orders = useMemo(() => {
-    if (!customer) return [];
-    return allOrders.filter(order =>
-      order.customerId
-        ? order.customerId === customer.id
-        : (customer.phone && order.phone === customer.phone) || order.customer === customer.name,
-    ).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  }, [allOrders, customer]);
+  const { orders, loading: ordersLoading, error: ordersError } = useCustomerOrders(customer);
   const activeOrders = orders.filter(order => !isComplete(order));
   const completedOrders = orders.filter(isComplete);
   const shown = activeTab === 'active' ? activeOrders : activeTab === 'completed' ? completedOrders : orders;
@@ -78,15 +73,19 @@ export default function MyOrdersNew() {
 
     let active = true;
     const orderId = selectedQrOrder.id;
-    const qrValue = `${window.location.origin}/orders/${encodeURIComponent(orderId)}`;
-    QRCode.toDataURL(qrValue, {
-      errorCorrectionLevel: 'M',
-      margin: 2,
-      width: 240,
-      color: { dark: '#092A30', light: '#FFFFFF' },
-    }).then(image => {
+    const makeQr = async () => {
+      const qrValue = selectedQrOrder.status === 'Ready for Pickup'
+        ? (await getMyPickupQr(orderId)).token
+        : `${window.location.origin}/orders/${encodeURIComponent(orderId)}`;
+      const image = await QRCode.toDataURL(qrValue, {
+        errorCorrectionLevel: 'M',
+        margin: 2,
+        width: 240,
+        color: { dark: '#092A30', light: '#FFFFFF' },
+      });
       if (active) setQrResult({ orderId, image, error: '' });
-    }).catch(error => {
+    };
+    makeQr().catch(error => {
       if (active) {
         setQrResult({
           orderId,
@@ -134,7 +133,9 @@ export default function MyOrdersNew() {
             </button>
           ))}
         </div>
-        {!customer ? <div className="customer-orders-empty" role="status">Loading your orders…</div>
+        {customerError || ordersError
+          ? <div className="customer-orders-empty" role="alert">{customerError || ordersError}</div>
+          : !customer || ordersLoading ? <div className="customer-orders-empty" role="status">Loading your orders…</div>
           : shown.length ? <div className="customer-orders-list">
             {shown.map(order => {
               const isReady = order.status === 'Ready for Pickup';
@@ -222,7 +223,7 @@ export default function MyOrdersNew() {
                 : selectedQrOrder.status === 'Ready for Pickup' && selectedQrOrder.payment?.state === 'paid'
                 ? 'Present this QR code when claiming your laundry.'
                 : selectedQrOrder.status === 'Ready for Pickup'
-                  ? 'Payment must be confirmed before this order can be released.'
+                  ? 'A staff member can scan this secure pickup QR after payment is confirmed.'
                   : 'Use this code to identify your order. Pickup is available once the order is ready and paid.'}
             </p>
             <button type="button" className="customer-qr-done" onClick={() => setQrOrder(null)}>DONE</button>

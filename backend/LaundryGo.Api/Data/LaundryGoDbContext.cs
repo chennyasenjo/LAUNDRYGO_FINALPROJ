@@ -17,6 +17,7 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<PickupToken> PickupTokens => Set<PickupToken>();
+    public DbSet<ShopSettings> ShopSettings => Set<ShopSettings>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -237,6 +238,13 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.Property(x => x.RowVersion).IsRowVersion();
             entity.HasOne(x => x.Order).WithMany(x => x.PickupTokens).HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(x => x.IssuedBy).WithMany().HasForeignKey(x => x.IssuedByUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ShopSettings>(entity =>
+        {
+            entity.ToTable("ShopSettings");
+            entity.HasKey(x => x.ShopSettingsId);
+            entity.Property(x => x.SettingsJson).HasColumnType("nvarchar(max)").IsRequired();
         });
     }
 }

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using LaundryGo.Api.Models;
 
 namespace LaundryGo_api.Models;
 

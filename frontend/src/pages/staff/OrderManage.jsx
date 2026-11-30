@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getOrders, validatePaymentForm, validateReject, validateWeight } from '../../services/adminService.js';
+import { validatePaymentForm, validateReject, validateWeight } from '../../services/adminService.js';
 
 const FLOW = ['Received', 'Weighed', 'Paid', 'Washing', 'Drying', 'Folding', 'Ready for Pickup', 'Released'];
 const REASONS = ['Fully booked on that date', 'Service not available', 'Drop-off slot unavailable', 'Outside service area', 'Other'];
@@ -18,12 +18,17 @@ export default function OrderManage({ order, onClose, onUpdate, flash }) {
   const currentIndex = FLOW.indexOf(order.status);
   const next = currentIndex >= 0 ? FLOW[currentIndex + 1] : null;
   const weightError = validateWeight(weight);
-  const paymentErrors = validatePaymentForm({ method, amount, reference }, order, getOrders());
+  const paymentErrors = validatePaymentForm({ method, amount, reference }, order, []);
   const rejectErrors = validateReject({ reason, note });
   const showError = (key, error) => ((touched[key] || submitted) && error) || serverErrors[key] || '';
 
-  function run(changes, message) {
-    const result = onUpdate(order.id, changes);
+  async function run(changes, message) {
+    let result;
+    try {
+      result = await onUpdate(order.id, changes);
+    } catch (error) {
+      result = { ok: false, error: error.message || 'The order could not be updated.' };
+    }
     if (result?.ok) {
       setServerErrors({});
       if (message) flash(message);
@@ -35,18 +40,18 @@ export default function OrderManage({ order, onClose, onUpdate, flash }) {
     return result;
   }
 
-  function saveWeight(event) {
+  async function saveWeight(event) {
     event.preventDefault();
     setSubmitted(true);
     if (weightError) return;
-    if (run({ weightKg: Number(weight) }, 'Final weight saved.').ok) setSubmitted(false);
+    if ((await run({ weightKg: Number(weight) }, 'Final weight saved.')).ok) setSubmitted(false);
   }
 
-  function savePayment(event) {
+  async function savePayment(event) {
     event.preventDefault();
     setSubmitted(true);
     if (Object.keys(paymentErrors).length) return;
-    const result = run({
+    const result = await run({
       confirmPayIt: true,
       paymentMethod: method,
       paymentAmount: Number(amount),
@@ -55,17 +60,17 @@ export default function OrderManage({ order, onClose, onUpdate, flash }) {
     if (result?.ok) setSubmitted(false);
   }
 
-  function reject(event) {
+  async function reject(event) {
     event.preventDefault();
     setSubmitted(true);
     if (Object.keys(rejectErrors).length) return;
-    const result = run({ rejectIt: true, rejectReason: reason, rejectNote: note.trim() }, 'Booking rejected.');
+    const result = await run({ rejectIt: true, rejectReason: reason, rejectNote: note.trim() }, 'Booking rejected.');
     if (result?.ok) setSubmitted(false);
   }
 
-  function updateStage() {
+  async function updateStage() {
     if (!next || next === 'Released') return;
-    run({ advanceIt: true }, `Order moved to ${next}.`);
+    await run({ advanceIt: true }, `Order moved to ${next}.`);
   }
 
   return (

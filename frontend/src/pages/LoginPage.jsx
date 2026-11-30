@@ -8,7 +8,7 @@ import {
   logoutCustomer,
   requestPasswordReset,
 } from "../services/authService.js";
-import { hasAccounts, loginAdmin } from "../services/adminService.js";
+import { loginAdmin } from "../services/adminService.js";
 
 /* =========================================================
    LAUNDRYGO — PROFESSIONAL UNIFIED LOGIN
@@ -16,7 +16,6 @@ import { hasAccounts, loginAdmin } from "../services/adminService.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^09\d{9}$/;
-const STAFF_ID_RE = /^(ST|OW)-\d+$/i;
 
 function normalizeIdentifier(raw) {
   const v = raw.trim();
@@ -31,15 +30,15 @@ function validateForm(raw, password, role) {
   const v = raw.trim();
 
   if (!v) {
-    e.identifier = "Enter your email, phone number, or staff ID.";
+    e.identifier = "Enter your email or phone number.";
   } else if (role === "customer") {
     const norm = normalizeIdentifier(v);
     if (!EMAIL_RE.test(norm) && !PHONE_RE.test(norm))
       e.identifier = "Enter a valid email or phone number (09XXXXXXXXX).";
   } else {
     const bare = normalizeIdentifier(v);
-    if (!EMAIL_RE.test(bare) && !STAFF_ID_RE.test(bare))
-      e.identifier = "Enter your work email or staff ID (ST-001 / OW-001).";
+    if (!EMAIL_RE.test(bare) && !PHONE_RE.test(bare))
+      e.identifier = "Enter the work email or mobile number registered to your staff account.";
   }
 
   if (!password) e.password = "Enter your password.";
@@ -63,7 +62,6 @@ export default function LoginPage({ onLogin }) {
   const [notice, setNotice] = useState(null);
   const [heroFailed, setHeroFailed] = useState(false);
   const [user, setUser] = useState(null);
-  const [hasAdminAccounts] = useState(() => hasAccounts());
 
   const [forgotStep, setForgotStep] = useState(null);
   const [resetForm, setResetForm] = useState({
@@ -86,7 +84,9 @@ export default function LoginPage({ onLogin }) {
       .then((acct) => {
         if (active && acct) setUser(acct);
       })
-      .catch(() => {});
+      .catch((error) => {
+        if (active) setNotice({ type: "error", text: error.message || "Unable to verify the server session." });
+      });
 
     return () => {
       active = false;
@@ -277,9 +277,9 @@ export default function LoginPage({ onLogin }) {
     : null;
 
   const identifierPlaceholder = isStaff
-    ? "Work email or ST-001"
+    ? "Work email or 09XXXXXXXXX"
     : isOwner
-    ? "Work email or OW-001"
+    ? "Work email or 09XXXXXXXXX"
     : "Email or 09XXXXXXXXX";
 
   const subtitleText =
@@ -545,7 +545,7 @@ export default function LoginPage({ onLogin }) {
                         <label htmlFor="identifier" className="field-label">
                           {isCustomer
                             ? "Email or phone number"
-                            : "Work email or staff ID"}
+                            : "Work email or phone number"}
                         </label>
 
                         {roleBadge && (
@@ -600,7 +600,7 @@ export default function LoginPage({ onLogin }) {
                           {isCustomer
                             ? "Use the email or phone number you registered with."
                             : isStaff
-                            ? "Enter your work email or staff ID."
+                            ? "Enter your work email or phone number."
                             : "Enter your owner email or owner ID."}
                         </p>
                       )}
@@ -718,18 +718,6 @@ export default function LoginPage({ onLogin }) {
   
 )}
 
-                  {!hasAdminAccounts && (
-                    <p className="switch">
-                      First time setting up staff/admin?{" "}
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={() => navigate("/admin/users")}
-                      >
-                        Set up owner account
-                      </button>
-                    </p>
-                  )}
                 </form>
               )}
             </>

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getServicePicture, Icon as PictureIcon } from "../../components/shared/PortalIcon";
-import { createCustomerOrder, getServices, getSettings } from "../../services/adminService.js";
 import { getCurrentCustomer } from "../../services/authService.js";
 import { getAvailablePaymentMethods } from "../../services/customerPortalData.js";
-import { useStore } from "../admin/AdminUI.jsx";
+import { createCustomerBooking, getCustomerCatalog } from "../../services/customerApiService.js";
+import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
 
 /* =====================================================================
    Booking.jsx  –  LaundryGo "Book Laundry" (5 steps in one component)
@@ -27,28 +27,55 @@ const NEXT_LABEL = [
   "Submit booking",
 ];
 
-const TIME_SLOTS = ["8:00 AM", "10:00 AM", "12:00 PM", "2:00 PM", "4:00 PM"];
-
-const ADDONS = [
-  { id: "downy", name: "Fabric conditioner / Downy", price: 15 },
-  { id: "rinse", name: "Extra rinse", price: 10 },
-  { id: "stain", name: "Stain treatment", price: 20 },
-];
-
 const PAYMENTS = [
   { id: "cash", label: "Cash on pickup", title: "Pay with cash.", desc: "The final amount will be shown once your laundry has been weighed, and payment will be collected when you pick up your laundry." },
   { id: "gcash", label: "GCash", title: "Pay via GCash.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
   { id: "maya", label: "Maya", title: "Pay via Maya.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
 ];
+const TIME_SLOTS = ["8:00 AM", "10:00 AM", "12:00 PM", "2:00 PM", "4:00 PM"];
 
-const MIN_WEIGHT = 0.5;
 const peso = (n) => `₱${Number(n).toLocaleString("en-PH", { maximumFractionDigits: 2 })}`;
+const SHOP_UTC_OFFSET = "+08:00";
 const getDateKey = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const getDateFromKey = (key) => {
   const [year, month, day] = key.split("-").map(Number);
   return new Date(year, month - 1, day);
 };
+const timeToMinutes = (value) => {
+  if (!value) return 0;
+  const [time, period] = value.trim().split(/\s+/);
+  let [hour, minute] = time.split(":").map(Number);
+  if (period) hour = (hour % 12) + (period.toUpperCase() === "PM" ? 12 : 0);
+  return hour * 60 + minute;
+};
+const to24HourTime = (value) => {
+  const [time, period] = value.trim().split(/\s+/);
+  let [hour, minute] = time.split(":").map(Number);
+  if (period) hour = (hour % 12) + (period.toUpperCase() === "PM" ? 12 : 0);
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+};
+const shopDateKey = () => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
+};
+const currentShopMinutes = () => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Manila",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return Number(values.hour) * 60 + Number(values.minute);
+};
+const weekdayForKey = (key) => new Date(`${key}T12:00:00${SHOP_UTC_OFFSET}`).getDay();
 
 /* Next 15 days, starting today */
 const buildDays = () =>
@@ -68,27 +95,47 @@ export default function Booking() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const days = useMemo(() => buildDays(), []);
-  const serviceRecords = useStore(getServices);
-  const shopSettings = useStore(getSettings);
+  const { settings: shopSettings, error: settingsError } = usePublicShopSettings();
+  const [serviceRecords, setServiceRecords] = useState([]);
+  const [addons, setAddons] = useState([]);
+  const [catalogError, setCatalogError] = useState("");
   const allowedPaymentIds = useMemo(
     () => new Set(getAvailablePaymentMethods(shopSettings).map((method) => method.id.toLowerCase())),
     [shopSettings],
   );
   const visiblePayments = PAYMENTS.filter((option) => allowedPaymentIds.has(option.id));
   const services = useMemo(() => serviceRecords
-    .filter(service => service.active)
     .map(service => {
       const fallbackPhoto = getServicePicture(service.name).photo || "";
       return {
-        id: service.id,
+        id: service.code,
         name: service.name,
         price: service.pricePerKg,
-        eta: service.est,
+        eta: service.turnaroundHours ? `${service.turnaroundHours} hours` : "Turnaround varies",
         desc: service.description,
         photo: service.photo || fallbackPhoto,
         fallbackPhoto,
       };
     }), [serviceRecords]);
+  const minimumWeight = Number(shopSettings?.bookingRules?.minimumOrderKg || 0.5);
+  const maximumWeight = Number(shopSettings?.bookingRules?.maximumWeightKg || 50);
+
+  useEffect(() => {
+    let active = true;
+    getCustomerCatalog().then(({ services: apiServices, addOns }) => {
+      if (!active) return;
+      setServiceRecords(apiServices);
+      setAddons(addOns.map((item) => ({
+        id: item.code,
+        name: item.name,
+        price: item.pricePerLoad,
+      })));
+    }).catch((error) => {
+      if (!active) return;
+      setCatalogError(error.message || "Unable to load services. Please try again.");
+    });
+    return () => { active = false; };
+  }, []);
 
   const [step, setStep] = useState(0); // 0–4
   const [submitting, setSubmitting] = useState(false);
@@ -101,12 +148,10 @@ export default function Booking() {
   const [focusedDate, setFocusedDate] = useState("");
   const dayButtonRefs = useRef({});
   const [form, setForm] = useState(() => ({
-    serviceId: services.some((service) => service.id === state?.serviceId)
-      ? state.serviceId
-      : "",
+    serviceId: state?.serviceId || "",
     date: "",
     time: "",
-    weight: MIN_WEIGHT,
+    weight: minimumWeight,
     bags: null,
     notes: "",
     addons: [],
@@ -144,12 +189,32 @@ export default function Booking() {
   /* ---------- Derived values ---------- */
   const service = services.find((s) => s.id === form.serviceId);
   const weightValue = Number(form.weight);
-  const weightValid = Number.isFinite(weightValue) && weightValue >= MIN_WEIGHT;
+  const weightValid = Number.isFinite(weightValue) && weightValue >= minimumWeight && weightValue <= maximumWeight;
   const dateObj = days.find((d) => d.key === form.date);
-  const availableDateKeys = useMemo(() => new Set(days.map((day) => day.key)), [days]);
+  const timeSlots = TIME_SLOTS.filter((slot) => {
+    if (!form.date || !shopSettings) return false;
+    const dayName = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekdayForKey(form.date)];
+    const schedule = shopSettings.schedule?.find((item) => item.day === dayName);
+    if (!schedule || schedule.isClosed || shopSettings.closures?.some((closure) => closure.date === form.date)) return false;
+    const slotMinutes = timeToMinutes(slot);
+    if (slotMinutes < timeToMinutes(schedule.opensAt) || slotMinutes >= timeToMinutes(schedule.closesAt)) return false;
+    if (form.date === shopDateKey()
+      && shopSettings.bookingRules?.sameDayCutoff
+      && timeToMinutes(shopSettings.bookingRules.sameDayCutoff) <= currentShopMinutes()) return false;
+    return true;
+  });
+  const availableDateKeys = useMemo(() => new Set(days
+    .filter((day) => {
+      if (!shopSettings) return false;
+      const dayName = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekdayForKey(day.key)];
+      const schedule = shopSettings.schedule?.find((item) => item.day === dayName);
+      return Boolean(shopSettings.acceptingBookings && schedule && !schedule.isClosed
+  && !shopSettings.closures?.some((closure) => closure.date === day.key));
+    })
+    .map((day) => day.key)), [days, shopSettings]);
   const firstAvailableDate = getDateFromKey(days[0].key);
   const lastAvailableDate = getDateFromKey(days[days.length - 1].key);
-  const todayKey = getDateKey(new Date());
+  const todayKey = shopDateKey();
   const firstMonth = new Date(firstAvailableDate.getFullYear(), firstAvailableDate.getMonth(), 1);
   const lastMonth = new Date(lastAvailableDate.getFullYear(), lastAvailableDate.getMonth(), 1);
   const daysInCalendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate();
@@ -196,7 +261,7 @@ export default function Booking() {
     ].filter(Boolean).join("\n"),
     form.notes.trim() ? `Booking instructions: ${form.notes.trim()}` : "",
   ].filter(Boolean).join("\n\n");
-  const chosenAddons = ADDONS.filter((a) => form.addons.includes(a.id));
+  const chosenAddons = addons.filter((a) => form.addons.includes(a.id));
   const paymentIcons = {
     cash: "coin",
     gcash: "phone",
@@ -215,7 +280,7 @@ export default function Booking() {
     !!form.date && !!form.time,
     weightValid,
     !!selectedPaymentId,
-    true,
+    Boolean(shopSettings?.acceptingBookings && !catalogError && !settingsError),
   ][step];
 
   const moveCalendarFocus = (event, dateKey) => {
@@ -261,23 +326,17 @@ export default function Booking() {
         setBookingError("Your customer session expired. Please sign in again.");
         return;
       }
-      const result = createCustomerOrder({
-        customerId: customer.id,
-        name: customer.name,
-        phone: customer.phone,
-        serviceId: service.id,
-        service: service.name,
-        weight: Number(form.weight),
-        paymentMethod: selectedPaymentId === "gcash" ? "GCash" : selectedPaymentId === "maya" ? "Maya" : "Cash",
-        scheduledAt: `${form.date} ${form.time}`,
+      const requestedAt = new Date(`${form.date}T${to24HourTime(form.time)}:00${SHOP_UTC_OFFSET}`);
+      const result = await createCustomerBooking({
+        serviceCode: service.id,
+        estimatedWeightKg: Number(form.weight),
+        requestedAt: requestedAt.toISOString(),
+        bagsCount: form.bags,
+        addOnCodes: chosenAddons.map((addon) => addon.id),
+        preferredPaymentMethod: selectedPaymentId,
         notes: orderNotes,
-        addons: chosenAddons,
       });
-      if (!result.ok) {
-        setBookingError(result.error || (result.errors ? Object.values(result.errors).filter(Boolean).join(" ") : "Could not submit booking."));
-        return;
-      }
-      navigate(`/orders/${encodeURIComponent(result.order.id)}`);
+      navigate(`/orders/${encodeURIComponent(result.id)}`);
     } catch (error) {
       setBookingError(error instanceof Error ? error.message : "Could not submit booking.");
     } finally {
@@ -295,7 +354,9 @@ export default function Booking() {
     <>
       <style>{css}</style>
       <BookingLayout step={step} onBack={back} onProfile={() => navigate("/profile")}>
-        {bookingError && <p className="bk-note" role="alert">{bookingError}</p>}
+        {(bookingError || catalogError || settingsError) && (
+          <p className="bk-note" role="alert">{bookingError || catalogError || settingsError}</p>
+        )}
         {step === 0 && (
           <div className="bk-service-layout">
             <section className="bk-service-section">
@@ -347,7 +408,7 @@ export default function Booking() {
                         <span className="bk-svc-desc">{s.desc}</span>
                         <span className="bk-svc-meta">
                           <span className="bk-svc-eta"><PictureIcon name="clock" size={14} />{s.eta || "Turnaround varies"}</span>
-                          <span className="bk-svc-minimum">Min. {MIN_WEIGHT} kg</span>
+                          <span className="bk-svc-minimum">Min. {minimumWeight} kg</span>
                         </span>
                         <span className="bk-svc-price">{peso(s.price)} <small>/ kg</small></span>
                       </span>
@@ -390,7 +451,7 @@ export default function Booking() {
                   </div>
                   <dl className="bk-summary-list">
                     <div><dt>Turnaround</dt><dd>{service.eta || "Varies"}</dd></div>
-                    <div><dt>Minimum weight</dt><dd>{MIN_WEIGHT} kg</dd></div>
+                    <div><dt>Minimum weight</dt><dd>{minimumWeight} kg</dd></div>
                   </dl>
                   <p className="bk-summary-note">Final price is based on the weighed laundry.</p>
                 </div>
@@ -464,7 +525,7 @@ export default function Booking() {
                             return <span className="bk-calendar-empty" role="gridcell" aria-hidden="true" key={`empty-${weekIndex}-${dayIndex}`} />;
                           }
 
-                          const available = availableDateKeys.has(day.key);
+                          const available = availableDateKeys.has(day.key) && day.key >= todayKey;
                           const selected = form.date === day.key;
                           const today = todayKey === day.key;
                           const calendarDateLabel = day.date.toLocaleDateString("en-US", {
@@ -490,6 +551,7 @@ export default function Booking() {
                                 onClick={() => {
                                   if (!available) return;
                                   update("date", day.key);
+                                  update("time", "");
                                   setFocusedDate(day.key);
                                 }}
                                 onKeyDown={(event) => moveCalendarFocus(event, day.key)}
@@ -514,7 +576,7 @@ export default function Booking() {
                       {dateObj ? `Available times for ${dateObj.label}` : "Available times"}
                     </h3>
                     <div className="bk-times" role="radiogroup" aria-label="Available times">
-                      {TIME_SLOTS.map((t) => (
+                      {timeSlots.map((t) => (
                         <button
                           type="button"
                           role="radio"
@@ -552,15 +614,16 @@ export default function Booking() {
                       <button
                         type="button"
                         aria-label="Decrease weight"
-                        disabled={!weightValid || weightValue <= MIN_WEIGHT}
-                        onClick={() => update("weight", Math.max(MIN_WEIGHT, Number((weightValue - 0.5).toFixed(1))))}
+                        disabled={!weightValid || weightValue <= minimumWeight}
+                        onClick={() => update("weight", Math.max(minimumWeight, Number((weightValue - 0.5).toFixed(1))))}
                       >
                         −
                       </button>
                       <input
                         className="bk-weight-input"
                         type="number"
-                        min={MIN_WEIGHT}
+                        min={minimumWeight}
+                        max={maximumWeight}
                         step="0.1"
                         inputMode="decimal"
                         aria-label="Estimated laundry weight in kilograms"
@@ -572,13 +635,14 @@ export default function Booking() {
                       <button
                         type="button"
                         aria-label="Increase weight"
-                        onClick={() => update("weight", weightValid ? Number((weightValue + 0.5).toFixed(1)) : MIN_WEIGHT)}
+                        disabled={weightValid && weightValue >= maximumWeight}
+                        onClick={() => update("weight", weightValid ? Math.min(maximumWeight, Number((weightValue + 0.5).toFixed(1))) : minimumWeight)}
                       >
                         +
                       </button>
                     </div>
-                    <p className="bk-hint" id="bk-weight-hint">Minimum {MIN_WEIGHT} kg charge applies. Actual price set after weighing.</p>
-                    {!weightValid && <p className="bk-weight-error" id="bk-weight-error" role="alert">Enter at least {MIN_WEIGHT} kg to continue.</p>}
+                    <p className="bk-hint" id="bk-weight-hint">Enter between {minimumWeight} and {maximumWeight} kg. Actual price is set after weighing.</p>
+                    {!weightValid && <p className="bk-weight-error" id="bk-weight-error" role="alert">Enter a weight between {minimumWeight} and {maximumWeight} kg.</p>}
                   </div>
 
                   <div className="bk-card">
@@ -608,7 +672,7 @@ export default function Booking() {
                   <div className="bk-card">
                     <h3 className="bk-label flat">Optional add-ons</h3>
                     <div className="bk-addons">
-                      {ADDONS.map((a) => {
+                      {addons.map((a) => {
                         const on = form.addons.includes(a.id);
                         return (
                           <button type="button" role="checkbox" aria-checked={on} key={a.id} className={`bk-addon${on ? " selected" : ""}`} onClick={() => toggleAddon(a.id)}>
