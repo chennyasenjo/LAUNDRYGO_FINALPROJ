@@ -2,14 +2,21 @@ import { useEffect, useState } from "react";
 import { getCustomerOrders as fetchCustomerOrders } from "../services/customerApiService.js";
 
 export default function useCustomerOrders(customer) {
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(Boolean(customer));
-  const [error, setError] = useState("");
+  const [result, setResult] = useState({
+    customerId: "",
+    orders: [],
+    loading: true,
+    error: "",
+  });
+  const customerId = customer?.id == null ? "" : String(customer.id);
+  const orders = result.customerId === customerId ? result.orders : [];
+  const loading = Boolean(customerId) && (result.customerId !== customerId || result.loading);
+  const error = result.customerId === customerId ? result.error : "";
 
   useEffect(() => {
     let active = true;
     let inFlight = false;
-    if (!customer?.id) return undefined;
+    if (!customerId) return undefined;
 
     const refresh = async () => {
       if (inFlight) return;
@@ -17,14 +24,24 @@ export default function useCustomerOrders(customer) {
       try {
         const nextOrders = await fetchCustomerOrders(customer);
         if (active) {
-          setOrders(nextOrders);
-          setError("");
+          setResult({
+            customerId,
+            orders: nextOrders,
+            loading: false,
+            error: "",
+          });
         }
       } catch (requestError) {
-        if (active) setError(requestError.message || "Unable to load your orders.");
+        if (active) {
+          setResult((previous) => ({
+            customerId,
+            orders: previous.customerId === customerId ? previous.orders : [],
+            loading: false,
+            error: requestError.message || "Unable to load your orders.",
+          }));
+        }
       } finally {
         inFlight = false;
-        if (active) setLoading(false);
       }
     };
     const onVisibilityChange = () => {
@@ -41,7 +58,7 @@ export default function useCustomerOrders(customer) {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [customer]);
+  }, [customer, customerId]);
 
   return { orders, loading, error };
 }

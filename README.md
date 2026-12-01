@@ -15,16 +15,15 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
 
    The checked-in development settings currently target the project author's local SQL Express instance. Override that value on each machine; do not commit credentials or production connection strings.
 
-2. Start the API and apply its EF Core migrations:
+2. Apply the API's EF Core migrations:
 
    ```powershell
    dotnet tool install --global dotnet-ef --version "8.0.*"
    cd backend/LaundryGo.Api
    dotnet ef database update
-   dotnet run
    ```
 
-   Swagger is enabled in Development. The frontend Vite server proxies `/api` to `http://localhost:5148`.
+   The integrated frontend development command starts the API and waits for `/api/health` before launching Vite. Swagger is enabled in Development.
 
 3. To enable password-reset delivery, configure secrets locally (do not commit them). Email example:
 
@@ -41,7 +40,7 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
 
    SMS can be configured with `Twilio:AccountSid`, `Twilio:AuthToken`, and `Twilio:FromNumber`. After configuring a provider and pepper, start the API and request a reset for a test account you control, confirm the message arrives, and complete the reset. The route returns a generic response for unknown accounts, enforces expiry/cooldown/attempt limits and API rate limiting, and returns 503 when delivery is not configured. Provider credentials are not currently present in this checkout's user-secrets store, so real delivery still needs setup and a test.
 
-4. In a second terminal, start the frontend:
+4. Start the frontend and API together:
 
    ```powershell
    cd frontend
@@ -49,7 +48,7 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
    npm run dev
    ```
 
-   Open the URL printed by Vite (normally `http://localhost:5173`).
+   `npm run dev` reuses a healthy API on port 5148 or starts it automatically, then starts Vite on port 5173. Open the URL printed by Vite. To run only Vite when managing the API separately, use `npm run dev:web`.
 
 ## Active application areas
 

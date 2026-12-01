@@ -51,7 +51,7 @@ export default function MyOrdersNew() {
   const navigate = useNavigate();
   const [customer, setCustomer] = useState(null);
   const [customerError, setCustomerError] = useState('');
-  const [activeTab, setActiveTab] = useState('all');
+  const [activeTab, setActiveTab] = useState('active');
   const [qrOrder, setQrOrder] = useState(null);
   const [qrResult, setQrResult] = useState({ orderId: '', image: '', error: '' });
 
@@ -115,11 +115,12 @@ export default function MyOrdersNew() {
   return (
     <CustomerLayout>
       <CustomerPageHeader
-        title="My orders"
-        subtitle={`${activeOrders.length} active, ${completedOrders.length} completed`}
+        title="My Orders"
+        subtitle={`${activeOrders.length} active • ${completedOrders.length} completed`}
+        userName={customer?.name || ""}
         showBookNow={false}
       />
-      <main className="customer-orders-content mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <div className="customer-orders-content mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="customer-orders-tabs mb-6 flex flex-wrap gap-2" role="group" aria-label="Filter orders">
           {[['all', `All (${orders.length})`], ['active', `Active (${activeOrders.length})`], ['completed', `Completed (${completedOrders.length})`]].map(([key, label]) => (
             <button
@@ -133,6 +134,10 @@ export default function MyOrdersNew() {
             </button>
           ))}
         </div>
+        <div className="customer-orders-section-title">
+          <h2>{activeTab === 'active' ? 'Active Orders' : activeTab === 'completed' ? 'Completed Orders' : 'Your Orders'}</h2>
+          <span>{shown.length}</span>
+        </div>
         {customerError || ordersError
           ? <div className="customer-orders-empty" role="alert">{customerError || ordersError}</div>
           : !customer || ordersLoading ? <div className="customer-orders-empty" role="status">Loading your orders…</div>
@@ -141,6 +146,10 @@ export default function MyOrdersNew() {
               const isReady = order.status === 'Ready for Pickup';
               const orderIsActive = !isComplete(order);
               const weight = order.weight ? `${order.weight} kg` : `~${order.estWeight || '—'} kg`;
+              const formattedTotal = Number(order.total || 0).toLocaleString('en-PH', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              });
 
               return (
                 <article className="customer-order-card" key={order.id}>
@@ -151,9 +160,12 @@ export default function MyOrdersNew() {
                         <h2>#{order.id}</h2>
                         {order.status === 'Pending Approval' && <span className="customer-order-card__tag">BOOKING</span>}
                       </div>
-                      <strong className="customer-order-card__total">₱{Number(order.total || 0).toFixed(2)}</strong>
+                      <strong className="customer-order-card__total">
+                        {order.status === 'Pending Approval' ? '~' : ''}₱{formattedTotal}
+                      </strong>
                     </div>
                     <p className="customer-order-card__details">{weight} · {order.service}</p>
+                    {isReady && <p className="customer-order-card__ready-note">🎉 Ready to pick up!</p>}
                     <div className="customer-order-card__status-row">
                       <span className={`customer-order-card__status ${statusClass(order.status)}`}>{order.status}</span>
                       <time dateTime={order.createdAt}>{new Date(order.createdAt).toLocaleDateString()}</time>
@@ -183,7 +195,7 @@ export default function MyOrdersNew() {
               );
             })}
           </div> : <div className="customer-orders-empty"><h2>{activeTab === 'completed' ? 'No completed orders' : activeTab === 'active' ? 'No active orders' : 'No orders yet'}</h2><p>Your bookings will appear here and update automatically.</p><button type="button" onClick={() => navigate('/book')}>Book a service</button></div>}
-      </main>
+      </div>
       {selectedQrOrder && (
         <div className="customer-qr-backdrop" role="presentation" onClick={() => setQrOrder(null)}>
           <section
@@ -195,7 +207,7 @@ export default function MyOrdersNew() {
           >
             <div className="customer-qr-dialog__header">
               <div>
-                <h2 id="customer-qr-title">Order tracking QR</h2>
+                <h2 id="customer-qr-title">{selectedQrOrder.status === 'Ready for Pickup' ? 'QR Receipt' : 'Order QR'}</h2>
                 <p>#{selectedQrOrder.id}</p>
               </div>
               <button type="button" onClick={() => setQrOrder(null)} aria-label="Close QR code">
@@ -207,6 +219,9 @@ export default function MyOrdersNew() {
                 : qrError ? <p role="alert">QR code could not be generated. {qrError}</p>
                   : <p role="status">Generating QR code…</p>}
             </div>
+            {selectedQrOrder.status === 'Ready for Pickup' && (
+              <span className="customer-qr-one-time">One-time use only</span>
+            )}
             <dl className="customer-qr-details" aria-live="polite">
               <div><dt>Order</dt><dd>#{selectedQrOrder.id}</dd></div>
               <div><dt>Customer</dt><dd>{customer?.name || 'Customer'}</dd></div>

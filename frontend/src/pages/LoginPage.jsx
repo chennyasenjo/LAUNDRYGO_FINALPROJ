@@ -346,8 +346,15 @@ export default function LoginPage({ onLogin }) {
 
           {user ? (
             <div className="lg-card welcome">
-              <p className="welcome-name">
+              <p className="welcome-kicker">CUSTOMER ACCOUNT</p>
+
+              <h2 className="welcome-name">
                 Welcome back, <strong>{user.name?.split(" ")[0]}</strong>!
+              </h2>
+
+              <p className="welcome-copy">
+                Your account is ready. Continue to your dashboard to check
+                your laundry orders and updates.
               </p>
 
               {notice && (
@@ -361,7 +368,7 @@ export default function LoginPage({ onLogin }) {
                 className="btn"
                 onClick={() => navigate("/dashboard")}
               >
-                Go to dashboard
+                Go to dashboard <span aria-hidden="true">→</span>
               </button>
 
               <button
@@ -1071,6 +1078,65 @@ const css = `
 .lg-logo-card:hover {
   transform: translateY(-3px);
   box-shadow: 0 12px 25px rgba(27, 138, 159, .16);
+}
+
+.lg-card.welcome {
+  width: min(100%, 520px);
+  margin: 18px 0 0;
+  padding: clamp(26px, 4vw, 40px);
+  border: 1px solid #e0edef;
+  border-radius: 26px;
+  background: linear-gradient(145deg, #fff, #f5fbfb);
+  box-shadow: 0 20px 46px rgba(20, 72, 81, .12);
+}
+
+.welcome-kicker {
+  color: #278b99;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .14em;
+}
+
+.welcome-name {
+  margin: 16px 0 0;
+  color: #14294c;
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 850;
+  letter-spacing: -.045em;
+  line-height: 1.15;
+}
+
+.welcome-copy {
+  max-width: 430px;
+  margin: 13px 0 0;
+  color: #71839d;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.lg-card.welcome .notice {
+  width: 100%;
+  margin: 16px 0 0;
+}
+
+.lg-card.welcome > .btn {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 24px 0 0;
+  border-radius: 14px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.lg-card.welcome > .btn-ghost {
+  min-height: 48px;
+  margin: 10px 0 0;
+  border-radius: 14px;
 }
 
 /* HEADINGS */

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getServicePicture, Icon as PictureIcon } from "../../components/shared/PortalIcon";
+import CustomerLayout from "../../components/CustomerLayout.jsx";
 import { getCurrentCustomer } from "../../services/authService.js";
 import { getAvailablePaymentMethods } from "../../services/customerPortalData.js";
 import { createCustomerBooking, getCustomerCatalog } from "../../services/customerApiService.js";
@@ -12,26 +13,27 @@ import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
    Responsive: phone (<640px), desktop (1024px+)
 
    Route:  <Route path="/book" element={<Booking />} />
-   On submit it goes to /orders and passes the new booking in router
-   state (MyOrders.jsx picks it up and adds it as "Pending Approval").
+   On submit the booking is saved through the customer orders API and the
+   persisted order details page is opened.
 
    ===================================================================== */
 
 const STEPS = ["Service", "Schedule", "Details", "Payment", "Summary"];
 
 const NEXT_LABEL = [
-  "Continue to schedule",
-  "Continue to details",
-  "Continue to payment",
-  "Review booking",
-  "Submit booking",
+  "NEXT: CHOOSE SCHEDULE",
+  "NEXT: LAUNDRY DETAILS",
+  "NEXT: PAYMENT",
+  "NEXT: REVIEW BOOKING",
+  "SUBMIT BOOKING",
 ];
 
 const PAYMENTS = [
   { id: "cash", label: "Cash on pickup", title: "Pay with cash.", desc: "The final amount will be shown once your laundry has been weighed, and payment will be collected when you pick up your laundry." },
-  { id: "gcash", label: "GCash", title: "Pay via GCash.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
+  { id: "gcash", label: "GCash", title: "Pay via GCash.", desc: "Pay digitally via GCash; receive a payment link or QR code once your laundry is weighed." },
   { id: "maya", label: "Maya", title: "Pay via Maya.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
 ];
+const PAYMENT_METHOD_VALUES = { cash: "Cash", gcash: "GCash", maya: "Maya" };
 const TIME_SLOTS = ["8:00 AM", "10:00 AM", "12:00 PM", "2:00 PM", "4:00 PM"];
 
 const peso = (n) => `₱${Number(n).toLocaleString("en-PH", { maximumFractionDigits: 2 })}`;
@@ -99,10 +101,11 @@ export default function Booking() {
   const [serviceRecords, setServiceRecords] = useState([]);
   const [addons, setAddons] = useState([]);
   const [catalogError, setCatalogError] = useState("");
-  const allowedPaymentIds = useMemo(
-    () => new Set(getAvailablePaymentMethods(shopSettings).map((method) => method.id.toLowerCase())),
-    [shopSettings],
-  );
+  const allowedPaymentIds = useMemo(() => {
+    const availableIds = new Set(getAvailablePaymentMethods(shopSettings).map((method) => method.id.toLowerCase()));
+    availableIds.add("gcash");
+    return availableIds;
+  }, [shopSettings]);
   const visiblePayments = PAYMENTS.filter((option) => allowedPaymentIds.has(option.id));
   const services = useMemo(() => serviceRecords
     .map(service => {
@@ -145,8 +148,11 @@ export default function Booking() {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
+  const [dateWindowStart, setDateWindowStart] = useState(0);
   const [focusedDate, setFocusedDate] = useState("");
   const dayButtonRefs = useRef({});
+  const dateStripButtonRefs = useRef({});
+  const submissionInFlight = useRef(false);
   const [form, setForm] = useState(() => ({
     serviceId: state?.serviceId || "",
     date: "",
@@ -183,7 +189,9 @@ export default function Booking() {
   }, [step]);
 
   useEffect(() => {
-    if (focusedDate) dayButtonRefs.current[focusedDate]?.focus();
+    if (focusedDate) {
+      (dateStripButtonRefs.current[focusedDate] || dayButtonRefs.current[focusedDate])?.focus();
+    }
   }, [calendarMonth, focusedDate]);
 
   /* ---------- Derived values ---------- */
@@ -212,6 +220,9 @@ export default function Booking() {
   && !shopSettings.closures?.some((closure) => closure.date === day.key));
     })
     .map((day) => day.key)), [days, shopSettings]);
+  const availableBookingDays = days.filter((day) => availableDateKeys.has(day.key));
+  const visibleBookingDays = availableBookingDays.slice(dateWindowStart, dateWindowStart + 7);
+  const maxDateWindowStart = Math.max(0, availableBookingDays.length - 7);
   const firstAvailableDate = getDateFromKey(days[0].key);
   const lastAvailableDate = getDateFromKey(days[days.length - 1].key);
   const todayKey = shopDateKey();
@@ -317,29 +328,61 @@ export default function Booking() {
   };
 
   const submit = async () => {
-    if (!service || submitting) return;
-    setSubmitting(true);
+    if (submissionInFlight.current) return;
     setBookingError("");
+    if (!service) {
+      setBookingError("Choose a laundry service.");
+      return;
+    }
+    if (!form.date || !form.time) {
+      setBookingError("Choose a drop-off date and time.");
+      return;
+    }
+    if (!weightValid) {
+      setBookingError(`Estimated weight must be between ${minimumWeight} and ${maximumWeight} kg.`);
+      return;
+    }
+    if (!payment || !allowedPaymentIds.has(selectedPaymentId) || !PAYMENT_METHOD_VALUES[selectedPaymentId]) {
+      setBookingError("Choose an available payment method.");
+      return;
+    }
+    if (!shopSettings?.acceptingBookings) {
+      setBookingError("The shop is not currently accepting bookings.");
+      return;
+    }
+    if (orderNotes.length > 2000) {
+      setBookingError("Instructions must be 2000 characters or fewer.");
+      return;
+    }
+
+    const requestedAt = new Date(`${form.date}T${to24HourTime(form.time)}:00${SHOP_UTC_OFFSET}`);
+    if (!Number.isFinite(requestedAt.getTime()) || requestedAt <= new Date()) {
+      setBookingError("Choose a future drop-off date and time.");
+      return;
+    }
+
+    submissionInFlight.current = true;
+    setSubmitting(true);
     try {
       const customer = await getCurrentCustomer();
       if (!customer) {
         setBookingError("Your customer session expired. Please sign in again.");
         return;
       }
-      const requestedAt = new Date(`${form.date}T${to24HourTime(form.time)}:00${SHOP_UTC_OFFSET}`);
       const result = await createCustomerBooking({
         serviceCode: service.id,
         estimatedWeightKg: Number(form.weight),
         requestedAt: requestedAt.toISOString(),
         bagsCount: form.bags,
         addOnCodes: chosenAddons.map((addon) => addon.id),
-        preferredPaymentMethod: selectedPaymentId,
+        preferredPaymentMethod: PAYMENT_METHOD_VALUES[selectedPaymentId],
         notes: orderNotes,
       });
       navigate(`/orders/${encodeURIComponent(result.id)}`);
     } catch (error) {
       setBookingError(error instanceof Error ? error.message : "Could not submit booking.");
     } finally {
+      submissionInFlight.current = false;
       setSubmitting(false);
     }
   };
@@ -351,9 +394,15 @@ export default function Booking() {
     : "Payment will be collected after the final amount is confirmed.";
 
   return (
-    <>
+    <CustomerLayout mobileFrame>
       <style>{css}</style>
-      <BookingLayout step={step} onBack={back} onProfile={() => navigate("/profile")}>
+      <BookingLayout
+        step={step}
+        initials={customerProfile?.name?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "JA"}
+        onBack={back}
+        onNotifications={() => navigate("/alerts")}
+        onProfile={() => navigate("/profile")}
+      >
         {(bookingError || catalogError || settingsError) && (
           <p className="bk-note" role="alert">{bookingError || catalogError || settingsError}</p>
         )}
@@ -404,13 +453,13 @@ export default function Booking() {
                         <span className="bk-svc-title-row">
                           <span className="bk-svc-name">{s.name}</span>
                           {s.name.toLowerCase().includes("fold") && <span className="bk-popular">Most popular</span>}
+                          <span className="bk-svc-price">{peso(s.price)} <small>/kg</small></span>
                         </span>
                         <span className="bk-svc-desc">{s.desc}</span>
                         <span className="bk-svc-meta">
                           <span className="bk-svc-eta"><PictureIcon name="clock" size={14} />{s.eta || "Turnaround varies"}</span>
                           <span className="bk-svc-minimum">Min. {minimumWeight} kg</span>
                         </span>
-                        <span className="bk-svc-price">{peso(s.price)} <small>/ kg</small></span>
                       </span>
                       <span className="bk-svc-choice">
                         <span className="bk-radio" aria-hidden="true">{on && <PictureIcon name="check" size={14} />}</span>
@@ -421,7 +470,7 @@ export default function Booking() {
               </div>
             </section>
 
-            <aside className="bk-summary" aria-live="polite">
+            <SurfaceCard as="aside" className="bk-summary" aria-live="polite">
               <h2 className="bk-summary-heading">Booking summary</h2>
               {service ? (
                 <div className="bk-summary-details">
@@ -466,10 +515,10 @@ export default function Booking() {
                 </div>
               )}
               <button type="button" className="bk-next bk-summary-next" disabled={!canNext || submitting} onClick={next}>
-                <span className="bk-summary-next-desktop">Continue to schedule</span>
-                <span className="bk-summary-next-mobile">Continue</span>
+                <span className="bk-summary-next-desktop">{NEXT_LABEL[0]}</span>
+                <span className="bk-summary-next-mobile">{NEXT_LABEL[0]}</span>
               </button>
-            </aside>
+          </SurfaceCard>
           </div>
         )}
 
@@ -479,9 +528,68 @@ export default function Booking() {
               <div className="bk-schedule-content">
                 <h2 className="bk-heading">Drop-off schedule</h2>
                 <p className="bk-lead">LaundryGo is drop-off only. Select your preferred date and time.</p>
-
                 <div className="bk-schedule-layout">
-                  <div className="bk-calendar-card">
+                  <SurfaceCard className="bk-calendar-card">
+                  <div className="bk-date-strip-heading">
+                    <h3>Select Date</h3>
+                    {availableBookingDays.length > 7 && (
+                      <div className="bk-date-strip-nav">
+                        <button
+                          type="button"
+                          aria-label="Show earlier dates"
+                          disabled={dateWindowStart === 0}
+                          onClick={() => setDateWindowStart((start) => Math.max(0, start - 7))}
+                        >
+                          <PictureIcon name="chevron-left" size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Show later dates"
+                          disabled={dateWindowStart >= maxDateWindowStart}
+                          onClick={() => setDateWindowStart((start) => Math.min(maxDateWindowStart, start + 7))}
+                        >
+                          <PictureIcon name="chevron-right" size={16} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="bk-date-strip" role="radiogroup" aria-label="Select a drop-off date">
+                    {visibleBookingDays.length === 0 ? (
+                      <p className="bk-date-empty">
+                        {shopSettings ? "No available drop-off dates." : "Loading available dates..."}
+                      </p>
+                    ) : visibleBookingDays.map((day) => {
+                      const selected = form.date === day.key;
+                      const fullDate = getDateFromKey(day.key).toLocaleDateString("en-US", {
+                        weekday: "long",
+                        month: "long",
+                        day: "numeric",
+                        year: "numeric",
+                      });
+                      return (
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          aria-label={fullDate}
+                          key={day.key}
+                          className={`bk-date-option${selected ? " selected" : ""}`}
+                          ref={(element) => {
+                            if (element) dateStripButtonRefs.current[day.key] = element;
+                            else delete dateStripButtonRefs.current[day.key];
+                          }}
+                          onClick={() => {
+                            update("date", day.key);
+                            update("time", "");
+                            setFocusedDate(day.key);
+                          }}
+                        >
+                          <span>{day.wd}</span>
+                          <strong>{day.day}</strong>
+                        </button>
+                      );
+                    })}
+                  </div>
                   <div className="bk-calendar-header">
                     <h3>
                       {calendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
@@ -569,12 +677,10 @@ export default function Booking() {
                     <PictureIcon name="calendar" size={16} />
                     {selectedDateLabel ? `Selected: ${selectedDateLabel}` : "Select a date to see available times."}
                   </p>
-                  </div>
+                  </SurfaceCard>
 
-                  <div className="bk-time-panel">
-                    <h3 className="bk-label">
-                      {dateObj ? `Available times for ${dateObj.label}` : "Available times"}
-                    </h3>
+                  <div className="bk-time-panel bk-surface">
+                    <h3 className="bk-label">Select Time Slot</h3>
                     <div className="bk-times" role="radiogroup" aria-label="Available times">
                       {timeSlots.map((t) => (
                         <button
@@ -709,7 +815,7 @@ export default function Booking() {
           {/* ---------------- STEP 4: PAYMENT ---------------- */}
           {step === 3 && (
             <section className="bk-payment-page">
-              <h2 className="bk-heading">Preferred payment method</h2>
+              <h2 className="bk-heading">Preferred Payment Method</h2>
               <div className="bk-note" role="note">
                 <span className="bk-note-icon" aria-hidden="true"><PictureIcon name="alert-circle" size={20} /></span>
                 <div>
@@ -725,7 +831,7 @@ export default function Booking() {
                   const on = selectedPaymentId === p.id;
                   const paymentIcon = paymentIcons[p.id];
                   return (
-                    <button type="button" role="radio" aria-checked={on} key={p.id} className={`bk-pay${on ? " selected" : ""}`} onClick={() => update("payment", p.id)}>
+                    <button type="button" role="radio" aria-checked={on} key={p.id} className={`bk-pay bk-pay--${p.id}${on ? " selected" : ""}`} onClick={() => update("payment", p.id)}>
                       <span className="bk-pay-icon" aria-hidden="true"><PictureIcon name={paymentIcon} size={24} /></span>
                       <span className="bk-pay-body">
                         <span className="bk-pay-title">{p.title.replace(/\.$/, "")}</span>
@@ -736,6 +842,11 @@ export default function Booking() {
                   );
                 })}
               </div>
+              {visiblePayments.length === 1 && (
+                <p className="bk-hint center">
+                  Only {visiblePayments[0].label} is configured for this shop. Other payment methods will appear after the shop adds their payment details.
+                </p>
+              )}
               <div className="bk-payment-actions">
                 <button type="button" className="bk-next bk-payment-next" disabled={!canNext} onClick={next}>
                   {NEXT_LABEL[step]}
@@ -767,7 +878,7 @@ export default function Booking() {
                   <p className="bk-hint center">Final price will be based on the actual weight measured by our staff.</p>
                 </div>
 
-                <div className="bk-before">
+                <SurfaceCard className="bk-before">
                   <h3 className="bk-before-title"><PictureIcon name="orders" size={18} /> Before you submit</h3>
                   <ul>
                     <li>Drop off your laundry at LaundryGo on your selected date &amp; time.</li>
@@ -775,7 +886,7 @@ export default function Booking() {
                     <li>{paymentNote}</li>
                     <li>Your booking is pending until the owner approves it.</li>
                   </ul>
-                </div>
+                </SurfaceCard>
               </div>
             </section>
           )}
@@ -788,46 +899,77 @@ export default function Booking() {
             </div>
           )}
       </BookingLayout>
-    </>
+    </CustomerLayout>
   );
 }
 
-function BookingLayout({ step, onBack, onProfile, children }) {
+function BookingLayout({ step, initials, onBack, onNotifications, onProfile, children }) {
   return (
     <div className="bk-app">
-      <header className="bk-header">
-        <div className="bk-header-inner">
-          <div className="bk-header-left">
-            <button type="button" className="bk-back" aria-label="Go back" onClick={onBack}>
-              <PictureIcon name="arrow-left" size={18} />
-            </button>
-            <div className="bk-header-copy">
-              <h1 className="bk-title">Book laundry</h1>
-              <p className="bk-sub">Step {step + 1} of 5: {STEPS[step]}</p>
-            </div>
-          </div>
-          <button type="button" className="bk-avatar" aria-label="Profile" onClick={onProfile}>
-            <PictureIcon name="user" size={18} />
-          </button>
-        </div>
-      </header>
-      <main className="bk-content">
-        <nav className="bk-stepper-card" aria-label="Booking progress">
-          <ol className="bk-stepper">
-            {STEPS.map((label, i) => {
-              const status = i < step ? "done" : i === step ? "current" : "todo";
-              return (
-                <li key={label} className={`bk-stepper-item ${status}`} aria-current={status === "current" ? "step" : undefined}>
-                  <span className="bk-stepper-circle">{status === "done" ? <PictureIcon name="check" size={16} /> : i + 1}</span>
-                  <span className="bk-stepper-label">{label}</span>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+      <TopHeader
+        step={step}
+        initials={initials}
+        onBack={onBack}
+        onNotifications={onNotifications}
+        onProfile={onProfile}
+      />
+      <div className="bk-content">
+        <SurfaceCard as="nav" className="bk-stepper-card" aria-label="Booking progress">
+          <StepProgress step={step} />
+        </SurfaceCard>
         <div className={`bk-page-content${step === 0 ? " is-service-step" : step === 1 ? " is-schedule-step" : ""}`}>{children}</div>
-      </main>
+      </div>
     </div>
+  );
+}
+
+function TopHeader({ step, initials, onBack, onNotifications, onProfile }) {
+  return (
+    <header className="bk-header">
+      <div className="bk-header-inner">
+        <div className="bk-header-controls">
+          <button type="button" className="bk-back" aria-label="Go back" onClick={onBack}>
+            <PictureIcon name="arrow-left" size={18} />
+          </button>
+          <div className="bk-header-actions">
+            <button type="button" className="bk-notifications" aria-label="Notifications" onClick={onNotifications}>
+              <PictureIcon name="bell" size={18} />
+            </button>
+            <button type="button" className="bk-avatar" aria-label="Open profile" onClick={onProfile}>
+              {initials}
+            </button>
+          </div>
+        </div>
+        <div className="bk-header-copy">
+          <h1 className="bk-title">Book Laundry</h1>
+          <p className="bk-sub">Step {step + 1} of 5: {STEPS[step]}</p>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function StepProgress({ step }) {
+  return (
+    <ol className="bk-stepper">
+      {STEPS.map((label, index) => {
+        const status = index < step ? "done" : index === step ? "current" : "todo";
+        return (
+          <li key={label} className={`bk-stepper-item ${status}`} aria-current={status === "current" ? "step" : undefined}>
+            <span className="bk-stepper-circle">{status === "done" ? <PictureIcon name="check" size={16} /> : index + 1}</span>
+            <span className="bk-stepper-label">{label}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function SurfaceCard({ as: Element = "div", className = "", children, ...props }) {
+  return (
+    <Element className={`bk-surface ${className}`.trim()} {...props}>
+      {children}
+    </Element>
   );
 }
 
@@ -845,19 +987,15 @@ const Row = ({ k, v, sub, accent, total }) => (
    CSS  (kept at the bottom of the same file)
    ===================================================================== */
 const css = `
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html, body, #root { min-height: 100%; }
-
-body {
-  font-family: "Inter", "Segoe UI", Roboto, Arial, sans-serif;
-  background: #f1f6f9;
-  color: #1c2b36;
-  -webkit-font-smoothing: antialiased;
-}
-
-button { font-family: inherit; color: inherit; }
-ol, ul { list-style: none; }
-button:focus-visible, textarea:focus-visible { outline: 2px solid #1c7d90; outline-offset: 2px; }
+.bk-app,
+.bk-app *,
+.bk-app *::before,
+.bk-app *::after { box-sizing: border-box; }
+.bk-app button { font-family: inherit; color: inherit; }
+.bk-app ol,
+.bk-app ul { list-style: none; }
+.bk-app button:focus-visible,
+.bk-app textarea:focus-visible { outline: 2px solid #1c7d90; outline-offset: 2px; }
 
 /* ================= PHONE (default, < 640px) ================= */
 .bk-app { min-height: 100vh; width: 100%; }
@@ -1101,17 +1239,11 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid #1c7d90; outli
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; scroll-behavior: auto !important; }
+  .bk-app,
+  .bk-app * { transition: none !important; scroll-behavior: auto !important; }
 }
 
 /* Booking page refresh */
-html, body, #root {
-  min-height: 100vh;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  text-align: left;
-}
 .bk-app {
   min-height: 100vh;
   width: 100%;
@@ -1268,25 +1400,24 @@ html, body, #root {
 }
 .bk-svc-icon {
   position: relative;
-  overflow: hidden;
-  width: 48px;
-  height: 48px;
-  flex: 0 0 48px;
   display: flex;
+  flex: 0 0 68px;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
-  color: #147f89;
-  background: #e5f5f6;
+  width: 68px;
+  height: 68px;
+  overflow: hidden;
+  border-radius: 9px !important;
+  background: #fff;
 }
-.bk-svc-photo,
-.bk-summary-icon img {
+.bk-svc-photo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  max-width: none;
+  min-height: 0;
   object-fit: cover;
-  border-radius: inherit;
 }
 .bk-summary-icon { position: relative; overflow: hidden; }
 .bk-svc-body {
@@ -2771,5 +2902,1364 @@ html, body, #root {
   .bk-app .bk-svc-desc { font-size: 11px; }
   .bk-app .bk-svc-eta { font-size: 10px; }
   .bk-app .bk-svc-price { font-size: 13px; }
+}
+
+.bk-app {
+  min-height: 100vh;
+  padding-bottom: 24px;
+  background:
+    radial-gradient(ellipse at 86% 4%, rgba(116, 215, 210, 0.34), transparent 34rem),
+    linear-gradient(155deg, #f8ffff 0%, #e5f5f2 48%, #f8fcfb 100%);
+  color: #12304a;
+}
+
+.bk-header {
+  width: min(calc(100% - 32px), 1360px);
+  height: auto;
+  min-height: 66px;
+  margin: 12px auto 0;
+  border: 1px solid rgba(143, 190, 195, 0.38);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 12px 30px rgba(18, 68, 78, 0.09);
+  backdrop-filter: blur(16px);
+}
+
+.bk-header-inner {
+  max-width: none;
+  padding: 10px 18px;
+}
+
+.bk-header-copy { text-align: left; }
+.bk-title { color: #12304a; font-size: 20px; font-weight: 750; }
+.bk-sub { color: #66808d; }
+
+.bk-back {
+  color: #117d8d;
+  background: #e8f7f6;
+}
+
+.bk-back:hover { background: #d7efed; }
+
+.bk-avatar {
+  color: #117d8d;
+  background: #e8f7f6;
+}
+
+.bk-content {
+  width: min(100%, 1360px);
+  padding: 22px clamp(14px, 2.5vw, 34px) 40px;
+}
+
+.bk-stepper-card,
+.bk-calendar-card,
+.bk-summary,
+.bk-card,
+.bk-before {
+  border: 1px solid rgba(143, 190, 195, 0.38);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.93);
+  box-shadow: 0 12px 30px rgba(18, 68, 78, 0.07);
+  backdrop-filter: blur(12px);
+}
+
+.bk-stepper-card { padding: 20px 24px; }
+.bk-stepper-item.done .bk-stepper-circle,
+.bk-stepper-item.current .bk-stepper-circle { background: #1596aa; }
+.bk-stepper-item.current .bk-stepper-circle { box-shadow: 0 0 0 4px rgba(21, 150, 170, 0.16); }
+.bk-stepper-item.done:not(:last-child)::after { background: #1596aa; }
+.bk-stepper-item.current .bk-stepper-label { color: #117d8d; }
+
+.bk-heading { color: #12304a; font-weight: 750; letter-spacing: -0.02em; }
+.bk-lead,
+.bk-hint { color: #66808d; }
+
+.bk-service-layout { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); }
+.bk-svc-grid { margin-left: 0; }
+.bk-svc {
+  border-color: rgba(143, 190, 195, 0.42);
+  border-radius: 17px;
+  box-shadow: 0 7px 20px rgba(18, 68, 78, 0.06);
+}
+.bk-svc.selected { border-color: #1596aa; background: #f0fbfa; }
+.bk-svc-icon,
+.bk-summary-icon { background: #e8f7f6; color: #1596aa; }
+.bk-svc-name,
+.bk-summary-name,
+.bk-summary-heading { color: #12304a; }
+.bk-svc-price,
+.bk-summary-price { color: #12889a; }
+.bk-radio { border-color: #b7d0d4; }
+.bk-svc.selected .bk-radio { border-color: #1596aa; background: #1596aa; }
+.bk-summary { top: 92px; }
+
+.bk-calendar-card,
+.bk-time-panel { border-radius: 20px; }
+.bk-calendar-nav button,
+.bk-time {
+  border-radius: 12px;
+}
+.bk-calendar-day.selected,
+.bk-time.selected {
+  border-color: #1596aa;
+  background: #1596aa;
+}
+.bk-calendar-day:focus-visible,
+.bk-time:focus-visible {
+  outline: 3px solid rgba(21, 150, 170, 0.3);
+}
+
+.bk-counter button,
+.bk-check,
+.bk-addon,
+.bk-textarea,
+.bk-pay {
+  border-radius: 14px;
+}
+.bk-counter button { background: #e4f6f4; color: #117d8d; }
+.bk-addon { border-color: #deebec; background: #f8fcfb; }
+.bk-addon.selected { border-color: #1596aa; background: #eef9f8; }
+.bk-addon.selected .bk-check { border-color: #1596aa; background: #1596aa; }
+.bk-textarea { border-color: #d2e6e8; background: #fbfefe; color: #12304a; }
+.bk-note { border-radius: 16px; }
+.bk-pay {
+  border-color: rgba(143, 190, 195, 0.42);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 8px 20px rgba(18, 68, 78, 0.06);
+}
+.bk-pay.selected { border-color: #1596aa; background: #effaf9; }
+.bk-pay-icon { color: #1596aa; }
+.bk-radio-dot { background: #1596aa; }
+.bk-row dd.accent,
+.bk-row.total dd { color: #12889a; }
+.bk-before { background: rgba(237, 249, 248, 0.94); }
+.bk-before-title { color: #12304a; }
+.bk-before li::before { color: #1596aa; }
+.bk-next,
+.bk-summary-next,
+.bk-footer .bk-next {
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1596aa, #117d8d);
+  box-shadow: 0 8px 18px rgba(21, 150, 170, 0.2);
+}
+.bk-next:hover:not(:disabled),
+.bk-summary-next:hover:not(:disabled),
+.bk-footer .bk-next:hover:not(:disabled) {
+  background: #0e7180;
+  box-shadow: 0 10px 22px rgba(21, 150, 170, 0.24);
+}
+
+@media (max-width: 900px) {
+  .bk-header {
+    width: calc(100% - 22px);
+    min-height: 60px;
+    margin-top: 10px;
+  }
+
+  .bk-content {
+    width: 100%;
+    padding: 16px 12px calc(164px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bk-stepper-card { padding: 16px 12px; }
+  .bk-service-layout { grid-template-columns: minmax(0, 1fr); }
+  .bk-summary {
+    z-index: 25;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    border-radius: 16px;
+    box-shadow: 0 12px 28px rgba(18, 68, 78, 0.16);
+  }
+  .bk-app:has(.bk-summary) .bk-content {
+    padding-bottom: calc(176px + env(safe-area-inset-bottom, 0px));
+  }
+  .bk-pay-list { grid-template-columns: 1fr; }
+  .bk-pay { flex-direction: row; align-items: center; }
+  .bk-pay > .bk-radio { align-self: center; order: 0; }
+}
+
+@media (max-width: 520px) {
+  .bk-content { padding-right: 10px; padding-left: 10px; }
+  .bk-stepper-label { font-size: 10px; }
+  .bk-svc { border-radius: 15px; }
+  .bk-svc-name { font-size: 14px; }
+  .bk-svc-desc { font-size: 11px; }
+  .bk-pay { padding: 12px; }
+  .bk-summary {
+    left: 10px;
+    right: 10px;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+  }
+}
+
+.bk-payment-page .bk-pay {
+  border-radius: 15px;
+  box-shadow: 0 5px 16px rgba(18, 68, 78, 0.045);
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.bk-payment-page .bk-pay:hover:not(.selected) {
+  border-color: #b7dfe2;
+  box-shadow: 0 8px 20px rgba(18, 68, 78, 0.08);
+  transform: translateY(-1px);
+}
+
+.bk-payment-page .bk-pay.selected {
+  border-color: #1596aa;
+  background: linear-gradient(110deg, #effaf9, #f8fdfd);
+  box-shadow: 0 0 0 2px rgba(21, 150, 170, 0.1);
+}
+
+.bk-payment-page .bk-pay--gcash .bk-pay-icon {
+  color: #1264d8;
+  background: #eaf2ff;
+}
+
+.bk-payment-page .bk-pay--maya .bk-pay-icon {
+  color: #087c56;
+  background: #e8f8f0;
+}
+
+/* LaundryGo mobile booking system */
+.customer-portal--mobile-frame .bk-app {
+  --bk-teal: #1aa1a9;
+  --bk-teal-dark: #14868d;
+  --bk-teal-soft: #e6f6f7;
+  --bk-page: #f1f5f9;
+  --bk-border: #e6ecee;
+  --bk-divider: #f1f5f9;
+  --bk-text: #1e293b;
+  --bk-muted: #64748b;
+  --bk-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  width: 100%;
+  max-width: 430px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0;
+  background: var(--bk-page);
+  color: var(--bk-text);
+  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.customer-portal--mobile-frame:has(.bk-app) .bk-header {
+  position: relative;
+  top: auto;
+  z-index: 1;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 20px;
+  border: 0;
+  border-radius: 0 0 24px 24px;
+  background: #1aa1a9;
+  color: #fff;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.customer-portal--mobile-frame:has(.bk-app) .bk-header-inner {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.customer-portal--mobile-frame .bk-header-controls,
+.customer-portal--mobile-frame .bk-header-actions {
+  display: flex;
+  align-items: center;
+}
+
+.customer-portal--mobile-frame .bk-header-controls {
+  justify-content: space-between;
+}
+
+.customer-portal--mobile-frame .bk-header-actions { gap: 10px; }
+
+.customer-portal--mobile-frame .bk-back,
+.customer-portal--mobile-frame .bk-notifications,
+.customer-portal--mobile-frame .bk-avatar {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.customer-portal--mobile-frame .bk-notifications {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+}
+
+.customer-portal--mobile-frame .bk-back,
+.customer-portal--mobile-frame .bk-notifications {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.customer-portal--mobile-frame .bk-avatar {
+  border-color: #fff;
+  background: #fff;
+  color: #14868d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.customer-portal--mobile-frame .bk-header-copy {
+  min-width: 0;
+  margin-top: 18px;
+  text-align: left;
+}
+
+.customer-portal--mobile-frame .bk-title {
+  margin: 0;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+
+.customer-portal--mobile-frame .bk-sub {
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.customer-portal--mobile-frame .bk-content {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 16px 16px calc(132px + env(safe-area-inset-bottom, 0px));
+}
+
+.customer-portal--mobile-frame:has(.bk-app) .bk-app:has(.bk-summary) .bk-content {
+  padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.customer-portal--mobile-frame .bk-page-content,
+.customer-portal--mobile-frame .bk-page-content:not(.is-service-step) {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.customer-portal--mobile-frame .bk-stepper-card {
+  width: 100%;
+  margin: 0 0 20px;
+  padding: 12px 8px;
+  border: 1px solid var(--bk-border);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--bk-shadow);
+  backdrop-filter: none;
+}
+
+.customer-portal--mobile-frame .bk-stepper {
+  display: flex;
+  width: 100%;
+  margin: 0;
+}
+
+.customer-portal--mobile-frame .bk-stepper-item {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.customer-portal--mobile-frame .bk-stepper-item:not(:last-child)::after {
+  top: 12px;
+  right: calc(-50% + 15px);
+  left: calc(50% + 15px);
+  z-index: -1;
+  height: 2px;
+  background: #e2e8f0;
+}
+
+.customer-portal--mobile-frame .bk-stepper-item.done:not(:last-child)::after {
+  background: var(--bk-teal);
+}
+
+.customer-portal--mobile-frame .bk-stepper-circle {
+  width: 26px;
+  height: 26px;
+  background: #e2e8f0;
+  color: var(--bk-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.customer-portal--mobile-frame .bk-stepper-item.current .bk-stepper-circle,
+.customer-portal--mobile-frame .bk-stepper-item.done .bk-stepper-circle {
+  background: var(--bk-teal);
+  color: #fff;
+  box-shadow: none;
+}
+
+.customer-portal--mobile-frame .bk-stepper-label,
+.customer-portal--mobile-frame .bk-stepper-item.current .bk-stepper-label {
+  display: block;
+  color: var(--bk-muted);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.customer-portal--mobile-frame .bk-stepper-item.current .bk-stepper-label {
+  color: var(--bk-teal-dark);
+  font-weight: 700;
+}
+
+.customer-portal--mobile-frame .bk-heading {
+  margin: 0 0 12px;
+  color: var(--bk-text);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+.customer-portal--mobile-frame .bk-lead {
+  margin: -4px 0 14px;
+  color: var(--bk-muted);
+  font-size: 13px;
+}
+
+.customer-portal--mobile-frame .bk-surface,
+.customer-portal--mobile-frame .bk-card,
+.customer-portal--mobile-frame .bk-summary,
+.customer-portal--mobile-frame .bk-calendar-card,
+.customer-portal--mobile-frame .bk-time-panel,
+.customer-portal--mobile-frame .bk-before {
+  border: 1px solid var(--bk-border);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--bk-shadow);
+  backdrop-filter: none;
+}
+
+.customer-portal--mobile-frame .bk-service-layout,
+.customer-portal--mobile-frame .bk-two,
+.customer-portal--mobile-frame .bk-schedule-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+}
+
+.customer-portal--mobile-frame .bk-service-section,
+.customer-portal--mobile-frame .bk-stack,
+.customer-portal--mobile-frame .bk-time-panel {
+  min-width: 0;
+  width: 100%;
+}
+
+.customer-portal--mobile-frame .bk-svc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.customer-portal--mobile-frame .bk-svc {
+  display: flex;
+  min-height: 0;
+  align-items: center;
+  gap: 11px;
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid var(--bk-border);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--bk-shadow);
+}
+
+.customer-portal--mobile-frame .bk-svc.selected {
+  border-color: var(--bk-teal);
+  background: #f5fcfc;
+}
+
+.customer-portal--mobile-frame .bk-svc-icon {
+  width: 68px;
+  height: 68px;
+  flex: 0 0 68px;
+  overflow: hidden;
+  border-radius: 9px !important;
+  background: #fff;
+}
+.customer-portal--mobile-frame .bk-svc-body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+}
+
+.customer-portal--mobile-frame .bk-svc-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.customer-portal--mobile-frame .bk-svc-name {
+  color: var(--bk-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.customer-portal--mobile-frame .bk-svc-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--bk-muted);
+  font-size: 11px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.customer-portal--mobile-frame .bk-popular {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bk-teal-soft);
+  color: var(--bk-teal-dark);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.customer-portal--mobile-frame .bk-svc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 1px;
+}
+
+.customer-portal--mobile-frame .bk-svc-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--bk-muted);
+  font-size: 10px;
+}
+
+.customer-portal--mobile-frame .bk-svc-price {
+  color: var(--bk-teal-dark);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.customer-portal--mobile-frame .bk-svc-price small {
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.customer-portal--mobile-frame .bk-svc-choice { flex: 0 0 auto; }
+
+.customer-portal--mobile-frame .bk-radio {
+  width: 20px;
+  height: 20px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+}
+
+.customer-portal--mobile-frame .bk-svc.selected .bk-radio {
+  border-color: var(--bk-teal);
+  background: var(--bk-teal);
+}
+
+.customer-portal--mobile-frame:has(.bk-app) .bk-summary {
+  position: static !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  display: block;
+  width: 100% !important;
+  min-width: 0;
+  z-index: auto !important;
+  margin: 0;
+  padding: 16px !important;
+  border-radius: 16px;
+}
+
+.customer-portal--mobile-frame .bk-summary-heading {
+  margin: 0 0 12px;
+  color: var(--bk-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.customer-portal--mobile-frame .bk-summary-empty,
+.customer-portal--mobile-frame .bk-summary-service {
+  display: flex;
+  min-height: 0;
+  max-width: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.customer-portal--mobile-frame .bk-summary-icon {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 12px;
+  background: var(--bk-teal-soft);
+  color: var(--bk-teal-dark);
+}
+
+.customer-portal--mobile-frame .bk-summary-name {
+  color: var(--bk-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.customer-portal--mobile-frame .bk-summary-price {
+  margin-top: 2px;
+  color: var(--bk-teal-dark);
+  font-size: 12px;
+}
+
+.customer-portal--mobile-frame .bk-summary-list {
+  display: block;
+  margin: 12px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--bk-divider);
+}
+
+.customer-portal--mobile-frame .bk-summary-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.customer-portal--mobile-frame .bk-summary-list dt,
+.customer-portal--mobile-frame .bk-summary-list dd {
+  font-size: 12px;
+}
+
+.customer-portal--mobile-frame .bk-summary-list dt { color: var(--bk-muted); }
+.customer-portal--mobile-frame .bk-summary-list dd { color: var(--bk-text); font-weight: 600; }
+
+.customer-portal--mobile-frame .bk-summary-details > .bk-summary-note {
+  display: block;
+  margin-top: 8px;
+  color: var(--bk-muted);
+  font-size: 11px;
+}
+
+.customer-portal--mobile-frame .bk-next,
+.customer-portal--mobile-frame .bk-summary-next,
+.customer-portal--mobile-frame .bk-footer .bk-next {
+  width: 100%;
+  max-width: none;
+  min-height: 48px;
+  height: 48px;
+  margin-top: 14px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--bk-teal);
+  color: #fff;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.customer-portal--mobile-frame .bk-next:hover:not(:disabled),
+.customer-portal--mobile-frame .bk-summary-next:hover:not(:disabled) {
+  background: var(--bk-teal-dark);
+  box-shadow: none;
+}
+
+.customer-portal--mobile-frame .bk-next:disabled,
+.customer-portal--mobile-frame .bk-summary-next:disabled {
+  background: #cbd5e1;
+  color: #fff;
+  box-shadow: none;
+}
+
+.customer-portal--mobile-frame .bk-summary-next {
+  position: static;
+  min-width: 0;
+  margin-top: 14px;
+}
+
+.customer-portal--mobile-frame .bk-summary-next-desktop { display: inline; }
+.customer-portal--mobile-frame .bk-summary-next-mobile { display: none; }
+
+.customer-portal--mobile-frame .bk-calendar-card {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 14px;
+}
+
+.customer-portal--mobile-frame .bk-calendar-header { margin-bottom: 12px; }
+.customer-portal--mobile-frame .bk-calendar-header h3 { color: var(--bk-text); font-size: 15px; }
+.customer-portal--mobile-frame .bk-calendar-nav { gap: 6px; }
+
+.customer-portal--mobile-frame .bk-calendar-nav button {
+  width: 34px;
+  height: 34px;
+  border-color: var(--bk-border);
+  color: var(--bk-teal-dark);
+}
+
+.customer-portal--mobile-frame .bk-calendar-grid { gap: 3px; }
+
+.customer-portal--mobile-frame .bk-calendar-weekdays > span {
+  color: var(--bk-muted);
+  font-size: 10px;
+}
+
+.customer-portal--mobile-frame .bk-calendar-cell,
+.customer-portal--mobile-frame .bk-calendar-empty {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.customer-portal--mobile-frame .bk-calendar-day {
+  width: 100%;
+  height: 100%;
+  min-width: 36px;
+  min-height: 36px;
+  color: var(--bk-text);
+  font-size: 12px;
+}
+
+.customer-portal--mobile-frame .bk-calendar-day.today { box-shadow: inset 0 0 0 1px var(--bk-teal); }
+
+.customer-portal--mobile-frame .bk-calendar-day.selected,
+.customer-portal--mobile-frame .bk-time.selected {
+  border-color: var(--bk-teal);
+  background: var(--bk-teal);
+  color: #fff;
+}
+
+.customer-portal--mobile-frame .bk-calendar-day.unavailable { color: #cbd5e1; }
+
+.customer-portal--mobile-frame .bk-calendar-selection {
+  min-height: 0;
+  margin-top: 10px;
+  color: var(--bk-muted);
+  font-size: 11px;
+}
+
+.customer-portal--mobile-frame .bk-calendar-selection svg { color: var(--bk-teal); }
+.customer-portal--mobile-frame .bk-time-panel { padding: 14px; }
+
+.customer-portal--mobile-frame .bk-time-panel .bk-label {
+  margin: 0 0 10px;
+  color: var(--bk-text);
+  font-size: 14px;
+}
+
+.customer-portal--mobile-frame .bk-time-panel .bk-times {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.customer-portal--mobile-frame .bk-time-panel .bk-time {
+  min-height: 44px;
+  height: auto;
+  justify-content: center;
+  padding: 8px;
+  border: 1px solid var(--bk-border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--bk-text);
+  box-shadow: none;
+  font-size: 12px;
+}
+
+.customer-portal--mobile-frame .bk-time-panel .bk-time.selected {
+  border-color: var(--bk-teal);
+  background: var(--bk-teal);
+  color: #fff;
+}
+
+.customer-portal--mobile-frame .bk-time-panel .bk-time:disabled {
+  border-color: var(--bk-border);
+  background: #f8fafc;
+  color: #94a3b8;
+}
+
+.customer-portal--mobile-frame .bk-schedule-actions,
+.customer-portal--mobile-frame .bk-payment-actions {
+  margin-top: 14px;
+}
+
+.customer-portal--mobile-frame .bk-card {
+  min-height: 0;
+  padding: 16px;
+}
+
+.customer-portal--mobile-frame .bk-label {
+  color: var(--bk-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.customer-portal--mobile-frame .bk-label.flat { margin-bottom: 12px; }
+
+.customer-portal--mobile-frame .bk-hint,
+.customer-portal--mobile-frame .bk-lead {
+  color: var(--bk-muted);
+  font-size: 12px;
+}
+
+.customer-portal--mobile-frame .bk-counter { justify-content: center; gap: 18px; }
+
+.customer-portal--mobile-frame .bk-counter button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--bk-border);
+  border-radius: 12px;
+  background: var(--bk-teal-soft);
+  color: var(--bk-teal-dark);
+}
+
+.customer-portal--mobile-frame .bk-counter output {
+  color: var(--bk-text);
+  font-size: 24px;
+}
+
+.customer-portal--mobile-frame .bk-textarea {
+  width: 100%;
+  border: 1px solid var(--bk-border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--bk-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.customer-portal--mobile-frame .bk-addons { display: flex; flex-direction: column; gap: 8px; }
+
+.customer-portal--mobile-frame .bk-addon {
+  min-height: 48px;
+  padding: 10px;
+  border: 1px solid var(--bk-border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.customer-portal--mobile-frame .bk-addon.selected {
+  border-color: var(--bk-teal);
+  background: #f5fcfc;
+}
+
+.customer-portal--mobile-frame .bk-addon.selected .bk-check {
+  border-color: var(--bk-teal);
+  background: var(--bk-teal);
+}
+
+.customer-portal--mobile-frame .bk-addon-name { color: var(--bk-text); font-size: 13px; }
+.customer-portal--mobile-frame .bk-addon-price { color: var(--bk-teal-dark); font-size: 11px; }
+
+.customer-portal--mobile-frame .bk-totals .bk-line {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--bk-divider);
+  color: var(--bk-muted);
+  font-size: 12px;
+}
+
+.customer-portal--mobile-frame .bk-totals .bk-line.total {
+  border-top: 0;
+  border-bottom: 0;
+  color: var(--bk-text);
+  font-size: 14px;
+}
+
+.customer-portal--mobile-frame .bk-totals .bk-line.total b {
+  color: var(--bk-teal-dark);
+  font-size: 18px;
+}
+
+.customer-portal--mobile-frame .bk-note {
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid #c9e8ea;
+  border-radius: 12px;
+  background: var(--bk-teal-soft);
+}
+
+.customer-portal--mobile-frame .bk-note-icon { color: var(--bk-teal-dark); }
+.customer-portal--mobile-frame .bk-note-title { color: var(--bk-text); font-size: 13px; }
+.customer-portal--mobile-frame .bk-note-text { color: var(--bk-muted); font-size: 12px; }
+
+.customer-portal--mobile-frame .bk-pay-list { display: flex; flex-direction: column; gap: 10px; }
+
+.customer-portal--mobile-frame .bk-pay {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--bk-border);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--bk-shadow);
+}
+
+.customer-portal--mobile-frame .bk-pay.selected {
+  border: 1px solid var(--bk-teal);
+  background: #f5fcfc;
+}
+
+.customer-portal--mobile-frame .bk-pay-icon {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  margin-top: 1px;
+  border-radius: 11px;
+  background: var(--bk-teal-soft);
+  color: var(--bk-teal-dark);
+}
+
+.customer-portal--mobile-frame .bk-pay-body {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 4px 4px 0;
+}
+
+.customer-portal--mobile-frame .bk-pay-title { color: var(--bk-text); font-size: 14px; }
+
+.customer-portal--mobile-frame .bk-pay-desc {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+  color: var(--bk-muted);
+  font-size: 11px;
+  line-height: 1.45;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.customer-portal--mobile-frame .bk-pay > .bk-radio {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  align-self: flex-start;
+  margin-top: 1px;
+}
+
+.customer-portal--mobile-frame .bk-payment-page .bk-pay--maya .bk-pay-icon {
+  background: var(--bk-teal-soft);
+  color: var(--bk-teal-dark);
+}
+
+.customer-portal--mobile-frame .bk-payment-page .bk-pay--gcash .bk-pay-icon {
+  background: #eaf2ff;
+  color: #1264d8;
+}
+
+.customer-portal--mobile-frame .bk-row {
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--bk-divider);
+}
+
+.customer-portal--mobile-frame .bk-row dt { color: var(--bk-muted); font-size: 12px; }
+.customer-portal--mobile-frame .bk-row dd { color: var(--bk-text); font-size: 12px; }
+.customer-portal--mobile-frame .bk-row dd.accent { color: var(--bk-teal-dark); }
+.customer-portal--mobile-frame .bk-row.total dt { color: var(--bk-text); font-size: 14px; }
+.customer-portal--mobile-frame .bk-row.total dd { color: var(--bk-teal-dark); font-size: 18px; }
+
+.customer-portal--mobile-frame .bk-before {
+  margin-top: 0;
+  padding: 16px;
+}
+
+.customer-portal--mobile-frame .bk-before-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--bk-text);
+  font-size: 14px;
+}
+
+.customer-portal--mobile-frame .bk-before li {
+  margin: 0 0 7px;
+  padding-left: 16px;
+  color: var(--bk-muted);
+  font-size: 12px;
+}
+
+.customer-portal--mobile-frame .bk-before li::before { color: var(--bk-teal); }
+.customer-portal--mobile-frame .bk-footer { margin-top: 16px; }
+.customer-portal--mobile-frame .bk-footer .bk-next { margin-top: 0; }
+.customer-portal--mobile-frame .bk-payment-actions .bk-next { margin-top: 0; }
+
+@media (max-width: 360px) {
+  .customer-portal--mobile-frame .bk-content { padding-right: 12px; padding-left: 12px; }
+  .customer-portal--mobile-frame .bk-stepper-card { padding-right: 5px; padding-left: 5px; }
+  .customer-portal--mobile-frame .bk-stepper-label { font-size: 8px; }
+  .customer-portal--mobile-frame .bk-svc { gap: 8px; padding: 10px; }
+  .customer-portal--mobile-frame .bk-svc-icon { width: 38px; height: 38px; flex-basis: 38px; }
+  .customer-portal--mobile-frame .bk-svc-meta { gap: 5px; }
+}
+
+.bk-app .bk-header {
+  min-height: 0;
+  padding: 12px 18px 14px;
+  border-radius: 0 0 20px 20px;
+  background: linear-gradient(115deg, #1d9eae 0%, #28b2be 56%, #4bc5ce 100%);
+  box-shadow: 0 6px 16px rgba(20, 91, 103, .14);
+}
+
+.bk-app .bk-header-inner { max-width: 393px; }
+.bk-app .bk-header-controls { margin-bottom: 10px; }
+.bk-app .bk-back,
+.bk-app .bk-notifications,
+.bk-app .bk-avatar {
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(255, 255, 255, .4);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+}
+.bk-app .bk-avatar { font-size: 12px; font-weight: 700; }
+.bk-app .bk-title { color: #fff; font-size: 20px; font-weight: 750; }
+.bk-app .bk-sub { margin-top: 3px; color: rgba(255, 255, 255, .88); font-size: 11px; }
+
+.bk-app .bk-content {
+  max-width: 393px;
+  padding: 12px 16px calc(120px + env(safe-area-inset-bottom, 0px));
+}
+
+.bk-app .bk-stepper-card {
+  margin-bottom: 14px;
+  padding: 11px 8px;
+  border: 1px solid #e8eef0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(30, 41, 59, .07);
+}
+
+.bk-app .bk-stepper { gap: 0; }
+.bk-app .bk-stepper-item { min-width: 0; gap: 5px; }
+.bk-app .bk-stepper-item:not(:last-child)::after {
+  top: 12px;
+  left: calc(50% + 15px);
+  right: calc(-50% + 15px);
+}
+.bk-app .bk-stepper-circle {
+  width: 25px;
+  height: 25px;
+  border-width: 1px;
+  font-size: 10px;
+}
+.bk-app .bk-stepper-label {
+  display: block;
+  max-width: 64px;
+  overflow: hidden;
+  color: #76899b;
+  font-size: 8px;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bk-app .bk-stepper-item.current .bk-stepper-label { color: #168d98; font-weight: 700; }
+
+.bk-app .bk-page-content > .bk-service-layout,
+.bk-app .bk-schedule-content,
+.bk-app .bk-payment-page { gap: 12px; }
+.bk-app .bk-heading {
+  margin-bottom: 10px;
+  color: #17314b;
+  font-size: 17px;
+  font-weight: 750;
+}
+.bk-app .bk-lead { margin: -4px 0 10px; color: #657b8c; font-size: 11px; line-height: 1.4; }
+
+.bk-app .bk-svc-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.bk-app .bk-svc {
+  position: relative;
+  display: flex;
+  flex-direction: row !important;
+  align-items: center;
+  min-height: 86px;
+  height: auto;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e3eaed;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(30, 41, 59, .06);
+}
+.bk-app .bk-svc.selected {
+  border-color: #25aab7;
+  background: #f5fcfc;
+  box-shadow: 0 0 0 2px rgba(37, 170, 183, .1);
+}
+.bk-app .bk-svc-icon {
+  position: relative;
+  width: 78px;
+  height: 70px;
+  flex: 0 0 78px;
+  align-self: center;
+  border-radius: 0;
+  background: #f5f9fa;
+}
+.bk-app .bk-svc-photo { padding: 0; object-fit: cover; }
+.bk-app .bk-svc-body {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 29px 8px 10px;
+}
+.bk-app .bk-svc-title-row { display: flex; min-height: 0; flex-wrap: nowrap; align-items: center; gap: 4px; }
+.bk-app .bk-svc-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: #183047;
+  font-size: 11px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bk-app .bk-svc-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #6d7f8e;
+  font-size: 10px;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.bk-app .bk-svc-eta { display: inline-flex; align-items: center; gap: 4px; color: #81919d; font-size: 8px; }
+.bk-app .bk-svc-eta svg { width: 11px; height: 11px; }
+.bk-app .bk-svc-minimum,
+.bk-app .bk-popular { display: none; }
+.bk-app .bk-svc-meta { display: flex; margin-top: 0; }
+.bk-app .bk-svc-price { flex: 0 0 auto; margin: 0; color: #1aa5b4; font-size: 10px; font-weight: 750; }
+.bk-app .bk-svc-price small { color: #718692; font-size: 7px; font-weight: 500; }
+.bk-app .bk-svc-choice {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: 0;
+  transform: translateY(-50%);
+}
+.bk-app .bk-svc-choice .bk-radio { width: 19px; height: 19px; }
+
+.bk-app .bk-summary {
+  min-height: 0;
+  margin-top: 2px;
+  padding: 13px;
+  border: 1px solid #e6edef;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(30, 41, 59, .06);
+}
+.bk-app .bk-summary-heading { margin-bottom: 9px; color: #17314b; font-size: 13px; }
+.bk-app .bk-summary-empty { min-height: 55px; }
+.bk-app .bk-summary-name { font-size: 13px; }
+.bk-app .bk-summary-note { font-size: 10px; }
+.bk-app .bk-summary-next,
+.bk-app .bk-schedule-next,
+.bk-app .bk-payment-next,
+.bk-app .bk-footer .bk-next {
+  width: 100%;
+  min-height: 45px;
+  margin-top: 11px;
+  border-radius: 13px;
+  background: #24a8b7;
+  box-shadow: 0 4px 10px rgba(30, 159, 174, .18);
+  color: #fff;
+  font-size: 12px;
+}
+
+.bk-app .bk-schedule-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.bk-app .bk-calendar-card,
+.bk-app .bk-time-panel {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 13px;
+  border: 1px solid #e7edef;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(30, 41, 59, .06);
+}
+.bk-app .bk-date-strip-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 11px;
+}
+.bk-app .bk-date-strip-heading h3,
+.bk-app .bk-time-panel .bk-label {
+  margin: 0;
+  color: #17314b;
+  font-size: 12px;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+.bk-app .bk-date-strip-nav { display: flex; gap: 6px; }
+.bk-app .bk-date-strip-nav button {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border: 1px solid #e5ecee;
+  border-radius: 50%;
+  background: #fff;
+  color: #168d98;
+}
+.bk-app .bk-date-strip-nav button:disabled { color: #c4cdd1; }
+.bk-app .bk-date-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.bk-app .bk-date-option {
+  display: flex;
+  min-width: 0;
+  min-height: 59px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 2px;
+  border: 1px solid #e8eef0;
+  border-radius: 11px;
+  background: #fff;
+  color: #738494;
+  font-size: 9px;
+}
+.bk-app .bk-date-option strong { color: #21394f; font-size: 14px; }
+.bk-app .bk-date-option.selected {
+  border-color: #23a8b7;
+  background: #e8f9fa;
+  color: #168d98;
+}
+.bk-app .bk-date-option.selected strong { color: #168d98; }
+.bk-app .bk-date-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 8px 2px;
+  color: #6d7f8e;
+  font-size: 10px;
+}
+.bk-app .bk-date-option:focus-visible,
+.bk-app .bk-date-strip-nav button:focus-visible { outline: 2px solid #168d98; outline-offset: 2px; }
+.bk-app .bk-calendar-header,
+.bk-app .bk-calendar-grid,
+.bk-app .bk-calendar-selection { display: none !important; }
+.bk-app .bk-time-panel { padding: 13px; }
+.bk-app .bk-time-panel .bk-label { margin-bottom: 10px; }
+.bk-app .bk-time-panel .bk-times { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.bk-app .bk-time-panel .bk-time {
+  min-height: 43px;
+  justify-content: flex-start;
+  padding: 8px 11px;
+  border: 1px solid #e4edef;
+  border-radius: 11px;
+  background: #fff;
+  color: #3a5265;
+  font-size: 11px;
+}
+.bk-app .bk-time-panel .bk-time.selected { border-color: #22a8b7; background: #e8f9fa; color: #168d98; }
+.bk-app .bk-time-panel .bk-time:disabled { background: #f7f9fa; color: #a7b2ba; }
+.bk-app .bk-schedule-actions { margin-top: 2px; }
+
+.bk-app .bk-payment-page .bk-note {
+  display: flex;
+  gap: 9px;
+  margin: 0 0 13px;
+  padding: 11px;
+  border: 1px solid #a8e7ed;
+  border-radius: 13px;
+  background: #e6f9fb;
+}
+.bk-app .bk-payment-page .bk-note-icon { flex: 0 0 auto; color: #168d98; }
+.bk-app .bk-payment-page .bk-note-title { color: #17314b; font-size: 11px; font-weight: 750; }
+.bk-app .bk-payment-page .bk-note-text { color: #5e7583; font-size: 10px; line-height: 1.45; }
+.bk-app .bk-pay-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #e7edef;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(30, 41, 59, .06);
+}
+.bk-app .bk-pay {
+  min-height: 61px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  border: 1px solid #e8eef0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+}
+.bk-app .bk-pay.selected { border-color: #22a8b7; background: #f2fbfc; }
+.bk-app .bk-pay-icon { width: 34px; height: 34px; flex-basis: 34px; border-radius: 10px; }
+.bk-app .bk-pay-icon svg { width: 19px; height: 19px; }
+.bk-app .bk-pay-body { gap: 3px; padding: 0; }
+.bk-app .bk-pay-title { color: #1c344b; font-size: 12px; font-weight: 700; }
+.bk-app .bk-pay-desc { color: #728390; font-size: 9px; line-height: 1.35; }
+.bk-app .bk-pay > .bk-radio { width: 19px; height: 19px; flex-basis: 19px; align-self: center; margin: 0; }
+.bk-app .bk-payment-actions { margin-top: 2px; }
+
+@media (max-width: 360px) {
+  .bk-app .bk-content { padding-right: 12px; padding-left: 12px; }
+  .bk-app .bk-svc-icon { width: 68px; flex-basis: 68px; }
+  .bk-app .bk-date-strip { gap: 3px; }
+  .bk-app .bk-date-option { min-height: 54px; }
 }
 `;

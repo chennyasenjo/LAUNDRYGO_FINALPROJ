@@ -122,6 +122,7 @@ app.MapOrderEndpoints();
 app.MapStaffOrderEndpoints();
 app.MapAccountProvisioningEndpoints();
 app.MapOwnerDataEndpoints();
+app.MapShopSettingsEndpoints();
 app.MapNotificationEndpoints();
 
 app.Run();

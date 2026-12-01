@@ -28,6 +28,10 @@ public sealed record OrderStatusEventResponse(
     DateTimeOffset ChangedAt,
     string? Reason);
 
+public sealed record OrderAddOnResponse(
+    string Name,
+    decimal Price);
+
 public sealed record OrderResponse(
     string Id,
     string Service,
@@ -41,7 +45,18 @@ public sealed record OrderResponse(
     IReadOnlyList<string> AddOns,
     string? PickupQrValue,
     IReadOnlyList<OrderStatusEventResponse> StatusHistory,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    int ServiceId,
+    decimal PricePerKg,
+    decimal? ActualWeightKg,
+    decimal? FinalTotal,
+    DateTimeOffset? EstimatedReadyAt,
+    string PaymentStatus,
+    decimal PaidAmount,
+    DateTimeOffset? PaidAt,
+    string PaymentMethod,
+    DateTimeOffset UpdatedAt,
+    IReadOnlyList<OrderAddOnResponse> AddOnDetails);
 
 public sealed record PickupQrResponse(
     string OrderCode,

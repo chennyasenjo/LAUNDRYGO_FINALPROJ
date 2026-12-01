@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
-import { FLOW } from "../../services/adminService.js";
+import CustomerLayout from "../../components/CustomerLayout.jsx";
+import { FLOW, peso } from "../../services/adminService.js";
 import { getCurrentCustomer } from "../../services/authService.js";
 import useCustomerOrders from "../../hooks/useCustomerOrders.js";
 import "./OrderDetailsPage.css";
@@ -90,6 +91,26 @@ function formatEstimatedReady(timestamp) {
   return `${dayLabel}, ${time}`;
 }
 
+function formatDropOffDate(timestamp) {
+  const date = new Date(timestamp);
+  return new Intl.DateTimeFormat("en-PH", {
+    timeZone: "Asia/Manila",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
+
+function formatDropOffTime(timestamp) {
+  const date = new Date(timestamp);
+  return new Intl.DateTimeFormat("en-PH", {
+    timeZone: "Asia/Manila",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
 export default function OrderDetailsPage() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -98,6 +119,7 @@ export default function OrderDetailsPage() {
   const [showAllActivity, setShowAllActivity] = useState(false);
   const { orders, loading: ordersLoading, error: ordersError } = useCustomerOrders(customer);
   const storedOrder = orders.find((item) => item.id === id);
+  const requestedAt = storedOrder?.scheduledAt;
 
   useEffect(() => {
     let active = true;
@@ -126,8 +148,8 @@ export default function OrderDetailsPage() {
     paymentMethod: storedOrder.payment?.method || "",
     paymentDate: storedOrder.payment?.paidAt || "",
     activity: (storedOrder.history || []).map(item => ({ event: item.text, timestamp: item.at })),
-    dropOffDate: storedOrder.scheduledAt || storedOrder.createdAt,
-    dropOffTime: "",
+    dropOffDate: requestedAt ? formatDropOffDate(requestedAt) : "",
+    dropOffTime: requestedAt ? formatDropOffTime(requestedAt) : "",
     bags: storedOrder.bags ?? "Not specified",
     addOns: storedOrder.addOns || [],
     specialInstructions: storedOrder.notes || "",
@@ -136,12 +158,13 @@ export default function OrderDetailsPage() {
     ? { title: "Booking awaiting approval", message: "The shop will review your booking shortly." }
     : order && STATUS_MESSAGES[order.status];
   const stepIcon = order ? STEP_CONFIG[order.currentStep]?.icon || "package" : "package";
-  if (customerError || ordersError) return <div className="order-page"><main className="order-container"><p role="alert">{customerError || ordersError}</p></main></div>;
-  if (!customer || ordersLoading) return <div className="order-page"><main className="order-container"><p role="status">Loading order details…</p></main></div>;
-  if (!storedOrder) return <div className="order-page"><main className="order-container"><section className="details-card"><h1>Order not found</h1><p>This order is not linked to your customer account.</p><button type="button" className="dialog-btn-secondary" onClick={() => navigate("/orders")}>Back to my orders</button></section></main></div>;
-  if (!ownsOrder) return <div className="order-page"><main className="order-container"><section className="details-card"><h1>Order not found</h1><p>This order is not linked to your customer account.</p><button type="button" className="dialog-btn-secondary" onClick={() => navigate("/orders")}>Back to my orders</button></section></main></div>;
+  if (customerError || ordersError) return <CustomerLayout><div className="order-page"><div className="order-container"><p role="alert">{customerError || ordersError}</p></div></div></CustomerLayout>;
+  if (!customer || ordersLoading) return <CustomerLayout><div className="order-page"><div className="order-container"><p role="status">Loading order details…</p></div></div></CustomerLayout>;
+  if (!storedOrder) return <CustomerLayout><div className="order-page"><div className="order-container"><section className="details-card"><h1>Order not found</h1><p>This order is not linked to your customer account.</p><button type="button" className="dialog-btn-secondary" onClick={() => navigate("/orders")}>Back to my orders</button></section></div></div></CustomerLayout>;
+  if (!ownsOrder) return <CustomerLayout><div className="order-page"><div className="order-container"><section className="details-card"><h1>Order not found</h1><p>This order is not linked to your customer account.</p><button type="button" className="dialog-btn-secondary" onClick={() => navigate("/orders")}>Back to my orders</button></section></div></div></CustomerLayout>;
 
   return (
+    <CustomerLayout>
     <div className="order-page">
       {/* Slim header */}
       <header className="order-header">
@@ -155,9 +178,9 @@ export default function OrderDetailsPage() {
         </button>
         <div className="header-title-group">
           <h1 className="header-title">
-            {order.isBooking ? `Booking #${order.id}` : `Order #${order.id}`}
+            {order.isBooking ? "Booking Details" : "Order Details"}
           </h1>
-          <p className="header-subtitle">{order.service}</p>
+          <p className="header-subtitle">#{order.id} · {order.service}</p>
         </div>
         <div className="header-actions">
           <button
@@ -174,14 +197,14 @@ export default function OrderDetailsPage() {
             onClick={() => navigate("/profile")}
             aria-label="Profile"
           >
-            MS
+            {customer.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "JA"}
           </button>
         </div>
       </header>
 
       {/* Main two-column layout */}
       <div className="order-container">
-        <main className="order-main">
+        <div className="order-main">
           {/* Status Card */}
           <StatusCard
             icon={stepIcon}
@@ -194,22 +217,32 @@ export default function OrderDetailsPage() {
             isBooking={order.isBooking}
           />
 
+          {/* Order Details */}
+          <OrderDetailsCard
+            orderId={order.id}
+            customerName={order.customer}
+            isBooking={order.isBooking}
+            service={order.service}
+            dropOffDate={order.dropOffDate}
+            dropOffTime={order.dropOffTime}
+            estimatedWeight={order.estimatedWeight}
+            finalWeight={order.finalWeight}
+            bags={order.bags}
+            pricePerKg={order.pricePerKg}
+            total={order.total}
+            paidAmount={order.payment.amount}
+            specialInstructions={order.specialInstructions}
+            paymentMethod={order.paymentMethod}
+            paymentStatus={order.paymentStatus}
+          />
+
           {/* Activity Timeline */}
           <ActivityTimeline
             activity={order.activity}
             showAll={showAllActivity}
             onToggle={() => setShowAllActivity(!showAllActivity)}
           />
-
-          {/* Order Details */}
-          <OrderDetailsCard
-            service={order.service}
-            dropOffDate={order.dropOffDate}
-            dropOffTime={order.dropOffTime}
-            bags={order.bags}
-            specialInstructions={order.specialInstructions}
-          />
-        </main>
+        </div>
 
         {/* Sidebar */}
         <aside className="order-sidebar">
@@ -232,6 +265,7 @@ export default function OrderDetailsPage() {
         </aside>
       </div>
     </div>
+    </CustomerLayout>
   );
 }
 
@@ -240,7 +274,7 @@ export default function OrderDetailsPage() {
    ===================================================================== */
 function StatusCard({ icon, title, message, estimatedReady, currentStep, steps, status, isBooking }) {
   return (
-    <section className="status-card">
+    <section className={`status-card status-card--${isBooking ? "booking" : status}`}>
       <div className="status-header">
         <div className="status-icon-tile">
           <PictureIcon name={icon} size={24} />
@@ -258,6 +292,16 @@ function StatusCard({ icon, title, message, estimatedReady, currentStep, steps, 
       </div>
 
       <OrderStepper currentStep={currentStep} steps={steps} />
+      <div className="status-current-milestone">
+        <span>CURRENT</span>
+        <strong>
+          {status === "rejected"
+            ? "Booking rejected"
+            : isBooking
+              ? "Awaiting shop approval"
+              : steps[Math.min(currentStep, steps.length - 1)]?.label || "In progress"}
+        </strong>
+      </div>
     </section>
   );
 }
@@ -323,12 +367,32 @@ function ActivityTimeline({ activity, showAll, onToggle }) {
 /* =====================================================================
    ORDER DETAILS CARD
    ===================================================================== */
-function OrderDetailsCard({ service, dropOffDate, dropOffTime, bags, specialInstructions }) {
+function OrderDetailsCard({
+  orderId,
+  customerName,
+  isBooking,
+  service,
+  dropOffDate,
+  dropOffTime,
+  estimatedWeight,
+  finalWeight,
+  bags,
+  pricePerKg,
+  total,
+  paidAmount,
+  specialInstructions,
+  paymentMethod,
+  paymentStatus,
+}) {
+  const numericTotal = Number(total || 0);
+  const numericPaid = Number(paidAmount || 0);
+  const remainingBalance = Math.max(0, numericTotal - numericPaid);
+
   return (
     <section className="details-card">
-      <h2 className="card-heading">Order details</h2>
+      <h2 className="card-heading">{isBooking ? "Booking information" : "Order information"}</h2>
       <div className="ptbl-wrap order-detail-table-wrap">
-        <table className="ptbl-table order-detail-table" aria-label="Booking details">
+        <table className="ptbl-table order-detail-table" aria-label={isBooking ? "Booking details" : "Order details"}>
           <thead>
             <tr>
               <th scope="col">Booking detail</th>
@@ -336,11 +400,20 @@ function OrderDetailsCard({ service, dropOffDate, dropOffTime, bags, specialInst
             </tr>
           </thead>
           <tbody>
+            <tr><th scope="row">{isBooking ? "Booking ID" : "Order ID"}</th><td>#{orderId}</td></tr>
+            {!isBooking && <tr><th scope="row">Customer</th><td>{customerName || "—"}</td></tr>}
             <tr><th scope="row">Service</th><td>{service || "—"}</td></tr>
             <tr><th scope="row">Drop-off date</th><td>{dropOffDate || "Not scheduled"}</td></tr>
             <tr><th scope="row">Drop-off time</th><td>{dropOffTime || "Not specified"}</td></tr>
+            {isBooking && <tr><th scope="row">Estimated weight</th><td>{estimatedWeight ? `${estimatedWeight} kg` : "Not available"}</td></tr>}
+            {!isBooking && <tr><th scope="row">Rate</th><td>{peso(pricePerKg)}/kg</td></tr>}
+            <tr><th scope="row">{isBooking ? "Actual weight" : "Actual weight"}</th><td>{finalWeight > 0 ? `${finalWeight} kg` : "Pending"}</td></tr>
             <tr><th scope="row">Bags / items</th><td>{bags || "Not specified"}</td></tr>
-            <tr><th scope="row">Special instructions</th><td>{specialInstructions || "None"}</td></tr>
+            <tr className="order-detail-total"><th scope="row">{isBooking ? "Estimated total" : "Total amount"}</th><td>{peso(numericTotal)}</td></tr>
+            {!isBooking && <tr className="order-detail-balance"><th scope="row">Remaining balance</th><td>{peso(remainingBalance)}</td></tr>}
+            <tr><th scope="row">Preferred payment</th><td>{paymentMethod || "Not specified"}</td></tr>
+            <tr><th scope="row">Payment status</th><td>{paymentStatus === "paid" ? `✓ PAID via ${paymentMethod || "payment method"}` : "Unpaid"}</td></tr>
+            {specialInstructions && <tr><th scope="row">Special instructions</th><td>{specialInstructions}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -361,7 +434,9 @@ function PaymentSummary({
   paymentMethod,
   paymentDate,
 }) {
-  const basePrice = finalWeight * pricePerKg;
+  const hasFinalWeight = finalWeight > 0;
+  const billingWeight = hasFinalWeight ? finalWeight : estimatedWeight;
+  const basePrice = billingWeight * pricePerKg;
 
   return (
     <section className="payment-card">
@@ -369,11 +444,11 @@ function PaymentSummary({
 
       <div className="payment-rows">
         <div className="payment-row">
-          <span className="payment-label">Base ({finalWeight} kg × ₱{pricePerKg}/kg)</span>
+          <span className="payment-label">{hasFinalWeight ? "Base" : "Estimated base"} ({billingWeight} kg × ₱{pricePerKg}/kg)</span>
           <span className="payment-value">₱{basePrice}</span>
         </div>
 
-        {estimatedWeight && finalWeight !== estimatedWeight && (
+        {estimatedWeight && hasFinalWeight && finalWeight !== estimatedWeight && (
           <div className="weight-comparison">
             <PictureIcon name="scale" size={14} />
             <span className="weight-est">Estimated {estimatedWeight} kg</span>
@@ -400,7 +475,7 @@ function PaymentSummary({
       <div className="payment-divider" />
 
       <div className="payment-total-row">
-        <span className="payment-total-label">Total</span>
+        <span className="payment-total-label">{hasFinalWeight ? "Final total" : "Estimated total"}</span>
         <span className="payment-total-value">₱{total}</span>
       </div>
 
@@ -408,7 +483,7 @@ function PaymentSummary({
         <div className="payment-status paid">
           <PictureIcon name="check" size={14} />
           <span>Paid</span>
-          <span className="payment-status-method">via {paymentMethod}</span>
+          <span className="payment-status-method">via {paymentMethod === "Maya" ? "PayMaya" : paymentMethod}</span>
           <span className="payment-status-date">{formatDateTime(paymentDate)}</span>
         </div>
       ) : (

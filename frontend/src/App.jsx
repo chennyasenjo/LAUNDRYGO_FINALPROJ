@@ -17,6 +17,7 @@ import MyOrders          from "./pages/customer/MyOrdersNew.jsx";
 import OrderDetailsPage  from "./pages/customer/OrderDetailsPage.jsx";
 import Alerts            from "./pages/customer/Alerts.jsx";
 import Profile           from "./pages/customer/ProfileNew.jsx";
+import PaymentHistoryPage from "./pages/customer/PaymentHistoryPage.jsx";
 
 // ── Staff pages ──────────────────────────────────────
 import StaffLayout from "./pages/staff/StaffLayout.jsx";
@@ -71,6 +72,7 @@ export default function App() {
       <Route path="/orders/:id" element={<CustomerRoute><OrderDetailsPage /></CustomerRoute>} />
       <Route path="/alerts"     element={<CustomerRoute><Alerts /></CustomerRoute>} />
       <Route path="/profile"    element={<CustomerRoute><Profile /></CustomerRoute>} />
+      <Route path="/payment-history" element={<CustomerRoute><PaymentHistoryPage /></CustomerRoute>} />
 
       {/* ── Staff (role-guarded, role: staff or owner) ── */}
       <Route path="/staff" element={<Navigate to="/staff/dashboard" replace />} />

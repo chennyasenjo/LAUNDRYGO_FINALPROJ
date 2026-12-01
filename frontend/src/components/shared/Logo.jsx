@@ -33,7 +33,7 @@ export default function Logo({ variant = 'teal', to = '/', className = '' }) {
       <svg 
         viewBox="0 0 120 28" 
         height={height}
-        width="auto"
+        width={height * (120 / 28)}
         fill="none" 
         aria-hidden="true"
         style={{ display: 'block' }}

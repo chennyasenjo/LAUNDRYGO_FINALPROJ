@@ -17,41 +17,47 @@ export async function createCustomerBooking(request) {
 
 export async function getCustomerOrders(customer) {
   const orders = await apiRequest("/api/orders/mine");
-  return orders.map((order) => ({
-    id: order.id,
-    customerId: String(customer.id),
-    customer: customer.name,
-    phone: customer.phone,
-    service: order.service,
-    serviceId: String(order.serviceId),
-    pricePerKg: order.pricePerKg,
-    estWeight: order.estimatedWeightKg,
-    weight: order.actualWeightKg,
-    total: order.finalTotal ?? order.estimatedTotal,
-    addOns: order.addOns.map((addon) => ({ name: addon.name, price: addon.price })),
-    status: order.status,
-    payment: {
-      method: order.preferredPaymentMethod,
-      state: order.paymentStatus,
-      amount: order.paidAmount || 0,
-      reference: "",
-      paidAt: order.paidAt,
-    },
-    createdAt: order.createdAt,
-    updatedAt: order.createdAt,
-    scheduledAt: order.requestedAt,
-    estimatedReadyAt: order.estimatedReadyAt,
-    estimatedReady: order.estimatedReadyAt,
-    bags: order.bagsCount,
-    notes: order.notes || "",
-    source: "online",
-    history: order.statusHistory.map((event) => ({
-      at: event.changedAt,
-      by: "System",
-      text: event.reason || event.status,
-    })),
-    pickupQrValue: order.pickupQrValue,
-  }));
+  return orders.map((order) => {
+    const addOnDetails = order.addOnDetails?.length ? order.addOnDetails : order.addOns || [];
+
+    return {
+      id: order.id,
+      customerId: String(customer.id),
+      customer: customer.name,
+      phone: customer.phone,
+      service: order.service,
+      serviceId: String(order.serviceId ?? ""),
+      pricePerKg: Number(order.pricePerKg ?? 0),
+      estWeight: order.estimatedWeightKg,
+      weight: order.actualWeightKg ?? null,
+      total: order.finalTotal ?? order.estimatedTotal,
+      addOns: addOnDetails.map((addon) => typeof addon === "string"
+        ? { name: addon, price: 0 }
+        : { name: addon.name, price: Number(addon.price ?? 0) }),
+      status: order.status,
+      payment: {
+        method: order.paymentMethod || order.preferredPaymentMethod,
+        state: order.paymentStatus || "unpaid",
+        amount: order.paidAmount ?? 0,
+        reference: "",
+        paidAt: order.paidAt,
+      },
+      createdAt: order.createdAt,
+      updatedAt: order.updatedAt || order.createdAt,
+      scheduledAt: order.requestedAt,
+      estimatedReadyAt: order.estimatedReadyAt,
+      estimatedReady: order.estimatedReadyAt,
+      bags: order.bagsCount,
+      notes: order.notes || "",
+      source: "online",
+      history: (order.statusHistory || []).map((event) => ({
+        at: event.changedAt,
+        by: "System",
+        text: event.reason || event.status,
+      })),
+      pickupQrValue: order.pickupQrValue,
+    };
+  });
 }
 
 export function getMyPickupQr(orderCode) {

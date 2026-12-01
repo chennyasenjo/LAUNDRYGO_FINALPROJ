@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
@@ -16,10 +16,10 @@ const ICON_MAP = {
 };
 
 const PROCESS_STEPS = [
-  { label: "Book", icon: "calendar" },
-  { label: "We pick up and weigh", icon: "scale" },
-  { label: "We clean", icon: "wash-machine" },
-  { label: "Pick up or delivery", icon: "package" },
+  { label: "Book", description: "Choose a service and schedule.", icon: "calendar" },
+  { label: "We pick up and weigh", description: "We weigh your laundry together.", icon: "scale" },
+  { label: "We clean", description: "We wash and care for your clothes.", icon: "wash-machine" },
+  { label: "Pick up or delivery", description: "Pick up or request delivery.", icon: "package" },
 ];
 
 function defaultServicePhoto(service) {
@@ -40,18 +40,24 @@ function defaultServiceIcon(service) {
   return ICON_MAP[service.id] || "fold";
 }
 
-function ServiceCard({ service, index, navigate }) {
+function ServiceCard({ service, index }) {
   const [imageFailed, setImageFailed] = useState(false);
   const fallbackImage = defaultServicePhoto(service);
 
   return (
-    <motion.article
-      className="service-card"
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, delay: index * 0.06 }}
+    <Link
+      className="service-card__link"
+      to="/book"
+      state={{ serviceId: service.id }}
+      aria-label={`Book ${service.name}`}
     >
-      <div className="service-card__media">
+      <motion.article
+        className="service-card"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, delay: index * 0.06 }}
+      >
+      <div className={`service-card__media${service.id === "comforter-curtains" ? " service-card__media--landscape" : ""}`}>
         {imageFailed ? (
           <div
             className="service-card__image-fallback"
@@ -114,18 +120,9 @@ function ServiceCard({ service, index, navigate }) {
           </ul>
         </div>
 
-        <button
-          type="button"
-          className="service-card__book"
-          onClick={() =>
-            navigate("/book", { state: { serviceId: service.id } })
-          }
-        >
-          <span>Book this service</span>
-          <PictureIcon name="arrowright" size={17} />
-        </button>
       </div>
-    </motion.article>
+      </motion.article>
+    </Link>
   );
 }
 
@@ -151,42 +148,110 @@ export default function ServicesNew() {
     <CustomerLayout>
       <div className="services-page">
         <CustomerPageHeader
-          title="Our services"
-          subtitle="Clear pricing for every kind of laundry"
+          title="Our Services"
+          subtitle="Browse our laundry services & pricing"
+          showBookNow={false}
         />
 
-        <main className="services-page__content">
+        <div className="services-page__content">
+          <p className="services-browse-note">
+            <span className="services-browse-note__icon" aria-hidden="true">
+              <PictureIcon name="alert-circle" size={20} />
+            </span>
+            <span className="services-browse-note__copy">
+              <strong>Browse only — no booking here</strong>
+              <span>
+                This page shows our services and prices. To place an order, use the Book Now button on the home screen.
+              </span>
+            </span>
+          </p>
+          <h2 className="services-section-label">Services &amp; Pricing</h2>
           <section className="services-grid" aria-label="Laundry services">
             {services.map((service, index) => (
               <ServiceCard
                 key={service.id}
                 service={service}
                 index={index}
-                navigate={navigate}
               />
             ))}
           </section>
+          <button
+            type="button"
+            className="services-page__book-cta"
+            onClick={() => navigate("/book")}
+          >
+            BOOK LAUNDRY NOW
+          </button>
 
           <p className="services-pricing-note">
             Final price is based on the weighed laundry. Estimated totals may
             change after weighing.
           </p>
 
-          <section
+         <section
             className="services-process"
             aria-labelledby="services-process-title"
+            style={{
+              display: "block",
+              width: "100%",
+              maxWidth: "100%",
+              overflow: "visible",
+            }}
           >
-            <h2 id="services-process-title">How it works</h2>
-            <ol>
-              {PROCESS_STEPS.map(({ label, icon }) => (
-                <li key={label}>
-                  <PictureIcon name={icon} size={18} className="services-process__icon" />
-                  <span>{label}</span>
+            <div
+              className="services-process__header"
+              style={{ display: "block", width: "100%", marginBottom: "12px" }}
+            >
+              <span className="services-process__eyebrow">SIMPLE 4-STEP PROCESS</span>
+              <h2 id="services-process-title">How it works</h2>
+            </div>
+
+            <ol
+              className="services-process__list"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                width: "100%",
+                padding: 0,
+                margin: 0,
+                listStyle: "none",
+              }}
+            >
+              {PROCESS_STEPS.map(({ label, description, icon }, index) => (
+                <li
+                  key={label}
+                  className="services-process__item"
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: "10px",
+                    width: "100%",
+                    minWidth: 0,
+                  }}
+                >
+                  <span className="services-process__number">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className="services-process__icon-wrap">
+                    <PictureIcon name={icon} size={18} className="services-process__icon" />
+                  </span>
+                  <div
+                    className="services-process__copy"
+                    style={{
+                      flex: "1 1 auto",
+                      minWidth: 0,
+                      width: "100%",
+                      overflow: "visible",
+                    }}
+                  >
+                    <strong>{label}</strong>
+                    <p>{description}</p>
+                  </div>
                 </li>
               ))}
             </ol>
           </section>
-        </main>
+        </div>
       </div>
     </CustomerLayout>
   );

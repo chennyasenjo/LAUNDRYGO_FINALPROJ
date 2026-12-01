@@ -18,7 +18,7 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<PickupToken> PickupTokens => Set<PickupToken>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
-
+    public DbSet<ShopSettings> ShopSettings => Set<ShopSettings>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

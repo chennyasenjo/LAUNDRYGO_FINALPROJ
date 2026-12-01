@@ -20,8 +20,8 @@ const initialNotifications = [
   },
   {
     id: 2,
-    type: "order",
-    title: "Laundry Weighed",
+    type: "weighed",
+    title: "Your laundry has been weighed.",
     message: "Your estimated weight was 6 kg. Our staff measured your laundry at 6.5 kg. Updated total: ₱325.",
     createdAt: new Date(Date.now() - 5 * 60 * 1000), // 5 minutes ago
     isRead: false,
@@ -32,8 +32,8 @@ const initialNotifications = [
   },
   {
     id: 3,
-    type: "order",
-    title: "Laundry Ready for Pickup",
+    type: "ready",
+    title: "Laundry Ready",
     message: "Your order #LAU-2026-0158 is ready for pickup at our store.",
     createdAt: new Date(Date.now() - 25 * 60 * 1000), // 25 minutes ago
     isRead: false,
@@ -126,12 +126,12 @@ const groupNotificationsByDate = (notifications) => {
 
 function needsCustomerAction(notification) {
   const title = notification.title.toLowerCase();
-  return title.includes("payment reminder") || title.includes("ready for pickup");
+  return title.includes("payment reminder") || title.includes("ready for pickup") || title.includes("laundry ready");
 }
 
 function NotificationIcon({ type, size = 19 }) {
-  if (type === "booking") return <PictureIcon name="calendar" size={size} />;
-  if (type === "payment") return <PictureIcon name="wallet" size={size} />;
+  if (type === "booking") return <PictureIcon name="bell" size={size} />;
+  if (type === "payment") return <PictureIcon name="circle-check" size={size} />;
   if (type === "ready") return <PictureIcon name="package" size={size} />;
   if (type === "weighed") return <PictureIcon name="scale" size={size} />;
   if (type === "order") return <PictureIcon name="refresh" size={size} />;
@@ -140,10 +140,10 @@ function NotificationIcon({ type, size = 19 }) {
 
 function notificationTone(type) {
   return {
-    booking: { bg: "#CFF0F7", color: "#0E7490" },
+    booking: { bg: "#FEF3C7", color: "#B7791F" },
     order: { bg: "#CFF0F7", color: "#0E7490" },
-    payment: { bg: "#FED7AA", color: "#EA580C" },
-    ready: { bg: "#D1FAE5", color: "#059669" },
+    payment: { bg: "#E7F7EE", color: "#159447" },
+    ready: { bg: "#E6F3FF", color: "#1687C9" },
     weighed: { bg: "#CFF0F7", color: "#0E7490" },
   }[type] || { bg: "#E0F2FE", color: "#0284C7" };
 }
@@ -157,6 +157,17 @@ function relativeTime(value) {
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h`;
   return `${Math.floor(hours / 24)}d`;
+}
+
+function notificationListTime(value) {
+  const timestamp = new Date(value).getTime();
+  if (!Number.isFinite(timestamp)) return "";
+  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  if (minutes < 1440) return "Today";
+  const days = Math.floor(minutes / 1440);
+  return days === 1 ? "Yesterday" : `${days} days ago`;
 }
 
 export default function Alerts() {
@@ -201,7 +212,12 @@ export default function Alerts() {
     if (!notification.isRead) {
       markAsRead(notification.id);
     }
-    if (window.matchMedia("(max-width: 900px)").matches) setMobileDetailOpen(true);
+    if (
+      window.matchMedia("(max-width: 900px)").matches
+      || document.querySelector(".customer-portal--mobile-frame")
+    ) {
+      setMobileDetailOpen(true);
+    }
   };
 
   return (
@@ -209,7 +225,9 @@ export default function Alerts() {
       <>
         <CustomerPageHeader
           title="Notifications"
-          subtitle={`${unreadCount} unread, ${actionCount} need action`}
+          subtitle={`${unreadCount} unread`}
+          unreadCount={unreadCount}
+          showBookNow={false}
         />
       <section className="notif-customer-page">
         {unreadCount > 0 && (
@@ -246,6 +264,55 @@ export default function Alerts() {
                 <p className="notif-empty-text">No notifications</p>
               </div>
             ) : (
+              <>
+              <div className="notif-mobile-list" role="list" aria-label="Notifications">
+                {filteredNotifications.map((notification) => {
+                  const tone = notificationTone(notification.type);
+                  const needsAction = needsCustomerAction(notification);
+                  const showInlineAction = notification.type === "booking" || notification.type === "weighed";
+                  return (
+                    <article
+                      className={`notif-mobile-card${notification.isRead ? "" : " is-unread"}`}
+                      key={notification.id}
+                      role="listitem"
+                    >
+                      <button
+                        type="button"
+                        className="notif-mobile-card-select"
+                        aria-pressed={selected?.id === notification.id}
+                        onClick={() => handleNotificationClick(notification)}
+                      >
+                        <span className="notif-mobile-card-icon" style={{ background: tone.bg, color: tone.color }}>
+                          <NotificationIcon type={notification.type} />
+                        </span>
+                        <span className="notif-mobile-card-body">
+                          <span className="notif-mobile-card-heading">
+                            <strong>{notification.title}</strong>
+                            <time dateTime={notification.createdAt.toISOString()}>
+                              {notificationListTime(notification.createdAt)}
+                            </time>
+                          </span>
+                          <span className="notif-mobile-card-message">{notification.message}</span>
+                        </span>
+                        {!notification.isRead && <span className="notif-mobile-unread-dot" aria-label="Unread" />}
+                      </button>
+                      {needsAction && <span className="notif-mobile-needs-action">Needs action</span>}
+                      {showInlineAction && notification.actionLink && (
+                        <button
+                          type="button"
+                          className="notif-mobile-card-action"
+                          onClick={() => {
+                            if (!notification.isRead) markAsRead(notification.id);
+                            navigate(notification.actionLink);
+                          }}
+                        >
+                          {notification.actionLabel || "Open order"}
+                        </button>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
               <div className="ptbl-wrap notif-table-wrap" role="region" aria-label="Notifications list" tabIndex={0}>
                 <table className="ptbl-table notif-table">
                   <thead>
@@ -319,6 +386,7 @@ export default function Alerts() {
                   ))}
                 </table>
               </div>
+              </>
             )}
           </div>
 

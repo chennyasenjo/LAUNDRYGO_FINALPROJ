@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
@@ -25,7 +25,7 @@ const STEP_CONFIG = [
   { key: "washing", label: "Washing", icon: "wash-machine" },
   { key: "drying", label: "Drying", icon: "heavy" },
   { key: "folding", label: "Folding", icon: "shirt" },
-  { key: "ready", label: "Ready", icon: "package" },
+  { key: "ready", label: "Ready for Pickup", icon: "package" },
   { key: "released", label: "Released", icon: "shield-check" },
 ];
 
@@ -168,12 +168,15 @@ export default function DashboardPage() {
   const otherOrders = customerOrders
     .filter(order => order.status !== "released")
     .slice(0, 4);
+  const activeOrdersCount = customerOrders.filter(order => order.status !== "released").length;
+  const readyOrdersCount = customerOrders.filter(order => order.status === "ready").length;
+  const completedOrdersCount = customerOrders.filter(order => order.status === "released").length;
 
   return (
-    <CustomerLayout>
+    <CustomerLayout unreadCount={unreadCount} dashboardUser={user}>
       <div className="dashboard-page">
         {/* Header */}
-        <DashboardHeader 
+        <DashboardHeader
           user={user}
           unreadCount={unreadCount}
           onNotificationClick={() => navigate("/alerts")}
@@ -210,13 +213,6 @@ export default function DashboardPage() {
                 </section>
               )}
 
-              <ActiveOrdersCard
-                orders={otherOrders}
-                totalCount={customerOrders.filter(order => order.status !== "released").length}
-                onOrderClick={(id) => navigate(`/orders/${id}`)}
-                onViewAll={() => navigate("/orders")}
-              />
-
               <ServicesRow
                 services={services}
                 onViewAll={() => navigate("/services")}
@@ -226,9 +222,7 @@ export default function DashboardPage() {
             <aside className="dashboard-right-stack">
               <LoyaltyCard progress={loyaltyProgress} />
               <ShopInfoCard shop={shopInfo} settingsError={shopSettingsError} />
-              <PreparationTips />
-              <PickupSteps />
-              <HelpCard shop={shopInfo} />
+              <HelpfulTips shop={shopInfo} />
             </aside>
           </div>
         </div>
@@ -243,10 +237,22 @@ export default function DashboardPage() {
 function DashboardHeader({ user, unreadCount, onNotificationClick, onProfileClick }) {
   const greeting = getGreeting();
   const firstName = user.name.split(/\s+/)[0] || "there";
+  const initials = user.name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || firstName[0].toUpperCase();
   
   return (
     <CustomerPageHeader
-      title={`${greeting}, ${firstName}`}
+      title={
+        <>
+          <span className="customer-greeting-time">{greeting},</span>
+          <span className="customer-greeting-name">{firstName}! <span aria-hidden="true">👋</span></span>
+        </>
+      }
+      userName={user.name}
       subtitle={
         <span className="customer-dashboard-address">
           <PictureIcon name="map-pin" size={20} />
@@ -261,7 +267,7 @@ function DashboardHeader({ user, unreadCount, onNotificationClick, onProfileClic
             {unreadCount > 0 && <span className="customer-header-unread" />}
           </button>
           <button type="button" className="customer-header-avatar" onClick={onProfileClick} aria-label="Open profile">
-            {firstName.charAt(0).toUpperCase()}
+            {initials}
           </button>
         </div>
       }
@@ -273,14 +279,14 @@ function QuickActions({ onBook, onOrders, onPayment, onNotifications }) {
   const actions = [
     { label: "Book Now", icon: "plus", tone: "teal", onClick: onBook },
     { label: "My Orders", icon: "orders", tone: "blue", onClick: onOrders },
-    { label: "Payment", icon: "peso", tone: "purple", onClick: onPayment },
+    { label: "Payment", icon: "credit-card", tone: "purple", onClick: onPayment },
     { label: "Notifications", icon: "bell", tone: "orange", onClick: onNotifications },
   ];
 
   return (
     <nav className="customer-quick-actions" aria-label="Quick actions">
       {actions.map(action => (
-        <button key={action.label} type="button" onClick={action.onClick}>
+        <button className="quick-action" key={action.label} type="button" onClick={action.onClick}>
           <span className={`customer-quick-icon ${action.tone}`}>
             <PictureIcon name={action.icon} size={36} />
           </span>
@@ -288,6 +294,39 @@ function QuickActions({ onBook, onOrders, onPayment, onNotifications }) {
         </button>
       ))}
     </nav>
+  );
+}
+
+function DashboardStats({ activeOrders, readyOrders, completedOrders }) {
+  const stats = [
+    { label: "Active orders", value: activeOrders, icon: "orders", tone: "teal" },
+    { label: "Ready for pickup", value: readyOrders, icon: "check", tone: "green" },
+    { label: "Completed orders", value: completedOrders, icon: "package", tone: "blue" },
+  ];
+
+  return (
+    <section className="dashboard-stats" aria-labelledby="dashboard-stats-title">
+      <header className="dashboard-stats-header">
+        <div>
+          <span className="dashboard-stats-eyebrow">CUSTOMER DASHBOARD</span>
+          <h2 id="dashboard-stats-title">Order overview</h2>
+        </div>
+        <p>A quick look at your laundry orders.</p>
+      </header>
+      <div className="dashboard-stats-grid">
+        {stats.map((stat) => (
+          <article className={`dashboard-stat-card ${stat.tone}`} key={stat.label}>
+            <span className="dashboard-stat-copy">
+              <span>{stat.label}</span>
+              <strong>{stat.value}</strong>
+            </span>
+            <span className={`dashboard-stat-icon ${stat.tone}`} aria-hidden="true">
+              <PictureIcon name={stat.icon} size={21} />
+            </span>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -386,13 +425,13 @@ function PromoCarousel({ promos, onBook }) {
           className={`promo-banner-slide ${index === currentIndex ? "active" : ""}`}
           aria-label={`${index + 1} of ${displayPromos.length}`}
         >
-          {imageErrors[promo.id] || !promo.coverImage ? (
+          {imageErrors[promo.id] ? (
             <div className="promo-banner-fallback" style={{ background: promo.accent }}>
               <PictureIcon name="crown" size={64} />
             </div>
           ) : (
             <img 
-              src={promo.coverImage}
+              src={promo.coverImage || "/images/laundry.jpg"}
               alt=""
               className="promo-banner-image"
               onError={() => handleImageError(promo.id)}
@@ -406,8 +445,14 @@ function PromoCarousel({ promos, onBook }) {
             <span className="promo-banner-badge" style={{ background: promo.accent }}>{promo.badge}</span>
             <h2 className="promo-banner-headline">{promo.headline}</h2>
             <p className="promo-banner-description">{promo.description}</p>
+            {promo.sticker && (
+              <div className="promo-banner-value">
+                {promo.sticker.text}
+                {promo.sticker.subtext && <span className="promo-sticker-subtext">{promo.sticker.subtext}</span>}
+              </div>
+            )}
             <p className="promo-banner-validity">
-              {promo.sticker?.text} · {new Date(promo.validFrom).toLocaleDateString("en-US", { month: "short", day: "numeric" })} – {new Date(promo.validUntil).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+              {new Date(promo.validFrom).toLocaleDateString("en-US", { month: "short", day: "numeric" })} – {new Date(promo.validUntil).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
             </p>
             <div className="promo-banner-actions">
               <button 
@@ -420,14 +465,7 @@ function PromoCarousel({ promos, onBook }) {
             </div>
           </div>
           
-          {promo.sticker && (
-            <div className="promo-banner-sticker" style={{ background: promo.accent }}>
-              <div className="promo-sticker-text">{promo.sticker.text}</div>
-              {promo.sticker.subtext && (
-                <div className="promo-sticker-subtext">{promo.sticker.subtext}</div>
-              )}
-            </div>
-          )}
+          {hasMultiple && <span className="promo-banner-count">{index + 1}/{displayPromos.length}</span>}
         </div>
       ))}
       
@@ -609,6 +647,12 @@ function ActiveOrdersCard({ orders, totalCount, onOrderClick, onViewAll }) {
    ===================================================================== */
 function ServicesRow({ services, onViewAll }) {
   const [imageErrors, setImageErrors] = useState({});
+  const [currentServiceIndex, setCurrentServiceIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const touchStartX = useRef(null);
+  const prefersReducedMotion = typeof window !== "undefined"
+    && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const activeServiceIndex = Math.min(currentServiceIndex, Math.max(services.length - 1, 0));
   
   const handleImageError = (serviceId, source, fallback) => {
     setImageErrors(prev => ({
@@ -616,18 +660,61 @@ function ServicesRow({ services, onViewAll }) {
       [serviceId]: source === fallback ? "failed" : fallback || "failed",
     }));
   };
+
+  const moveServices = (direction) => {
+    if (services.length < 2) return;
+    setCurrentServiceIndex((index) => (Math.min(index, services.length - 1) + direction + services.length) % services.length);
+  };
+
+  const showService = (index) => setCurrentServiceIndex(index);
+
+  useEffect(() => {
+    if (services.length < 2 || isPaused || prefersReducedMotion) return undefined;
+    const timer = window.setInterval(() => {
+      setCurrentServiceIndex((index) => (Math.min(index, services.length - 1) + 1) % services.length);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [isPaused, prefersReducedMotion, services.length]);
   
   return (
-    <section className="services-section">
+    <section
+      className="services-section"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocusCapture={() => setIsPaused(true)}
+      onBlurCapture={() => setIsPaused(false)}
+      onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null; }}
+      onTouchEnd={(event) => {
+        const startX = touchStartX.current;
+        const endX = event.changedTouches[0]?.clientX;
+        if (startX !== null && endX !== undefined && Math.abs(startX - endX) > 50) {
+          moveServices(startX > endX ? 1 : -1);
+        }
+        touchStartX.current = null;
+      }}
+    >
       <div className="services-header">
         <h2 className="card-title">Our Services</h2>
-        <button type="button" className="services-see-all" onClick={onViewAll}>
-          View all
-        </button>
+        <div className="services-header-actions">
+          {services.length > 1 && (
+            <div className="services-carousel-controls" aria-label="Browse services">
+              <button type="button" aria-label="Previous services" onClick={() => moveServices(-1)}>
+                <PictureIcon name="arrow-left" size={15} />
+              </button>
+              <button type="button" aria-label="Next services" onClick={() => moveServices(1)}>
+                <PictureIcon name="arrow-right" size={15} />
+              </button>
+            </div>
+          )}
+          <button type="button" className="services-see-all" onClick={onViewAll}>
+            View all
+          </button>
+        </div>
       </div>
       
-      <div className="services-grid">
-        {services.map((service) => {
+      <div className="services-grid" role="region" aria-roledescription="carousel" aria-label="Laundry services">
+        {services[activeServiceIndex] && (() => {
+          const service = services[activeServiceIndex];
           const picture = getServicePicture(service.name);
           const fallbackPhoto = picture.photo || ({
             "wash-dry-fold": "/images/service-wash-fold.jpg",
@@ -635,13 +722,13 @@ function ServicesRow({ services, onViewAll }) {
             "heavy-laundry": "/images/service-heavy-laundry.jpg",
             "comforter-curtains": "/images/service-comforters-curtains.jpg",
           }[service.id] || service.photo || "/images/service-wash-fold.jpg");
-          const primaryImage = picture.icon || fallbackPhoto;
+          const primaryImage = service.photo || fallbackPhoto || picture.icon;
           const displayedImage = imageErrors[service.id] || primaryImage;
           const imageFailed = displayedImage === "failed";
           
           return (
-            <div key={service.id} className="service-card">
-              <div className="service-image-wrap">
+            <article key={service.id} className="service-card">
+              <div className={`service-image-wrap${service.id === "comforter-curtains" ? " service-image-wrap--landscape" : ""}`}>
                 {imageFailed ? (
                   <div className="service-image-fallback">
                     <PictureIcon name={SERVICE_ICONS[service.id] || "fold"} size={40} />
@@ -660,27 +747,85 @@ function ServicesRow({ services, onViewAll }) {
               <div className="service-content">
                 <h3 className="service-name">{service.name}</h3>
                 <span className="service-price-chip">{peso(service.pricePerKg)} / kg</span>
+                <p className="service-description">{service.description || "Fresh, carefully cleaned laundry."}</p>
+                <span className="service-turnaround">
+                  <PictureIcon name="clock" size={12} />
+                  {service.est ? `Est. ${service.est}` : "Turnaround varies"}
+                </span>
               </div>
-            </div>
+            </article>
           );
-        })}
+        })()}
+        {services.length > 1 && (
+          <span className="services-carousel-count" aria-live="polite">
+            {activeServiceIndex + 1}/{services.length}
+          </span>
+        )}
       </div>
+      {services.length > 1 && (
+        <div className="services-carousel-dots" role="group" aria-label="Choose a service">
+          {services.map((service, index) => (
+            <button
+              key={service.id}
+              type="button"
+              className={`services-carousel-dot${index === activeServiceIndex ? " active" : ""}`}
+              aria-label={`Show ${service.name}`}
+              aria-current={index === activeServiceIndex ? "true" : undefined}
+              onClick={() => showService(index)}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
 
 function LoyaltyCard({ progress }) {
+  const progressPercent = progress.target > 0
+    ? Math.min((progress.current / progress.target) * 100, 100)
+    : 0;
+
   return (
     <section className="loyalty-card">
       <h2 className="loyalty-title">Loyalty rewards</h2>
       {progress.enabled ? (
         <>
           <p className="loyalty-message">
-            {progress.current} of {progress.target} orders completed
+            {progress.current} of {progress.target} orders
           </p>
+          <div
+            className="loyalty-progress"
+            role="progressbar"
+            aria-label="Loyalty order progress"
+            aria-valuemin={0}
+            aria-valuemax={progress.target}
+            aria-valuenow={progress.current}
+          >
+            <span style={{ width: `${progressPercent}%` }} />
+          </div>
           <p className="loyalty-reward">{progress.reward}</p>
         </>
       ) : <p className="loyalty-message">The loyalty program is currently unavailable.</p>}
+    </section>
+  );
+}
+
+function HelpfulTips({ shop }) {
+  return (
+    <section className="helpful-tips-section" aria-labelledby="helpful-tips-title">
+      <header className="customer-section-heading">
+        <div>
+          <span className="customer-section-kicker">HELPFUL TIPS</span>
+          <h2 id="helpful-tips-title">Laundry Preparation &amp; Getting Your Clothes Back</h2>
+        </div>
+      </header>
+      <div className="helpful-tips-groups">
+        <PreparationTips />
+        <div className="helpful-tips-return-support">
+          <PickupSteps />
+          <HelpCard shop={shop} />
+        </div>
+      </div>
     </section>
   );
 }
@@ -715,13 +860,8 @@ const PREPARATION_TIPS = [
 
 function PreparationTips() {
   return (
-    <section className="preparation-section">
-      <div className="customer-section-heading">
-        <div>
-          <span className="customer-section-kicker">HELPFUL TIPS</span>
-          <h2>Laundry Preparation</h2>
-        </div>
-      </div>
+    <div className="helpful-tips-group helpful-tips-preparation">
+      <h3 className="helpful-tips-subheading">Laundry Preparation</h3>
       <div className="preparation-grid">
         {PREPARATION_TIPS.map(tip => (
           <article className="preparation-card" key={tip.title}>
@@ -731,40 +871,35 @@ function PreparationTips() {
           </article>
         ))}
       </div>
-    </section>
+    </div>
   );
 }
 
 const PICKUP_STEPS = [
   { title: 'Wait for the "Ready for Pickup" notification', text: "You'll be notified in the Alerts tab when your order is ready." },
-  { title: "Show your QR code at the counter", text: "Tap the QR button on any ready order card to show your claim code." },
-  { title: "Claim and go!", text: "Our staff will verify your pickup details and release your laundry." },
+  { title: "QR receipt & claiming", text: "Show the QR code on your ready order for staff verification." },
+  { title: "Inspect and store clean clothes", text: "Check your items before storing them at home." },
 ];
 
 function PickupSteps() {
   return (
-    <section className="pickup-help-section">
-      <div className="customer-section-heading">
-        <div>
-          <span className="customer-section-kicker">PICKUP &amp; HELP</span>
-          <h2>Getting Your Clothes Back</h2>
-        </div>
-      </div>
+    <div className="helpful-tips-group helpful-tips-return">
+      <h3 className="helpful-tips-subheading">Getting Your Clothes Back</h3>
       <ol className="pickup-steps-card">
         {PICKUP_STEPS.map((step, index) => (
           <li key={step.title}>
-            <span className="pickup-step-number">{index + 1}</span>
+            <span className="pickup-step-number">{String(index + 1).padStart(2, "0")}</span>
             <div><h3>{step.title}</h3><p>{step.text}</p></div>
           </li>
         ))}
       </ol>
-    </section>
+    </div>
   );
 }
 
 function HelpCard({ shop }) {
   return (
-    <aside className="dashboard-help-card">
+    <aside className="dashboard-help-card dashboard-help-card--embedded">
       <span className="dashboard-help-icon"><PictureIcon name="phone" size={26} /></span>
       <div><h2>Need Help?</h2><p>For questions about your laundry, ask the team at {shop.address || "the shop"}.</p></div>
     </aside>

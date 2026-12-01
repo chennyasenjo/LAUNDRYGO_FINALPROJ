@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import Logo from './Logo';
 import LogoutButton from './LogoutButton';
-import { Icon as PortalIcon } from '../../pages/admin/AdminUI';
+import { Icon as AdminPortalIcon } from '../../pages/admin/AdminUI';
 import { colors, layout, typography } from '../../theme/tokens';
 
 /** Shared role-aware desktop sidebar; mobile navigation is supplied by each layout. */
@@ -11,7 +11,8 @@ export default function Sidebar({
   role = null,
   variant = 'light',
   unreadCount = 0,
-  onLogout
+  onLogout,
+  iconRenderer: IconRenderer = AdminPortalIcon,
 }) {
   const isDark = variant === 'dark';
   const bgColor = isDark ? colors.darkBg : colors.cardBg;
@@ -112,7 +113,7 @@ export default function Sidebar({
                         {Icon && (
                           typeof Icon === 'string'
                             ? <span className={`portal-sidebar-icon${isDark ? ' portal-sidebar-icon--dark' : ''}`} style={{ marginRight: '10px', flexShrink: 0, display: 'inline-flex' }}>
-                                <PortalIcon name={Icon} size={24} scale={isDark ? 1.15 : 1} />
+                                <IconRenderer name={Icon} size={24} scale={isDark ? 1.15 : 1} />
                               </span>
                             : <Icon
                                 size={16}

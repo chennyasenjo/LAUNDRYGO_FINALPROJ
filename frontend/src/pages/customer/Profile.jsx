@@ -319,7 +319,32 @@ export default function Profile() {
                     ))}
                   </section>
 
-                  <button type="button" className="pf-logout" onClick={logout}>Log Out</button>
+                  {/* Visible Sign Out button */}
+                  <button
+                    type="button"
+                    className="pf-logout"
+                    onClick={logout}
+                    aria-label="Log out of your account"
+                  >
+                    <span className="pf-logout-icon" aria-hidden="true">
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M10 17l5-5-5-5" />
+                        <path d="M15 12H3" />
+                        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+                      </svg>
+                    </span>
+                    <span>Sign Out</span>
+                  </button>
+
                   <p className="pf-version">LaundryGo v1.0.0 · Cebu City, Philippines</p>
                 </div>
               </div>
@@ -592,13 +617,47 @@ button:focus-visible, input:focus-visible { outline: 2px solid #1c7d90; outline-
 .pf-menu-title { font-size: 14px; font-weight: 800; }
 .pf-menu-desc { font-size: 11.5px; color: #6f7d89; }
 
+/* Sign Out button */
 .pf-logout {
-  width: 100%; height: 46px; border-radius: 23px; cursor: pointer;
-  background: #fff; border: 1.5px solid #f2b8ba; color: #c4262c;
-  font-size: 13px; font-weight: 800; letter-spacing: 0.4px;
-  transition: background 0.2s ease;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  background: #fff;
+  border: 1.5px solid #fecaca;
+  color: #dc2626;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  transition: all 0.2s ease;
 }
-.pf-logout:hover { background: #fff3f3; }
+
+.pf-logout-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fef2f2;
+  border-radius: 10px;
+  color: #dc2626;
+}
+
+.pf-logout:hover {
+  background: #fff1f2;
+  border-color: #fca5a5;
+}
+
+.pf-logout:active {
+  transform: scale(0.98);
+}
+
 .pf-version { text-align: center; font-size: 11px; color: #8a97a3; padding: 2px 0 8px; }
 
 /* Payment history */

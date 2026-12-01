@@ -229,7 +229,17 @@ export default function Services() {
                         ₱{s.price}<span>/kg</span>
                       </p>
                     </div>
-                    <p className="sv-desc">{s.desc}</p>
+                    <p
+                      className="sv-desc"
+                      style={{
+                        display: "block",
+                        visibility: "visible",
+                        opacity: 1,
+                        color: "#334155",
+                      }}
+                    >
+                      {s.desc}
+                    </p>
                     {s.eta && <p className="sv-eta">⏱ {s.eta}</p>}
                   </div>
                 </article>
@@ -342,43 +352,60 @@ button:focus-visible { outline: 2px solid #1c7d90; outline-offset: 2px; }
 
 .sv-card {
   display: flex;
+  align-items: stretch;
   background: #fff;
+  border: 1px solid #d5eef1;
   border-radius: 18px;
   overflow: hidden;
-  min-height: 112px;
+  min-height: 120px;
   box-shadow: 0 4px 16px rgba(20, 50, 70, 0.09);
   transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .sv-photo {
   position: relative;
-  width: 36%; max-width: 150px; flex-shrink: 0;
+  width: 34%; max-width: 140px; flex-shrink: 0;
   overflow: hidden;
   display: flex; align-items: center; justify-content: center;
 }
 .sv-photo-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.sv-photo-emoji { font-size: 34px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25)); }
+.sv-photo-emoji { font-size: 32px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25)); }
 
 .sv-body {
-  flex: 1; min-width: 0;
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 14px 14px 12px;
-  display: flex; flex-direction: column; gap: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .sv-body-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.sv-name { font-size: 15px; font-weight: 800; line-height: 1.25; }
+.sv-name { font-size: 15px; font-weight: 800; line-height: 1.25; color: #0f2a33; }
 .sv-price {
   font-size: 18px; font-weight: 800; color: #1c8ea4;
-  white-space: nowrap; line-height: 1.1;
+  white-space: nowrap; line-height: 1.1; flex-shrink: 0;
 }
 .sv-price span { font-size: 11px; font-weight: 600; color: #6f7d89; margin-left: 1px; }
-.sv-desc { font-size: 12.5px; line-height: 1.45; color: #6f7d89; }
-.sv-eta { font-size: 11px; color: #5f6e7a; margin-top: auto; }
+
+article.sv-card .sv-body p.sv-desc {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+  color: #334155 !important;
+  overflow-wrap: break-word !important;
+  word-break: break-word !important;
+  max-height: none !important;
+}
+
+.sv-eta { font-size: 11px; font-weight: 600; color: #0e7c87; margin-top: auto; }
 
 /* CTA */
 .sv-cta-wrap { padding: 18px 0 8px; display: flex; justify-content: center; }
 .sv-cta {
   width: 100%; max-width: 360px; height: 46px;
-  border: none; border-radius: 23px;
+  border: none; border-radius: 12px;
   background: linear-gradient(160deg, #3bb9cc, #2a9fb5);
   color: #fff; font-size: 13px; font-weight: 800; letter-spacing: 0.8px;
   cursor: pointer;

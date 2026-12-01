@@ -74,7 +74,15 @@ public static class OrderEndpoints
         LaundryGoDbContext db,
         CancellationToken cancellationToken)
     {
-        var errors = ValidateOrder(request);
+        var shopSettings = await ShopSettingsEndpoints.ReadSettingsAsync(db, cancellationToken);
+        if (!shopSettings.AcceptingBookings)
+            return Results.Conflict(new { error = "The shop is not currently accepting bookings." });
+
+        var defaultBookingRules = ShopSettingsDefaults.Create().BookingRules;
+        var bookingRules = shopSettings.BookingRules ?? defaultBookingRules;
+        var minimumWeightKg = bookingRules.MinimumOrderKg ?? defaultBookingRules.MinimumOrderKg ?? 0.5m;
+        var maximumWeightKg = bookingRules.MaximumWeightKg ?? defaultBookingRules.MaximumWeightKg ?? 50m;
+        var errors = ValidateOrder(request, minimumWeightKg, maximumWeightKg);
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
 
@@ -233,6 +241,8 @@ public static class OrderEndpoints
             .Include(order => order.AddOns).ThenInclude(orderAddOn => orderAddOn.AddOn)
             .Include(order => order.PickupTokens)
             .Include(order => order.StatusHistory).ThenInclude(history => history.ToStatus)
+            .Include(order => order.Payments)
+            .AsSplitQuery()
             .OrderByDescending(order => order.CreatedAt)
             .ToListAsync(cancellationToken);
 
@@ -329,8 +339,20 @@ public static class OrderEndpoints
         string status,
         IReadOnlyList<OrderStatusEventResponse> history,
         decimal estimatedTotal,
-        string? pickupQrValue) =>
-        new(
+        string? pickupQrValue)
+    {
+        var confirmedPayment = order.Payments
+            .Where(payment => payment.Status == "confirmed")
+            .OrderByDescending(payment => payment.ConfirmedAt ?? payment.CreatedAt)
+            .FirstOrDefault();
+        decimal? finalTotal = order.ActualWeightKg is { } actualWeight
+            ? decimal.Round(
+                order.PricePerKgSnapshot * actualWeight + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+                2,
+                MidpointRounding.AwayFromZero)
+            : null;
+
+        return new(
             order.OrderCode,
             order.ServiceNameSnapshot,
             status,
@@ -343,7 +365,19 @@ public static class OrderEndpoints
             order.AddOns.Select(addOn => addOn.NameSnapshot).ToArray(),
             pickupQrValue,
             history,
-            order.CreatedAt);
+            order.CreatedAt,
+            order.ServiceId,
+            order.PricePerKgSnapshot,
+            order.ActualWeightKg,
+            finalTotal,
+            order.EstimatedReadyAt,
+            confirmedPayment is null ? "unpaid" : "paid",
+            order.Payments.Where(payment => payment.Status == "confirmed").Sum(payment => payment.Amount),
+            confirmedPayment?.ConfirmedAt,
+            confirmedPayment?.Method ?? order.PreferredPaymentMethod,
+            order.UpdatedAt,
+            order.AddOns.Select(addOn => new OrderAddOnResponse(addOn.NameSnapshot, addOn.PriceSnapshot)).ToArray());
+    }
 
     private static string? ActivePickupQrValue(Order order, IDataProtector protector)
     {
@@ -364,15 +398,18 @@ public static class OrderEndpoints
         }
     }
 
-    private static Dictionary<string, string[]> ValidateOrder(CreateOrderRequest request)
+    private static Dictionary<string, string[]> ValidateOrder(
+        CreateOrderRequest request,
+        decimal minimumWeightKg,
+        decimal maximumWeightKg)
     {
         var errors = new Dictionary<string, string[]>();
         void Add(string key, string message) => errors[key] = [message];
 
         if (string.IsNullOrWhiteSpace(request.ServiceCode) || request.ServiceCode.Length > 64)
             Add("serviceCode", "Choose a valid laundry service.");
-        if (request.EstimatedWeightKg < 3 || request.EstimatedWeightKg > 1000)
-            Add("estimatedWeightKg", "Estimated weight must be between 3 and 1000 kg.");
+        if (request.EstimatedWeightKg < minimumWeightKg || request.EstimatedWeightKg > maximumWeightKg)
+            Add("estimatedWeightKg", $"Estimated weight must be between {minimumWeightKg} and {maximumWeightKg} kg.");
         if (request.RequestedAt is null)
             Add("requestedAt", "Choose a drop-off date and time.");
         else if (request.RequestedAt <= DateTimeOffset.UtcNow)
