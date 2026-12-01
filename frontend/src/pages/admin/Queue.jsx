@@ -1,13 +1,14 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  AdminPage, Icon, Pill, ServiceThumb,
-  paymentLabel, paymentTone, statusTone, useStore,
+  AdminPage, Icon, ServiceThumb,
+  paymentLabel, useStore,
 } from "./AdminUI";
 import {
   FLOW, GROUPS, PENDING, REJECTED,
-  fmtDateTime, getOrders, groupOf, nextStatus, paymentWaiting, peso,
+  currentAccount, fmtDateTime, getOrders, groupOf, nextStatus, peso,
 } from "../../services/adminService";
+import { getStaffOrders } from "../../services/staffOrderService.js";
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — JSX                                     ║
@@ -205,7 +206,39 @@ function ActionBtn({ order }) {
 
 export default function Queue() {
   const [params, setParams] = useSearchParams();
-  const orders = useStore(getOrders);
+  const localOrders = useStore(getOrders);
+  const isServerOwner = currentAccount()?.role === "owner" && currentAccount()?.serverAuth;
+  const [serverOrders, setServerOrders] = useState([]);
+  const [serverLoading, setServerLoading] = useState(Boolean(isServerOwner));
+  const [serverError, setServerError] = useState("");
+
+  useEffect(() => {
+    if (!isServerOwner) return undefined;
+    let active = true;
+    const refresh = async () => {
+      try {
+        const result = await getStaffOrders();
+        if (active) {
+          setServerOrders(result);
+          setServerError("");
+          setServerLoading(false);
+        }
+      } catch (error) {
+        if (active) {
+          setServerError(error.message || "Orders could not be loaded from the database.");
+          setServerLoading(false);
+        }
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 15000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [isServerOwner]);
+
+  const orders = isServerOwner ? serverOrders : localOrders;
 
   const group   = GROUPS.includes(params.get("group")) ? params.get("group") : "All";
   const [query,   setQuery]   = useState("");
@@ -334,7 +367,11 @@ export default function Queue() {
       </div>
 
       {/* ── Empty / results ──────────────────────── */}
-      {visible.length === 0 ? (
+      {serverLoading ? (
+        <div className="oq-empty" role="status"><strong>Loading orders…</strong><p>Fetching the current order queue.</p></div>
+      ) : serverError ? (
+        <div className="oq-empty"><strong>Orders could not be loaded</strong><p>{serverError}</p></div>
+      ) : visible.length === 0 ? (
         <div className="oq-empty">
           <span className="oq-empty-icon" aria-hidden="true">
             <Icon name="clipboard" size={28} />

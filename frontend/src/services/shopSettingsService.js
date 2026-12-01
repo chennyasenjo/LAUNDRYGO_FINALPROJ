@@ -3,9 +3,13 @@ import { apiRequest } from "./api";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export function toEditorSettings(response) {
-  const settings = response.settings || response;
+  const settings = response?.settings || response || {};
+  const loyalty = settings.loyalty || {};
+  const promotion = settings.promotion || {};
+  const bookingRules = settings.bookingRules || {};
+  const staffPermissions = settings.staffPermissions || {};
   const schedule = DAYS.map((day) => {
-    const savedDay = settings.schedule?.find((item) => item.day.toLowerCase() === day.toLowerCase());
+    const savedDay = settings.schedule?.find((item) => item?.day?.toLowerCase() === day.toLowerCase());
     return savedDay
       ? { ...savedDay }
       : { day, isClosed: true, opensAt: "", closesAt: "" };
@@ -16,14 +20,14 @@ export function toEditorSettings(response) {
     phone: settings.phone || "",
     email: settings.email || "",
     address: settings.address || "",
-    acceptingBookings: settings.acceptingBookings,
+    acceptingBookings: settings.acceptingBookings ?? true,
     gcashNumber: settings.gcashNumber || "",
     mayaNumber: settings.mayaNumber || "",
     logoUrl: settings.logoUrl || "",
     coverUrl: settings.coverUrl || "",
-    notifyNewOrder: settings.notifyNewOrder,
-    notifyPayment: settings.notifyPayment,
-    notifyReady: settings.notifyReady,
+    notifyNewOrder: settings.notifyNewOrder ?? true,
+    notifyPayment: settings.notifyPayment ?? true,
+    notifyReady: settings.notifyReady ?? true,
     schedule,
     closures: (settings.closures || []).map((closure) => ({
       date: closure.date,
@@ -31,26 +35,31 @@ export function toEditorSettings(response) {
     })),
     shopNotice: settings.shopNotice || "",
     loyalty: {
-      enabled: settings.loyalty.enabled,
-      ordersNeeded: settings.loyalty.ordersNeeded == null ? "" : String(settings.loyalty.ordersNeeded),
-      reward: settings.loyalty.reward || "",
+      enabled: loyalty.enabled ?? false,
+      ordersNeeded: loyalty.ordersNeeded == null ? "" : String(loyalty.ordersNeeded),
+      reward: loyalty.reward || "",
     },
     promotion: {
-      enabled: settings.promotion?.enabled || false,
-      title: settings.promotion?.title || "",
-      description: settings.promotion?.description || "",
-      discountPercent: settings.promotion?.discountPercent == null ? "" : String(settings.promotion.discountPercent),
-      startsOn: settings.promotion?.startsOn || "",
-      endsOn: settings.promotion?.endsOn || "",
+      enabled: promotion.enabled ?? false,
+      title: promotion.title || "",
+      description: promotion.description || "",
+      discountPercent: promotion.discountPercent == null ? "" : String(promotion.discountPercent),
+      startsOn: promotion.startsOn || "",
+      endsOn: promotion.endsOn || "",
     },
     bookingRules: {
-      ordersPerDay: settings.bookingRules.ordersPerDay == null ? "" : String(settings.bookingRules.ordersPerDay),
-      maximumWeightKg: settings.bookingRules.maximumWeightKg == null ? "" : String(settings.bookingRules.maximumWeightKg),
-      minimumOrderKg: settings.bookingRules.minimumOrderKg == null ? "" : String(settings.bookingRules.minimumOrderKg),
-      sameDayCutoff: settings.bookingRules.sameDayCutoff || "",
-      autoApproveReturningCustomers: settings.bookingRules.autoApproveReturningCustomers,
+      ordersPerDay: bookingRules.ordersPerDay == null ? "" : String(bookingRules.ordersPerDay),
+      maximumWeightKg: bookingRules.maximumWeightKg == null ? "" : String(bookingRules.maximumWeightKg),
+      minimumOrderKg: bookingRules.minimumOrderKg == null ? "" : String(bookingRules.minimumOrderKg),
+      sameDayCutoff: bookingRules.sameDayCutoff || "",
+      autoApproveReturningCustomers: bookingRules.autoApproveReturningCustomers ?? false,
     },
-    staffPermissions: { ...settings.staffPermissions },
+    staffPermissions: {
+      approveOrders: staffPermissions.approveOrders ?? true,
+      confirmPayments: staffPermissions.confirmPayments ?? true,
+      editServicePrices: staffPermissions.editServicePrices ?? true,
+      viewReports: staffPermissions.viewReports ?? true,
+    },
   };
 }
 

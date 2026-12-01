@@ -177,7 +177,8 @@ public static class StaffOrderEndpoints
                 order.ActualWeightKg,
                 order.PricePerKgSnapshot * order.EstimatedWeightKg + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
                 order.RequestedAt,
-                order.CreatedAt))
+                order.CreatedAt,
+                order.Payments.Any(payment => payment.Status == "confirmed")))
             .ToListAsync(cancellationToken);
 
         return Results.Ok(new StaffOrderPage(orders, page, pageSize, count));
@@ -218,6 +219,10 @@ public static class StaffOrderEndpoints
         LaundryGoDbContext db,
         CancellationToken cancellationToken)
     {
+        if (!principal.IsInRole("owner")
+            && !await ShopSettingsEndpoints.IsStaffPermissionEnabledAsync(db, "approveOrders", cancellationToken))
+            return Results.Forbid();
+
         var order = await GetTrackedOrderAsync(db, orderCode, cancellationToken);
         if (order is null) return Results.NotFound(new { error = "Order not found." });
         if (order.Status.Code != "pending_approval")
@@ -242,6 +247,10 @@ public static class StaffOrderEndpoints
         LaundryGoDbContext db,
         CancellationToken cancellationToken)
     {
+        if (!principal.IsInRole("owner")
+            && !await ShopSettingsEndpoints.IsStaffPermissionEnabledAsync(db, "approveOrders", cancellationToken))
+            return Results.Forbid();
+
         var reason = request.Reason?.Trim();
         if (string.IsNullOrWhiteSpace(reason) || reason.Length < 8 || reason.Length > 500)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["reason"] = ["Provide a rejection reason between 8 and 500 characters."] });

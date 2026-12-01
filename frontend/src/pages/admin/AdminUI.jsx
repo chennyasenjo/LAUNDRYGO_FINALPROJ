@@ -19,6 +19,7 @@ import {
   validatePaymentForm,
   validateReason,
 } from "../../services/adminService";
+import { ADMIN_NAV_GROUPS } from "./adminNavigation.js";
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — SHARED ICON WRAPPER                     ║
@@ -236,40 +237,6 @@ export function ServiceThumb({ name = "", className = "" }) {
    ║  PART 2 — SIDEBAR NAVIGATION                      ║
    ╚═══════════════════════════════════════════════════╝ */
 
-const NAV_GROUPS = [
-  {
-    label: "Overview",
-    items: [
-      { to: "/admin/dashboard",      label: "Dashboard",       icon: "dashboard" },
-      { to: "/admin/notifications",  label: "Notifications",   icon: "bell",      badge: true },
-    ],
-  },
-  {
-    label: "Operations",
-    items: [
-      { to: "/admin/orders",         label: "Order Queue",     icon: "clipboard" },
-      { to: "/admin/pickup",         label: "Pickup Scan",     icon: "pickup" },
-      { to: "/admin/payments",       label: "Payments",        icon: "wallet" },
-    ],
-  },
-  {
-    label: "Management",
-    items: [
-      { to: "/admin/users",          label: "Users",           icon: "users" },
-      { to: "/admin/services",       label: "Services & Prices",icon: "services" },
-      { to: "/admin/reports",        label: "Reports",         icon: "report" },
-      { to: "/admin/audit-log",      label: "Audit Log",       icon: "audit" },
-    ],
-  },
-  {
-    label: "Configuration",
-    items: [
-      { to: "/admin/profile",        label: "Profile",         icon: "profile" },
-      { to: "/admin/settings",       label: "Shop Settings",   icon: "settings" },
-    ],
-  },
-];
-
 /* Logo SVG */
 function LogoMark({ size = 28 }) {
   return (
@@ -335,13 +302,14 @@ function SidebarNav() {
         </span>
       </NavLink>
 
-      {NAV_GROUPS.map((group) => (
+      {ADMIN_NAV_GROUPS.map((group) => (
         <div className="ad-nav-group" key={group.label}>
           <div className="ad-nav-label" style={{ color: SB.label }}>{group.label}</div>
           {group.items.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
+              end={item.to !== "/admin/orders"}
               className={({ isActive }) => "ad-nav-item" + (isActive ? " active" : "")}
               style={({ isActive }) => ({
                 color:      isActive ? SB.activeFg  : SB.itemFg,
@@ -381,7 +349,7 @@ function MobileNav() {
   const notes = getNotifications();
   const unread = notes.filter((n) => !n.read).length;
 
-  const flat = NAV_GROUPS.flatMap((g) => g.items);
+  const flat = ADMIN_NAV_GROUPS.flatMap((g) => g.items);
 
   return (
     <nav className="ad-mobile-nav" aria-label="Admin navigation">
@@ -390,6 +358,7 @@ function MobileNav() {
           <NavLink
             key={item.to}
             to={item.to}
+            end={item.to !== "/admin/orders"}
             className={({ isActive }) => "ad-mobile-nav-item" + (isActive ? " active" : "")}
           >
             <Icon name={item.icon} size={20} />

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   AdminPage,
@@ -22,6 +22,7 @@ import {
   acceptOrder,
   advanceOrder,
   blockReason,
+  currentAccount,
   fmtDateTime,
   getOrder,
   nextStatus,
@@ -33,6 +34,7 @@ import {
   validateReturn,
   validateWeight,
 } from "../../services/adminService";
+import { getStaffOrder, updateStaffOrder } from "../../services/staffOrderService.js";
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — JSX  (what you see on the screen)       ║
@@ -42,16 +44,79 @@ import {
 
 export default function OrderManage() {
   const { id } = useParams();
-  const order = useStore(() => getOrder(id), [id]);
+  const localOrder = useStore(() => getOrder(id), [id]);
+  const isServerOwner = currentAccount()?.role === "owner" && currentAccount()?.serverAuth;
+  const [serverResult, setServerResult] = useState({ id: null, order: null, error: "" });
+  const serverLoading = Boolean(isServerOwner && serverResult.id !== id);
+  const serverOrder = serverResult.id === id ? serverResult.order : null;
+  const serverError = serverResult.id === id ? serverResult.error : "";
+  const [accepting, setAccepting] = useState(false);
   const [toastEl, toast] = useToastState();
   const [modal, setModal] = useState(null); // "reject" | "pay" | "editPay"
+  const order = isServerOwner ? serverOrder : localOrder;
+
+  useEffect(() => {
+    if (!isServerOwner) return undefined;
+    let active = true;
+    getStaffOrder(id)
+      .then((result) => {
+        if (active) setServerResult({ id, order: result, error: "" });
+      })
+      .catch((error) => {
+        if (active) setServerResult({ id, order: null, error: error.message || "Order details could not be loaded from the database." });
+      });
+    return () => { active = false; };
+  }, [id, isServerOwner]);
+
+  async function acceptBooking() {
+    if (accepting) return;
+    if (!isServerOwner) {
+      run(acceptOrder(order.id), "Booking accepted.");
+      return;
+    }
+    setAccepting(true);
+    try {
+      const result = await updateStaffOrder(id, { acceptIt: true });
+      setServerResult((current) => current.id === id && current.order
+        ? { ...current, order: { ...current.order, status: result.status || "Received", receivedAt: new Date().toISOString() } }
+        : current);
+      toast(result.message || "Booking accepted.");
+      getStaffOrder(id).then((updated) => setServerResult({ id, order: updated, error: "" })).catch(() => {});
+    } catch (error) {
+      toast(error.message || "Booking could not be accepted.", "error");
+    } finally {
+      setAccepting(false);
+    }
+  }
+
+  async function rejectBooking(form) {
+    if (!isServerOwner) return rejectOrder(order.id, form);
+    try {
+      await updateStaffOrder(id, {
+        rejectIt: true,
+        rejectReason: form.reason,
+        rejectNote: form.note,
+      });
+      setServerResult((current) => current.id === id && current.order
+        ? { ...current, order: { ...current.order, status: REJECTED, rejectReason: form.reason === "Other" ? `Other: ${form.note}` : [form.reason, form.note].filter(Boolean).join(": ") } }
+        : current);
+      getStaffOrder(id).then((updated) => setServerResult({ id, order: updated, error: "" })).catch(() => {});
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error.message || "Booking could not be rejected." };
+    }
+  }
+
+  if (isServerOwner && serverLoading) {
+    return <AdminPage title="Loading order" subtitle={`Loading order #${id} from the database…`} />;
+  }
 
   if (!order) {
     return (
       <AdminPage title="Order not found">
         <EmptyState
           title={"We could not find order #" + id}
-          text="It may have been removed, or the link is wrong."
+          text={serverError || "It may have been removed, or the link is wrong."}
           action={
             <Link to="/admin/orders" className="ad-btn primary small">
               Back to Order Queue
@@ -144,8 +209,8 @@ export default function OrderManage() {
               <>
                 <p className="ad-text">This booking is waiting for your approval.</p>
                 <div className="ad-btn-row">
-                  <button type="button" className="ad-btn primary" onClick={() => run(acceptOrder(order.id), "Booking accepted.")}>
-                    Accept booking
+                  <button type="button" className="ad-btn primary" disabled={accepting} onClick={acceptBooking}>
+                    {accepting ? "Accepting…" : "Accept booking"}
                   </button>
                   <button type="button" className="ad-btn danger" onClick={() => setModal("reject")}>
                     Reject
@@ -235,6 +300,7 @@ export default function OrderManage() {
       {modal === "reject" && (
         <RejectModal
           order={order}
+          onSubmit={rejectBooking}
           onClose={() => setModal(null)}
           onDone={() => {
             setModal(null);
@@ -401,10 +467,11 @@ function ReturnForm({ order, onResult }) {
 }
 
 /* ---------- Reject a booking ---------- */
-function RejectModal({ order, onClose, onDone }) {
+function RejectModal({ order, onClose, onDone, onSubmit }) {
   const [form, setForm] = useState({ reason: "", note: "" });
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const errors = validateReject(form);
   const set = (f) => (e) => {
@@ -412,16 +479,22 @@ function RejectModal({ order, onClose, onDone }) {
     setServerError("");
   };
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
+    if (saving) return;
     setSubmitted(true);
     if (Object.keys(errors).length) return;
-    const result = rejectOrder(order.id, form);
-    if (!result.ok) {
-      setServerError(result.error || "Please check the form.");
-      return;
+    setSaving(true);
+    try {
+      const result = onSubmit ? await onSubmit(form) : rejectOrder(order.id, form);
+      if (!result.ok) {
+        setServerError(result.error || "Please check the form.");
+        return;
+      }
+      onDone();
+    } finally {
+      setSaving(false);
     }
-    onDone();
   }
 
   return (
@@ -433,8 +506,8 @@ function RejectModal({ order, onClose, onDone }) {
           <button type="button" className="ad-btn ghost" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" form="reject-form" className="ad-btn danger solid">
-            Reject booking
+          <button type="submit" form="reject-form" className="ad-btn danger solid" disabled={saving}>
+            {saving ? "Rejecting…" : "Reject booking"}
           </button>
         </>
       }

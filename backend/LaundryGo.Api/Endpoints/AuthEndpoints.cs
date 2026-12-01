@@ -35,6 +35,8 @@ public static partial class AuthEndpoints
             .AllowAnonymous()
             .RequireRateLimiting("password-reset");
         auth.MapGet("/me", GetCurrentUser).RequireAuthorization();
+        auth.MapPatch("/profile", UpdateOwnProfileAsync)
+            .RequireAuthorization(policy => policy.RequireRole("owner", "staff"));
         auth.MapPost("/logout", LogoutAsync).RequireAuthorization();
         auth.MapGet("/customer/profile", GetCustomerProfile)
             .RequireAuthorization(policy => policy.RequireRole("customer"));
@@ -417,8 +419,8 @@ public static partial class AuthEndpoints
             errors["name"] = ["Enter a name up to 120 characters."];
         if (phone is { Length: > 32 } || (phone is not null && !PhonePattern().IsMatch(phone)))
             errors["phone"] = ["Enter a valid phone number."];
-        if (string.IsNullOrWhiteSpace(address) || address.Length > 500)
-            errors["address"] = ["Enter an address up to 500 characters."];
+        if (address?.Length > 500)
+            errors["address"] = ["Address must be 500 characters or fewer."];
         if (errors.Count > 0) return Results.ValidationProblem(errors);
         if (phone is not null && await db.Users.AnyAsync(item => item.UserId != userId && item.Phone == phone, cancellationToken))
             return Results.Conflict(new { error = "An account already uses that phone number." });
@@ -436,6 +438,48 @@ public static partial class AuthEndpoints
             EntityId = userId.ToString(),
             BeforeJson = System.Text.Json.JsonSerializer.Serialize(before),
             AfterJson = System.Text.Json.JsonSerializer.Serialize(new { user.FullName, user.Phone, user.Address }),
+            CreatedAt = user.UpdatedAt,
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.Ok(ToResponse(user, user.Role.Code));
+    }
+
+    private static async Task<IResult> UpdateOwnProfileAsync(
+        UpdateOwnProfileRequest request,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+        var user = await db.Users.Include(item => item.Role)
+            .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive
+                && (item.Role.Code == "owner" || item.Role.Code == "staff"), cancellationToken);
+        if (user is null) return Results.NotFound(new { error = "Account not found." });
+
+        var name = request.Name?.Trim();
+        var phone = NormalizePhone(request.Phone);
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 120)
+            errors["name"] = ["Enter a name up to 120 characters."];
+        if (phone is { Length: > 32 } || (phone is not null && !PhonePattern().IsMatch(phone)))
+            errors["phone"] = ["Enter a valid phone number."];
+        if (errors.Count > 0) return Results.ValidationProblem(errors);
+        if (phone is not null && await db.Users.AnyAsync(item => item.UserId != userId && item.Phone == phone, cancellationToken))
+            return Results.Conflict(new { error = "An account already uses that phone number." });
+
+        var before = new { user.FullName, user.Phone };
+        user.FullName = name!;
+        user.Phone = phone;
+        user.UpdatedAt = DateTimeOffset.UtcNow;
+        db.AuditLogs.Add(new AuditLog
+        {
+            ActorUserId = userId,
+            ActionCode = "account.profile_updated",
+            EntityType = "User",
+            EntityId = userId.ToString(),
+            BeforeJson = System.Text.Json.JsonSerializer.Serialize(before),
+            AfterJson = System.Text.Json.JsonSerializer.Serialize(new { user.FullName, user.Phone }),
             CreatedAt = user.UpdatedAt,
         });
         await db.SaveChangesAsync(cancellationToken);

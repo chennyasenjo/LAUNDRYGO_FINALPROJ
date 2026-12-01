@@ -25,6 +25,7 @@ import {
 export default function Reports() {
   const [toastEl, toast] = useToastState();
   const [serverReport, setServerReport] = useState(null);
+  const [previousServerReport, setPreviousServerReport] = useState(null);
   const [reportLoading, setReportLoading] = useState(true);
   const [reportError, setReportError] = useState("");
 
@@ -74,6 +75,33 @@ export default function Reports() {
     return () => { current = false; };
   }, [form.from, form.to, errors]);
 
+  const previousRange = useMemo(() => {
+    if (Object.keys(errors).length) return null;
+    const start = new Date(`${form.from}T00:00:00`);
+    const end = new Date(start);
+    end.setDate(end.getDate() - 1);
+    const previousStart = new Date(end);
+    const rangeDays = Math.round((
+      Date.UTC(new Date(`${form.to}T00:00:00`).getFullYear(), new Date(`${form.to}T00:00:00`).getMonth(), new Date(`${form.to}T00:00:00`).getDate()) -
+      Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())
+    ) / 86400000) + 1;
+    previousStart.setDate(previousStart.getDate() - rangeDays + 1);
+    return { from: dayKey(previousStart), to: dayKey(end) };
+  }, [form.from, form.to, errors]);
+
+  useEffect(() => {
+    if (!previousRange) return undefined;
+    let current = true;
+    getOwnerReport(previousRange.from, previousRange.to)
+      .then((value) => {
+        if (current) setPreviousServerReport({ key: `${previousRange.from}:${previousRange.to}`, value });
+      })
+      .catch(() => {
+        if (current) setPreviousServerReport({ key: `${previousRange.from}:${previousRange.to}`, value: null });
+      });
+    return () => { current = false; };
+  }, [previousRange]);
+
   const report = useMemo(() => {
     if (Object.keys(errors).length || !serverReport) return null;
     let buckets = serverReport.buckets || [];
@@ -102,7 +130,22 @@ export default function Reports() {
     return {
       ...serverReport,
       buckets,
-      orders: serverReport.orders || [],
+      orders: (serverReport.orders || []).map((order) => ({
+        id: order.orderCode ?? order.orderId,
+        customer: order.customerNameSnapshot ?? "",
+        phone: order.customerPhoneSnapshot ?? "",
+        service: order.serviceNameSnapshot ?? "",
+        weight: order.actualWeightKg ?? order.estimatedWeightKg,
+        total: order.orderTotal ?? order.paidAmount ?? 0,
+        status: order.status ?? "",
+        createdAt: order.createdAt,
+        releasedAt: order.releasedAt,
+        payment: {
+          method: order.preferredPaymentMethod ?? "",
+          state: order.paymentStatus === "confirmed" ? "paid" : (order.paymentStatus ?? "unpaid"),
+          reference: order.paymentReference ?? "",
+        },
+      })),
       totals: {
         orders: serverReport.totals.orders,
         income: serverReport.totals.confirmedIncome,
@@ -112,60 +155,32 @@ export default function Reports() {
     };
   }, [serverReport, form.groupBy, errors]);
   const hasData = !!report && (report.totals.orders > 0 || report.totals.income > 0);
+  const previousForRange = previousRange && previousServerReport?.key === `${previousRange.from}:${previousRange.to}`
+    ? previousServerReport.value
+    : null;
   const previousReport = useMemo(() => {
-    if (!report) return null;
-
-    const rangeStart = new Date(form.from + "T00:00:00");
-    const rangeEnd = new Date(form.to + "T00:00:00");
-    const rangeDays = Math.round((
-      Date.UTC(rangeEnd.getFullYear(), rangeEnd.getMonth(), rangeEnd.getDate()) -
-      Date.UTC(rangeStart.getFullYear(), rangeStart.getMonth(), rangeStart.getDate())
-    ) / 86400000) + 1;
-    const previousEnd = new Date(rangeStart);
-    previousEnd.setDate(previousEnd.getDate() - 1);
-    const previousStart = new Date(previousEnd);
-    previousStart.setDate(previousStart.getDate() - rangeDays + 1);
-
-    return buildReport(orders, {
-      from: dayKey(previousStart),
-      to: dayKey(previousEnd),
-      groupBy: form.groupBy,
-    });
-  }, [orders, report, form.from, form.to, form.groupBy]);
+    if (!previousForRange) return null;
+    return {
+      totals: {
+        orders: previousForRange.totals.orders,
+        income: previousForRange.totals.confirmedIncome,
+        avgOrder: previousForRange.totals.orders
+          ? previousForRange.totals.confirmedIncome / previousForRange.totals.orders
+          : 0,
+        avgHours: previousForRange.totals.averageProcessingHours,
+      },
+    };
+  }, [previousForRange]);
   const sparkSeries = useMemo(() => {
     if (!report) return null;
-
-    const rangeStart = new Date(form.from + "T00:00:00");
-    const rangeEnd = new Date(form.to + "T00:00:00");
-    rangeEnd.setDate(rangeEnd.getDate() + 1);
-    const paidByBucket = new Map();
-
-    orders.forEach((order) => {
-      if (order.payment?.state !== "paid" || !order.payment.paidAt) return;
-      const paidAt = new Date(order.payment.paidAt);
-      if (paidAt < rangeStart || paidAt >= rangeEnd) return;
-
-      const bucketDate = new Date(paidAt.getFullYear(), paidAt.getMonth(), paidAt.getDate());
-      if (form.groupBy === "weekly") {
-        bucketDate.setDate(bucketDate.getDate() - ((bucketDate.getDay() + 6) % 7));
-      }
-      const key = dayKey(bucketDate);
-      const aggregate = paidByBucket.get(key) || { count: 0, income: 0 };
-      aggregate.count += 1;
-      aggregate.income += order.payment.amount;
-      paidByBucket.set(key, aggregate);
-    });
 
     return {
       income: report.buckets.map((bucket) => bucket.income),
       orders: report.buckets.map((bucket) => bucket.orders),
-      averageOrder: report.buckets.map((bucket) => {
-        const aggregate = paidByBucket.get(bucket.key);
-        return aggregate?.count ? aggregate.income / aggregate.count : null;
-      }),
+      averageOrder: report.buckets.map((bucket) => bucket.orders ? bucket.income / bucket.orders : null),
       processingTime: report.buckets.map((bucket) => bucket.avgHours),
     };
-  }, [orders, report, form.from, form.to, form.groupBy]);
+  }, [report]);
 
   /* Flag the last (and potentially first) bucket as partial */
   const today = new Date(); today.setHours(0, 0, 0, 0);

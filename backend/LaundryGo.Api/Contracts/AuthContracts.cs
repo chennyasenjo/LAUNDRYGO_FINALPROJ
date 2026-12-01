@@ -22,6 +22,7 @@ public sealed record AuthUserResponse(
     DateTimeOffset? CreatedAt = null);
 
 public sealed record UpdateCustomerProfileRequest(string? Name, string? Phone, string? Address);
+public sealed record UpdateOwnProfileRequest(string? Name, string? Phone);
 
 public sealed record PasswordResetRequest(string? Identifier, string? Channel);
 

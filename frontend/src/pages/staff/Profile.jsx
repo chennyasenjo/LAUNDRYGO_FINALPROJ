@@ -46,11 +46,17 @@ export default function StaffProfile({ me, flash, onSignOut }) {
     setErrors({});
   }
 
-  function saveProfile(event) {
+  async function saveProfile(event) {
     event.preventDefault();
     setSubmitted(true);
     if (Object.keys(profileErrors).length) return;
-    const result = updateProfile(profile);
+    let result;
+    try {
+      result = await updateProfile(profile);
+    } catch {
+      setErrors({ name: 'Could not update your profile. Please try again.' });
+      return;
+    }
     if (!result.ok) {
       setErrors(result.errors || { name: result.error });
       return;

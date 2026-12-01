@@ -821,3 +821,38 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261130101917_AddShopSettings'
+)
+BEGIN
+    CREATE TABLE [ShopSettings] (
+        [ShopSettingsId] smallint NOT NULL IDENTITY,
+        [SettingsJson] nvarchar(max) NOT NULL,
+        CONSTRAINT [PK_ShopSettings] PRIMARY KEY ([ShopSettingsId])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261130101917_AddShopSettings'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261130101917_AddShopSettings', N'8.0.34');
+END;
+GO
+
+COMMIT;
+GO
+
+IF DATABASE_PRINCIPAL_ID(N'laundrygo_api') IS NOT NULL
+BEGIN
+    GRANT SELECT, INSERT, UPDATE ON OBJECT::[dbo].[ShopSettings] TO [laundrygo_api];
+END;
+GO
+

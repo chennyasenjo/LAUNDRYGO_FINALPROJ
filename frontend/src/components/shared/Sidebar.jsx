@@ -85,6 +85,7 @@ export default function Sidebar({
                   <NavLink
                     key={item.to}
                     to={item.to}
+                    end={item.to.startsWith('/admin/') ? item.to !== '/admin/orders' : undefined}
                         className={({ isActive }) => {
                           const base = `relative flex items-center transition-all duration-150${isDark ? ' portal-nav-item' : ''}`;
                       if (isActive) {

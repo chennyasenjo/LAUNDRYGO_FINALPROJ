@@ -90,7 +90,7 @@ export async function updateStaffOrder(orderCode, changes) {
   else if (changes.rejectIt) {
     path = `/api/staff/orders/${encodeURIComponent(orderCode)}/reject`;
     const reason = changes.rejectReason === "Other"
-      ? changes.rejectNote
+      ? `Other: ${changes.rejectNote}`
       : [changes.rejectReason, changes.rejectNote].filter(Boolean).join(": ");
     body = { reason };
   } else if (changes.weightKg !== undefined) {
