@@ -1,6 +1,6 @@
 # API and workflow reference
 
-The active API is the .NET 8 project `backend/LaundryGo.Api`; it uses EF Core SQL Server, cookie authentication, and Swagger in Development. Requests from Vite use the `/api` development proxy.
+The active API is the .NET 8 project `backend/LaundryGo.Api`; it uses EF Core SQL Server, cookie authentication, and Swagger ins Development. Requests from Vite use the `/api` development proxy.
 
 ## Endpoints
 
