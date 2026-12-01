@@ -489,10 +489,40 @@ export const getAudit = () => ensure(KEY.audit, () => []);
 
 export async function getOwnerAuditLogs(filters = {}) {
   const params = new URLSearchParams();
+
   Object.entries(filters).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') params.set(key, value);
+    if (value !== undefined && value !== null && value !== "") {
+      params.set(key, value);
+    }
   });
-  return apiRequest(`/api/owner/audit-logs?${params.toString()}`);
+
+  const query = params.toString();
+  const result = await apiRequest(
+    `/api/owner/audit-logs${query ? `?${query}` : ""}`
+  );
+
+  return {
+    ...result,
+    items: (result.items || []).map((item) => {
+      const actorName = item.actorName || "System";
+      const actorRole = item.actorRole || "system";
+
+      return {
+        ...item,
+        id: item.id,
+        actor: actorRole === "system"
+          ? actorName
+          : `${actorName} (${actorRole})`,
+        action: item.action || "",
+        target: item.entityId
+          ? `${item.entityType || ""} #${item.entityId}`
+          : item.entityType || "",
+        detail: "",
+        at: item.createdAt,
+        status: "success",
+      };
+    }),
+  };
 }
 
 export async function getOwnerReport(from, to) {
@@ -1427,43 +1457,7 @@ export function downloadCsv(filename, rows) {
   URL.revokeObjectURL(url);
 }
 
-/* ---------- Owner audit logs (backend) ---------- */
-export async function getOwnerAuditLogs() {
-  const result = await apiRequest("/api/owner/audit-logs");
-
-  return {
-    ...result,
-    items: (result.items || []).map((item) => {
-      const actorName = item.actorName || "System";
-      const actorRole = item.actorRole || "system";
-
-      return {
-        ...item,
-        id: item.id,
-        actor: actorRole === "system"
-          ? actorName
-          : `${actorName} (${actorRole})`,
-        action: item.action || "",
-        target: item.entityId
-          ? `${item.entityType || ""} #${item.entityId}`
-          : item.entityType || "",
-        detail: "",
-        at: item.createdAt,
-        status: "success",
-      };
-    }),
-  };
-}
-
 /* ---------- Owner reports (backend) ---------- */
-export async function getOwnerReport(from, to) {
-  const params = new URLSearchParams({
-    from,
-    to,
-  });
-
-  return await apiRequest(`/api/owner/reports?${params.toString()}`);
-}
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 8 — DEFAULT DEMO ACCOUNTS (dev convenience) ║
