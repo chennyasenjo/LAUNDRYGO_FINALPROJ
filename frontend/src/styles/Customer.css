@@ -439,11 +439,11 @@ h1, h2, h3, p {
   width: 56px;
   height: 56px;
   margin: 22px auto 0;
-  border-radius: 16px;
-  background: #fff;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   display: grid;
   place-items: center;
-  box-shadow: 0 6px 18px rgba(13, 27, 74, 0.08);
 }
 .lg-title { 
   margin-top: 18px; text-align: center; 

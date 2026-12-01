@@ -9,6 +9,7 @@ import {
   currentAccount, fmtDateTime, getOrders, groupOf, nextStatus, peso,
 } from "../../services/adminService";
 import { getStaffOrders } from "../../services/staffOrderService.js";
+import OrderManage from "./OrderManage.jsx";
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — JSX                                     ║
@@ -22,7 +23,7 @@ const GROUP_DOT = {
   Pending:    "#F59E0B",
   Accepted:   "#0EA5E9",
   Processing: "#0891B2",
-  Ready:      "#8B5CF6",
+  Ready:      "#16797E",
   Completed:  "#10B981",
   Rejected:   "#EF4444",
 };
@@ -32,11 +33,11 @@ const STATUS_ACCENT = {
   "Pending Approval": "#F59E0B",
   Received:   "#0EA5E9",
   Weighed:    "#0EA5E9",
-  Paid:       "#0EA5E9",
+  Paid:       "#10B981",
   Washing:    "#0891B2",
   Drying:     "#0891B2",
   Folding:    "#0891B2",
-  "Ready for Pickup": "#8B5CF6",
+  "Ready for Pickup": "#16797E",
   Released:   "#10B981",
   Rejected:   "#EF4444",
 };
@@ -44,7 +45,7 @@ const STATUS_ACCENT = {
 /* ── Rotating avatar palette ──────────────────────── */
 const AVT = [
   ["#CFF0F7","#0E4F6B"],
-  ["#EDE7FE","#5B21B6"],
+  ["#E2E8F0","#334155"],
   ["#FEF0D0","#92400E"],
   ["#D1FAE5","#065F46"],
 ];
@@ -206,6 +207,7 @@ function ActionBtn({ order }) {
 
 export default function Queue() {
   const [params, setParams] = useSearchParams();
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
   const localOrders = useStore(getOrders);
   const isServerOwner = currentAccount()?.role === "owner" && currentAccount()?.serverAuth;
   const [serverOrders, setServerOrders] = useState([]);
@@ -215,7 +217,10 @@ export default function Queue() {
   useEffect(() => {
     if (!isServerOwner) return undefined;
     let active = true;
+    let inFlight = false;
     const refresh = async () => {
+      if (inFlight) return;
+      inFlight = true;
       try {
         const result = await getStaffOrders();
         if (active) {
@@ -228,13 +233,24 @@ export default function Queue() {
           setServerError(error.message || "Orders could not be loaded from the database.");
           setServerLoading(false);
         }
+      } finally {
+        inFlight = false;
       }
     };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
     void refresh();
-    const timer = window.setInterval(refresh, 15000);
+    const timer = window.setInterval(refresh, 5000);
+    window.addEventListener("lg-order-updated", refresh);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.removeEventListener("lg-order-updated", refresh);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
   }, [isServerOwner]);
 
@@ -280,6 +296,7 @@ export default function Queue() {
   }
 
   return (
+    <>
     <AdminPage
       title="Order Queue"
       subtitle={orders.length + " orders in total. Tap an order to manage it."}
@@ -407,6 +424,20 @@ export default function Queue() {
                   key={o.id}
                   className={"oq-card" + (needsAction ? " oq-card-action" : "")}
                   style={{ "--oq-accent": accent }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Open order details for ${o.id}`}
+                  onClick={event => {
+                    if (event.target.closest("a, button, input, select")) return;
+                    setSelectedOrderId(o.id);
+                  }}
+                  onKeyDown={event => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setSelectedOrderId(o.id);
+                    }
+                  }}
                 >
                   {/* Row 1: ID + status + time */}
                   <div className="oq-card-r1">
@@ -473,13 +504,6 @@ export default function Queue() {
                     </div>
                   </div>
 
-                  {/* Invisible main link — makes the whole card keyboard-navigable */}
-                  <Link
-                    to={"/admin/orders/" + o.id}
-                    className="oq-card-link"
-                    aria-label={"Open order #" + o.id + " — " + o.customer}
-                    tabIndex={-1}
-                  />
                 </article>
               );
             })}
@@ -501,6 +525,15 @@ export default function Queue() {
       )}
 
     </AdminPage>
+    {selectedOrderId && (
+      <OrderManage
+        key={selectedOrderId}
+        orderId={selectedOrderId}
+        isModal
+        onClose={() => setSelectedOrderId(null)}
+      />
+    )}
+    </>
   );
 }
 

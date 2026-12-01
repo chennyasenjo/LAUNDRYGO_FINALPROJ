@@ -1,15 +1,22 @@
 .lg-customer-assistant {
-  --assistant-teal: #0f5c66;
+  --assistant-teal: #16797e;
   --assistant-teal-bright: #1495a5;
   --assistant-ink: #18343a;
   --assistant-muted: #6c858a;
   --assistant-line: #dce8e9;
-  position: fixed;
-  right: max(22px, env(safe-area-inset-right));
-  bottom: max(22px, env(safe-area-inset-bottom));
-  z-index: 70;
+  position: absolute;
+  inset: 0;
+  z-index: 80;
   color: var(--assistant-ink);
   font-family: var(--font-family, Inter, system-ui, sans-serif);
+  pointer-events: none;
+}
+
+.customer-assistant-mount {
+  position: absolute;
+  z-index: 80;
+  inset: 0;
+  pointer-events: none;
 }
 
 .lg-assistant-launcher,
@@ -23,23 +30,33 @@
 }
 
 .lg-assistant-launcher {
-  min-width: 58px;
-  height: 54px;
-  gap: 9px;
-  padding: 0 17px;
+  position: absolute;
+  z-index: 30;
+  right: 16px;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  min-width: 0;
+  min-height: 36px;
+  gap: 6px;
+  padding: 8px 14px;
   border-radius: 999px;
-  background: var(--assistant-teal);
-  box-shadow: 0 10px 28px rgba(15, 92, 102, 0.28);
+  background: #16797e;
+  box-shadow: 0 6px 16px rgba(15, 92, 102, 0.28);
   color: #fff;
   font: inherit;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+  pointer-events: auto;
+}
+
+.lg-assistant-launcher svg {
+  width: 16px;
+  height: 16px;
 }
 
 .lg-assistant-launcher:hover {
   transform: translateY(-2px);
-  background: #0c4e57;
+  background: #13666b;
   box-shadow: 0 13px 32px rgba(15, 92, 102, 0.34);
 }
 
@@ -54,19 +71,22 @@
 
 .lg-assistant-panel {
   position: absolute;
-  right: 0;
-  bottom: 68px;
+  z-index: 31;
+  right: 16px;
+  bottom: calc(126px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  width: min(390px, calc(100vw - 32px));
-  height: min(590px, calc(100dvh - 124px));
-  min-height: 360px;
+  width: min(390px, calc(100% - 32px));
+  height: min(590px, calc(100% - 190px));
+  min-height: min(360px, calc(100% - 190px));
+  max-height: calc(100% - 190px);
   overflow: hidden;
   border: 1px solid rgba(15, 92, 102, 0.14);
   border-radius: 20px;
   background: #fff;
   box-shadow: 0 22px 60px rgba(15, 45, 50, 0.2);
   animation: lg-assistant-enter 180ms ease-out;
+  pointer-events: auto;
 }
 
 .lg-assistant-header {
@@ -195,9 +215,19 @@
 @keyframes lg-assistant-spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 640px) {
-  .lg-customer-assistant { right: max(14px, env(safe-area-inset-right)); bottom: calc(78px + env(safe-area-inset-bottom)); }
-  .lg-assistant-panel { right: -2px; bottom: 64px; width: min(390px, calc(100vw - 24px)); height: min(560px, calc(100dvh - 166px)); min-height: 330px; border-radius: 17px; }
-  .lg-assistant-launcher { min-width: 52px; height: 50px; padding: 0 15px; }
+  .lg-assistant-panel {
+    right: 14px;
+    bottom: calc(126px + env(safe-area-inset-bottom, 0px));
+    width: min(390px, calc(100% - 28px));
+    height: min(560px, calc(100% - 190px));
+    min-height: min(330px, calc(100% - 190px));
+    max-height: calc(100% - 190px);
+    border-radius: 17px;
+  }
+
+  .lg-assistant-launcher {
+    right: 14px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

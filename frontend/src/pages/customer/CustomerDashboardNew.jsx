@@ -1,4 +1,11 @@
+import { useEffect, useRef, useState } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
+import { Bell, ChevronRight, CreditCard, FileText, Plus, Shirt, Sparkles, Bed } from "lucide-react";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
+import CustomerLayout from "../../components/layout/CustomerLayout";
+import AnimatedIcon from "../../components/shared/AnimatedIcon";
+import { getCurrentCustomer, logoutCustomer } from "../../services/authService";
 
 const PROMOS = [
   {
@@ -57,6 +64,7 @@ const ORDERS = [
 
 const SERVICES = [
   {
+    id: "wash-dry-fold",
     icon: Sparkles,
     name: "Wash, Dry & Fold",
     price: "₱30/kg",
@@ -90,11 +98,21 @@ const SERVICES = [
     ]
   },
   {
+    id: "wash-dry-press",
     icon: Shirt,
     name: "Wash, Dry & Press",
     price: "₱50/kg",
-    desc: "Clothes washed, dried, and pressed for a ready-to-wear finish.",
+    pricePerKg: 50,
+    minWeight: 1,
+    badge: "Popular for Workwear",
+    desc: "Clothes washed, dried, and neatly pressed for a crisp, ready-to-wear finish.",
     est: "Est. 24–48 hours",
+    highlights: [
+      "Gentle wash & controlled tumble dry",
+      "Steam pressing for shirts, slacks & uniforms",
+      "Hung or neatly packed to prevent creases",
+    ],
+    careNote: "Delicate fabrics and structured suits are inspected before pressing.",
     gallery: [
       {
         url: "https://images.unsplash.com/photo-1489274495757-95c7c837b101?w=500&h=400&fit=crop&q=85",
@@ -113,16 +131,17 @@ const SERVICES = [
         caption: "Ironing board setup"
       },
       {
-        url: "https://images.unsplash.com/photo-1489274495757-95c7c837b101?w=500&h=400&fit=crop&q=85&sat=-50",
-        caption: "Professional pressing"
+        url: "https://images.unsplash.com/photo-1582735689369-4fe89db7114c?w=500&h=400&fit=crop&q=85",
+        caption: "Freshly laundered fabrics"
       },
       {
-        url: "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=500&h=400&fit=crop&q=85&sat=-50",
-        caption: "Garment care details"
+        url: "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?w=500&h=400&fit=crop&q=85",
+        caption: "Clean, ready-to-wear garments"
       }
     ]
   },
   {
+    id: "heavy-laundry",
     icon: Bed,
     name: "Heavy Laundry",
     price: "₱40/kg",
@@ -156,6 +175,7 @@ const SERVICES = [
     ]
   },
   {
+    id: "comforters-curtains",
     icon: Bed,
     name: "Comforters & Curtains",
     price: "₱70/kg",
@@ -183,19 +203,16 @@ function greeting() {
   return "Good evening";
 }
 
-// Gallery Photo Component with Loading, Hover Sheen Sweep & Scroll Parallax
 function GalleryPhoto({ photo, serviceName, photoIndex, delay }) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
   const photoRef = useRef(null);
 
-  // Scroll-linked parallax effect
   const { scrollYProgress } = useScroll({
     target: photoRef,
     offset: ["start end", "end start"]
   });
 
-  // Transform scroll position to parallax shift (-10px to 10px)
   const y = useTransform(scrollYProgress, [0, 1], [-10, 10]);
 
   return (
@@ -206,12 +223,10 @@ function GalleryPhoto({ photo, serviceName, photoIndex, delay }) {
       transition={{ delay, duration: 0.3 }}
       className="relative aspect-[4/3] rounded-lg overflow-hidden bg-slate-100 border border-slate-200 cursor-pointer group"
     >
-      {/* Loading Skeleton */}
       {!loaded && !error && (
         <div className="absolute inset-0 bg-slate-200 animate-pulse"></div>
       )}
 
-      {/* Image with Parallax */}
       {!error && (
         <motion.div
           style={{ y }}
@@ -232,10 +247,8 @@ function GalleryPhoto({ photo, serviceName, photoIndex, delay }) {
         </motion.div>
       )}
 
-      {/* Soft Sheen Sweep on Hover */}
       <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out pointer-events-none"></div>
 
-      {/* Error Fallback */}
       {error && (
         <div className="absolute inset-0 bg-slate-100 flex items-center justify-center">
           <div className="text-center px-2">
@@ -247,16 +260,197 @@ function GalleryPhoto({ photo, serviceName, photoIndex, delay }) {
         </div>
       )}
 
-      {/* Hover Gradient Overlay */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
 
-      {/* Caption Reveal on Hover */}
       <div className="absolute bottom-0 left-0 right-0 p-2.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
         <p className="text-white text-[11px] font-medium leading-tight drop-shadow-lg">
           {photo.caption}
         </p>
       </div>
     </motion.div>
+  );
+}
+
+function WashDryPressCard({ service, onBook }) {
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const ServiceIcon = service.icon;
+  const currentPhoto = service.gallery?.[photoIndex] || service.gallery?.[0];
+
+  const handleNextPhoto = () => {
+    if (!service.gallery?.length) return;
+    setPhotoIndex((prev) => (prev + 1) % service.gallery.length);
+  };
+
+  return (
+    <article
+      style={{
+        display: "flex",
+        alignItems: "stretch",
+        minHeight: "168px",
+        width: "100%",
+        background:
+          "linear-gradient(135deg, rgba(20, 150, 159, 0.62) 0%, rgba(186, 232, 236, 0.85) 60%, #ffffff 100%)",
+        border: "2px solid #0e8590",
+        borderRadius: "18px",
+        overflow: "hidden",
+        boxShadow: "0 12px 26px rgba(14, 124, 135, 0.22), 0 3px 8px rgba(15, 42, 51, 0.12)",
+      }}
+    >
+      <div
+        onClick={handleNextPhoto}
+        title="Tap image to preview next photo"
+        style={{
+          position: "relative",
+          flex: "0 0 132px",
+          alignSelf: "stretch",
+          backgroundColor: "#0c747e",
+          borderRight: "2px solid rgba(255, 255, 255, 0.65)",
+          overflow: "hidden",
+          cursor: "pointer",
+        }}
+      >
+        {currentPhoto?.url && (
+          <img
+            src={currentPhoto.url}
+            alt={currentPhoto.caption || service.name}
+            style={{
+              width: "100%",
+              height: "100%",
+              minHeight: "168px",
+              objectFit: "cover",
+              display: "block",
+            }}
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
+          />
+        )}
+        {service.gallery?.length > 1 && (
+          <span
+            style={{
+              position: "absolute",
+              bottom: "8px",
+              left: "8px",
+              padding: "3px 8px",
+              borderRadius: "8px",
+              backgroundColor: "rgba(8, 51, 58, 0.85)",
+              color: "#ffffff",
+              fontSize: "11px",
+              fontWeight: 700,
+            }}
+          >
+            {photoIndex + 1}/{service.gallery.length}
+          </span>
+        )}
+      </div>
+
+      <div
+        style={{
+          flex: 1,
+          minWidth: 0,
+          padding: "16px",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          gap: "10px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "flex-start",
+            justifyContent: "space-between",
+            gap: "10px",
+          }}
+        >
+          <h3
+            style={{
+              margin: 0,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "7px",
+              fontSize: "20px",
+              fontWeight: 800,
+              lineHeight: 1.25,
+              color: "#073038",
+            }}
+          >
+            {ServiceIcon && (
+              <ServiceIcon size={20} strokeWidth={2.3} style={{ color: "#08575f", flexShrink: 0 }} />
+            )}
+            <span>{service.name}</span>
+          </h3>
+
+          <span
+            style={{
+              flexShrink: 0,
+              fontSize: "19px",
+              fontWeight: 800,
+              lineHeight: 1.2,
+              color: "#ffffff",
+              backgroundColor: "#0a6b74",
+              padding: "4px 10px",
+              borderRadius: "10px",
+              border: "1px solid rgba(255, 255, 255, 0.45)",
+            }}
+          >
+            {service.price}
+          </span>
+        </div>
+
+        <p
+          style={{
+            margin: 0,
+            fontSize: "15px",
+            fontWeight: 600,
+            lineHeight: 1.45,
+            color: "#0d2b33",
+            overflowWrap: "break-word",
+          }}
+        >
+          {service.desc}
+        </p>
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "10px",
+            paddingTop: "4px",
+          }}
+        >
+          <span
+            style={{
+              fontSize: "13px",
+              fontWeight: 700,
+              color: "#08575f",
+            }}
+          >
+            {service.est}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => onBook?.(service)}
+            style={{
+              height: "44px",
+              padding: "0 18px",
+              border: "1px solid #074e55",
+              borderRadius: "12px",
+              backgroundColor: "#0e8590",
+              color: "#ffffff",
+              fontSize: "14px",
+              fontWeight: 700,
+              cursor: "pointer",
+              boxShadow: "0 4px 10px rgba(10, 107, 116, 0.28)",
+            }}
+          >
+            Book Now
+          </button>
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -314,6 +508,7 @@ export default function CustomerDashboardNew() {
   if (!user) return <Navigate to="/login" replace />;
 
   const promo = PROMOS[slide];
+  const washDryPress = SERVICES.find((s) => s.id === "wash-dry-press") || SERVICES[1];
 
   function open(path, label) {
     if (READY_ROUTES.includes(path)) navigate(path);
@@ -338,7 +533,6 @@ export default function CustomerDashboardNew() {
     setSlide((s) => (dx < 0 ? (s + 1) % PROMOS.length : (s - 1 + PROMOS.length) % PROMOS.length));
   };
 
-  // Format location properly to Title Case
   const formatLocation = (location) => {
     return location
       .split(',')
@@ -581,7 +775,6 @@ export default function CustomerDashboardNew() {
 
               {/* Refined Progress Stepper */}
               <div className="relative mb-6">
-                {/* Progress Line */}
                 <div className="absolute top-4 left-0 right-0 h-0.5 bg-slate-100">
                   <motion.div
                     className="h-full bg-teal-500 rounded-full"
@@ -591,7 +784,6 @@ export default function CustomerDashboardNew() {
                   />
                 </div>
 
-                {/* Stage Indicators */}
                 <div className="relative flex justify-between">
                   {STAGES.map((label, i) => {
                     const isDone = i < CURRENT_STAGE;
@@ -726,7 +918,7 @@ export default function CustomerDashboardNew() {
           </motion.div>
         </div>
 
-        {/* Services Section - Compact Preview Teaser */}
+        {/* Featured Service Card */}
         <motion.section
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
@@ -734,154 +926,56 @@ export default function CustomerDashboardNew() {
           className="mt-8"
         >
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base md:text-lg font-semibold text-slate-800">Services & Pricing</h2>
+            <h2 className="text-base md:text-lg font-semibold text-slate-800">Featured Service</h2>
             <button
+              type="button"
               onClick={() => open("/services", "Services")}
-              className="text-teal-700 hover:text-teal-800 font-medium text-sm transition-colors"
+              className="text-xs font-semibold text-teal-600 hover:text-teal-700 transition-colors"
             >
-              See More
+              All Services
             </button>
           </div>
 
-          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mb-3">What We Offer</p>
-
-          {/* Compact Info Banner */}
-          <div className="flex items-start gap-2.5 p-3 bg-blue-50 border border-blue-100 rounded-lg mb-6">
-            <div className="w-7 h-7 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
-              <Info className="w-3.5 h-3.5 text-blue-600" strokeWidth={1.75} />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-blue-900 mb-0.5">Browse only — no booking here</p>
-              <p className="text-xs text-blue-700 leading-relaxed">To place an order, use <strong>Book Now</strong> above.</p>
-            </div>
-          </div>
-
-          {/* 2 Compact Preview Cards Side-by-Side */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {SERVICES.slice(0, 2).map((service, idx) => {
-              const Icon = service.icon;
-              return (
-                <motion.article
-                  key={service.name}
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.8 + (idx * 0.1) }}
-                  className="bg-white rounded-xl shadow-sm border border-slate-200/80 p-4 hover:shadow-md transition-shadow duration-200"
-                >
-                  {/* Service Header */}
-                  <div className="flex items-start gap-2.5 mb-3">
-                    <AnimatedIcon
-                      icon={Icon}
-                      variant="default"
-                      size="w-4.5 h-4.5"
-                      containerClass="w-9 h-9 rounded-lg bg-slate-50 border border-slate-200/80 text-slate-600"
-                      strokeWidth={1.75}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-sm font-semibold text-slate-900 mb-0.5 leading-tight">{service.name}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">{service.desc}</p>
-                    </div>
-                  </div>
-
-                  {/* Price & Time Badges */}
-                  <div className="flex items-center gap-2 mb-3 flex-wrap">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-50 text-slate-600 text-[11px] font-medium rounded-lg border border-slate-200">
-                      <PictureIcon name="clock" className="w-3 h-3" />
-                      {service.est}
-                    </span>
-                    <span className="inline-flex items-center px-2 py-0.5 bg-teal-50 text-teal-700 text-xs font-bold rounded-lg border border-teal-200 tabular-nums">
-                      {service.price}
-                    </span>
-                  </div>
-
-                  {/* 2 Small Preview Photos */}
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {service.gallery.slice(0, 2).map((photo, photoIdx) => (
-                      <div
-                        key={photoIdx}
-                        className="relative aspect-[4/3] rounded-lg overflow-hidden bg-slate-100 border border-slate-200 group cursor-pointer"
-                        onClick={() => open("/services", "Services")}
-                      >
-                        <img
-                          src={photo.url}
-                          alt={`${service.name} preview ${photoIdx + 1}`}
-                          className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
-                        />
-                        {/* Subtle Sheen */}
-                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-500 ease-out pointer-events-none"></div>
-                      </div>
-                    ))}
-                  </div>
-                </motion.article>
-              );
-            })}
-          </div>
-
-          {/* See More CTA Below Cards */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1 }}
-            className="mt-4 text-center"
-          >
-            <button
-              onClick={() => open("/services", "Services")}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-teal-700 hover:text-teal-800 hover:bg-teal-50 rounded-lg transition-colors"
-            >
-              View all 4 services with full galleries
-            </button>
-          </motion.div>
+          <WashDryPressCard
+            service={washDryPress}
+            onBook={() => open("/book", "Booking")}
+          />
         </motion.section>
       </div>
 
-      {/* QR Modal - Refined */}
-      <AnimatePresence>
-        {qrOrder && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setQrOrder(null)}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      {qrOrder && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+          onClick={() => setQrOrder(null)}
+        >
+          <div
+            className="bg-white rounded-xl max-w-xs w-full p-5 shadow-xl border border-slate-200 text-center"
+            onClick={(e) => e.stopPropagation()}
           >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              transition={{ duration: 0.15 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-xl p-6 max-w-sm w-full text-center shadow-2xl"
+            <h3 className="text-base font-bold text-slate-900">Pickup QR — #{qrOrder.id}</h3>
+            <p className="text-xs text-slate-500 mt-1">{qrOrder.meta} · {qrOrder.price}</p>
+            <div className="my-4 p-4 rounded-lg bg-slate-50 border border-slate-200 text-xs font-mono text-slate-700">
+              LAUNDRYGO:{qrOrder.id}
+            </div>
+            <button
+              type="button"
+              onClick={() => setQrOrder(null)}
+              className="w-full h-10 rounded-[12px] bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 transition-colors"
             >
-              <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mb-1">Claim Code</p>
-              <h2 className="text-xl font-bold text-slate-900 mb-4">#{qrOrder.id}</h2>
-              <div className="w-48 h-48 mx-auto bg-teal-50 border-2 border-dashed border-teal-300 rounded-xl flex items-center justify-center mb-4">
-                <PictureIcon name="plus" className="w-20 h-20 text-teal-600" />
-              </div>
-              <p className="text-sm text-slate-600 mb-4 leading-relaxed">Show this code at the counter to claim your laundry.</p>
-              <button
-                onClick={() => setQrOrder(null)}
-                className="w-full px-4 py-2.5 bg-teal-500 text-white font-semibold text-sm rounded-lg hover:bg-teal-600 transition-colors"
-              >
-                Close
-              </button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
 
-      {/* Toast Notification */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            className="fixed bottom-20 lg:bottom-8 left-1/2 -translate-x-1/2 z-50 px-4 py-3 bg-slate-900 text-white text-sm font-medium rounded-lg shadow-2xl max-w-sm"
-          >
-            {toast}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold shadow-lg"
+        >
+          {toast}
+        </div>
+      )}
     </CustomerLayout>
   );
 }

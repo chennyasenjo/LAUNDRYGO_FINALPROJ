@@ -10,7 +10,7 @@ public sealed record ShopSettingsDocument
     public string? LogoUrl { get; init; }
     public string? CoverUrl { get; init; }
     public string? GcashNumber { get; init; }
-    public string? MayaNumber { get; init; }
+    public string? GcashAccountName { get; init; }
     public string? ShopNotice { get; init; }
     public bool AcceptingBookings { get; init; } = true;
     public bool NotifyNewOrder { get; init; } = true;
@@ -72,7 +72,7 @@ public sealed record PublicShopSettingsResponse(
     string? LogoUrl,
     string? CoverUrl,
     string? GcashNumber,
-    string? MayaNumber,
+    string? GcashAccountName,
     string? ShopNotice,
     bool AcceptingBookings,
     IReadOnlyList<ShopDaySchedule> Schedule,

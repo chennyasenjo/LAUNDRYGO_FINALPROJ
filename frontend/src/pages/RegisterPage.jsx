@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../components/shared/PortalIcon";
+import LaundryMark from "../components/shared/LaundryMark.jsx";
 import { registerCustomer } from "../services/authService.js";
 
 /* ============================================================
@@ -183,7 +184,9 @@ export default function RegisterPage() {
               className={"reg-notice " + notice.type}
               role="alert"
             >
-              {notice.type === "success" ? "✓ " : "!"}
+              {notice.type === "success"
+                ? <PictureIcon name="circle-check" size={16} />
+                : <PictureIcon name={notice.type === "error" ? "alert-circle" : "circle-help"} size={16} />}
               {notice.text}
             </div>
           )}
@@ -370,7 +373,7 @@ export default function RegisterPage() {
                 Creating Account...
               </>
             ) : done ? (
-              "Account Created ✓"
+              <><PictureIcon name="circle-check" size={16} /> Account Created</>
             ) : (
               <>
                 Create Account
@@ -488,54 +491,7 @@ const ShieldIcon = () => (
   </svg>
 );
 
-const LogoIcon = () => (
-  <svg
-    width="32"
-    height="32"
-    viewBox="0 0 40 40"
-    fill="none"
-    aria-hidden="true"
-  >
-    <defs>
-      <linearGradient
-        id="lgRegLogo"
-        x1="0"
-        y1="0"
-        x2="1"
-        y2="1"
-      >
-        <stop offset="0" stopColor="#4fc7da" />
-        <stop offset="1" stopColor="#1b8a9f" />
-      </linearGradient>
-    </defs>
-
-    <circle
-      cx="20"
-      cy="20"
-      r="16"
-      stroke="url(#lgRegLogo)"
-      strokeWidth="2.6"
-    />
-
-    <circle
-      cx="20"
-      cy="20"
-      r="9"
-      stroke="url(#lgRegLogo)"
-      strokeWidth="2.6"
-    />
-
-    <path
-      d="M13.5 21c2-2.4 4 2.4 6.5 0s4.5-2.4 6.5 0"
-      stroke="url(#lgRegLogo)"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-
-    <circle cx="12" cy="9.5" r="1.2" fill="#1b8a9f" />
-    <circle cx="16" cy="9.5" r="1.2" fill="#1b8a9f" />
-  </svg>
-);
+const LogoIcon = () => <LaundryMark size={32} color="#1b8a9f" />;
 
 /* ============================================================
    VALIDATION AND HELPERS

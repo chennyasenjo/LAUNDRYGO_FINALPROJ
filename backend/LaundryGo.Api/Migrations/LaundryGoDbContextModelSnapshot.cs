@@ -22,50 +22,6 @@ namespace LaundryGo.Api.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("LaundryGo.Api.Models.PasswordResetToken", b =>
-                {
-                    b.Property<long>("UserId")
-                        .HasColumnType("bigint");
-
-                    b.Property<int>("Attempts")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Channel")
-                        .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
-
-                    b.Property<byte[]>("CodeSalt")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("varbinary(16)");
-
-                    b.Property<string>("CodeHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<DateTimeOffset>("ExpiresAt")
-                        .HasColumnType("datetimeoffset(0)");
-
-                    b.Property<DateTimeOffset>("LastSentAt")
-                        .HasColumnType("datetimeoffset(0)");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.HasKey("UserId");
-
-                    b.ToTable("PasswordResetTokens", (string)null, t =>
-                        {
-                            t.HasCheckConstraint("CK_PasswordResetTokens_Attempts", "[Attempts] BETWEEN 0 AND 5");
-                            t.HasCheckConstraint("CK_PasswordResetTokens_Channel", "[Channel] IN ('email', 'sms')");
-                        });
-                });
-
             modelBuilder.Entity("LaundryGo.Api.Models.AddOn", b =>
                 {
                     b.Property<int>("AddOnId")
@@ -515,6 +471,51 @@ namespace LaundryGo.Api.Migrations
                     b.ToTable("OrderStatusHistory", (string)null);
                 });
 
+            modelBuilder.Entity("LaundryGo.Api.Models.PasswordResetToken", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("CodeSalt")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varbinary(16)");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset(0)");
+
+                    b.Property<DateTimeOffset>("LastSentAt")
+                        .HasColumnType("datetimeoffset(0)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("PasswordResetTokens", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PasswordResetTokens_Attempts", "[Attempts] BETWEEN 0 AND 5");
+
+                            t.HasCheckConstraint("CK_PasswordResetTokens_Channel", "[Channel] IN ('email', 'sms')");
+                        });
+                });
+
             modelBuilder.Entity("LaundryGo.Api.Models.Payment", b =>
                 {
                     b.Property<long>("PaymentId")
@@ -548,10 +549,18 @@ namespace LaundryGo.Api.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
+                    b.Property<string>("SenderPhone")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("SubmissionNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.HasKey("PaymentId");
 
@@ -778,6 +787,23 @@ namespace LaundryGo.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LaundryGo.Api.Models.ShopSettings", b =>
+                {
+                    b.Property<short>("ShopSettingsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("ShopSettingsId"));
+
+                    b.Property<string>("SettingsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("ShopSettingsId");
+
+                    b.ToTable("ShopSettings", (string)null);
+                });
+
             modelBuilder.Entity("LaundryGo.Api.Models.User", b =>
                 {
                     b.Property<long>("UserId")
@@ -964,6 +990,17 @@ namespace LaundryGo.Api.Migrations
                     b.Navigation("ToStatus");
                 });
 
+            modelBuilder.Entity("LaundryGo.Api.Models.PasswordResetToken", b =>
+                {
+                    b.HasOne("LaundryGo.Api.Models.User", "User")
+                        .WithOne()
+                        .HasForeignKey("LaundryGo.Api.Models.PasswordResetToken", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("LaundryGo.Api.Models.Payment", b =>
                 {
                     b.HasOne("LaundryGo.Api.Models.User", "ConfirmedBy")
@@ -998,17 +1035,6 @@ namespace LaundryGo.Api.Migrations
                     b.Navigation("IssuedBy");
 
                     b.Navigation("Order");
-                });
-
-            modelBuilder.Entity("LaundryGo.Api.Models.PasswordResetToken", b =>
-                {
-                    b.HasOne("LaundryGo.Api.Models.User", "User")
-                        .WithOne()
-                        .HasForeignKey("LaundryGo.Api.Models.PasswordResetToken", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("LaundryGo.Api.Models.User", b =>

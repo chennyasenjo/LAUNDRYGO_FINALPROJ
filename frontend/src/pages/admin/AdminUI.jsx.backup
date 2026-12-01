@@ -683,7 +683,7 @@ export function PaymentModal({ order, mode, onClose, onDone }) {
           <Field
             id="pm-ref"
             label="Reference number"
-            hint="Copy it from the GCash or Maya receipt."
+            hint="Copy it from the GCash receipt."
             error={show("reference")}
             autoComplete="off"
             maxLength={20}

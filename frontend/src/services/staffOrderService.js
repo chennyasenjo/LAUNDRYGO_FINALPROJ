@@ -15,15 +15,22 @@ function toStaffOrder(order) {
     estWeight: order.estimatedWeightKg,
     weight: order.actualWeightKg,
     total: order.finalTotal ?? order.estimatedTotal,
-    addOns: (order.addOns || []).map((name) => ({ name, price: 0 })),
+    addOns: (order.addOns || []).map((name) => ({ name, price: null })),
     status: order.status,
     rejectReason: latestRejection?.reason || "",
     payment: {
       method: order.payments?.find((payment) => payment.status === "confirmed")?.method
+        || order.payments?.find((payment) => payment.status === "pending")?.method
         || order.preferredPaymentMethod,
-      state: order.payments?.some((payment) => payment.status === "confirmed") ? "paid" : "unpaid",
-      amount: order.finalTotal || order.estimatedTotal,
-      reference: order.payments?.find((payment) => payment.status === "confirmed")?.reference || "",
+      state: order.payments?.some((payment) => payment.status === "confirmed") ? "paid"
+        : order.payments?.some((payment) => payment.status === "pending") ? "pending" : "unpaid",
+      amount: order.payments?.find((payment) => payment.status === "confirmed")?.amount || 0,
+      reference: [...(order.payments || [])].reverse().find((payment) => payment.status === "pending")?.reference
+        || [...(order.payments || [])].reverse().find((payment) => payment.status === "confirmed")?.reference
+        || "",
+      senderPhone: [...(order.payments || [])].reverse().find((payment) => payment.status === "pending")?.senderPhone || "",
+      note: [...(order.payments || [])].reverse().find((payment) => payment.status === "pending")?.submissionNote || "",
+      submittedAt: [...(order.payments || [])].reverse().find((payment) => payment.status === "pending")?.createdAt || null,
       paidAt: order.payments?.find((payment) => payment.status === "confirmed")?.confirmedAt || null,
     },
     createdAt: order.createdAt,
@@ -63,7 +70,17 @@ function fromQueueItem(order) {
     notes: null,
     addOns: [],
     statusHistory: [],
-    payments: order.isPaid ? [{ status: "confirmed", method: order.preferredPaymentMethod }] : [],
+    payments: order.paymentStatus === "pending"
+      ? [{
+        status: "pending",
+        method: order.paymentMethod || order.preferredPaymentMethod,
+        amount: order.paymentAmount,
+        reference: order.paymentReference,
+        senderPhone: order.paymentSenderPhone,
+        submissionNote: order.paymentNote,
+        createdAt: order.paymentCreatedAt,
+      }]
+      : order.isPaid ? [{ status: "confirmed", method: order.paymentMethod || order.preferredPaymentMethod, amount: order.paymentAmount, reference: order.paymentReference, confirmedAt: order.paymentConfirmedAt }] : [],
     createdAt: order.createdAt,
   });
 }
@@ -105,10 +122,14 @@ export async function updateStaffOrder(orderCode, changes) {
     throw new Error("Choose a supported order action.");
   }
 
-  return apiRequest(path, {
+  const result = await apiRequest(path, {
     method: "POST",
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
+  window.dispatchEvent(new CustomEvent("lg-order-updated", {
+    detail: { orderCode },
+  }));
+  return result;
 }
 
 export async function verifyStaffPickupToken(token) {
@@ -137,6 +158,9 @@ export async function redeemStaffPickupToken(token) {
     method: "POST",
     body: JSON.stringify({ token }),
   });
+  window.dispatchEvent(new CustomEvent("lg-order-updated", {
+    detail: { orderCode: result.orderCode },
+  }));
   return {
     ok: true,
     result: "released",

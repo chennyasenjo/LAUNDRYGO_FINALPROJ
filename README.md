@@ -15,16 +15,15 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
 
    The checked-in development settings currently target the project author's local SQL Express instance. Override that value on each machine; do not commit credentials or production connection strings.
 
-2. Start the API and apply its EF Core migrations:
+2. Apply the API's EF Core migrations:
 
    ```powershell
    dotnet tool install --global dotnet-ef --version "8.0.*"
    cd backend/LaundryGo.Api
    dotnet ef database update
-   dotnet run
    ```
 
-   Swagger is enabled in Development. The frontend Vite server proxies `/api` to `http://localhost:5148`.
+   The integrated frontend development command starts the API and waits for `/api/health` before launching Vite. Swagger is enabled in Development.
 
 3. To enable password-reset delivery, configure secrets locally (do not commit them). Email example:
 
@@ -52,7 +51,17 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
 
    Keep the key out of source control and frontend environment variables. The customer-only endpoint sends the recent chat messages and active service catalog details to the Gemini API; it does not send customer profile or order data. The assistant stays unavailable until the API key and primary model are configured. When Gemini returns HTTP 429 or 503, it retries with the configured fallback model. Gemini free-tier quotas and model availability can change; check [Google's current pricing and limits](https://ai.google.dev/gemini-api/docs/pricing).
 
-5. In a second terminal, start the frontend:
+5. Optional GCash confirmation SMS and email alerts use Semaphore and Resend provider hooks. Configure secrets locally; without them, payment confirmation still succeeds and the API logs that delivery was skipped:
+
+   ```powershell
+   cd backend/LaundryGo.Api
+   dotnet user-secrets set "LaundryGo:Alerts:SemaphoreApiKey" "<Semaphore API key>"
+   dotnet user-secrets set "LaundryGo:Alerts:SemaphoreSenderName" "<approved sender name>"
+   dotnet user-secrets set "LaundryGo:Alerts:ResendApiKey" "<Resend API key>"
+   dotnet user-secrets set "LaundryGo:Alerts:EmailFrom" "<verified sender address>"
+   ```
+
+6. Start the frontend and API together (or start the frontend in a second terminal if the API is already running):
 
    ```powershell
    cd frontend
@@ -60,7 +69,7 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
    npm run dev
    ```
 
-   Open the URL printed by Vite (normally `http://localhost:5173`).
+   `npm run dev` reuses a healthy API on port 5148 or starts it automatically, then starts Vite on port 5173. Open the URL printed by Vite. To run only Vite when managing the API separately, use `npm run dev:web`.
 
 ## Active application areas
 

@@ -72,7 +72,7 @@ export default function PickupNew({ orders = [], updateOrder, flash }) {
 
   /* ── Status pill ── */
   function pill(status) {
-    if (status === 'Ready for Pickup') return { bg: '#EDE9FE', fg: '#5B21B6' };
+    if (status === 'Ready for Pickup') return { bg: '#CCFBF1', fg: '#115E59' };
     if (status === 'Released')         return { bg: '#D1FAE5', fg: '#065F46' };
     return { bg: '#F3F4F6', fg: '#374151' };
   }

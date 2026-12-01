@@ -19,7 +19,6 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
     public DbSet<PickupToken> PickupTokens => Set<PickupToken>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
     public DbSet<ShopSettings> ShopSettings => Set<ShopSettings>();
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -188,6 +187,8 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.Property(x => x.Method).HasMaxLength(16).IsRequired();
             entity.Property(x => x.Status).HasMaxLength(16).IsRequired();
             entity.Property(x => x.Reference).HasMaxLength(120);
+            entity.Property(x => x.SenderPhone).HasMaxLength(32);
+            entity.Property(x => x.SubmissionNote).HasMaxLength(500);
             entity.Property(x => x.ConfirmedAt).HasColumnType("datetimeoffset(0)");
             entity.Property(x => x.CreatedAt).HasColumnType("datetimeoffset(0)");
             entity.HasOne(x => x.Order).WithMany(x => x.Payments).HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
@@ -256,13 +257,6 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.Property(x => x.LastSentAt).HasColumnType("datetimeoffset(0)");
             entity.Property(x => x.RowVersion).IsRowVersion();
             entity.HasOne(x => x.User).WithOne().HasForeignKey<PasswordResetToken>(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
-        });
-
-        modelBuilder.Entity<ShopSettings>(entity =>
-        {
-            entity.ToTable("ShopSettings");
-            entity.HasKey(x => x.ShopSettingsId);
-            entity.Property(x => x.SettingsJson).HasColumnType("nvarchar(max)").IsRequired();
         });
     }
 }

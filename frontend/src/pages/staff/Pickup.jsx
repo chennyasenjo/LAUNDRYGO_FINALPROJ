@@ -164,36 +164,40 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
 
   return (
     <section className={`st-page st-scan-page${embedded ? ' st-scan-page--embedded' : ''}`}>
-      {!embedded && <header className="st-page-heading">
-        <div>
-          <p className="st-eyebrow">ORDER HANDOFF</p>
-          <p className="st-scan-intro" aria-live="polite">
-            {readyOrders.length
-              ? `${readyOrders.length} ${readyOrders.length === 1 ? 'order is' : 'orders are'} ready for pickup · scan a code or release from the list`
-              : 'No paid orders are currently ready for pickup.'}
-          </p>
-        </div>
-      </header>}
+      {!embedded && <p className="st-scan-intro" aria-live="polite">
+        {readyOrders.length
+          ? `${readyOrders.length} ${readyOrders.length === 1 ? 'order is' : 'orders are'} ready for pickup · scan a code or release from the list`
+          : 'No paid orders are currently ready for pickup.'}
+      </p>}
 
       <div className="st-scan-layout">
         <section className="st-card st-scanner">
           <div className="st-scan-title">
-            <div><h2>Verify pickup QR</h2><p>Only paid orders at “Ready for Pickup” can be released.</p></div>
+            <div><h2>Verify pickup QR</h2><p>Only paid orders at "Ready for Pickup" can be released.</p></div>
             <Icon name="scan" size={22} />
           </div>
 
-          <div className="st-camera-box">
-            {cameraOn
-              ? <div id={scannerId} className="st-camera-view" aria-label="Camera QR scanner" />
-              : <div className="st-camera-frame" aria-hidden="true" />}
-            {!cameraOn && <p>Use the camera or enter a pickup code below.</p>}
+          <div className={`st-camera-box${cameraOn ? ' is-live' : ''}`}>
+            {cameraOn && <div id={scannerId} className="st-camera-view" aria-label="Camera QR scanner" />}
+            <span className={`st-camera-status${cameraOn ? ' is-live' : ''}`} aria-live="polite">
+              <i aria-hidden="true" />
+              {cameraOn ? 'Camera is on' : 'Camera is off'}
+            </span>
+            <div className="st-camera-reticle" aria-hidden="true">
+              <i /><i /><i /><i />
+            </div>
+            <p className="st-camera-helper">
+              {cameraOn
+                ? 'Center the pickup QR within the guide to scan.'
+                : 'Enable the camera or enter your secure pickup token below.'}
+            </p>
           </div>
           {cameraError && <p className="st-error" role="status">{cameraError}</p>}
 
           <div className="st-scan-camera-actions">
             <button
               type="button"
-              className="st-button"
+              className="st-button st-button--primary st-scan-camera-button"
               onClick={() => { setCameraError(''); setCameraOn(value => !value); }}
             >
               {cameraOn ? 'Stop camera' : 'Use camera'}
@@ -248,34 +252,51 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
             {readyOrders.length ? (
               <div className="st-scan-orders">
                 {readyOrders.map(order => (
-                  <article className="st-scan-order" key={order.id}>
-                    <div className="st-scan-order-info">
-                      <b>#{order.id} · {order.customer}</b>
-                      <span>{formatMoney(order.total)} · Paid</span>
-                      <small>{order.service}{order.weight ? ` · ${order.weight} kg` : ''}</small>
+                  <article className="st-scan-order st-scan-order--ready" key={order.id}>
+                    <div className="st-scan-order-heading">
+                      <div className="st-scan-order-info">
+                        <span className="st-scan-order-label">Order reference</span>
+                        <b>#{order.id}</b>
+                      </div>
+                      <span className="st-scan-paid">Paid</span>
                     </div>
-                    <span className="st-scan-hint">Scan customer QR to release</span>
+                    <div className="st-scan-order-details">
+                      <div className="st-scan-order-info">
+                        <b>{order.customer}</b>
+                        <span>{order.service}{order.weight ? ` · ${order.weight} kg` : ''}</span>
+                      </div>
+                      <strong>{formatMoney(order.total)}</strong>
+                    </div>
+                    <p className="st-scan-order-action">Scan customer QR to release</p>
                   </article>
                 ))}
               </div>
-            ) : <p className="st-empty-message">Paid orders marked ready will appear here.</p>}
+            ) : <p className="st-empty-message st-scan-empty">Paid orders marked ready will appear here.</p>}
           </section>
 
           <section className="st-card st-scan-list">
-            <div className="st-scan-list-heading"><h2>Recent scans</h2></div>
+            <div className="st-scan-list-heading">
+              <h2>Recent scans</h2>
+              <span className="st-scan-count">{recentReleases.length}</span>
+            </div>
             {recentReleases.length ? (
-              <div className="st-scan-orders">
+              <div className="st-scan-orders st-scan-orders--timeline">
                 {recentReleases.map(order => (
-                  <article className="st-scan-order st-scan-order--released" key={order.id}>
-                    <div className="st-scan-order-info">
-                      <b>#{order.id} · {order.customer}</b>
-                      <span>{formatTime(order.releasedAt)}</span>
+                  <article className="st-scan-order st-scan-order--released st-scan-timeline-item" key={order.id}>
+                    <i className="st-scan-timeline-dot" aria-hidden="true" />
+                    <div className="st-scan-timeline-content">
+                      <div className="st-scan-timeline-heading">
+                        <b>#{order.id}</b>
+                        <time dateTime={order.releasedAt}>{formatTime(order.releasedAt)}</time>
+                      </div>
+                      <strong>{order.customer}</strong>
+                      <span>{order.service}{order.weight ? ` · ${order.weight} kg` : ''}</span>
                     </div>
                     <span className="st-scan-released">Released</span>
                   </article>
                 ))}
               </div>
-            ) : <p className="st-empty-message">Released orders will appear here.</p>}
+            ) : <p className="st-empty-message st-scan-empty">Released orders will appear here.</p>}
           </section>
         </div>
       </div>

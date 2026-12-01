@@ -49,7 +49,7 @@ export const FLOW = [
   "Released",
 ];
 export const GROUPS = ["All", "Pending", "Accepted", "Processing", "Ready", "Completed", "Rejected"];
-export const PAYMENT_METHODS = ["GCash", "Maya", "Cash"];
+export const PAYMENT_METHODS = ["Cash", "GCash"];
 export const EST_OPTIONS = ["24 hours", "24–48 hours", "48–72 hours"];
 export const REJECT_REASONS = [
   "Fully booked on that date",
@@ -268,6 +268,7 @@ export function validateServiceForm(f, services, editingId) {
 
 export function validateSettingsForm(f) {
   const e = {};
+  const gcashAccountName = String(f.gcashAccountName || "").trim();
   const name = f.businessName.trim();
   if (name.length < 2 || name.length > 60) e.businessName = "Enter a name with 2 to 60 characters.";
   if (!f.phone.trim()) e.phone = "Enter the shop mobile number.";
@@ -280,7 +281,9 @@ export function validateSettingsForm(f) {
   if (!TIME_RE.test(f.close)) e.close = "Choose the closing time.";
   else if (TIME_RE.test(f.open) && f.close <= f.open) e.close = "Closing time must be after the opening time.";
   if (f.gcashNumber.trim() && !PHONE_RE.test(normalizePhone(f.gcashNumber))) e.gcashNumber = "Enter a valid GCash number.";
-  if (f.mayaNumber.trim() && !PHONE_RE.test(normalizePhone(f.mayaNumber))) e.mayaNumber = "Enter a valid Maya number.";
+  if (f.gcashNumber.trim() && !gcashAccountName) e.gcashAccountName = "Enter the GCash account name.";
+  if (gcashAccountName.length > 120) e.gcashAccountName = "GCash account name must be 120 characters or fewer.";
+  if (!f.gcashNumber.trim() && gcashAccountName) e.gcashNumber = "Enter a GCash number for this account name.";
   return e;
 }
 
@@ -330,7 +333,7 @@ export function validatePaymentForm(f, order, orders) {
   if (f.method !== "Cash") {
     const ref = f.reference.trim();
     if (!ref) e.reference = "Enter the reference number.";
-    else if (!/^[A-Za-z0-9-]{6,20}$/.test(ref)) e.reference = "Use 6 to 20 letters, numbers or dashes.";
+    else if (!/^[A-Za-z0-9-]{6,32}$/.test(ref)) e.reference = "Use 6 to 32 letters, numbers or dashes.";
     else if (orders.some((o) => o.id !== order.id && o.payment.reference && o.payment.reference.toLowerCase() === ref.toLowerCase()))
       e.reference = "This reference number is used on another order.";
   }
@@ -489,10 +492,40 @@ export const getAudit = () => ensure(KEY.audit, () => []);
 
 export async function getOwnerAuditLogs(filters = {}) {
   const params = new URLSearchParams();
+
   Object.entries(filters).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') params.set(key, value);
+    if (value !== undefined && value !== null && value !== "") {
+      params.set(key, value);
+    }
   });
-  return apiRequest(`/api/owner/audit-logs?${params.toString()}`);
+
+  const query = params.toString();
+  const result = await apiRequest(
+    `/api/owner/audit-logs${query ? `?${query}` : ""}`
+  );
+
+  return {
+    ...result,
+    items: (result.items || []).map((item) => {
+      const actorName = item.actorName || "System";
+      const actorRole = item.actorRole || "system";
+
+      return {
+        ...item,
+        id: item.id,
+        actor: actorRole === "system"
+          ? actorName
+          : `${actorName} (${actorRole})`,
+        action: item.action || "",
+        target: item.entityId
+          ? `${item.entityType || ""} #${item.entityId}`
+          : item.entityType || "",
+        detail: "",
+        at: item.createdAt,
+        status: "success",
+      };
+    }),
+  };
 }
 
 export async function getOwnerReport(from, to) {
@@ -842,10 +875,26 @@ function patchOrder(id, change) {
   const i = list.findIndex((o) => o.id === id);
   if (i < 0) return null;
   const copy = { ...list[i], history: [...list[i].history], payment: { ...list[i].payment } };
+  const previousStatus = copy.status;
   const next = change(copy) || copy;
   next.updatedAt = nowIso();
   list[i] = next;
   write(KEY.orders, list);
+  if (next.status !== previousStatus) {
+    const title = {
+      Received: "Booking Accepted",
+      Weighed: "Laundry Weighed",
+      Paid: "Payment Confirmed",
+      "Ready for Pickup": "Order Ready for Pickup",
+      Released: "Order Released",
+      Rejected: "Booking Rejected",
+    }[next.status] || "Order Status Updated";
+    notify(
+      title,
+      `Order #${id} for ${next.customer} moved from ${previousStatus} to ${next.status}. Updated by ${actorName()}.`,
+      "/admin/orders/" + id,
+    );
+  }
   return next;
 }
 const addHistory = (order, text) => order.history.push({ at: nowIso(), by: actorName(), text });
@@ -933,8 +982,6 @@ export function advanceOrder(id) {
     addHistory(x, "Status changed: " + o.status + " → " + next);
   });
   log("Status changed", "#" + id, o.status + " → " + next);
-  if (next === "Ready for Pickup") notify("Order Ready for Pickup", "Order #" + id + " for " + o.customer + " is ready.", "/admin/orders/" + id);
-  if (next === "Released") notify("Order Released", "Order #" + id + " was released to " + o.customer + ".", "/admin/orders/" + id);
   return OK;
 }
 
@@ -950,7 +997,6 @@ export function returnForCorrection(id, form) {
     addHistory(x, "Returned for correction to " + form.toStatus + ": " + reason);
   });
   log("Returned for correction", "#" + id, o.status + " → " + form.toStatus + ". " + reason);
-  notify("Order Returned for Correction", "Order #" + id + " was moved back to " + form.toStatus + ".", "/admin/orders/" + id);
   return OK;
 }
 
@@ -977,7 +1023,6 @@ export function confirmPayment(id, form) {
     addHistory(x, "Status changed: Weighed → Paid");
   });
   log("Payment confirmed", "#" + id, peso(o.total) + " via " + form.method);
-  notify("Payment Confirmed", "Payment for order #" + id + " (" + peso(o.total) + ") was confirmed.", "/admin/payments");
   return OK;
 }
 
@@ -1140,7 +1185,7 @@ export function saveSettings(form) {
     email: normalizeEmail(form.email),
     address: form.address.trim(),
     gcashNumber: form.gcashNumber.trim() ? normalizePhone(form.gcashNumber) : "",
-    mayaNumber: form.mayaNumber.trim() ? normalizePhone(form.mayaNumber) : "",
+    gcashAccountName: String(form.gcashAccountName || "").trim(),
   };
   const changed = Object.keys(next).filter((k) => next[k] !== old[k]);
   write(KEY.settings, next);
@@ -1159,7 +1204,7 @@ function defaultSettings() {
     close: "19:00",
     acceptingBookings: true,
     gcashNumber: "",
-    mayaNumber: "",
+    gcashAccountName: "",
     notifyNewOrder: true,
     notifyPayment: true,
     notifyReady: true,
@@ -1220,21 +1265,21 @@ function seedOrders() {
   const rows = [
     [PENDING, 0, 0, 3, "GCash", "unpaid"],
     [PENDING, 0, 1, 4, "Cash", "unpaid"],
-    ["Received", 0, 0, 5, "Maya", "unpaid"],
+    ["Received", 0, 0, 5, "GCash", "unpaid"],
     ["Weighed", 0, 2, 4.5, "GCash", "pending"],
     ["Paid", 0, 0, 6.2, "GCash", "paid"],
     ["Washing", 0, 0, 5.2, "Cash", "paid"],
-    ["Drying", 1, 1, 3, "Maya", "paid"],
+    ["Drying", 1, 1, 3, "GCash", "paid"],
     ["Folding", 2, 0, 7, "GCash", "paid"],
     ["Ready for Pickup", 2, 2, 5.5, "Cash", "paid"],
-    ["Ready for Pickup", 3, 0, 4, "Maya", "paid"],
+    ["Ready for Pickup", 3, 0, 4, "GCash", "paid"],
     ["Released", 3, 0, 4.5, "GCash", "paid"],
     ["Released", 4, 3, 4, "Cash", "paid"],
     ["Released", 6, 1, 3.5, "GCash", "paid"],
-    ["Released", 8, 0, 6, "Maya", "paid"],
+    ["Released", 8, 0, 6, "GCash", "paid"],
     ["Released", 11, 2, 5, "Cash", "paid"],
     ["Released", 15, 0, 8, "GCash", "paid"],
-    ["Released", 19, 1, 4.2, "Maya", "paid"],
+    ["Released", 19, 1, 4.2, "GCash", "paid"],
     ["Released", 26, 0, 5.5, "Cash", "paid"],
     [REJECTED, 5, 3, 3, "GCash", "unpaid"],
     ["Released", 33, 0, 6.5, "GCash", "paid"],
@@ -1426,6 +1471,8 @@ export function downloadCsv(filename, rows) {
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+/* ---------- Owner reports (backend) ---------- */
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 8 — DEFAULT DEMO ACCOUNTS (dev convenience) ║

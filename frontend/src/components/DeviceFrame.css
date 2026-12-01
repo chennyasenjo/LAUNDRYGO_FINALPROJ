@@ -1,0 +1,668 @@
+.customer-device-showcase {
+  position: relative;
+  min-height: 100vh;
+}
+
+.customer-device-chassis,
+.customer-device-bezel,
+.customer-device-screen,
+.customer-device-viewport {
+  display: contents;
+}
+
+.customer-device-backdrop,
+.customer-device-side-button,
+.customer-device-statusbar,
+.customer-device-home-indicator {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  body:has(.customer-device-showcase--customer) {
+    background: #0b1719 !important;
+  }
+
+  .customer-device-showcase--customer {
+    display: flex;
+    min-height: 100vh;
+    min-height: 100dvh;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #0b1719;
+  }
+
+  .customer-device-showcase--customer .customer-device-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 48%, rgba(22, 121, 126, .22) 0%, transparent 38%),
+      radial-gradient(ellipse at 50% 0%, rgba(22, 121, 126, .10) 0%, transparent 55%),
+      linear-gradient(135deg, #0b1719 0%, #12292b 56%, #0b1719 100%);
+  }
+
+  .customer-device-showcase--customer .customer-device-chassis,
+  .customer-device-showcase--business .customer-device-chassis {
+    box-sizing: border-box;
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: min(460px, calc(100vw - 48px), 43.5dvh);
+    height: auto;
+    aspect-ratio: 460 / 1000;
+    padding: 3px;
+    overflow: visible;
+    border: 1px solid rgba(211, 224, 228, .72);
+    border-radius: 54px;
+    outline: 0;
+    background: linear-gradient(138deg, #aeb8bd 0%, #434b50 7%, #171d21 20%, #7e898f 48%, #242b30 77%, #89949a 100%);
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, .72),
+      0 0 0 3px rgba(202, 215, 220, .28),
+      0 30px 78px rgba(0, 0, 0, .68),
+      0 10px 24px rgba(0, 0, 0, .46);
+  }
+
+  .customer-device-showcase--customer .customer-device-bezel,
+  .customer-device-showcase--business .customer-device-bezel {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 10px;
+    border-radius: 51px;
+    background: linear-gradient(145deg, #010203, #090c0e 48%, #020304);
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, .12), inset 0 -2px 4px rgba(0, 0, 0, .9);
+  }
+
+  .customer-device-showcase--customer .customer-device-screen,
+  .customer-device-showcase--business .customer-device-screen {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 44px;
+    clip-path: inset(0 round 44px);
+    background: #f8fafc;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16);
+  }
+
+  .customer-device-showcase--customer .customer-device-viewport,
+  .customer-device-showcase--business .customer-device-viewport {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 44px;
+  }
+
+  .customer-device-showcase--customer .customer-device-chassis {
+    border-radius: 54px !important;
+    outline: 0 !important;
+  }
+
+  .customer-device-showcase--customer .customer-device-bezel {
+    border-radius: 51px !important;
+  }
+
+  .customer-device-showcase--customer .customer-device-screen {
+    overflow: hidden !important;
+    border-radius: 44px !important;
+    clip-path: inset(0 round 44px);
+  }
+
+  .customer-device-showcase--customer .customer-device-viewport {
+    overflow: hidden !important;
+    border-radius: 44px !important;
+  }
+
+  .customer-device-showcase--customer .customer-portal--mobile-frame,
+  .customer-device-showcase--customer .customer-portal--mobile-frame > main {
+    border-radius: 44px !important;
+    outline: 0 !important;
+  }
+
+  .customer-device-showcase--customer .customer-device-statusbar,
+  .customer-device-showcase--business .customer-device-statusbar {
+    position: absolute;
+    z-index: 100;
+    top: 14px;
+    right: 22px;
+    left: 22px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 116px minmax(0, 1fr);
+    height: 24px;
+    align-items: center;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .customer-device-showcase--customer .customer-device-statusbar::after,
+  .customer-device-showcase--business .customer-device-statusbar::after {
+    display: none !important;
+  }
+
+  .customer-device-showcase--customer .customer-device-statusbar {
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 42px;
+    padding: 8px 27px 0;
+    background: linear-gradient(115deg, #22a8b8 0%, #1596a0 58%, #0e7c87 100%);
+  }
+
+  .customer-device-showcase--customer .customer-device-statusbar svg,
+  .customer-device-showcase--business .customer-device-statusbar svg {
+    position: relative;
+    z-index: 2;
+    width: 48px;
+    height: 16px;
+    fill: currentColor;
+  }
+
+  .customer-device-showcase--customer .customer-device-dynamic-island,
+  .customer-device-showcase--business .customer-device-dynamic-island {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    width: 116px;
+    height: 30px;
+    border: 1px solid #191d20;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #020304, #090c0f);
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, .08), 0 1px 2px rgba(0, 0, 0, .72);
+    transform: translate(-50%, -50%);
+  }
+
+  .customer-device-showcase--customer .customer-device-statusbar > span:first-child,
+  .customer-device-showcase--customer .customer-device-statusbar > svg,
+  .customer-device-showcase--business .customer-device-statusbar > span:first-child,
+  .customer-device-showcase--business .customer-device-statusbar > svg {
+    position: relative;
+    z-index: 2;
+  }
+
+  .customer-device-showcase--customer .customer-device-statusbar > span:first-child,
+  .customer-device-showcase--business .customer-device-statusbar > span:first-child {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .customer-device-showcase--customer .customer-device-statusbar > svg,
+  .customer-device-showcase--business .customer-device-statusbar > svg {
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .customer-device-showcase--customer .customer-device-camera-lens,
+  .customer-device-showcase--business .customer-device-camera-lens {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    width: 9px;
+    height: 9px;
+    border: 1px solid rgba(78, 105, 127, .8);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #304e67 0%, #111c28 58%, #05080c 100%);
+    box-shadow: 0 0 4px rgba(49, 104, 151, .46), inset 0 1px 1px rgba(255, 255, 255, .2);
+    transform: translateY(-50%);
+  }
+
+  .customer-device-showcase--customer .customer-device-home-indicator,
+  .customer-device-showcase--business .customer-device-home-indicator {
+    position: absolute;
+    z-index: 100;
+    bottom: 7px;
+    left: 50%;
+    display: block;
+    width: 108px;
+    height: 4px;
+    border-radius: 999px;
+    background: #131619;
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+
+  .customer-device-showcase--customer .customer-device-side-button,
+  .customer-device-showcase--business .customer-device-side-button {
+    position: absolute;
+    z-index: 2;
+    display: block;
+    width: 5px;
+    border: 1px solid #899197;
+    background: linear-gradient(90deg, #24292d, #899197, #343b40);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .85);
+  }
+
+  .customer-device-side-button--action {
+    top: 22%;
+    left: -4px;
+    height: 30px;
+    border-radius: 4px 0 0 4px;
+  }
+
+  .customer-device-side-button--volume-up {
+    top: 29%;
+    left: -4px;
+    height: 38px;
+    border-radius: 4px 0 0 4px;
+  }
+
+  .customer-device-side-button--volume-down {
+    top: 35%;
+    left: -4px;
+    height: 38px;
+    border-radius: 4px 0 0 4px;
+  }
+
+  .customer-device-side-button--power {
+    top: 29%;
+    right: -4px;
+    height: 72px;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(270deg, #24292d, #899197, #343b40);
+  }
+
+  .customer-portal--mobile-frame {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    border-radius: 44px !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: var(--mobile-page) !important;
+  }
+
+  .customer-portal--mobile-frame::before,
+  .customer-portal--mobile-frame::after {
+    display: none !important;
+  }
+
+  .customer-portal--mobile-frame > main {
+    box-sizing: border-box;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    padding: 0 0 94px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    border-radius: 44px !important;
+  }
+
+  .customer-portal--mobile-frame .customer-mobile-nav {
+    position: absolute !important;
+    z-index: 90 !important;
+    top: auto !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-bottom: 12px !important;
+    border-radius: 0 0 44px 44px !important;
+    transform: none !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  body:has(.customer-device-showcase--business) {
+    background:
+      radial-gradient(ellipse at 50% 48%, rgba(22, 121, 126, .22) 0%, transparent 38%),
+      linear-gradient(135deg, #0b1719 0%, #12292b 56%, #0b1719 100%) fixed;
+  }
+
+  .customer-device-showcase--business {
+    display: flex;
+    min-height: 100vh;
+    min-height: 100dvh;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 50% 48%, rgba(22, 121, 126, .22) 0%, transparent 38%),
+      linear-gradient(135deg, #0b1719 0%, #12292b 56%, #0b1719 100%);
+  }
+
+  .customer-device-showcase--business .customer-device-backdrop {
+    display: none;
+  }
+
+  .customer-device-showcase--business .st {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .customer-device-showcase--business .st-sidebar {
+    display: none !important;
+  }
+
+  .customer-device-showcase--business .st-main {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: auto;
+    padding: 0 0 64px;
+  }
+
+  .customer-device-showcase--business .st-content {
+    gap: 14px;
+    padding: 46px 12px 82px !important;
+  }
+
+  .customer-device-showcase--business .st-bottom-nav {
+    position: absolute;
+    z-index: 90;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 5px 3px 8px;
+    border-radius: 0 0 44px 44px;
+  }
+
+  .customer-device-showcase--business .st-bottom-nav button {
+    min-width: 0;
+    min-height: 48px;
+    gap: 3px;
+    padding: 4px 1px;
+    font-size: 8px;
+  }
+
+  .customer-device-showcase--business .st-bottom-nav button span {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+
+  .customer-device-showcase--business .st-toast {
+    position: absolute;
+    right: 12px;
+    bottom: 74px;
+    left: 12px;
+    max-width: none;
+  }
+
+  .customer-device-showcase--business .ad,
+  .customer-device-showcase--business .ad-layout {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .customer-device-showcase--business .ad-layout {
+    display: block;
+  }
+
+  .customer-device-showcase--business .ad-sidebar {
+    display: none !important;
+  }
+
+  .customer-device-showcase--business .ad-content {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: auto;
+    padding-bottom: 76px;
+  }
+
+  .customer-device-showcase--business .ad-page {
+    padding: 48px 12px 88px !important;
+  }
+
+  .customer-device-showcase--business .ad-mobile-nav {
+    position: absolute;
+    z-index: 90;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    border-radius: 0 0 44px 44px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .customer-device-showcase--business .customer-device-chassis,
+  .customer-device-showcase--business .customer-device-bezel,
+  .customer-device-showcase--business .customer-device-screen,
+  .customer-device-showcase--business .customer-device-viewport {
+    display: contents;
+  }
+
+  .customer-device-showcase--business .customer-device-statusbar,
+  .customer-device-showcase--business .customer-device-home-indicator,
+  .customer-device-showcase--business .customer-device-side-button {
+    display: none !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .customer-device-showcase--customer .customer-device-statusbar,
+  .customer-device-showcase--customer .customer-device-home-indicator,
+  .customer-device-showcase--customer .customer-device-side-button {
+    display: none !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .customer-device-showcase--business {
+    display: flex;
+    min-height: 100vh;
+    min-height: 100dvh;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 50% 48%, rgba(22, 121, 126, .22) 0%, transparent 38%),
+      linear-gradient(135deg, #0b1719 0%, #12292b 56%, #0b1719 100%);
+  }
+
+  .customer-device-showcase--business .customer-device-chassis {
+    box-sizing: border-box;
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: min(460px, calc(100vw - 28px), 43.5dvh);
+    aspect-ratio: 460 / 1000;
+    padding: 3px;
+    overflow: visible;
+    border: 1px solid rgba(211, 224, 228, .72);
+    border-radius: 54px;
+    background: linear-gradient(138deg, #aeb8bd 0%, #434b50 7%, #171d21 20%, #7e898f 48%, #242b30 77%, #89949a 100%);
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, .72),
+      0 0 0 3px rgba(202, 215, 220, .28),
+      0 30px 78px rgba(0, 0, 0, .68),
+      0 10px 24px rgba(0, 0, 0, .46);
+  }
+
+  .customer-device-showcase--business .customer-device-bezel {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 10px;
+    border-radius: 51px;
+    background: linear-gradient(145deg, #010203, #090c0e 48%, #020304);
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, .12), inset 0 -2px 4px rgba(0, 0, 0, .9);
+  }
+
+  .customer-device-showcase--business .customer-device-screen {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 44px;
+    clip-path: inset(0 round 44px);
+    background: #f8fafc;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16);
+  }
+
+  .customer-device-showcase--business .customer-device-viewport {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 44px;
+  }
+
+  .customer-device-showcase--business .customer-device-statusbar {
+    position: absolute;
+    z-index: 100;
+    top: 14px;
+    right: 22px;
+    left: 22px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 116px minmax(0, 1fr);
+    height: 24px;
+    align-items: center;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .customer-device-showcase--business .customer-device-statusbar > span:first-child,
+  .customer-device-showcase--business .customer-device-statusbar > svg {
+    position: relative;
+    z-index: 2;
+  }
+
+  .customer-device-showcase--business .customer-device-statusbar > span:first-child {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .customer-device-showcase--business .customer-device-statusbar > svg {
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .customer-device-showcase--business .customer-device-statusbar::after {
+    display: none !important;
+  }
+
+  .customer-device-showcase--business .customer-device-statusbar svg {
+    width: 48px;
+    height: 16px;
+    fill: currentColor;
+  }
+
+  .customer-device-showcase--business .customer-device-dynamic-island {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    width: 116px;
+    height: 30px;
+    border: 1px solid #191d20;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #020304, #090c0f);
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, .08), 0 1px 2px rgba(0, 0, 0, .72);
+    transform: translate(-50%, -50%);
+  }
+
+  .customer-device-showcase--business .customer-device-camera-lens {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    width: 9px;
+    height: 9px;
+    border: 1px solid rgba(78, 105, 127, .8);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #304e67 0%, #111c28 58%, #05080c 100%);
+    box-shadow: 0 0 4px rgba(49, 104, 151, .46), inset 0 1px 1px rgba(255, 255, 255, .2);
+    transform: translateY(-50%);
+  }
+
+  .customer-device-showcase--business .customer-device-home-indicator {
+    position: absolute;
+    z-index: 100;
+    bottom: 7px;
+    left: 50%;
+    display: block;
+    width: 108px;
+    height: 4px;
+    border-radius: 999px;
+    background: #131619;
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+
+  .customer-device-showcase--business .customer-device-side-button {
+    position: absolute;
+    z-index: 2;
+    display: block;
+    width: 5px;
+    border: 1px solid #899197;
+    background: linear-gradient(90deg, #24292d, #899197, #343b40);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .85);
+  }
+
+  .customer-device-side-button--action {
+    top: 22%;
+    left: -4px;
+    height: 30px;
+    border-radius: 4px 0 0 4px;
+  }
+
+  .customer-device-side-button--volume-up {
+    top: 29%;
+    left: -4px;
+    height: 38px;
+    border-radius: 4px 0 0 4px;
+  }
+
+  .customer-device-side-button--volume-down {
+    top: 35%;
+    left: -4px;
+    height: 38px;
+    border-radius: 4px 0 0 4px;
+  }
+
+  .customer-device-side-button--power {
+    top: 29%;
+    right: -4px;
+    height: 72px;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(270deg, #24292d, #899197, #343b40);
+  }
+}
+
+@media (max-width: 360px) {
+  .customer-device-showcase--business .customer-device-statusbar {
+    right: 12px;
+    left: 12px;
+  }
+
+  .customer-device-showcase--business .customer-device-statusbar svg {
+    width: 40px;
+  }
+}

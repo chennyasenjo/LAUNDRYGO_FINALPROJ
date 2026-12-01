@@ -1,6 +1,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon.jsx";
+import LaundryMark from "../../components/shared/LaundryMark.jsx";
 import { getCurrentCustomer, logoutCustomer } from "../../services/authService.js";
 import "../../styles/portal.css";
 
@@ -158,7 +160,7 @@ export default function CustomerDashboard() {
 
   return (
     <div className="lg-dash">
-      <style>{css}</style>
+      <style>{sidebarCss}{css}</style>
 
       {/* ── DESKTOP SIDEBAR ── */}
       <aside className="lg-sidebar" aria-label="Customer navigation">
@@ -187,7 +189,7 @@ export default function CustomerDashboard() {
         {/* Nav */}
         <div className="lg-sb-nav-label">MENU</div>
         <nav aria-label="Main navigation">
-          {NAV_ITEMS.map(({ key, label, path, Icon }) => (
+          {NAV_ITEMS.map(({ key, label, Icon }) => (
             <button
               key={key}
               type="button"
@@ -303,7 +305,7 @@ export default function CustomerDashboard() {
           <div className="hero-body">
             <div className="greeting">
               <p className="hello">{greeting()},</p>
-              <h1>{user.firstName}! <span>👋</span></h1>
+              <h1>{user.firstName}! <PictureIcon name="sparkles" size={20} /></h1>
 
               <p className="where">
                 <PinIcon />
@@ -386,7 +388,7 @@ export default function CustomerDashboard() {
                       onError={() => setImageFailed(true)}
                     />
                   ) : (
-                    <span className="promo-emoji">🧺</span>
+                    <span className="promo-emoji"><PictureIcon name="wash-machine" size={42} /></span>
                   )}
 
                   <div className="promo-photo-overlay" />
@@ -611,7 +613,7 @@ export default function CustomerDashboard() {
           <div className="services">
             {SERVICES.map((s) => (
               <article className="service-card card" key={s.name}>
-                <div className="service-card-icon">{s.emoji}</div>
+                <div className="service-card-icon"><PictureIcon name={s.icon} size={24} /></div>
 
                 <div className="service-card-content">
                   <div className="service-top">
@@ -645,7 +647,7 @@ export default function CustomerDashboard() {
             {TIPS.map((t, i) => (
               <article className="tip card" key={t.title}>
                 <div className="tip-top">
-                  <span className="tip-icon">{t.emoji}</span>
+                  <span className="tip-icon"><PictureIcon name={t.icon} size={20} /></span>
                   <span className="tip-number">
                     0{i + 1}
                   </span>
@@ -735,7 +737,7 @@ export default function CustomerDashboard() {
               aria-label="Close"
               onClick={() => setQrOrder(null)}
             >
-              ×
+              <PictureIcon name="x" size={18} />
             </button>
 
             <span className="modal-icon"><QrIcon /></span>
@@ -839,176 +841,27 @@ function QrPlaceholder({ value }) {
 
 /* ICONS */
 
-const base = {
-  width: 22,
-  height: 22,
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.8,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": true,
-};
-
-const PlusIcon = () => (
-  <svg {...base}>
-    <path d="M12 5v14M5 12h14" />
-  </svg>
-);
-
-const ClipboardIcon = () => (
-  <svg {...base}>
-    <rect x="5" y="4" width="14" height="17" rx="2.5" />
-    <path d="M9 4.5h6M9 11h6M9 15h4" />
-  </svg>
-);
-
-const CardIcon = () => (
-  <svg {...base}>
-    <rect x="3" y="5" width="18" height="14" rx="3" />
-    <path d="M3 10h18M7 15h3" />
-  </svg>
-);
-
-const BellIcon = () => (
-  <svg {...base}>
-    <path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z" />
-    <path d="M10 20a2 2 0 004 0" />
-  </svg>
-);
-
-const HomeIcon = () => (
-  <svg {...base}>
-    <path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z" />
-  </svg>
-);
-
-const OrdersIcon = () => (
-  <svg {...base}>
-    <path d="M6 3h9l4 4v13a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1z" />
-    <path d="M9 12h7M9 16h5" />
-  </svg>
-);
-
-const ServicesIcon = () => (
-  <svg {...base}>
-    <circle cx="11" cy="13" r="7" />
-    <path d="M11 9v4l2.5 1.5M17.5 4.5l2 2M20 3l-1 3" />
-  </svg>
-);
-
-const ProfileIcon = () => (
-  <svg {...base}>
-    <circle cx="12" cy="8" r="4" />
-    <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
-  </svg>
-);
-
-const PinIcon = () => (
-  <svg {...base} width="13" height="13">
-    <path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z" />
-    <circle cx="12" cy="9.5" r="2.5" />
-  </svg>
-);
-
-const CheckIcon = () => (
-  <svg {...base} width="12" height="12" strokeWidth="3.2">
-    <path d="M5 12.5l4.5 4.5L19 7.5" />
-  </svg>
-);
-
-const QrIcon = () => (
-  <svg {...base} width="18" height="18">
-    <rect x="3" y="3" width="7" height="7" rx="1" />
-    <rect x="14" y="3" width="7" height="7" rx="1" />
-    <rect x="3" y="14" width="7" height="7" rx="1" />
-    <path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" />
-  </svg>
-);
-
-const LogoIcon = () => (
-  <svg width="28" height="28" viewBox="0 0 40 40" fill="none">
-    <defs>
-      <linearGradient id="lgDashLogo" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#55d5dc" />
-        <stop offset="1" stopColor="#128caa" />
-      </linearGradient>
-    </defs>
-
-    <circle cx="20" cy="20" r="16" stroke="url(#lgDashLogo)" strokeWidth="2.8" />
-    <circle cx="20" cy="20" r="9" stroke="url(#lgDashLogo)" strokeWidth="2.8" />
-    <path
-      d="M13.5 21c2-2.4 4 2.4 6.5 0s4.5-2.4 6.5 0"
-      stroke="url(#lgDashLogo)"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-    <circle cx="12" cy="9.5" r="1.2" fill="#128caa" />
-    <circle cx="16" cy="9.5" r="1.2" fill="#128caa" />
-  </svg>
-);
-
-const ArrowIcon = () => (
-  <svg {...base} width="15" height="15">
-    <path d="M5 12h14M13 6l6 6-6 6" />
-  </svg>
-);
-
-const SparkleIcon = () => (
-  <svg {...base} width="14" height="14">
-    <path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2z" />
-  </svg>
-);
-
-const ScaleIcon = () => (
-  <svg {...base} width="15" height="15">
-    <path d="M12 3v18M5 7h14M5 7l-3 7h6L5 7zM19 7l-3 7h6l-3-7zM8 21h8" />
-  </svg>
-);
-
-const WashingIcon = () => (
-  <svg {...base} width="21" height="21">
-    <rect x="4" y="3" width="16" height="18" rx="2" />
-    <circle cx="12" cy="13" r="5" />
-    <path d="M8 6h.01M11 6h.01M9 13c1.5-2 4.5-2 6 0" />
-  </svg>
-);
-
-const ClockIcon = () => (
-  <svg {...base} width="14" height="14">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7v5l3 2" />
-  </svg>
-);
-
-const InfoIcon = () => (
-  <svg {...base} width="19" height="19">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 11v5M12 8h.01" />
-  </svg>
-);
-
-const CheckCircleIcon = () => (
-  <svg {...base} width="15" height="15">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M8 12l3 3 5-6" />
-  </svg>
-);
-
-const MessageIcon = () => (
-  <svg {...base} width="22" height="22">
-    <path d="M21 11.5a8.5 8.5 0 01-12.7 7.4L3 21l2.1-5.3A8.5 8.5 0 1121 11.5z" />
-    <path d="M8 11h8M8 14h5" />
-  </svg>
-);
-
-const LogoutIcon = () => (
-  <svg {...base} width="17" height="17">
-    <path d="M10 17l5-5-5-5M15 12H3" />
-    <path d="M12 3h6a2 2 0 012 2v14a2 2 0 01-2 2h-6" />
-  </svg>
-);
+const PlusIcon = () => <PictureIcon name="plus" size={22} scale={1} />;
+const ClipboardIcon = () => <PictureIcon name="clipboard" size={22} scale={1} />;
+const CardIcon = () => <PictureIcon name="credit-card" size={22} scale={1} />;
+const BellIcon = () => <PictureIcon name="bell" size={22} scale={1} />;
+const HomeIcon = () => <PictureIcon name="home" size={22} scale={1} />;
+const OrdersIcon = () => <PictureIcon name="orders" size={22} scale={1} />;
+const ServicesIcon = () => <PictureIcon name="services" size={22} scale={1} />;
+const ProfileIcon = () => <PictureIcon name="profile" size={22} scale={1} />;
+const PinIcon = () => <PictureIcon name="map-pin" size={13} scale={1} />;
+const CheckIcon = () => <PictureIcon name="check" size={12} scale={1} />;
+const QrIcon = () => <PictureIcon name="qr-code" size={18} scale={1} />;
+const LogoIcon = () => <LaundryMark size={28} color="#128caa" />;
+const ArrowIcon = () => <PictureIcon name="arrow-right" size={15} scale={1} />;
+const SparkleIcon = () => <PictureIcon name="sparkles" size={14} scale={1} />;
+const ScaleIcon = () => <PictureIcon name="scale" size={15} scale={1} />;
+const WashingIcon = () => <PictureIcon name="wash-machine" size={21} scale={1} />;
+const ClockIcon = () => <PictureIcon name="clock" size={14} scale={1} />;
+const InfoIcon = () => <PictureIcon name="circle-help" size={19} scale={1} />;
+const CheckCircleIcon = () => <PictureIcon name="circle-check" size={15} scale={1} />;
+const MessageIcon = () => <PictureIcon name="message-square" size={22} scale={1} />;
+const LogoutIcon = () => <PictureIcon name="logout" size={17} scale={1} />;
 
 /* DATA */
 
@@ -1040,25 +893,25 @@ const TABS = [
 
 const PROMOS = [
   {
-    title: "WEEKLY WASH DEAL 🧺",
+    title: "WEEKLY WASH DEAL",
     text: "Get 10% OFF on Wash-Dry-Fold services.",
     big: "10% OFF",
     dates: "Sep 1, 2026 – Sep 7, 2026",
   },
   {
-    title: "FREE DELIVERY DAY 🚚",
+    title: "FREE DELIVERY DAY",
     text: "Enjoy FREE delivery for orders above ₱500.",
     big: "FREE Delivery",
     dates: "Sep 4, 2026 – Sep 4, 2026",
   },
   {
-    title: "WEEKEND SPECIAL ✨",
+    title: "WEEKEND SPECIAL",
     text: "Wash, Dry & Press for only ₱35/kg this weekend.",
     big: "₱35/kg",
     dates: "Sep 4, 2026 – Sep 6, 2026",
   },
   {
-    title: "LOYALTY REWARD ⭐",
+    title: "LOYALTY REWARD",
     text: "Complete 10 orders and get a FREE 1 kg wash.",
     big: "FREE 1 kg Wash",
     dates: "Sep 1, 2026 – No expiry",
@@ -1125,21 +978,21 @@ const ORDERS = [
 
 const SERVICES = [
   {
-    emoji: "✨",
+    icon: "sparkles",
     name: "Wash, Dry & Fold",
     price: "₱30/kg",
     desc: "Everyday clothes washed, dried, and neatly folded.",
     est: "Est. 24 hours",
   },
   {
-    emoji: "👔",
+    icon: "shirt",
     name: "Wash, Dry & Press",
     price: "₱50/kg",
     desc: "Clothes washed, dried, and pressed for a ready-to-wear finish.",
     est: "Est. 24–48 hours",
   },
   {
-    emoji: "🛏️",
+    icon: "waves",
     name: "Heavy Laundry",
     price: "₱40/kg",
     desc: "For bedsheets, towels, tablecloths, and other heavier household laundry.",
@@ -1149,22 +1002,22 @@ const SERVICES = [
 
 const TIPS = [
   {
-    emoji: "👕",
+    icon: "shirt",
     title: "Sort by Color",
     text: "Separate darks, lights, and whites to prevent color bleeding.",
   },
   {
-    emoji: "🔍",
+    icon: "search",
     title: "Check Pockets",
     text: "Remove all items from pockets before drop-off.",
   },
   {
-    emoji: "🏷️",
+    icon: "tag",
     title: "Read Care Labels",
     text: "Flag delicate items so our team handles them with care.",
   },
   {
-    emoji: "📦",
+    icon: "package",
     title: "Use a Laundry Bag",
     text: "Pack items in a bag for easy drop-off and pickup.",
   },
@@ -1196,6 +1049,7 @@ function greeting() {
 
 /* ── SIDEBAR + LAYOUT SHELL ── */
 
+const sidebarCss = `
 .lg-dash {
   display: block;   /* mobile: single column */
 }
@@ -1432,6 +1286,7 @@ function greeting() {
 }
 
 /* END SIDEBAR RULES */
+`;
 
 const css = `
 .lg-dash,
@@ -2653,7 +2508,7 @@ const css = `
 
 .lg-dash .tips {
   display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -3001,7 +2856,7 @@ const css = `
   }
 
   .lg-dash .tips {
-    grid-template-columns: repeat(4,minmax(0,1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

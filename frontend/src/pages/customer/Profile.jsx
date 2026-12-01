@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon.jsx";
+import LaundryMark from "../../components/shared/LaundryMark.jsx";
 import { logoutCustomer } from "../../services/authService.js";
 
 /* =====================================================================
@@ -33,7 +34,7 @@ const transactions = [
   { id: "LAU-2026-0142", amount: 240, date: "Aug 28, 2026", dateLong: "August 28, 2026", weight: "8 kg", service: "Wash, Dry & Fold", paid: true, completed: true, total: 240, paidAmount: 240, method: "Cash" },
   { id: "LAU-2026-0135", amount: 250, date: "Aug 20, 2026", dateLong: "August 20, 2026", weight: "5 kg", service: "Wash, Dry & Press", paid: true, completed: true, total: 250, paidAmount: 250, method: "GCash" },
   { id: "LAU-2026-0120", amount: 280, date: "Aug 12, 2026", dateLong: "August 12, 2026", weight: "7 kg", service: "Heavy Laundry", paid: true, completed: true, total: 280, paidAmount: 280, method: "Cash" },
-  { id: "LAU-2026-0108", amount: 280, date: "Aug 5, 2026", dateLong: "August 5, 2026", weight: "4 kg", service: "Comforter & Curtains", paid: true, completed: true, total: 280, paidAmount: 280, method: "Maya" },
+  { id: "LAU-2026-0108", amount: 280, date: "Aug 5, 2026", dateLong: "August 5, 2026", weight: "4 kg", service: "Comforter & Curtains", paid: true, completed: true, total: 280, paidAmount: 280, method: "GCash" },
 ];
 
 const FILTERS = [
@@ -55,44 +56,16 @@ const peso = (n) => `₱${Number(n).toLocaleString("en-PH")}`;
 const initials = (name) =>
   name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
 
-const NavIcon = ({ type, active }) => {
-  const p = {
-    width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
-    strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round",
-  };
-  switch (type) {
-    case "home":
-      return (<svg {...p}><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" /></svg>);
-    case "orders":
-      return (<svg {...p}><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" /><path d="M8 12h8M8 16h8M8 8h4" /></svg>);
-    case "services":
-      return (<svg {...p}><circle cx="12" cy="12" r="9" /><path d="M8 12.5l3 3 5-6" /></svg>);
-    case "alerts":
-      return (<svg {...p}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>);
-    case "profile":
-      return active ? (
-        <svg {...p} fill="currentColor"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7z" /></svg>
-      ) : (
-        <svg {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>
-      );
-    default:
-      return null;
-  }
+const NavIcon = ({ type }) => {
+  const name = type === "alerts" ? "bell" : type === "services" ? "services" : type;
+  return <PictureIcon name={name} size={24} scale={1} />;
 };
 
 const Logo = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="#2fb3c8" strokeWidth="1.8">
-    <rect x="4" y="3" width="16" height="18" rx="3" />
-    <circle cx="12" cy="13" r="4" />
-    <circle cx="8" cy="6.5" r="0.8" fill="#2fb3c8" />
-  </svg>
+  <LaundryMark size={24} color="#2fb3c8" />
 );
 
-const Chevron = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a97a3" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M9 5l7 7-7 7" />
-  </svg>
-);
+const Chevron = () => <PictureIcon name="chevron-right" size={16} scale={1} />;
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -169,12 +142,12 @@ export default function Profile() {
   const goBack = () => (view === "payment" ? setView("history") : setView("profile"));
 
   const menu = [
-    { icon: "📍", title: "Saved Addresses", desc: "Home, work, and other locations", onClick: () => soon("Saved Addresses") },
-    { icon: "💳", title: "Payment History", desc: "View past transactions", onClick: () => { setFilter("all"); setView("history"); } },
-    { icon: "🔔", title: "Notifications", desc: "Order updates, promos, reminders", onClick: () => navigate("/alerts") },
-    { icon: "🔒", title: "Account Security", desc: "Password, two-factor authentication", onClick: () => soon("Account Security") },
-    { icon: "🛟", title: "Help & Support", desc: "FAQs, chat support", onClick: () => soon("Help & Support") },
-    { icon: "📄", title: "Terms & Privacy", desc: "Legal information", onClick: () => soon("Terms & Privacy") },
+    { icon: "map-pin", title: "Saved Addresses", desc: "Home, work, and other locations", onClick: () => soon("Saved Addresses") },
+    { icon: "credit-card", title: "Payment History", desc: "View past transactions", onClick: () => { setFilter("all"); setView("history"); } },
+    { icon: "bell", title: "Notifications", desc: "Order updates, promos, reminders", onClick: () => navigate("/alerts") },
+    { icon: "shield-lock", title: "Account Security", desc: "Password, two-factor authentication", onClick: () => soon("Account Security") },
+    { icon: "circle-help", title: "Help & Support", desc: "FAQs, chat support", onClick: () => soon("Help & Support") },
+    { icon: "file-search", title: "Terms & Privacy", desc: "Legal information", onClick: () => soon("Terms & Privacy") },
   ];
 
   /* ---------- Header text for sub views ---------- */
@@ -203,7 +176,7 @@ export default function Profile() {
                 aria-current={active ? "page" : undefined}
                 onClick={() => navigate(item.path)}
               >
-                <NavIcon type={item.icon} active={active} />
+                <NavIcon type={item.icon} />
                 <span>{item.label}</span>
               </button>
             );
@@ -301,7 +274,7 @@ export default function Profile() {
                       <span style={{ width: `${loyaltyPct}%` }} />
                     </div>
                     <p className="pf-bar-pct">{loyaltyPct}%</p>
-                    {loyaltyCount >= 10 && <p className="pf-reward">🎉 You've earned a FREE 1 kg wash!</p>}
+                    {loyaltyCount >= 10 && <p className="pf-reward"><PictureIcon name="sparkles" size={16} /> You've earned a FREE 1 kg wash!</p>}
                   </section>
                 </div>
 
@@ -309,7 +282,7 @@ export default function Profile() {
                   <section className="pf-card pf-menu" aria-label="Account">
                     {menu.map((m) => (
                       <button type="button" key={m.title} className="pf-menu-row" onClick={m.onClick}>
-                        <span className="pf-menu-icon" aria-hidden="true">{m.icon}</span>
+                        <span className="pf-menu-icon" aria-hidden="true"><PictureIcon name={m.icon} size={20} scale={1} /></span>
                         <span className="pf-menu-text">
                           <span className="pf-menu-title">{m.title}</span>
                           <span className="pf-menu-desc">{m.desc}</span>
@@ -319,7 +292,19 @@ export default function Profile() {
                     ))}
                   </section>
 
-                  <button type="button" className="pf-logout" onClick={logout}>Log Out</button>
+                  {/* Visible Sign Out button */}
+                  <button
+                    type="button"
+                    className="pf-logout"
+                    onClick={logout}
+                    aria-label="Log out of your account"
+                  >
+                    <span className="pf-logout-icon" aria-hidden="true">
+                      <PictureIcon name="logout" size={20} scale={1} />
+                    </span>
+                    <span>Sign Out</span>
+                  </button>
+
                   <p className="pf-version">LaundryGo v1.0.0 · Cebu City, Philippines</p>
                 </div>
               </div>
@@ -356,8 +341,8 @@ export default function Profile() {
                         <span className="pf-tx-date">{t.date}</span>
                         <span className="pf-tx-detail">Final Weight: {t.weight} — {t.service}</span>
                         <span className="pf-tx-badges">
-                          {t.paid ? <span className="pf-badge ok">✓ Paid</span> : <span className="pf-badge warn">Unpaid</span>}
-                          {t.completed && <span className="pf-badge ok">✓ Completed</span>}
+                          {t.paid ? <span className="pf-badge ok"><PictureIcon name="check" size={13} /> Paid</span> : <span className="pf-badge warn">Unpaid</span>}
+                          {t.completed && <span className="pf-badge ok"><PictureIcon name="check" size={13} /> Completed</span>}
                         </span>
                       </button>
                     </li>
@@ -408,7 +393,7 @@ export default function Profile() {
                     <ul className="pf-pay-list">
                       {selected.paidAmount > 0 && (
                         <li>
-                          <span className="pf-pay-icon ok" aria-hidden="true">✓</span>
+                          <span className="pf-pay-icon ok" aria-hidden="true"><PictureIcon name="check" size={18} /></span>
                           <span className="pf-pay-body">
                             <b>{selected.method} Payment</b>
                             <small>{selected.dateLong} • Recorded</small>
@@ -592,13 +577,47 @@ button:focus-visible, input:focus-visible { outline: 2px solid #1c7d90; outline-
 .pf-menu-title { font-size: 14px; font-weight: 800; }
 .pf-menu-desc { font-size: 11.5px; color: #6f7d89; }
 
+/* Sign Out button */
 .pf-logout {
-  width: 100%; height: 46px; border-radius: 23px; cursor: pointer;
-  background: #fff; border: 1.5px solid #f2b8ba; color: #c4262c;
-  font-size: 13px; font-weight: 800; letter-spacing: 0.4px;
-  transition: background 0.2s ease;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  background: #fff;
+  border: 1.5px solid #fecaca;
+  color: #dc2626;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  transition: all 0.2s ease;
 }
-.pf-logout:hover { background: #fff3f3; }
+
+.pf-logout-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fef2f2;
+  border-radius: 10px;
+  color: #dc2626;
+}
+
+.pf-logout:hover {
+  background: #fff1f2;
+  border-color: #fca5a5;
+}
+
+.pf-logout:active {
+  transform: scale(0.98);
+}
+
 .pf-version { text-align: center; font-size: 11px; color: #8a97a3; padding: 2px 0 8px; }
 
 /* Payment history */

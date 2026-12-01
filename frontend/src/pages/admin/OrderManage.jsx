@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import PaymentReferenceCallout from "../../components/shared/PaymentReferenceCallout.jsx";
+import OrderPickupBreakdown from "../../components/shared/OrderPickupBreakdown.jsx";
 import {
   AdminPage,
   EmptyState,
@@ -42,8 +44,9 @@ import { getStaffOrder, updateStaffOrder } from "../../services/staffOrderServic
    ║  correction, weigh, reject and confirm payment    ║
    ╚═══════════════════════════════════════════════════╝ */
 
-export default function OrderManage() {
-  const { id } = useParams();
+export default function OrderManage({ orderId: providedOrderId, isModal = false, onClose }) {
+  const { id: routeOrderId } = useParams();
+  const id = providedOrderId || routeOrderId;
   const localOrder = useStore(() => getOrder(id), [id]);
   const isServerOwner = currentAccount()?.role === "owner" && currentAccount()?.serverAuth;
   const [serverResult, setServerResult] = useState({ id: null, order: null, error: "" });
@@ -51,6 +54,7 @@ export default function OrderManage() {
   const serverOrder = serverResult.id === id ? serverResult.order : null;
   const serverError = serverResult.id === id ? serverResult.error : "";
   const [accepting, setAccepting] = useState(false);
+  const [advancing, setAdvancing] = useState(false);
   const [toastEl, toast] = useToastState();
   const [modal, setModal] = useState(null); // "reject" | "pay" | "editPay"
   const order = isServerOwner ? serverOrder : localOrder;
@@ -58,14 +62,36 @@ export default function OrderManage() {
   useEffect(() => {
     if (!isServerOwner) return undefined;
     let active = true;
-    getStaffOrder(id)
-      .then((result) => {
+    let inFlight = false;
+    const refresh = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const result = await getStaffOrder(id);
         if (active) setServerResult({ id, order: result, error: "" });
-      })
-      .catch((error) => {
-        if (active) setServerResult({ id, order: null, error: error.message || "Order details could not be loaded from the database." });
-      });
-    return () => { active = false; };
+      } catch (error) {
+        if (active) setServerResult(current => current.id === id
+          ? { ...current, error: error.message || "Order details could not be refreshed." }
+          : { id, order: null, error: error.message || "Order details could not be loaded from the database." });
+      } finally {
+        inFlight = false;
+      }
+    };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 5000);
+    window.addEventListener("lg-order-updated", refresh);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("lg-order-updated", refresh);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
   }, [id, isServerOwner]);
 
   async function acceptBooking() {
@@ -77,11 +103,9 @@ export default function OrderManage() {
     setAccepting(true);
     try {
       const result = await updateStaffOrder(id, { acceptIt: true });
-      setServerResult((current) => current.id === id && current.order
-        ? { ...current, order: { ...current.order, status: result.status || "Received", receivedAt: new Date().toISOString() } }
-        : current);
+      const updated = await getStaffOrder(id);
+      setServerResult({ id, order: updated, error: "" });
       toast(result.message || "Booking accepted.");
-      getStaffOrder(id).then((updated) => setServerResult({ id, order: updated, error: "" })).catch(() => {});
     } catch (error) {
       toast(error.message || "Booking could not be accepted.", "error");
     } finally {
@@ -97,10 +121,8 @@ export default function OrderManage() {
         rejectReason: form.reason,
         rejectNote: form.note,
       });
-      setServerResult((current) => current.id === id && current.order
-        ? { ...current, order: { ...current.order, status: REJECTED, rejectReason: form.reason === "Other" ? `Other: ${form.note}` : [form.reason, form.note].filter(Boolean).join(": ") } }
-        : current);
-      getStaffOrder(id).then((updated) => setServerResult({ id, order: updated, error: "" })).catch(() => {});
+      const updated = await getStaffOrder(id);
+      setServerResult({ id, order: updated, error: "" });
       return { ok: true };
     } catch (error) {
       return { ok: false, error: error.message || "Booking could not be rejected." };
@@ -108,22 +130,26 @@ export default function OrderManage() {
   }
 
   if (isServerOwner && serverLoading) {
-    return <AdminPage title="Loading order" subtitle={`Loading order #${id} from the database…`} />;
+    return isModal
+      ? <AdminOrderDialog title={`Loading order #${id}`} onClose={onClose}>Loading order details…</AdminOrderDialog>
+      : <AdminPage title="Loading order" subtitle={`Loading order #${id} from the database…`} />;
   }
 
   if (!order) {
+    const emptyState = (
+      <EmptyState
+        title={"We could not find order #" + id}
+        text={serverError || "It may have been removed, or the link is wrong."}
+        action={
+          <Link to="/admin/orders" className="ad-btn primary small">
+            Back to Order Queue
+          </Link>
+        }
+      />
+    );
+    if (isModal) return <AdminOrderDialog title="Order not found" onClose={onClose}>{emptyState}</AdminOrderDialog>;
     return (
-      <AdminPage title="Order not found">
-        <EmptyState
-          title={"We could not find order #" + id}
-          text={serverError || "It may have been removed, or the link is wrong."}
-          action={
-            <Link to="/admin/orders" className="ad-btn primary small">
-              Back to Order Queue
-            </Link>
-          }
-        />
-      </AdminPage>
+      <AdminPage title="Order not found">{emptyState}</AdminPage>
     );
   }
 
@@ -133,7 +159,7 @@ export default function OrderManage() {
   const isRejected = order.status === REJECTED;
   const isReleased = order.status === "Released";
   const inFlow = FLOW.includes(order.status);
-  const canReturn = inFlow && !isReleased && order.status !== "Received";
+  const canReturn = !isServerOwner && inFlow && !isReleased && order.status !== "Received";
 
   function run(result, message) {
     if (result.ok) toast(message);
@@ -141,66 +167,73 @@ export default function OrderManage() {
     return result;
   }
 
-  return (
-    <AdminPage
-      title={"Order #" + order.id}
-      subtitle={order.customer + " · " + order.service}
-      actions={
-        <Link to="/admin/orders" className="ad-btn ghost">
-          <Icon name="back" /> Order Queue
-        </Link>
+  async function saveWeight(orderId, weightKg) {
+    if (!isServerOwner) return recordWeight(orderId, weightKg);
+    try {
+      await updateStaffOrder(orderId, { weightKg: Number(weightKg) });
+      const updated = await getStaffOrder(orderId);
+      setServerResult({ id: orderId, order: updated, error: "" });
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error.message || "Weight could not be saved." };
+    }
+  }
+
+  async function advanceCurrentOrder() {
+    if (advancing) return;
+    setAdvancing(true);
+    try {
+      if (!isServerOwner) {
+        run(advanceOrder(order.id), "Moved to " + next + ".");
+        return;
       }
-    >
-      {/* Status + steps */}
-      <section className="ad-card">
-        <div className="ad-status-row">
-          <Pill tone={statusTone(order.status)}>{order.status}</Pill>
-          <Pill tone={paymentTone(order.payment.state)}>{paymentLabel(order)}</Pill>
-          <strong className="ad-status-total">{(order.weight ? "" : "~") + peso(order.total)}</strong>
-        </div>
-        <Steps status={order.status} />
+      const result = await updateStaffOrder(id, { advanceIt: true });
+      const updated = await getStaffOrder(id);
+      setServerResult({ id, order: updated, error: "" });
+      toast(result.message || "Order stage advanced.");
+    } catch (error) {
+      toast(error.message || "Order stage could not be advanced.", "error");
+    } finally {
+      setAdvancing(false);
+    }
+  }
+
+  async function confirmServerPayment(form) {
+    try {
+      await updateStaffOrder(id, {
+        confirmPayIt: true,
+        paymentMethod: form.method,
+        paymentAmount: Number(form.amount),
+        paymentRef: form.reference.trim(),
+      });
+      try {
+        const updated = await getStaffOrder(id);
+        setServerResult({ id, order: updated, error: "" });
+      } catch (refreshError) {
+        setServerResult(current => ({ ...current, error: refreshError.message || "Payment was confirmed, but the order could not be refreshed." }));
+      }
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error.message || "Payment could not be confirmed." };
+    }
+  }
+
+  const orderContent = (
+    <>
+      {isServerOwner && serverError && <p className="ad-notice warn" role="alert">{serverError}</p>}
+      <section className="ad-card ad-order-progress">
+        {!isModal && (
+          <div className="ad-status-row">
+            <Pill tone={statusTone(order.status)}>{order.status}</Pill>
+            <Pill tone={paymentTone(order.payment.state)}>{paymentLabel(order)}</Pill>
+            <strong className="ad-status-total">{(order.weight ? "" : "~") + peso(order.total)}</strong>
+          </div>
+        )}
+        <Steps status={order.status} showInactiveFlow={isModal} />
       </section>
 
-      <div className="ad-manage">
-        {/* ---------- Left: details + history ---------- */}
-        <div className="ad-stack">
-          <section className="ad-card">
-            <h2>Order details</h2>
-            <dl className="ad-kv">
-              <Row label="Customer" value={order.customer} />
-              <Row label="Mobile number" value={order.phone} />
-              <Row label="Service" value={order.service} />
-              <Row label="Rate" value={peso(order.pricePerKg) + "/kg"} />
-              <Row label="Estimated weight" value={order.estWeight + " kg"} />
-              <Row label="Final weight" value={order.weight ? order.weight + " kg" : "Not weighed yet"} />
-              <Row label={order.weight ? "Final total" : "Estimated total"} value={peso(order.total)} strong />
-              <Row label="Booked on" value={fmtDateTime(order.createdAt)} />
-              <Row label="Received on" value={fmtDateTime(order.receivedAt)} />
-              <Row label="Released on" value={fmtDateTime(order.releasedAt)} />
-              {isRejected && <Row label="Reject reason" value={order.rejectReason} />}
-            </dl>
-          </section>
-
-          <section className="ad-card">
-            <h2>History</h2>
-            <ol className="ad-timeline">
-              {[...order.history].reverse().map((h, i) => (
-                <li key={h.at + i}>
-                  <span className="ad-dot" />
-                  <div>
-                    <p>{h.text}</p>
-                    <small>
-                      {fmtDateTime(h.at)} · {h.by}
-                    </small>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
-        </div>
-
-        {/* ---------- Right: actions ---------- */}
-        <div className="ad-stack">
+      <div className={`ad-manage ${isModal ? "ad-order-layout" : "ad-order-page-layout"}`}>
+        <div className="ad-stack ad-order-actions">
           {/* Change status */}
           <section className="ad-card">
             <h2>Change status</h2>
@@ -238,8 +271,8 @@ export default function OrderManage() {
                       Verify pickup QR
                     </Link>
                   ) : (
-                    <button type="button" className="ad-btn primary" disabled={!!blocked} onClick={() => run(advanceOrder(order.id), "Moved to " + next + ".")}>
-                      Move to {next}
+                    <button type="button" className="ad-btn primary" disabled={!!blocked || advancing} onClick={advanceCurrentOrder}>
+                      {advancing ? "Advancing…" : isServerOwner ? "Advance to Next Stage" : `Move to ${next}`}
                     </button>
                   )}
                 </div>
@@ -251,7 +284,7 @@ export default function OrderManage() {
           {inFlow && !isReleased && (
             <section className="ad-card">
               <h2>Final weight</h2>
-              <WeightForm key={order.id + ":" + order.weight} order={order} onResult={run} />
+              <WeightForm key={order.id + ":" + order.weight} order={order} onSave={saveWeight} onResult={run} isModal={isModal} />
             </section>
           )}
 
@@ -259,24 +292,53 @@ export default function OrderManage() {
           {(inFlow || isPending) && (
             <section className="ad-card">
               <h2>Payment</h2>
+              {isModal && <p className="ad-section-hint">Review the submitted payment or confirm cash/GCash once the final weight is recorded.</p>}
+              {isModal && (
+                <div className="ad-order-payment-overview">
+                  <div>
+                    <span>Method</span>
+                    <strong>{order.payment.method || "Not recorded"}</strong>
+                  </div>
+                  <div>
+                    <span>Status</span>
+                    <Pill tone={paymentTone(order.payment.state)}>{paymentLabel(order)}</Pill>
+                  </div>
+                  <div>
+                    <span>{order.payment.state === "paid" ? "Paid amount" : "Amount due"}</span>
+                    <strong>{order.payment.state === "paid" ? peso(order.payment.amount) : peso(order.total)}</strong>
+                  </div>
+                </div>
+              )}
+              {isModal && order.payment.method === "GCash" && order.payment.reference && (
+                <PaymentReferenceCallout
+                  reference={order.payment.reference}
+                  senderPhone={order.payment.senderPhone}
+                  note={order.payment.note}
+                />
+              )}
               <dl className="ad-kv">
-                <Row label="Method" value={order.payment.method} />
-                <Row label="Status" value={paymentLabel(order)} />
-                <Row label="Amount" value={order.payment.state === "paid" ? peso(order.payment.amount) : peso(order.total)} />
-                {order.payment.reference && <Row label="Reference" value={order.payment.reference} />}
+                {!isModal && <Row label="Method" value={order.payment.method} />}
+                {!isModal && <Row label="Status" value={<Pill tone={paymentTone(order.payment.state)}>{paymentLabel(order)}</Pill>} />}
+                {!isModal && <Row label="Amount" value={order.payment.state === "paid" ? peso(order.payment.amount) : peso(order.total)} />}
+                {order.payment.reference && !(isModal && order.payment.method === "GCash") && <Row label="Reference" value={order.payment.reference} />}
+                {order.payment.senderPhone && !(isModal && order.payment.method === "GCash" && order.payment.reference) && <Row label="Sender mobile" value={order.payment.senderPhone} />}
+                {order.payment.note && !(isModal && order.payment.method === "GCash" && order.payment.reference) && <Row label="Payment note" value={order.payment.note} />}
+                {order.payment.submittedAt && order.payment.state === "pending" && <Row label="Submitted on" value={fmtDateTime(order.payment.submittedAt)} />}
                 {order.payment.paidAt && <Row label="Paid on" value={fmtDateTime(order.payment.paidAt)} />}
               </dl>
 
               {order.payment.state === "paid" ? (
+                !isServerOwner && (
                 <div className="ad-btn-row">
                   <button type="button" className="ad-btn ghost" onClick={() => setModal("editPay")}>
                     Edit payment
                   </button>
                 </div>
+                )
               ) : order.weight > 0 ? (
                 <div className="ad-btn-row">
                   <button type="button" className="ad-btn primary" onClick={() => setModal("pay")}>
-                    Confirm payment
+                    {isModal && order.payment.state === "pending" && order.payment.method === "GCash" ? "Confirm GCash Payment" : "Confirm payment"}
                   </button>
                 </div>
               ) : (
@@ -285,6 +347,8 @@ export default function OrderManage() {
             </section>
           )}
 
+          {isModal && <OrderPickupBreakdown order={order} />}
+
           {/* Return for correction */}
           {canReturn && (
             <section className="ad-card">
@@ -292,6 +356,102 @@ export default function OrderManage() {
               <p className="ad-text">Found a mistake? Send the order back to an earlier step. The reason is saved in the history.</p>
               <ReturnForm key={order.status} order={order} onResult={run} />
             </section>
+          )}
+        </div>
+
+        <div className="ad-stack ad-order-summary">
+          {isModal ? (
+            <>
+              <section className="ad-card ad-order-summary-card">
+                <h2>Order &amp; Pricing Summary</h2>
+                <dl className="ad-kv">
+                  <Row label="Service" value={order.service} />
+                  <Row label="Order type" value={order.source === "walk_in" ? "Walk-in" : "Booking"} />
+                  <Row label="Rate" value={peso(order.pricePerKg) + "/kg"} />
+                  <div className="ad-kv-row ad-order-addon-row">
+                    <dt>Add-ons</dt>
+                    <dd className="ad-order-addon-list">
+                      {order.addOns?.length ? order.addOns.map((addOn, index) => (
+                        <span className="ad-order-addon" key={`${addOn.name}-${index}`}>
+                          {addOn.price == null ? addOn.name : `${addOn.name} (${peso(addOn.price)})`}
+                        </span>
+                      )) : <span className="ad-order-addon-empty">None</span>}
+                    </dd>
+                  </div>
+                  <Row label="Estimated weight" value={order.estWeight + " kg"} />
+                  <Row label="Final weight" value={order.weight ? order.weight + " kg" : "Not weighed yet"} />
+                  <div className="ad-kv-row ad-order-total-row">
+                    <dt>{order.weight ? "Final total" : "Estimated total"}</dt>
+                    <dd>{peso(order.total)}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section className="ad-card ad-order-summary-card">
+                <h2>Customer &amp; Timeline Info</h2>
+                <dl className="ad-kv">
+                  <Row icon="user" label="Customer" value={order.customer} />
+                  <Row icon="phone" label="Mobile number" value={order.phone} />
+                  <Row icon="calendar" label="Booked on" value={fmtDateTime(order.createdAt)} />
+                  <Row icon="clock" label="Received on" value={fmtDateTime(order.receivedAt)} />
+                  <Row icon="clock" label="Released on" value={fmtDateTime(order.releasedAt)} />
+                  <Row icon="file-search" label="Special instructions" value={order.notes} />
+                  {isRejected && <Row icon="alert-circle" label="Reject reason" value={order.rejectReason} />}
+                </dl>
+              </section>
+
+              <section className="ad-card ad-order-summary-card">
+                <h2>Activity</h2>
+                <ol className="ad-timeline ad-order-activity-list">
+                  {[...order.history].reverse().map((h, i) => (
+                    <li key={h.at + i}>
+                      <span className="ad-dot" />
+                      <div>
+                        <p>{h.text}</p>
+                        <small>{fmtDateTime(h.at)} · {h.by}</small>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </>
+          ) : (
+            <>
+              <section className="ad-card">
+                <h2>Order details</h2>
+                <dl className="ad-kv">
+                  <Row label="Customer" value={order.customer} />
+                  <Row label="Mobile number" value={order.phone} />
+                  <Row label="Service" value={order.service} />
+                  <Row label="Order type" value={order.source === "walk_in" ? "Walk-in" : "Booking"} />
+                  <Row label="Rate" value={peso(order.pricePerKg) + "/kg"} />
+                  <Row label="Add-ons" value={order.addOns?.length ? order.addOns.map(addOn => addOn.price == null ? addOn.name : `${addOn.name} (${peso(addOn.price)})`).join(", ") : "None"} />
+                  <Row label="Estimated weight" value={order.estWeight + " kg"} />
+                  <Row label="Final weight" value={order.weight ? order.weight + " kg" : "Not weighed yet"} />
+                  <Row label={order.weight ? "Final total" : "Estimated total"} value={peso(order.total)} strong />
+                  <Row label="Booked on" value={fmtDateTime(order.createdAt)} />
+                  <Row label="Special instructions" value={order.notes} />
+                  <Row label="Received on" value={fmtDateTime(order.receivedAt)} />
+                  <Row label="Released on" value={fmtDateTime(order.releasedAt)} />
+                  {isRejected && <Row label="Reject reason" value={order.rejectReason} />}
+                </dl>
+              </section>
+
+              <section className="ad-card">
+                <h2>History</h2>
+                <ol className="ad-timeline">
+                  {[...order.history].reverse().map((h, i) => (
+                    <li key={h.at + i}>
+                      <span className="ad-dot" />
+                      <div>
+                        <p>{h.text}</p>
+                        <small>{fmtDateTime(h.at)} · {h.by}</small>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </>
           )}
         </div>
       </div>
@@ -312,6 +472,7 @@ export default function OrderManage() {
         <PaymentModal
           order={order}
           mode={modal === "pay" ? "confirm" : "edit"}
+          onConfirm={isServerOwner ? confirmServerPayment : undefined}
           onClose={() => setModal(null)}
           onDone={(message) => {
             setModal(null);
@@ -321,63 +482,144 @@ export default function OrderManage() {
       )}
 
       {toastEl}
+    </>
+  );
+  if (isModal) {
+    return (
+      <AdminOrderDialog
+        title={`Order #${order.id}`}
+        subtitle={`${order.customer} · ${order.service}`}
+        badges={
+          <>
+            <Pill tone={statusTone(order.status)}>{order.status}</Pill>
+            <Pill tone={paymentTone(order.payment.state)}>{paymentLabel(order)}</Pill>
+            <Pill tone="gray">{order.weight ? `${order.weight} kg final` : `~${order.estWeight} kg estimated`}</Pill>
+          </>
+        }
+        total={(order.weight ? "" : "~") + "₱" + Number(order.total || 0).toFixed(2)}
+        onClose={onClose}
+        suspendEscape={Boolean(modal)}
+      >
+        {orderContent}
+      </AdminOrderDialog>
+    );
+  }
+  return (
+    <AdminPage
+      title={"Order #" + order.id}
+      subtitle={order.customer + " · " + order.service}
+      actions={
+        <Link to="/admin/orders" className="ad-btn ghost">
+          <Icon name="back" /> Order Queue
+        </Link>
+      }
+    >
+      {orderContent}
     </AdminPage>
+  );
+}
+
+function AdminOrderDialog({ title, subtitle, badges, total, onClose, children, suspendEscape = false }) {
+  useEffect(() => {
+    if (suspendEscape) return undefined;
+    const closeOnEscape = event => {
+      if (event.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [onClose, suspendEscape]);
+
+  return (
+    <div className="ad-order-modal-backdrop" role="presentation" onMouseDown={event => event.target === event.currentTarget && onClose?.()}>
+      <section className="ad-order-modal" role="dialog" aria-modal="true" aria-labelledby="ad-order-modal-title">
+        <header className="ad-order-modal-header">
+          <div className="ad-order-modal-heading">
+            <div className="ad-order-modal-copy">
+              <span className="ad-order-modal-eyebrow">ORDER DETAILS</span>
+              <h2 id="ad-order-modal-title">{title}</h2>
+              {subtitle && <p>{subtitle}</p>}
+            </div>
+            {badges && <div className="ad-order-modal-badges">{badges}</div>}
+          </div>
+          <div className="ad-order-modal-actions">
+            {total && <strong className="ad-order-modal-total">{total}</strong>}
+            <button type="button" className="ad-order-modal-close" onClick={onClose} aria-label="Close order details"><Icon name="x" size={18} /></button>
+          </div>
+        </header>
+        <div className="ad-order-modal-content">{children}</div>
+      </section>
+    </div>
   );
 }
 
 /* ---------- Small JSX pieces ---------- */
 
-function Row({ label, value, strong }) {
+function Row({ label, value, strong, icon }) {
   return (
     <div className="ad-kv-row">
-      <dt>{label}</dt>
+      <dt>{icon && <Icon name={icon} size={14} scale={1} />}{label}</dt>
       <dd className={strong ? "strong" : undefined}>{value || "—"}</dd>
     </div>
   );
 }
 
 // The 8 steps of an order
-function Steps({ status }) {
-  if (status === PENDING) return <p className="ad-hint">Waiting for approval. The steps start after you accept the booking.</p>;
-  if (status === REJECTED) return <p className="ad-hint">This booking was rejected.</p>;
+function Steps({ status, showInactiveFlow = false }) {
+  if (status === PENDING && !showInactiveFlow) return <p className="ad-hint">Waiting for approval. The steps start after you accept the booking.</p>;
+  if (status === REJECTED && !showInactiveFlow) return <p className="ad-hint">This booking was rejected.</p>;
 
   const current = FLOW.indexOf(status);
+  const inactive = status === PENDING || status === REJECTED;
   return (
-    <ol className="ad-steps">
-      {FLOW.map((label, i) => {
-        const state = i < current || status === "Released" ? "done" : i === current ? "current" : "todo";
-        return (
-          <li key={label} className={"ad-step " + state}>
-            <span className="ad-step-dot">{state === "done" && <Icon name="check" size={12} />}</span>
-            <span className="ad-step-label">{label}</span>
-          </li>
-        );
-      })}
-    </ol>
+    <>
+      {status === PENDING && <p className="ad-hint">Waiting for approval. The steps start after you accept the booking.</p>}
+      {status === REJECTED && <p className="ad-hint">This booking was rejected.</p>}
+      <ol className="ad-steps">
+        {FLOW.map((label, i) => {
+          const state = inactive
+            ? "todo"
+            : i < current || status === "Released" ? "done" : i === current ? "current" : "todo";
+          return (
+            <li key={label} className={"ad-step " + state}>
+              <span className="ad-step-dot">{state === "done" && <Icon name="check" size={12} />}</span>
+              <span className="ad-step-label">{label}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }
 
 /* ---------- Record the final weight ---------- */
-function WeightForm({ order, onResult }) {
+function WeightForm({ order, onSave, onResult, isModal = false }) {
   const [value, setValue] = useState(order.weight ? String(order.weight) : "");
   const [touched, setTouched] = useState(false);
   const [serverError, setServerError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const locked = order.payment.state === "paid";
   const error = (touched ? validateWeight(value) : "") || serverError;
   const preview = !validateWeight(value) ? Number(value) * order.pricePerKg : null;
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     setTouched(true);
     setServerError("");
-    if (validateWeight(value)) return;
-    const result = recordWeight(order.id, value);
-    if (!result.ok) {
-      setServerError(result.error || (result.errors && result.errors.weight) || "Could not save the weight.");
-      return;
+    if (saving || validateWeight(value)) return;
+    setSaving(true);
+    try {
+      const result = await onSave(order.id, value);
+      if (!result.ok) {
+        setServerError(result.error || (result.errors && result.errors.weight) || "Could not save the weight.");
+        return;
+      }
+      onResult(result, "Weight saved.");
+    } catch (error) {
+      setServerError(error.message || "Could not save the weight.");
+    } finally {
+      setSaving(false);
     }
-    onResult(result, "Weight saved.");
   }
 
   return (
@@ -385,6 +627,7 @@ function WeightForm({ order, onResult }) {
       <Field
         id="weight"
         label="Weight (kg)"
+        suffix={isModal ? "kg" : undefined}
         hint={preview !== null ? "Final total: " + peso(Math.round(preview * 100) / 100) : "Weigh the laundry and type the kg, for example 4.5"}
         error={error}
         inputMode="decimal"
@@ -400,8 +643,8 @@ function WeightForm({ order, onResult }) {
       />
       {locked && <p className="ad-hint">The payment is already confirmed. To change the weight, undo the payment first.</p>}
       <div className="ad-btn-row">
-        <button type="submit" className="ad-btn ghost" disabled={locked}>
-          Save weight
+        <button type="submit" className="ad-btn ghost" disabled={locked || saving}>
+          {saving ? "Saving…" : "Save weight"}
         </button>
       </div>
     </form>

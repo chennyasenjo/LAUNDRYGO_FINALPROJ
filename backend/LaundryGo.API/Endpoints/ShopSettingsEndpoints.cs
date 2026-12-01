@@ -95,7 +95,7 @@ public static partial class ShopSettingsEndpoints
             settings.LogoUrl,
             settings.CoverUrl,
             settings.GcashNumber,
-            settings.MayaNumber,
+            settings.GcashAccountName,
             settings.ShopNotice,
             settings.AcceptingBookings,
             settings.Schedule,
@@ -212,8 +212,12 @@ public static partial class ShopSettingsEndpoints
             Add("shopNotice", "Shop notice must be 160 characters or fewer.");
         if (settings.GcashNumber is { Length: > 0 } gcash && !PhonePattern().IsMatch(NormalizePhone(gcash)))
             Add("gcashNumber", "Enter a valid GCash number.");
-        if (settings.MayaNumber is { Length: > 0 } maya && !PhonePattern().IsMatch(NormalizePhone(maya)))
-            Add("mayaNumber", "Enter a valid Maya number.");
+        if (!string.IsNullOrWhiteSpace(settings.GcashNumber) && string.IsNullOrWhiteSpace(settings.GcashAccountName))
+            Add("gcashAccountName", "Enter the GCash account name.");
+        if (settings.GcashAccountName?.Length > 120)
+            Add("gcashAccountName", "GCash account name must be 120 characters or fewer.");
+        if (string.IsNullOrWhiteSpace(settings.GcashNumber) && !string.IsNullOrWhiteSpace(settings.GcashAccountName))
+            Add("gcashNumber", "Enter a GCash number for this account name.");
 
         if (settings.BookingRules.OrdersPerDay is <= 0)
             Add("bookingRules.ordersPerDay", "Orders per day must be greater than 0.");
@@ -307,7 +311,7 @@ public static partial class ShopSettingsEndpoints
         LogoUrl = settings.LogoUrl?.Trim(),
         CoverUrl = settings.CoverUrl?.Trim(),
         GcashNumber = string.IsNullOrWhiteSpace(settings.GcashNumber) ? null : NormalizePhone(settings.GcashNumber),
-        MayaNumber = string.IsNullOrWhiteSpace(settings.MayaNumber) ? null : NormalizePhone(settings.MayaNumber),
+        GcashAccountName = string.IsNullOrWhiteSpace(settings.GcashAccountName) ? null : settings.GcashAccountName.Trim(),
         ShopNotice = settings.ShopNotice?.Trim(),
         Schedule = settings.Schedule.Select(day => day with
         {

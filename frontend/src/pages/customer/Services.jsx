@@ -1,4 +1,6 @@
 import { useNavigate, useLocation } from "react-router-dom";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon.jsx";
+import LaundryMark from "../../components/shared/LaundryMark.jsx";
 
 /* =====================================================================
    Services.jsx  –  LaundryGo "Our Services" screen
@@ -7,50 +9,44 @@ import { useNavigate, useLocation } from "react-router-dom";
 
    Route:  <Route path="/services" element={<Services />} />
 
-   Photos: set `image` on each service to a URL or an imported file,
-   e.g. image: "/images/wash-fold.jpg". Without one, a colored
-   placeholder with the emoji is shown.
+   Service imagery uses consistent vector icons.
    ===================================================================== */
 
 const services = [
   {
     id: "wash-dry-fold",
-    emoji: "✨",
+    icon: "sparkles",
     name: "Wash, Dry & Fold",
     price: 30,
     desc: "Everyday clothes washed, dried, and neatly folded.",
     eta: "Est. 24 hours",
-    image: "/images/service-wash-fold.jpg",
     tint: "linear-gradient(135deg, #f9c5d1, #8fb8e8)",
   },
   {
     id: "wash-dry-press",
-    emoji: "👔",
+    icon: "shirt",
     name: "Wash, Dry & Press",
     price: 50,
     desc: "Clothes washed, dried, and pressed for a ready-to-wear finish.",
     eta: "Est. 24–48 hours",
-    image: "/images/service-wash-press.jpg",
     tint: "linear-gradient(135deg, #a9b8d6, #5f7fb0)",
   },
   {
     id: "heavy-laundry",
-    emoji: "🛏️",
+    icon: "waves",
     name: "Heavy Laundry",
     price: 40,
     desc: "For bedsheets, towels, tablecloths, and other heavier household laundry.",
     eta: "Est. 24–48 hours",
-    image: "/images/service-heavy-laundry.jpg",
     tint: "linear-gradient(135deg, #9aa5ae, #4b5963)",
   },
   {
     id: "comforter-curtains",
-    emoji: "",
+    icon: "package",
     name: "Comforter & Curtains",
     price: 70,
     desc: "Special care for bulky bedding and curtains.",
     eta: "",
-    image: "/images/service-comforters-curtains.jpg",
     tint: "linear-gradient(135deg, #8cc7d9, #3f8fb0)",
   },
 ];
@@ -63,70 +59,13 @@ const navItems = [
   { label: "Profile", icon: "profile", path: "/profile" },
 ];
 
-const NavIcon = ({ type, active }) => {
-  const p = {
-    width: 24,
-    height: 24,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-  };
-  switch (type) {
-    case "home":
-      return (
-        <svg {...p}>
-          <path d="M3 11l9-8 9 8" />
-          <path d="M5 10v10h14V10" />
-          <path d="M10 20v-6h4v6" />
-        </svg>
-      );
-    case "orders":
-      return (
-        <svg {...p}>
-          <path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" />
-          <path d="M8 12h8M8 16h8M8 8h4" />
-        </svg>
-      );
-    case "services":
-      return active ? (
-        <svg {...p} stroke="none">
-          <circle cx="12" cy="12" r="10" fill="currentColor" />
-          <path d="M7.5 12.5l3 3 6-6.5" stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      ) : (
-        <svg {...p}>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M8 12.5l3 3 5-6" />
-        </svg>
-      );
-    case "alerts":
-      return (
-        <svg {...p}>
-          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-        </svg>
-      );
-    case "profile":
-      return (
-        <svg {...p}>
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
-        </svg>
-      );
-    default:
-      return null;
-  }
+const NavIcon = ({ type }) => {
+  const name = type === "alerts" ? "bell" : type === "services" ? "services" : type;
+  return <PictureIcon name={name} size={24} scale={1} />;
 };
 
 const Logo = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="#2fb3c8" strokeWidth="1.8">
-    <rect x="4" y="3" width="16" height="18" rx="3" />
-    <circle cx="12" cy="13" r="4" />
-    <circle cx="8" cy="6.5" r="0.8" fill="#2fb3c8" />
-  </svg>
+  <LaundryMark size={24} color="#2fb3c8" />
 );
 
 export default function Services() {
@@ -154,7 +93,7 @@ export default function Services() {
                 aria-current={active ? "page" : undefined}
                 onClick={() => navigate(item.path)}
               >
-                <NavIcon type={item.icon} active={active} />
+                <NavIcon type={item.icon} />
                 <span>{item.label}</span>
               </button>
             );
@@ -172,10 +111,7 @@ export default function Services() {
                 </div>
                 <div className="sv-header-actions">
                   <button type="button" className="sv-bell" aria-label="Notifications" onClick={() => navigate("/alerts")}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff">
-                      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9z" />
-                      <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-                    </svg>
+                    <PictureIcon name="bell" size={16} scale={1} />
                   </button>
                   <button type="button" className="sv-avatar" aria-label="Profile" onClick={() => navigate("/profile")}>MS</button>
                 </div>
@@ -208,21 +144,12 @@ export default function Services() {
                     role="img"
                     aria-label={s.name}
                   >
-                    {s.image && (
-                      <img
-                        className="sv-photo-image"
-                        src={s.image}
-                        alt=""
-                        onError={(event) => { event.currentTarget.hidden = true; }}
-                      />
-                    )}
-                    <span className="sv-photo-emoji">{s.emoji || "🧺"}</span>
+                    <PictureIcon name={s.icon} size={34} />
                   </div>
 
                   <div className="sv-body">
                     <div className="sv-body-top">
                       <h3 className="sv-name">
-                        {s.emoji && <span aria-hidden="true">{s.emoji} </span>}
                         {s.name}
                       </h3>
                       <p className="sv-price">
@@ -230,7 +157,7 @@ export default function Services() {
                       </p>
                     </div>
                     <p className="sv-desc">{s.desc}</p>
-                    {s.eta && <p className="sv-eta">⏱ {s.eta}</p>}
+                    {s.eta && <p className="sv-eta"><PictureIcon name="clock" size={14} /> {s.eta}</p>}
                   </div>
                 </article>
               ))}
@@ -342,43 +269,60 @@ button:focus-visible { outline: 2px solid #1c7d90; outline-offset: 2px; }
 
 .sv-card {
   display: flex;
+  align-items: stretch;
   background: #fff;
+  border: 1px solid #d5eef1;
   border-radius: 18px;
   overflow: hidden;
-  min-height: 112px;
+  min-height: 120px;
   box-shadow: 0 4px 16px rgba(20, 50, 70, 0.09);
   transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .sv-photo {
   position: relative;
-  width: 36%; max-width: 150px; flex-shrink: 0;
+  width: 34%; max-width: 140px; flex-shrink: 0;
   overflow: hidden;
   display: flex; align-items: center; justify-content: center;
 }
 .sv-photo-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.sv-photo-emoji { font-size: 34px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25)); }
+.sv-photo-emoji { font-size: 32px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25)); }
 
 .sv-body {
-  flex: 1; min-width: 0;
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 14px 14px 12px;
-  display: flex; flex-direction: column; gap: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .sv-body-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.sv-name { font-size: 15px; font-weight: 800; line-height: 1.25; }
+.sv-name { font-size: 15px; font-weight: 800; line-height: 1.25; color: #0f2a33; }
 .sv-price {
   font-size: 18px; font-weight: 800; color: #1c8ea4;
-  white-space: nowrap; line-height: 1.1;
+  white-space: nowrap; line-height: 1.1; flex-shrink: 0;
 }
 .sv-price span { font-size: 11px; font-weight: 600; color: #6f7d89; margin-left: 1px; }
-.sv-desc { font-size: 12.5px; line-height: 1.45; color: #6f7d89; }
-.sv-eta { font-size: 11px; color: #5f6e7a; margin-top: auto; }
+
+article.sv-card .sv-body p.sv-desc {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+  color: #334155 !important;
+  overflow-wrap: break-word !important;
+  word-break: break-word !important;
+  max-height: none !important;
+}
+
+.sv-eta { font-size: 11px; font-weight: 600; color: #0e7c87; margin-top: auto; }
 
 /* CTA */
 .sv-cta-wrap { padding: 18px 0 8px; display: flex; justify-content: center; }
 .sv-cta {
   width: 100%; max-width: 360px; height: 46px;
-  border: none; border-radius: 23px;
+  border: none; border-radius: 12px;
   background: linear-gradient(160deg, #3bb9cc, #2a9fb5);
   color: #fff; font-size: 13px; font-weight: 800; letter-spacing: 0.8px;
   cursor: pointer;

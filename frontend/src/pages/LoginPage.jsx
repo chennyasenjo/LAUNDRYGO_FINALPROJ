@@ -9,6 +9,7 @@ import {
   requestPasswordReset,
 } from "../services/authService.js";
 import { loginAdmin } from "../services/adminService.js";
+import LaundryMark from "../components/shared/LaundryMark.jsx";
 
 /* =========================================================
    LAUNDRYGO — PROFESSIONAL UNIFIED LOGIN
@@ -346,8 +347,15 @@ export default function LoginPage({ onLogin }) {
 
           {user ? (
             <div className="lg-card welcome">
-              <p className="welcome-name">
+              <p className="welcome-kicker">CUSTOMER ACCOUNT</p>
+
+              <h2 className="welcome-name">
                 Welcome back, <strong>{user.name?.split(" ")[0]}</strong>!
+              </h2>
+
+              <p className="welcome-copy">
+                Your account is ready. Continue to your dashboard to check
+                your laundry orders and updates.
               </p>
 
               {notice && (
@@ -361,7 +369,7 @@ export default function LoginPage({ onLogin }) {
                 className="btn"
                 onClick={() => navigate("/dashboard")}
               >
-                Go to dashboard
+                Go to dashboard <span aria-hidden="true">→</span>
               </button>
 
               <button
@@ -860,33 +868,7 @@ const AppleIcon = () => (
   </svg>
 );
 
-const LogoIcon = () => (
-  <svg
-    width="54"
-    height="54"
-    viewBox="0 0 40 40"
-    fill="none"
-    aria-hidden="true"
-  >
-    <defs>
-      <linearGradient id="lgLg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#4fc7da" />
-        <stop offset="1" stopColor="#1b8a9f" />
-      </linearGradient>
-    </defs>
-
-    <circle cx="20" cy="20" r="16" stroke="url(#lgLg)" strokeWidth="2.6" />
-    <circle cx="20" cy="20" r="9" stroke="url(#lgLg)" strokeWidth="2.6" />
-    <path
-      d="M13.5 21c2-2.4 4 2.4 6.5 0s4.5-2.4 6.5 0"
-      stroke="url(#lgLg)"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-    <circle cx="12" cy="9.5" r="1.2" fill="#1b8a9f" />
-    <circle cx="16" cy="9.5" r="1.2" fill="#1b8a9f" />
-  </svg>
-);
+const LogoIcon = () => <LaundryMark size={54} color="#1b8a9f" />;
 
 /* =========================================================
    CSS — FULL SCREEN / COMPACT PROFESSIONAL LAYOUT
@@ -1061,16 +1043,73 @@ const css = `
   margin: 0 auto 10px;
   display: grid;
   place-items: center;
-  border: 1px solid #d8f0f4;
-  border-radius: 19px;
-  background: #effafd;
-  box-shadow: 0 8px 22px rgba(27, 138, 159, .10);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   transition: .25s ease;
 }
 
 .lg-logo-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 12px 25px rgba(27, 138, 159, .16);
+}
+
+.lg-card.welcome {
+  width: min(100%, 520px);
+  margin: 18px 0 0;
+  padding: clamp(26px, 4vw, 40px);
+  border: 1px solid #e0edef;
+  border-radius: 26px;
+  background: linear-gradient(145deg, #fff, #f5fbfb);
+  box-shadow: 0 20px 46px rgba(20, 72, 81, .12);
+}
+
+.welcome-kicker {
+  color: #278b99;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .14em;
+}
+
+.welcome-name {
+  margin: 16px 0 0;
+  color: #14294c;
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 850;
+  letter-spacing: -.045em;
+  line-height: 1.15;
+}
+
+.welcome-copy {
+  max-width: 430px;
+  margin: 13px 0 0;
+  color: #71839d;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.lg-card.welcome .notice {
+  width: 100%;
+  margin: 16px 0 0;
+}
+
+.lg-card.welcome > .btn {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 24px 0 0;
+  border-radius: 14px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.lg-card.welcome > .btn-ghost {
+  min-height: 48px;
+  margin: 10px 0 0;
+  border-radius: 14px;
 }
 
 /* HEADINGS */
@@ -1627,7 +1666,7 @@ const css = `
     width: 58px;
     height: 58px;
     margin-bottom: 9px;
-    border-radius: 15px;
+    border-radius: 50%;
   }
 
   .lg-logo-card svg {

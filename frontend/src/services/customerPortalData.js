@@ -29,9 +29,6 @@ export function getAvailablePaymentMethods(settings) {
     ...(settings?.gcashNumber?.trim()
       ? [{ id: "GCash", label: "GCash", icon: "phone" }]
       : []),
-    ...(settings?.mayaNumber?.trim()
-      ? [{ id: "Maya", label: "Maya", icon: "wallet" }]
-      : []),
   ];
 }
 

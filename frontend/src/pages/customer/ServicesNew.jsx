@@ -1,11 +1,13 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
+import { getServicePicture } from "../admin/AdminUI.jsx";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
-import { getServices, peso } from "../../services/adminService.js";
-import { useStore } from "../admin/AdminUI.jsx";
+import { peso } from "../../services/adminService.js";
+import useCustomerCatalog from "../../hooks/useCustomerCatalog.js";
+import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
 import "./ServicesNew.css";
 
 const ICON_MAP = {
@@ -22,16 +24,6 @@ const PROCESS_STEPS = [
   { label: "Pick up or delivery", icon: "package" },
 ];
 
-function defaultServicePhoto(service) {
-  const name = service.name.toLowerCase();
-  if (name.includes("comforter") || name.includes("curtain")) {
-    return "/images/service-comforters-curtains.jpg";
-  }
-  if (name.includes("heavy")) return "/images/service-heavy-laundry.jpg";
-  if (name.includes("press")) return "/images/service-wash-press.jpg";
-  return "/images/service-wash-fold.jpg";
-}
-
 function defaultServiceIcon(service) {
   const name = service.name.toLowerCase();
   if (name.includes("comforter") || name.includes("curtain")) return "blanket";
@@ -41,9 +33,6 @@ function defaultServiceIcon(service) {
 }
 
 function ServiceCard({ service, index, navigate }) {
-  const [imageFailed, setImageFailed] = useState(false);
-  const fallbackImage = defaultServicePhoto(service);
-
   return (
     <motion.article
       className="service-card"
@@ -52,29 +41,16 @@ function ServiceCard({ service, index, navigate }) {
       transition={{ duration: 0.25, delay: index * 0.06 }}
     >
       <div className="service-card__media">
-        {imageFailed ? (
-          <div
-            className="service-card__image-fallback"
-            role="img"
-            aria-label={`${service.name} photo placeholder`}
-          >
-            <PictureIcon name={service.icon} size={48} />
-          </div>
-        ) : (
+        <div className="service-card__image-fallback" aria-hidden="true">
+          <PictureIcon name={service.icon} size={48} />
+        </div>
+        {service.photo && (
           <img
             className="service-card__image"
-            src={service.image}
-            alt={service.imageAlt}
+            src={service.photo}
+            alt=""
             loading="lazy"
-            decoding="async"
-            onError={(event) => {
-              if (!event.currentTarget.dataset.fallbackApplied && service.image !== fallbackImage) {
-                event.currentTarget.dataset.fallbackApplied = "true";
-                event.currentTarget.src = fallbackImage;
-                return;
-              }
-              setImageFailed(true);
-            }}
+            onError={(event) => event.currentTarget.remove()}
           />
         )}
 
@@ -131,31 +107,50 @@ function ServiceCard({ service, index, navigate }) {
 
 export default function ServicesNew() {
   const navigate = useNavigate();
-  const serviceRecords = useStore(getServices);
-  const services = useMemo(() => serviceRecords.filter(service => service.active).map(service => {
-    const icon = defaultServiceIcon(service);
-    return {
+  const {
+    services: serviceRecords,
+    loading: catalogLoading,
+    error: catalogError,
+  } = useCustomerCatalog();
+  const { settings: shopSettings } = usePublicShopSettings();
+  const minimumWeight = Number(shopSettings?.bookingRules?.minimumOrderKg || 0.5);
+  const services = useMemo(() => serviceRecords.map(service => {
+    const record = {
       ...service,
+      id: service.code,
+      pricePerKg: Number(service.pricePerKg),
+      est: service.turnaroundHours ? `${service.turnaroundHours} hours` : "",
+    };
+    const icon = defaultServiceIcon(record);
+    const photo = service.photo || getServicePicture(service.name).photo;
+    return {
+      ...record,
       icon,
+      photo,
       price: service.pricePerKg,
       priceLabel: `${peso(service.pricePerKg)}/kg`,
-      minWeight: 0.5,
-      turnaround: service.est || "Turnaround varies",
+      minWeight: minimumWeight,
+      turnaround: record.est || "Turnaround varies",
       included: [service.description].filter(Boolean),
-      image: service.photo || defaultServicePhoto(service),
-      imageAlt: `${service.name} service`,
     };
-  }), [serviceRecords]);
+  }), [minimumWeight, serviceRecords]);
 
   return (
     <CustomerLayout>
       <div className="services-page">
         <CustomerPageHeader
           title="Our services"
-          subtitle="Clear pricing for every kind of laundry"
+          subtitle={[
+            "Clear pricing for every kind of laundry",
+            shopSettings?.address || shopSettings?.location,
+          ].filter(Boolean).join(" · ")}
         />
 
         <main className="services-page__content">
+          {catalogError && <p className="services-catalog-error" role="alert">{catalogError}</p>}
+          {catalogLoading && services.length === 0 && (
+            <p className="services-catalog-loading" role="status">Loading available services…</p>
+          )}
           <section className="services-grid" aria-label="Laundry services">
             {services.map((service, index) => (
               <ServiceCard

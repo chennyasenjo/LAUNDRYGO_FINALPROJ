@@ -51,7 +51,7 @@
 
   /* Status accents: solid / bg / text */
   --pending:        #F59E0B;  --pending-bg: #FEF0D0;  --pending-text: #92400E;
-  --ready:          #8B5CF6;  --ready-bg:   #EDE7FE;  --ready-text:   #5B21B6;
+  --ready:          #16797E;  --ready-bg:   #CCFBF1;  --ready-text:   #115E59;
   --success:        #10B981;  --success-bg: #D1FAE5;  --success-text: #065F46;
   --info:           #0EA5E9;  --info-bg:    #E0F2FE;  --info-text:    #075985;
   --danger:         #EF4444;  --danger-bg:  #FEE2E2;  --danger-text:  #991B1B;
@@ -75,6 +75,23 @@
   /* Card shadow (soft, layered) */
   --card-shadow: 0 1px 2px rgba(14, 79, 107, 0.06), 0 4px 12px rgba(14, 79, 107, 0.04);
   --card-shadow-hover: 0 2px 4px rgba(14, 79, 107, 0.08), 0 8px 20px rgba(14, 79, 107, 0.08);
+}
+
+.ad {
+  --primary: #16797E;
+  --primary-hover: #13666B;
+  --primary-deep: #16383A;
+  --primary-tint: #CCFBF1;
+  --primary-40: rgba(204, 251, 241, 0.4);
+  --page-bg: #F8FAFC;
+  --card-border: #E2E8F0;
+  --text-main: #0F172A;
+  --text-muted: #64748B;
+  --ready: #16797E;
+  --ready-bg: #CCFBF1;
+  --ready-text: #115E59;
+  --status-ready-bg: #CCFBF1;
+  --status-ready-fg: #115E59;
 }
 
 /* ---------- 2. Base & page frame ---------- */
@@ -286,12 +303,6 @@
   border-radius: 999px;
   padding: 2px 7px;
 }
-.ad-sidebar-logo > div:first-child {
-  background: var(--primary) !important;
-  border: 0 !important;
-}
-.ad-sidebar-logo > div:first-child svg { stroke: #fff !important; }
-
 .ad-nav-group { margin-bottom: 4px; }
 .ad-nav-label {
   padding: 10px 10px 4px;
@@ -758,7 +769,7 @@
   align-items: center;
   gap: 4px;
 }
-.ad-error::before { content: "⚠"; font-size: 11px; }
+.ad-error::before { content: "!"; font-size: 11px; }
 .ad-hint { margin-top: 6px; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
 .ad-card .ad-field { margin-top: 12px; }
 
@@ -993,6 +1004,7 @@
 .ad-service { display: flex; gap: 16px; align-items: flex-start; }
 .ad-service.is-off { opacity: 0.65; }
 .ad-service-photo {
+  position: relative;
   width: 80px;
   height: 80px;
   flex-shrink: 0;
@@ -1003,7 +1015,8 @@
   place-items: center;
   font-size: 28px;
 }
-.ad-service-photo img { width: 100%; height: 100%; object-fit: cover; }
+.ad-service-photo > .ad-icon { position: absolute; z-index: 0; }
+.ad-service-photo > img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
 .ad-service-body { flex: 1; min-width: 0; }
 .ad-service-top  { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ad-service-top h3 { font-size: 15px; font-weight: 800; }
@@ -2504,7 +2517,7 @@
 }
 .ad-nt-tile.t-booking  { background: #0891B2; }
 .ad-nt-tile.t-payment  { background: #F59E0B; }
-.ad-nt-tile.t-ready    { background: #EDE7FE; }
+.ad-nt-tile.t-ready    { background: #CCFBF1; }
 .ad-nt-tile.t-released { background: #D1FAE5; }
 .ad-nt-tile.t-alert    { background: #FEE2E2; }
 .ad-nt-tile.t-system   { background: #CFF0F7; }
@@ -3777,7 +3790,7 @@
   border-radius: 14px;
   box-shadow: var(--card-shadow);
 }
-.um-stat-purple { border-top: 3px solid #8B5CF6; }
+.um-stat-purple { border-top: 3px solid #16797E; }
 .um-stat-blue   { border-top: 3px solid #0891B2; }
 .um-stat-gray   { border-top: 3px solid #94A3B8; }
 
@@ -3910,7 +3923,7 @@
   border-radius: 999px;
   padding: 2px 8px;
 }
-.um-role-owner { background: #EDE7FE; color: #5B21B6; }
+.um-role-owner { background: #CCFBF1; color: #115E59; }
 .um-role-staff { background: #CFF0F7; color: #0E4F6B; }
 .um-you {
   font-size: 11px; font-weight: 600;
@@ -4353,8 +4366,8 @@
   color: #0E7490;
 }
 .rp-kpi-purple .rp-kpi-tile {
-  background: #EDE7FE;
-  color: #6D28D9;
+  background: #CCFBF1;
+  color: #115E59;
 }
 .rp-kpi-blue .rp-kpi-tile {
   background: #CFF0F7;
@@ -4453,7 +4466,7 @@
   flex: 0 0 72px;
   color: #0891B2;
 }
-.rp-kpi-purple .rp-kpi-spark { color: #8B5CF6; }
+.rp-kpi-purple .rp-kpi-spark { color: #16797E; }
 .rp-kpi-amber .rp-kpi-spark { color: #F59E0B; }
 .rp-kpi-hero .rp-kpi-spark { color: rgba(255,255,255,.82); }
 .rp-kpi-spark polyline {
@@ -4928,7 +4941,7 @@
   font-size: 10.5px; font-weight: 600;
   border-radius: 999px; padding: 1px 7px;
 }
-.al-role-owner { background: #EDE7FE; color: #5B21B6; }
+.al-role-owner { background: #CCFBF1; color: #115E59; }
 .al-role-staff { background: #CFF0F7; color: #0E4F6B; }
 .al-role-admin { background: #E0F2FE; color: #075985; }
 
@@ -5249,7 +5262,6 @@
   margin-bottom: 7px;
 }
 .ss-pay-label.gcash { background: #E0F2FE; color: #075985; }
-.ss-pay-label.maya  { background: #D1FAE5; color: #065F46; }
 
 /* ── Accepting bookings row ────────────────────────────── */
 .ss-bookings-row {
@@ -5393,8 +5405,8 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  background: #F5F3FF;
-  color: #5B21B6;
+  background: #CCFBF1;
+  color: #115E59;
 }
 .ss-pv-promo strong { font-size: 13px; }
 .ss-last-updated {
@@ -5504,7 +5516,6 @@
 }
 .ss-chip.cash  { background: #EEF2F6; color: #334155; }
 .ss-chip.gcash { background: #E0F2FE; color: #075985; }
-.ss-chip.maya  { background: #D1FAE5; color: #065F46; }
 
 /* ── Save bar ──────────────────────────────────────────── */
 .ss-savebar {
@@ -5746,18 +5757,11 @@
   .ss-spin { animation: none !important; }
 }
 
-/* ==========================================================
-   Image icons (.ad-icon) — public/images/icon/
-   ========================================================== */
-
-/* Base: inline-block so it flows like text, contain so images
-   scale without distortion */
+/* Shared Lucide icons */
 .ad-icon {
   display: inline-block;
-  object-fit: contain;
   vertical-align: middle;
-  /* White-background PNGs: blend away the white on light surfaces */
-  mix-blend-mode: multiply;
+  mix-blend-mode: normal;
   flex-shrink: 0;
 }
 
@@ -5767,32 +5771,27 @@
   height: 20px;
 }
 
-/* Icons inside the primary (teal) quick-btn need normal blending
-   so they stay visible. Wrap them in a small white chip to
-   separate them from the teal background. */
 .ad-quick-btn.primary .ad-icon {
   mix-blend-mode: normal;
-  background: #fff;
-  border-radius: 6px;
-  padding: 2px;
-  /* 20px image + 4px padding = 24px chip, stays on one line */
-  box-sizing: content-box;
 }
 
 /* ── ServiceThumb ──────────────────────────────────────── */
 .ad-service-thumb {
-  display: inline-block;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  object-fit: cover;
   border: 1px solid #D5E9F2;
   vertical-align: middle;
   flex-shrink: 0;
-  /* icon PNGs have white bg; multiply removes the white on
-     light surfaces while keeping color on tinted tiles */
-  mix-blend-mode: multiply;
+  overflow: hidden;
+  background: #EAF7F8;
 }
+.ad-service-thumb > .ad-icon { flex: 0 0 auto; }
+.ad-service-thumb > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 /* When the thumb appears next to text, give it a small gap */
 .oq-card-service .ad-service-thumb,
@@ -5931,14 +5930,6 @@
 /* -- Logo area -- */
 .ad-sidebar-logo {
   color: #ffffff !important;
-}
-/* logo tile: replace teal solid with translucent teal */
-.ad-sidebar-logo > div:first-child {
-  background: rgba(8, 145, 178, 0.25) !important;
-  border: 1px solid rgba(8, 145, 178, 0.35) !important;
-}
-.ad-sidebar-logo > div:first-child svg {
-  stroke: #cff0f7 !important;
 }
 /* "Admin" badge ? plain muted subtitle, not a coloured pill */
 .ad-sidebar-logo small {

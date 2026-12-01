@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { QrCode, X } from 'lucide-react';
 import CustomerLayout from '../../components/CustomerLayout.jsx';
-import { getServicePicture } from '../../components/shared/PortalIcon.jsx';
+import { getServicePicture, Icon as PictureIcon } from '../../components/shared/PortalIcon.jsx';
 import { getCurrentCustomer } from '../../services/authService.js';
 import { getMyPickupQr } from '../../services/customerApiService.js';
 import useCustomerOrders from '../../hooks/useCustomerOrders.js';
@@ -26,23 +26,10 @@ const statusClass = status => ({
 
 function OrderServiceImage({ service }) {
   const { icon, photo } = getServicePicture(service);
-  const [imageType, setImageType] = useState(photo ? 'photo' : icon ? 'icon' : 'placeholder');
-
-  if (imageType === 'placeholder') {
-    return (
-      <div className="customer-order-card__image-fallback" role="img" aria-label={`${service} image unavailable`}>
-        Image unavailable
-      </div>
-    );
-  }
-
   return (
-    <div className="customer-order-card__image">
-      <img
-        src={imageType === 'photo' ? photo : icon}
-        alt={imageType === 'photo' ? `${service} service` : `${service} service icon`}
-        onError={() => setImageType(imageType === 'photo' && icon ? 'icon' : 'placeholder')}
-      />
+    <div className="customer-order-card__image" role="img" aria-label={`${service} service`}>
+      <PictureIcon name={icon || 'shirt'} size={28} />
+      {photo && <img src={photo} alt="" loading="lazy" onError={(event) => event.currentTarget.remove()} />}
     </div>
   );
 }
@@ -53,6 +40,7 @@ export default function MyOrdersNew() {
   const [customerError, setCustomerError] = useState('');
   const [activeTab, setActiveTab] = useState('all');
   const [qrOrder, setQrOrder] = useState(null);
+  const [detailOrderId, setDetailOrderId] = useState(null);
   const [qrResult, setQrResult] = useState({ orderId: '', image: '', error: '' });
 
   useEffect(() => {
@@ -67,6 +55,7 @@ export default function MyOrdersNew() {
   const completedOrders = orders.filter(isComplete);
   const shown = activeTab === 'active' ? activeOrders : activeTab === 'completed' ? completedOrders : orders;
   const selectedQrOrder = qrOrder && orders.find(order => order.id === qrOrder.id);
+  const selectedDetailOrder = detailOrderId && orders.find(order => order.id === detailOrderId);
 
   useEffect(() => {
     if (!selectedQrOrder || isComplete(selectedQrOrder)) return undefined;
@@ -112,6 +101,15 @@ export default function MyOrdersNew() {
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [selectedQrOrder]);
 
+  useEffect(() => {
+    if (!selectedDetailOrder) return undefined;
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') setDetailOrderId(null);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [selectedDetailOrder]);
+
   return (
     <CustomerLayout>
       <CustomerPageHeader
@@ -143,7 +141,21 @@ export default function MyOrdersNew() {
               const weight = order.weight ? `${order.weight} kg` : `~${order.estWeight || '—'} kg`;
 
               return (
-                <article className="customer-order-card" key={order.id}>
+                <article
+                  className="customer-order-card"
+                  key={order.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Open order details for ${order.id}`}
+                  onClick={() => setDetailOrderId(order.id)}
+                  onKeyDown={event => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      setDetailOrderId(order.id);
+                    }
+                  }}
+                >
                   <OrderServiceImage key={order.service} service={order.service} />
                   <div className="customer-order-card__body">
                     <div className="customer-order-card__top">
@@ -162,15 +174,21 @@ export default function MyOrdersNew() {
                       <button
                         type="button"
                         className={`customer-order-card__track${isReady ? ' ready' : ''}`}
-                        onClick={() => navigate(`/orders/${encodeURIComponent(order.id)}`)}
+                        onClick={event => {
+                          event.stopPropagation();
+                          navigate(`/orders/${encodeURIComponent(order.id)}`);
+                        }}
                       >
-                        {isReady ? 'READY FOR PICKUP ✓' : order.status === 'Pending Approval' ? 'TRACK BOOKING' : 'TRACK ORDER'}
+                        {isReady ? <><PictureIcon name="package-check" size={14} /> READY FOR PICKUP</> : order.status === 'Pending Approval' ? 'TRACK BOOKING' : 'TRACK ORDER'}
                       </button>
                       {orderIsActive && (
                         <button
                           type="button"
                           className="customer-order-card__qr"
-                          onClick={() => setQrOrder(order)}
+                          onClick={event => {
+                            event.stopPropagation();
+                            setQrOrder(order);
+                          }}
                           aria-label={`Show tracking QR code for order ${order.id}`}
                         >
                           <QrCode size={22} aria-hidden="true" />
@@ -184,6 +202,13 @@ export default function MyOrdersNew() {
             })}
           </div> : <div className="customer-orders-empty"><h2>{activeTab === 'completed' ? 'No completed orders' : activeTab === 'active' ? 'No active orders' : 'No orders yet'}</h2><p>Your bookings will appear here and update automatically.</p><button type="button" onClick={() => navigate('/book')}>Book a service</button></div>}
       </main>
+      {selectedDetailOrder && (
+        <CustomerOrderDetailsModal
+          order={selectedDetailOrder}
+          customer={customer}
+          onClose={() => setDetailOrderId(null)}
+        />
+      )}
       {selectedQrOrder && (
         <div className="customer-qr-backdrop" role="presentation" onClick={() => setQrOrder(null)}>
           <section
@@ -231,5 +256,81 @@ export default function MyOrdersNew() {
         </div>
       )}
     </CustomerLayout>
+  );
+}
+
+function CustomerOrderDetailsModal({ order, customer, onClose }) {
+  const paidAmount = Number(order.payment?.amount || 0);
+  const total = Number(order.total || 0);
+  const balance = Math.max(0, total - paidAmount);
+  const initials = String(customer?.name || 'Customer')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(part => part[0] || '')
+    .join('')
+    .toUpperCase();
+
+  return (
+    <div className="customer-details-backdrop" role="presentation" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+      <section className="customer-details-dialog" role="dialog" aria-modal="true" aria-labelledby="customer-details-title">
+        <header className="customer-details-heading">
+          <div>
+            <p>ORDER DETAILS</p>
+            <h2 id="customer-details-title">#{order.id}</h2>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close order details"><X size={22} aria-hidden="true" /></button>
+        </header>
+
+        <div className="customer-details-status">
+          <span className={`customer-order-card__status ${statusClass(order.status)}`}>{order.status}</span>
+          <time dateTime={order.createdAt}>Created {new Date(order.createdAt).toLocaleString()}</time>
+        </div>
+
+        <div className="customer-details-grid">
+          <section>
+            <h3>Customer</h3>
+            <div className="customer-details-identity">
+              <span>{initials || 'C'}</span>
+              <div><b>{customer?.name || order.customer || 'Customer'}</b><small>{customer?.phone || order.phone || 'No contact number'}</small></div>
+            </div>
+            <dl>
+              <div><dt>Order type</dt><dd>{order.source === 'walk_in' ? 'Walk-in' : 'Booking'}</dd></div>
+              <div><dt>Service</dt><dd>{order.service}</dd></div>
+              <div><dt>Weight</dt><dd>{order.weight ? `${order.weight} kg final` : `~${order.estWeight || '—'} kg estimated`}</dd></div>
+              <div><dt>Bag count</dt><dd>{order.bags ?? '—'}</dd></div>
+            </dl>
+          </section>
+
+          <section>
+            <h3>Pricing & payment</h3>
+            <dl>
+              <div><dt>Rate</dt><dd>₱{Number(order.pricePerKg || 0).toFixed(2)}/kg</dd></div>
+              <div><dt>Add-ons</dt><dd>{order.addOns?.length ? order.addOns.map(addOn => `${addOn.name} (₱${Number(addOn.price || 0).toFixed(2)})`).join(', ') : 'None'}</dd></div>
+              <div><dt>Total</dt><dd>₱{total.toFixed(2)}</dd></div>
+              <div><dt>Payment</dt><dd>{order.payment?.state === 'paid' ? `Paid · ${order.payment.method}` : `Unpaid · ${order.payment?.method || 'Not selected'}`}</dd></div>
+              <div><dt>Balance</dt><dd>₱{balance.toFixed(2)}</dd></div>
+              {order.payment?.paidAt && <div><dt>Paid on</dt><dd>{new Date(order.payment.paidAt).toLocaleString()}</dd></div>}
+            </dl>
+          </section>
+        </div>
+
+        {order.notes && <section className="customer-details-notes"><h3>Special instructions</h3><p>{order.notes}</p></section>}
+
+        <section className="customer-details-history">
+          <h3>Order progress</h3>
+          {order.history?.length ? (
+            <ol>
+              {order.history.map((entry, index) => (
+                <li className={entry.status === order.status ? 'is-current' : ''} key={`${entry.at}-${index}`}>
+                  <span aria-hidden="true" />
+                  <div><b>{entry.status || entry.text}</b><p>{entry.text}</p><small>{entry.by || 'LaundryGo'} · {new Date(entry.at).toLocaleString()}</small></div>
+                </li>
+              ))}
+            </ol>
+          ) : <p className="customer-details-empty">Status history will appear here as your order progresses.</p>}
+        </section>
+      </section>
+    </div>
   );
 }

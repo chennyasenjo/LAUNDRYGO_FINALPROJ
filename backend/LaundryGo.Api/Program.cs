@@ -45,7 +45,12 @@ builder.Services.AddHttpClient("customer-assistant", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(25);
 });
+builder.Services.AddHttpClient("customer-alerts", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 builder.Services.AddScoped<IPasswordResetDelivery, PasswordResetDelivery>();
+builder.Services.AddScoped<ICustomerAlertService, CustomerAlertService>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

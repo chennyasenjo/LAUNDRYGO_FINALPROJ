@@ -50,7 +50,7 @@ export default function WalkInBooking({ onClose, onCreate, initialCustomer, serv
   return (
     <div className="st-dialog-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
       <section className="st-dialog" role="dialog" aria-modal="true" aria-labelledby="st-walkin-title">
-        <header className="st-dialog-heading"><div><p className="st-eyebrow">COUNTER ORDER</p><h2 id="st-walkin-title">New walk-in</h2></div><button type="button" className="st-icon-button" onClick={onClose} aria-label="Close">×</button></header>
+        <header className="st-dialog-heading"><div><p className="st-eyebrow">COUNTER ORDER</p><h2 id="st-walkin-title">New walk-in</h2></div><button type="button" className="st-icon-button" onClick={onClose} aria-label="Close"><PictureIcon name="x" size={18} /></button></header>
         <form className="st-form-grid" onSubmit={submit} noValidate>
           <label className="st-field">Customer name
             <input autoComplete="name" value={form.name} onChange={change('name')} onBlur={() => setTouched(state => ({ ...state, name: true }))} />
@@ -69,15 +69,7 @@ export default function WalkInBooking({ onClose, onCreate, initialCustomer, serv
           {service && (
             <div className="st-walkin-service-preview st-field--wide">
               <span className="st-walkin-service-photo" aria-hidden="true">
-                <PictureIcon name="crown" size={20} />
-                {service.photo && (
-                  <img
-                    key={`${service.id}-${service.photo}`}
-                    src={service.photo}
-                    alt=""
-                    onError={(event) => { event.currentTarget.hidden = true; }}
-                  />
-                )}
+                <PictureIcon name="shirt" size={22} />
               </span>
               <span className="st-walkin-service-info">
                 <strong>{service.name}</strong>
@@ -92,7 +84,7 @@ export default function WalkInBooking({ onClose, onCreate, initialCustomer, serv
             {errorFor('weight') && <small className="st-error">{errorFor('weight')}</small>}
           </label>
           <label className="st-field">Preferred payment
-            <select value={form.paymentMethod} onChange={change('paymentMethod')}><option>Cash</option><option>GCash</option><option>Maya</option></select>
+            <select value={form.paymentMethod} onChange={change('paymentMethod')}><option>Cash</option><option>GCash</option></select>
           </label>
           <label className="st-field st-field--wide">Notes
             <textarea maxLength={200} rows={3} value={form.notes} onChange={change('notes')} />

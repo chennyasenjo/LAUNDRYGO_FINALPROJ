@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using LaundryGo.Api.Contracts;
 using LaundryGo.Api.Data;
 using LaundryGo.Api.Models;
@@ -32,6 +33,7 @@ public static class OrderEndpoints
 
         customerOrders.MapPost("", CreateOrderAsync);
         customerOrders.MapGet("/mine", GetMyOrdersAsync);
+        customerOrders.MapPost("/{orderCode}/payments/gcash-reference", SubmitGcashReferenceAsync);
         customerOrders.MapPost("/{orderCode}/pickup-qr", GetOrIssuePickupQrAsync);
         return endpoints;
     }
@@ -74,9 +76,23 @@ public static class OrderEndpoints
         LaundryGoDbContext db,
         CancellationToken cancellationToken)
     {
-        var errors = ValidateOrder(request);
+        var shopSettings = await ShopSettingsEndpoints.ReadSettingsAsync(db, cancellationToken);
+        if (!shopSettings.AcceptingBookings)
+            return Results.Conflict(new { error = "The shop is not currently accepting bookings." });
+
+        var defaultBookingRules = ShopSettingsDefaults.Create().BookingRules;
+        var bookingRules = shopSettings.BookingRules ?? defaultBookingRules;
+        var minimumWeightKg = bookingRules.MinimumOrderKg ?? defaultBookingRules.MinimumOrderKg ?? 0.5m;
+        var maximumWeightKg = bookingRules.MaximumWeightKg ?? defaultBookingRules.MaximumWeightKg ?? 50m;
+        var errors = ValidateOrder(request, minimumWeightKg, maximumWeightKg);
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
+        if (request.PreferredPaymentMethod!.Equals("gcash", StringComparison.OrdinalIgnoreCase))
+        {
+            var settings = await ShopSettingsEndpoints.ReadSettingsAsync(db, cancellationToken);
+            if (string.IsNullOrWhiteSpace(settings.GcashNumber))
+                return Results.Conflict(new { error = "GCash payments are not configured by the shop." });
+        }
 
         if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Results.Unauthorized();
@@ -233,6 +249,13 @@ public static class OrderEndpoints
             .Include(order => order.AddOns).ThenInclude(orderAddOn => orderAddOn.AddOn)
             .Include(order => order.PickupTokens)
             .Include(order => order.StatusHistory).ThenInclude(history => history.ToStatus)
+
+            .Include(order => order.Payments)
+            .AsSplitQuery()
+
+            .Include(order => order.StatusHistory).ThenInclude(history => history.ChangedBy)
+            .Include(order => order.Payments)
+            .AsSplitQuery()
             .OrderByDescending(order => order.CreatedAt)
             .ToListAsync(cancellationToken);
 
@@ -240,7 +263,11 @@ public static class OrderEndpoints
             order,
             order.Status.Name,
             order.StatusHistory.OrderBy(history => history.ChangedAt)
-                .Select(history => new OrderStatusEventResponse(history.ToStatus.Name, history.ChangedAt, history.Reason))
+                .Select(history => new OrderStatusEventResponse(
+                    history.ToStatus.Name,
+                    history.ChangedAt,
+                    history.Reason,
+                    history.ChangedBy?.FullName))
                 .ToArray(),
             decimal.Round(
                 order.PricePerKgSnapshot * order.EstimatedWeightKg + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
@@ -250,6 +277,133 @@ public static class OrderEndpoints
             .ToArray();
 
         return Results.Ok(responses);
+    }
+
+    private static async Task<IResult> SubmitGcashReferenceAsync(
+        string orderCode,
+        SubmitGcashReferenceRequest request,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var reference = request.ReferenceNumber?.Trim();
+        var senderPhone = NormalizeSenderPhone(request.SenderPhone);
+        var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrWhiteSpace(reference) || !Regex.IsMatch(reference, @"^[A-Za-z0-9-]{6,32}$"))
+            errors["referenceNumber"] = ["Enter a valid GCash reference number using 6 to 32 letters, numbers, or dashes."];
+        if (!string.IsNullOrWhiteSpace(request.SenderPhone)
+            && (senderPhone is null || !Regex.IsMatch(senderPhone, @"^[+]?\d{7,16}$")))
+            errors["senderPhone"] = ["Enter a valid sender mobile number."];
+        if (request.Note?.Length > 500)
+            errors["note"] = ["Payment note must be 500 characters or fewer."];
+        if (errors.Count > 0) return Results.ValidationProblem(errors);
+        if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var customerId))
+            return Results.Unauthorized();
+
+        var settings = await ShopSettingsEndpoints.ReadSettingsAsync(db, cancellationToken);
+        if (string.IsNullOrWhiteSpace(settings.GcashNumber))
+            return Results.Conflict(new { error = "GCash payments are not configured by the shop." });
+
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable,
+            cancellationToken);
+        var order = await db.Orders
+            .Include(item => item.Status)
+            .Include(item => item.AddOns)
+            .Include(item => item.Payments)
+            .SingleOrDefaultAsync(item => item.OrderCode == orderCode && item.CustomerUserId == customerId, cancellationToken);
+        if (order is null) return Results.NotFound(new { error = "Order not found." });
+        if (order.PreferredPaymentMethod != "GCash")
+            return Results.Conflict(new { error = "This order is not set to pay by GCash." });
+        if (order.Status.Code != "weighed" || order.ActualWeightKg is null)
+            return Results.Conflict(new { error = "The final laundry weight must be recorded before submitting payment." });
+        if (order.Payments.Any(payment => payment.Status == "confirmed"))
+            return Results.Conflict(new { error = "Payment for this order is already confirmed." });
+
+        var amount = decimal.Round(
+            order.PricePerKgSnapshot * order.ActualWeightKg.Value + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+            2,
+            MidpointRounding.AwayFromZero);
+        var now = DateTimeOffset.UtcNow;
+        var pendingPayment = order.Payments
+            .Where(payment => payment.Method == "GCash" && payment.Status == "pending")
+            .OrderByDescending(payment => payment.CreatedAt)
+            .FirstOrDefault();
+        if (pendingPayment is null)
+        {
+            pendingPayment = new Payment
+            {
+                OrderId = order.OrderId,
+                Amount = amount,
+                Method = "GCash",
+                Status = "pending",
+                Reference = reference,
+                SenderPhone = senderPhone,
+                SubmissionNote = note,
+                CreatedAt = now,
+            };
+            db.Payments.Add(pendingPayment);
+        }
+        else
+        {
+            pendingPayment.Amount = amount;
+            pendingPayment.Reference = reference;
+            pendingPayment.SenderPhone = senderPhone;
+            pendingPayment.SubmissionNote = note;
+            pendingPayment.CreatedAt = now;
+        }
+
+        if (settings.NotifyPayment)
+        {
+            var staffAndOwnerIds = await db.Users.AsNoTracking()
+                .Where(user => user.IsActive && (user.Role.Code == "staff" || user.Role.Code == "owner"))
+                .Select(user => user.UserId)
+                .ToListAsync(cancellationToken);
+            foreach (var userId in staffAndOwnerIds)
+            {
+                db.Notifications.Add(new Notification
+                {
+                    UserId = userId,
+                    OrderId = order.OrderId,
+                    TriggeredByUserId = customerId,
+                    Title = "GCash Payment Submitted",
+                    Message = $"New GCash payment submitted for Order #{order.OrderCode} (Ref: {reference}).",
+                    CreatedAt = now,
+                });
+            }
+        }
+
+        db.Notifications.Add(new Notification
+        {
+            UserId = customerId,
+            OrderId = order.OrderId,
+            TriggeredByUserId = customerId,
+            Title = "GCash Reference Submitted",
+            Message = "GCash reference submitted and awaiting verification.",
+            CreatedAt = now,
+        });
+        db.AuditLogs.Add(new AuditLog
+        {
+            ActorUserId = customerId,
+            ActionCode = "payment.gcash_submitted",
+            EntityType = "Order",
+            EntityId = order.OrderCode,
+            AfterJson = JsonSerializer.Serialize(new { amount, reference, senderPhone }),
+            CreatedAt = now,
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return Results.Ok(new
+        {
+            orderCode = order.OrderCode,
+            method = pendingPayment.Method,
+            status = "pending",
+            amount = pendingPayment.Amount,
+            reference = pendingPayment.Reference,
+            submittedAt = pendingPayment.CreatedAt,
+        });
     }
 
     private static async Task<IResult> GetOrIssuePickupQrAsync(
@@ -329,8 +483,28 @@ public static class OrderEndpoints
         string status,
         IReadOnlyList<OrderStatusEventResponse> history,
         decimal estimatedTotal,
-        string? pickupQrValue) =>
-        new(
+        string? pickupQrValue)
+    {
+
+        var confirmedPayment = order.Payments
+            .Where(payment => payment.Status == "confirmed")
+            .OrderByDescending(payment => payment.ConfirmedAt ?? payment.CreatedAt)
+            .FirstOrDefault();
+        var paidAmount = order.Payments
+            .Where(payment => payment.Status == "confirmed")
+            .Sum(payment => payment.Amount);
+        decimal? finalTotal = order.ActualWeightKg is { } actualWeight
+            ? decimal.Round(
+                order.PricePerKgSnapshot * actualWeight + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+                2,
+                MidpointRounding.AwayFromZero)
+            : null;
+
+        var latestPayment = order.Payments.OrderByDescending(payment => payment.CreatedAt).FirstOrDefault();
+        var paymentStatus = confirmedPayment is not null
+            ? "paid"
+            : latestPayment?.Status == "pending" ? "pending" : "unpaid";
+        return new OrderResponse(
             order.OrderCode,
             order.ServiceNameSnapshot,
             status,
@@ -340,10 +514,29 @@ public static class OrderEndpoints
             order.BagsCount,
             order.PreferredPaymentMethod,
             order.Notes,
-            order.AddOns.Select(addOn => addOn.NameSnapshot).ToArray(),
+            order.AddOns.Select(addOn => new OrderAddOnResponse(addOn.NameSnapshot, addOn.PriceSnapshot)).ToArray(),
             pickupQrValue,
             history,
-            order.CreatedAt);
+            order.CreatedAt,
+            order.ServiceId,
+            order.PricePerKgSnapshot,
+            order.ActualWeightKg,
+            finalTotal,
+            order.EstimatedReadyAt,
+            paymentStatus,
+            paidAmount,
+            confirmedPayment?.ConfirmedAt,
+            confirmedPayment?.Method ?? latestPayment?.Method ?? order.PreferredPaymentMethod,
+            order.UpdatedAt,
+            order.AddOns.Select(addOn => new OrderAddOnResponse(addOn.NameSnapshot, addOn.PriceSnapshot)).ToArray(),
+            order.Source,
+            order.ReleasedAt,
+            latestPayment?.Reference,
+            latestPayment?.Amount,
+            latestPayment?.CreatedAt,
+            latestPayment?.SenderPhone,
+            latestPayment?.SubmissionNote);
+    }
 
     private static string? ActivePickupQrValue(Order order, IDataProtector protector)
     {
@@ -364,15 +557,18 @@ public static class OrderEndpoints
         }
     }
 
-    private static Dictionary<string, string[]> ValidateOrder(CreateOrderRequest request)
+    private static Dictionary<string, string[]> ValidateOrder(
+        CreateOrderRequest request,
+        decimal minimumWeightKg,
+        decimal maximumWeightKg)
     {
         var errors = new Dictionary<string, string[]>();
         void Add(string key, string message) => errors[key] = [message];
 
         if (string.IsNullOrWhiteSpace(request.ServiceCode) || request.ServiceCode.Length > 64)
             Add("serviceCode", "Choose a valid laundry service.");
-        if (request.EstimatedWeightKg < 3 || request.EstimatedWeightKg > 1000)
-            Add("estimatedWeightKg", "Estimated weight must be between 3 and 1000 kg.");
+        if (request.EstimatedWeightKg < minimumWeightKg || request.EstimatedWeightKg > maximumWeightKg)
+            Add("estimatedWeightKg", $"Estimated weight must be between {minimumWeightKg} and {maximumWeightKg} kg.");
         if (request.RequestedAt is null)
             Add("requestedAt", "Choose a drop-off date and time.");
         else if (request.RequestedAt <= DateTimeOffset.UtcNow)
@@ -382,7 +578,7 @@ public static class OrderEndpoints
         if (request.Notes?.Length > 2000)
             Add("notes", "Instructions must be 2000 characters or fewer.");
         if (!IsPaymentMethod(request.PreferredPaymentMethod))
-            Add("preferredPaymentMethod", "Choose Cash, GCash, or Maya.");
+            Add("preferredPaymentMethod", "Choose Cash or GCash.");
         if (request.AddOnCodes?.Count > 20)
             Add("addOnCodes", "Choose no more than 20 add-ons.");
         if (request.AddOnCodes?.Any(string.IsNullOrWhiteSpace) == true)
@@ -393,11 +589,16 @@ public static class OrderEndpoints
 
     private static bool IsPaymentMethod(string? value) =>
         value is not null && (value.Equals("cash", StringComparison.OrdinalIgnoreCase)
-            || value.Equals("gcash", StringComparison.OrdinalIgnoreCase)
-            || value.Equals("maya", StringComparison.OrdinalIgnoreCase));
+            || value.Equals("gcash", StringComparison.OrdinalIgnoreCase));
 
     private static string NormalizePaymentMethod(string value) =>
         value.Equals("cash", StringComparison.OrdinalIgnoreCase) ? "Cash"
-        : value.Equals("gcash", StringComparison.OrdinalIgnoreCase) ? "GCash"
-        : "Maya";
+        : "GCash";
+
+    private static string? NormalizeSenderPhone(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var phone = Regex.Replace(value.Trim(), @"[\s()\-]", "");
+        return phone.StartsWith("+63", StringComparison.Ordinal) ? "0" + phone[3..] : phone;
+    }
 }

@@ -3,91 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
+import useNotificationFeed from "../../hooks/useNotificationFeed.js";
 import "../../styles/notifications.css";
-
-// Sample notification data with proper structure
-const initialNotifications = [
-  {
-    id: 1,
-    type: "booking",
-    title: "Booking Submitted",
-    message: "Your booking #LG-1001 has been submitted and is awaiting owner approval.",
-    createdAt: new Date(Date.now() - 2 * 60 * 1000), // 2 minutes ago
-    isRead: false,
-    actionLabel: "View booking",
-    actionLink: "/orders/LG-1001",
-    orderId: "#LG-1001",
-  },
-  {
-    id: 2,
-    type: "order",
-    title: "Laundry Weighed",
-    message: "Your estimated weight was 6 kg. Our staff measured your laundry at 6.5 kg. Updated total: ₱325.",
-    createdAt: new Date(Date.now() - 5 * 60 * 1000), // 5 minutes ago
-    isRead: false,
-    actionLabel: "View order",
-    actionLink: "/orders/LAU-2026-0158",
-    orderId: "#LAU-2026-0158",
-    amount: "₱325",
-  },
-  {
-    id: 3,
-    type: "order",
-    title: "Laundry Ready for Pickup",
-    message: "Your order #LAU-2026-0158 is ready for pickup at our store.",
-    createdAt: new Date(Date.now() - 25 * 60 * 1000), // 25 minutes ago
-    isRead: false,
-    actionLabel: "View order",
-    actionLink: "/orders/LAU-2026-0158",
-    orderId: "#LAU-2026-0158",
-  },
-  {
-    id: 4,
-    type: "payment",
-    title: "Payment Recorded",
-    message: "Your payment of ₱200 has been recorded for order #LAU-2026-0158.",
-    createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000), // 3 hours ago
-    isRead: true,
-    actionLabel: "View receipt",
-    actionLink: "/payment/LAU-2026-0158",
-    orderId: "#LAU-2026-0158",
-    amount: "₱200",
-  },
-  {
-    id: 5,
-    type: "order",
-    title: "Order Status Updated",
-    message: "Your laundry is currently being dried.",
-    createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000), // 5 hours ago
-    isRead: true,
-    actionLabel: "View order",
-    actionLink: "/orders/LG-2001",
-    orderId: "#LG-2001",
-  },
-  {
-    id: 6,
-    type: "payment",
-    title: "Payment Reminder",
-    message: "Order #LG-2001 has a remaining balance of ₱180. Please pay upon pickup.",
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
-    isRead: true,
-    actionLabel: "View order",
-    actionLink: "/orders/LG-2001",
-    orderId: "#LG-2001",
-    amount: "₱180",
-  },
-  {
-    id: 7,
-    type: "booking",
-    title: "Booking Approved",
-    message: "Your booking #LG-1002 has been approved. We will contact you for pickup scheduling.",
-    createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000), // 4 days ago
-    isRead: true,
-    actionLabel: "View booking",
-    actionLink: "/orders/LG-1002",
-    orderId: "#LG-1002",
-  },
-];
 
 // Group notifications by time period
 const groupNotificationsByDate = (notifications) => {
@@ -126,12 +43,12 @@ const groupNotificationsByDate = (notifications) => {
 
 function needsCustomerAction(notification) {
   const title = notification.title.toLowerCase();
-  return title.includes("payment reminder") || title.includes("ready for pickup");
+  return title.includes("payment reminder") || title.includes("ready for pickup") || title.includes("laundry ready");
 }
 
 function NotificationIcon({ type, size = 19 }) {
-  if (type === "booking") return <PictureIcon name="calendar" size={size} />;
-  if (type === "payment") return <PictureIcon name="wallet" size={size} />;
+  if (type === "booking") return <PictureIcon name="bell" size={size} />;
+  if (type === "payment") return <PictureIcon name="circle-check" size={size} />;
   if (type === "ready") return <PictureIcon name="package" size={size} />;
   if (type === "weighed") return <PictureIcon name="scale" size={size} />;
   if (type === "order") return <PictureIcon name="refresh" size={size} />;
@@ -140,10 +57,10 @@ function NotificationIcon({ type, size = 19 }) {
 
 function notificationTone(type) {
   return {
-    booking: { bg: "#CFF0F7", color: "#0E7490" },
+    booking: { bg: "#FEF3C7", color: "#B7791F" },
     order: { bg: "#CFF0F7", color: "#0E7490" },
-    payment: { bg: "#FED7AA", color: "#EA580C" },
-    ready: { bg: "#D1FAE5", color: "#059669" },
+    payment: { bg: "#E7F7EE", color: "#159447" },
+    ready: { bg: "#E6F3FF", color: "#1687C9" },
     weighed: { bg: "#CFF0F7", color: "#0E7490" },
   }[type] || { bg: "#E0F2FE", color: "#0284C7" };
 }
@@ -159,23 +76,59 @@ function relativeTime(value) {
   return `${Math.floor(hours / 24)}d`;
 }
 
+function notificationListTime(value) {
+  const timestamp = new Date(value).getTime();
+  if (!Number.isFinite(timestamp)) return "";
+  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  if (minutes < 1440) return "Today";
+  const days = Math.floor(minutes / 1440);
+  return days === 1 ? "Yesterday" : `${days} days ago`;
+}
+
 export default function Alerts() {
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const notificationFeed = useNotificationFeed();
   const [activeFilter, setActiveFilter] = useState("all");
   const [selectedId, setSelectedId] = useState(null);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
 
-  const unreadCount = notifications.filter(notification => !notification.isRead).length;
-  const actionCount = notifications.filter(needsCustomerAction).length;
+  const notifications = useMemo(() => notificationFeed.notifications.map(notification => {
+      const title = notification.title || "Order update";
+      const lowerTitle = title.toLowerCase();
+      const type = lowerTitle.includes("booking") ? "booking"
+        : lowerTitle.includes("payment") ? "payment"
+          : lowerTitle.includes("ready") ? "ready" : "order";
+      const orderCode = notification.orderCode || "";
+      return {
+        id: notification.id,
+        type,
+        title,
+        message: notification.message,
+        createdAt: new Date(notification.createdAt),
+        isRead: Boolean(notification.readAt),
+        actionLabel: orderCode ? "View order" : "",
+        actionLink: orderCode ? `/orders/${encodeURIComponent(orderCode)}` : "",
+        orderId: orderCode ? `#${orderCode}` : "",
+        amount: notification.total == null ? "" : `₱${Number(notification.total).toFixed(2)}`,
+      };
+    }), [notificationFeed.notifications]);
+
+  const displayedNotifications = useMemo(
+    () => notificationFeed.loading ? [] : notifications,
+    [notificationFeed.loading, notifications],
+  );
+  const unreadCount = displayedNotifications.filter(notification => !notification.isRead).length;
+  const actionCount = displayedNotifications.filter(needsCustomerAction).length;
 
   const filteredNotifications = useMemo(() => {
-    return notifications.filter(notification => {
+    return displayedNotifications.filter(notification => {
       if (activeFilter === "unread") return !notification.isRead;
       if (activeFilter === "action") return needsCustomerAction(notification);
       return true;
     }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  }, [notifications, activeFilter]);
+  }, [displayedNotifications, activeFilter]);
 
   const groupedNotifications = useMemo(
     () => groupNotificationsByDate(filteredNotifications),
@@ -186,14 +139,23 @@ export default function Alerts() {
     || filteredNotifications[0]
     || null;
 
-  const markAsRead = (id) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
+  const markAsRead = async (id) => {
+    try {
+      await notificationFeed.markRead(id);
+    } catch (error) {
+      setNotificationActionError(error.message || "Notification could not be marked as read.");
+    }
   };
 
-  const markAllAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+  const [notificationActionError, setNotificationActionError] = useState("");
+
+  const markAllAsRead = async () => {
+    try {
+      await notificationFeed.markAllRead();
+      setNotificationActionError("");
+    } catch (error) {
+      setNotificationActionError(error.message || "Notifications could not be marked as read.");
+    }
   };
 
   const handleNotificationClick = (notification) => {
@@ -201,17 +163,29 @@ export default function Alerts() {
     if (!notification.isRead) {
       markAsRead(notification.id);
     }
-    if (window.matchMedia("(max-width: 900px)").matches) setMobileDetailOpen(true);
+    if (
+      window.matchMedia("(max-width: 900px)").matches
+      || document.querySelector(".customer-portal--mobile-frame")
+    ) {
+      setMobileDetailOpen(true);
+    }
   };
 
   return (
-    <CustomerLayout unreadCount={unreadCount}>
+    <CustomerLayout unreadCount={notificationFeed.unreadCount}>
       <>
         <CustomerPageHeader
           title="Notifications"
-          subtitle={`${unreadCount} unread, ${actionCount} need action`}
+          subtitle={`${unreadCount} unread`}
+          unreadCount={unreadCount}
+          showBookNow={false}
         />
       <section className="notif-customer-page">
+        {(notificationFeed.error || notificationActionError) && (
+          <p role="alert" className="notif-error">
+            {notificationActionError || notificationFeed.error}
+          </p>
+        )}
         {unreadCount > 0 && (
           <div className="notif-customer-actions">
             <button type="button" className="notif-mark-all" onClick={markAllAsRead}>
@@ -222,7 +196,7 @@ export default function Alerts() {
 
         <div className="notif-tabs" role="group" aria-label="Filter notifications">
           {[
-            { key: "all", label: "All", count: notifications.length },
+            { key: "all", label: "All", count: displayedNotifications.length },
             { key: "unread", label: "Unread", count: unreadCount },
             { key: "action", label: "Needs action", count: actionCount },
           ].map(tab => (
@@ -246,6 +220,55 @@ export default function Alerts() {
                 <p className="notif-empty-text">No notifications</p>
               </div>
             ) : (
+              <>
+              <div className="notif-mobile-list" role="list" aria-label="Notifications">
+                {filteredNotifications.map((notification) => {
+                  const tone = notificationTone(notification.type);
+                  const needsAction = needsCustomerAction(notification);
+                  const showInlineAction = notification.type === "booking" || notification.type === "weighed";
+                  return (
+                    <article
+                      className={`notif-mobile-card${notification.isRead ? "" : " is-unread"}`}
+                      key={notification.id}
+                      role="listitem"
+                    >
+                      <button
+                        type="button"
+                        className="notif-mobile-card-select"
+                        aria-pressed={selected?.id === notification.id}
+                        onClick={() => handleNotificationClick(notification)}
+                      >
+                        <span className="notif-mobile-card-icon" style={{ background: tone.bg, color: tone.color }}>
+                          <NotificationIcon type={notification.type} />
+                        </span>
+                        <span className="notif-mobile-card-body">
+                          <span className="notif-mobile-card-heading">
+                            <strong>{notification.title}</strong>
+                            <time dateTime={notification.createdAt.toISOString()}>
+                              {notificationListTime(notification.createdAt)}
+                            </time>
+                          </span>
+                          <span className="notif-mobile-card-message">{notification.message}</span>
+                        </span>
+                        {!notification.isRead && <span className="notif-mobile-unread-dot" aria-label="Unread" />}
+                      </button>
+                      {needsAction && <span className="notif-mobile-needs-action">Needs action</span>}
+                      {showInlineAction && notification.actionLink && (
+                        <button
+                          type="button"
+                          className="notif-mobile-card-action"
+                          onClick={() => {
+                            if (!notification.isRead) markAsRead(notification.id);
+                            navigate(notification.actionLink);
+                          }}
+                        >
+                          {notification.actionLabel || "Open order"}
+                        </button>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
               <div className="ptbl-wrap notif-table-wrap" role="region" aria-label="Notifications list" tabIndex={0}>
                 <table className="ptbl-table notif-table">
                   <thead>
@@ -319,6 +342,7 @@ export default function Alerts() {
                   ))}
                 </table>
               </div>
+              </>
             )}
           </div>
 
@@ -370,7 +394,7 @@ function CustomerNotificationDetail({ notification, onMarkRead, onOpen, onClose 
             {notification.isRead ? "Read" : "Unread"}
           </span>
           <button type="button" className="notif-detail-close" aria-label="Close details" onClick={onClose}>
-            <span aria-hidden="true">×</span>
+            <PictureIcon name="x" size={18} />
           </button>
         </div>
       </header>

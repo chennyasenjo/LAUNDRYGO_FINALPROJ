@@ -1,53 +1,56 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
 import useCustomerSession from "../../hooks/useCustomerSession.js";
 import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
+import useCustomerOrders from "../../hooks/useCustomerOrders.js";
+import ProfileLogoutSection from "../../components/profile/LogoutButton.jsx";
 import {
+
   getAvailablePaymentMethods,
   getCustomerOrders,
   getLoyaltyProgress,
   getStatusColors,
 } from "../../services/customerPortalData.js";
-import { getOrders, peso } from "../../services/adminService.js";
+import { peso } from "../../services/adminService.js";
 import { updateCurrentCustomerProfile } from "../../services/authService.js";
-import { useStore } from "../admin/AdminUI.jsx";
 
 const MORE_ITEMS = [
-  { id: "addresses", title: "Saved addresses", icon: "map-pin" },
-  { id: "payment", title: "Payment history", icon: "receipt" },
-  { id: "security", title: "Account security", icon: "shield-check" },
   { id: "help", title: "Help & support", icon: "alert-circle" },
   { id: "legal", title: "Terms & privacy", icon: "audit" },
 ];
 
+const PROFILE_SHORTCUTS = [
+  { id: "addresses", title: "Saved Addresses", description: "Home, work, and other locations", icon: "map-pin" },
+  { id: "payment", title: "Payment History", description: "View past transactions", icon: "credit-card" },
+  { id: "notifications", title: "Notifications", description: "Order updates, promos, reminders", icon: "bell" },
+  { id: "security", title: "Account Security", description: "Manage your account safety", icon: "shield-check" },
+];
+
 function formFromCustomer(customer) {
   const preferences = customer.preferences || {};
-  const laundry = preferences.laundry || {};
-  const notifications = preferences.notifications || {};
 
   return {
     name: customer.name || "",
     phone: customer.phone || "",
     email: customer.email || "",
     address: customer.address || "",
-    detergentScent: laundry.detergentScent || "",
-    fabricSoftener: laundry.fabricSoftener === true,
-    specialInstructions: laundry.specialInstructions || "",
     defaultPaymentMethod: preferences.defaultPaymentMethod || "",
-    notifications: {
-      inApp: notifications.inApp === true,
-      sms: notifications.sms === true,
-      email: notifications.email === true,
-    },
   };
 }
 
 function normalizedPhone(phone) {
   const compact = phone.trim().replace(/[\s()-]/g, "");
   return compact.startsWith("+63") ? `0${compact.slice(3)}` : compact;
+}
+
+function profileTransactionDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Date unavailable"
+    : date.toLocaleDateString("en-PH", { month: "short", day: "numeric" });
 }
 
 function SectionTitle({ children }) {
@@ -59,36 +62,15 @@ function SectionTitle({ children }) {
   );
 }
 
-function ToggleRow({ title, description, checked, onChange }) {
-  return (
-    <div className="profile-toggle-row">
-      <div>
-        <strong>{title}</strong>
-        {description && <span>{description}</span>}
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={title}
-        className={`profile-toggle${checked ? " is-on" : ""}`}
-        onClick={() => onChange(!checked)}
-      >
-        <span />
-      </button>
-    </div>
-  );
-}
-
 export default function ProfileNew() {
   const { customer, loading, error: loadError } = useCustomerSession();
-  const allOrders = useStore(getOrders);
+  const { orders, loading: ordersLoading, error: ordersError } = useCustomerOrders(customer);
   const { settings, error: settingsError } = usePublicShopSettings();
 
   if (loading) {
     return (
       <CustomerLayout>
-        <CustomerPageHeader title="My profile" subtitle="Manage your personal information" />
+        <CustomerPageHeader title="My Profile" subtitle="Manage your personal information" />
         <p className="profile-page-state" role="status">Loading profile…</p>
       </CustomerLayout>
     );
@@ -97,7 +79,7 @@ export default function ProfileNew() {
   if (loadError || !customer) {
     return (
       <CustomerLayout>
-        <CustomerPageHeader title="My profile" subtitle="Manage your personal information" />
+        <CustomerPageHeader title="My Profile" subtitle="Manage your personal information" />
         <p className="profile-page-state profile-page-state--error" role="alert">
           {loadError || "Your profile could not be loaded. Please sign in again."}
         </p>
@@ -105,10 +87,19 @@ export default function ProfileNew() {
     );
   }
 
-  return <ProfileEditor customer={customer} allOrders={allOrders} settings={settings} settingsError={settingsError} />;
+  return (
+    <ProfileEditor
+      customer={customer}
+      customerOrders={orders}
+      ordersLoading={ordersLoading}
+      ordersError={ordersError}
+      settings={settings}
+      settingsError={settingsError}
+    />
+  );
 }
 
-function ProfileEditor({ customer, allOrders, settings, settingsError }) {
+function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, settings, settingsError }) {
   const navigate = useNavigate();
   const [formData, setFormData] = useState(() => formFromCustomer(customer));
   const [savedForm, setSavedForm] = useState(() => formFromCustomer(customer));
@@ -117,6 +108,9 @@ function ProfileEditor({ customer, allOrders, settings, settingsError }) {
   const [toast, setToast] = useState("");
   const [saving, setSaving] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  const [profileSnapshot, setProfileSnapshot] = useState(null);
+  const [focusAddressOnOpen, setFocusAddressOnOpen] = useState(false);
 
   const isDirty = JSON.stringify(formData) !== JSON.stringify(savedForm);
   const errors = useMemo(() => {
@@ -128,17 +122,23 @@ function ProfileEditor({ customer, allOrders, settings, settingsError }) {
     return result;
   }, [formData]);
 
-  const orders = useMemo(() => getCustomerOrders(allOrders, customer), [allOrders, customer]);
+  const orders = useMemo(() => getCustomerOrders(customerOrders, customer), [customerOrders, customer]);
+  const ordersAvailable = !ordersLoading && !ordersError;
   const loyalty = getLoyaltyProgress(orders, settings?.loyalty);
+  const loyaltyPercent = loyalty.enabled && loyalty.target > 0
+    ? Math.min(100, Math.round((loyalty.current / loyalty.target) * 100))
+    : 0;
   const availablePayments = getAvailablePaymentMethods(settings);
   const validSavedPayment = availablePayments.some((method) => method.id === formData?.defaultPaymentMethod);
   const recentOrders = orders.slice(0, 3);
   const completedOrders = orders.filter((order) => order.status === "Released").length;
   const activeOrders = orders.filter((order) => !["Released", "Rejected"].includes(order.status)).length;
-  const totalSpent = orders.reduce(
-    (sum, order) => sum + (order.payment?.state === "paid" ? Number(order.payment.amount || order.total || 0) : 0),
-    0,
-  );
+  const totalSpent = ordersAvailable
+    ? orders.reduce(
+      (sum, order) => sum + (order.payment?.state === "paid" ? Number(order.payment.amount || order.total || 0) : 0),
+      0,
+    )
+    : null;
 
   useEffect(() => {
     if (!isDirty) return undefined;
@@ -162,9 +162,50 @@ function ProfileEditor({ customer, allOrders, settings, settingsError }) {
     return () => window.removeEventListener("resize", updateViewportWidth);
   }, []);
 
+  useEffect(() => {
+    if (!profileEditorOpen || !focusAddressOnOpen) return;
+    document.getElementById("profile-address")?.focus();
+  }, [profileEditorOpen, focusAddressOnOpen]);
+
   const markTouched = (field) => setTouched((previous) => ({ ...previous, [field]: true }));
   const updateField = (field, value) => setFormData((previous) => ({ ...previous, [field]: value }));
   const visibleError = (field) => (submitted || touched[field] ? errors[field] : "");
+
+  const closeProfileEditor = useCallback(() => {
+    if (profileSnapshot) {
+      setFormData((previous) => ({ ...previous, ...profileSnapshot }));
+    }
+    setTouched((previous) => {
+      const next = { ...previous };
+      delete next.name;
+      delete next.phone;
+      return next;
+    });
+    setSubmitted(false);
+    setProfileSnapshot(null);
+    setProfileEditorOpen(false);
+    setFocusAddressOnOpen(false);
+  }, [profileSnapshot]);
+
+  useEffect(() => {
+    if (!profileEditorOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") closeProfileEditor();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [closeProfileEditor, profileEditorOpen]);
+
+  function openProfileEditor({ focusAddress = false } = {}) {
+    setProfileSnapshot({
+      name: formData.name,
+      phone: formData.phone,
+      email: formData.email,
+      address: formData.address,
+    });
+    setFocusAddressOnOpen(focusAddress);
+    setProfileEditorOpen(true);
+  }
 
   function discardChanges() {
     setFormData(savedForm);
@@ -172,34 +213,22 @@ function ProfileEditor({ customer, allOrders, settings, settingsError }) {
     setSubmitted(false);
   }
 
-  async function saveChanges() {
+  function saveChanges() {
     setSubmitted(true);
     if (Object.keys(errors).length) return;
 
     setSaving(true);
-    let result;
-    try {
-      result = await updateCurrentCustomerProfile({
-        name: formData.name,
-        email: formData.email,
-        phone: normalizedPhone(formData.phone),
-        address: formData.address,
-        preferences: {
-          laundry: {
-            detergentScent: formData.detergentScent,
-            fabricSoftener: formData.fabricSoftener,
-            specialInstructions: formData.specialInstructions.slice(0, 200),
-          },
-          defaultPaymentMethod: validSavedPayment ? formData.defaultPaymentMethod : "",
-          notifications: formData.notifications,
-        },
-      });
-    } catch {
-      setToast("Could not save your profile. Please try again.");
-      return;
-    } finally {
-      setSaving(false);
-    }
+    const result = updateCurrentCustomerProfile({
+      name: formData.name,
+      email: formData.email,
+      phone: normalizedPhone(formData.phone),
+      address: formData.address,
+      preferences: {
+        ...(customer.preferences || {}),
+        defaultPaymentMethod: validSavedPayment ? formData.defaultPaymentMethod : "",
+      },
+    });
+    setSaving(false);
 
     if (!result.ok) {
       if (result.errors) {
@@ -215,14 +244,18 @@ function ProfileEditor({ customer, allOrders, settings, settingsError }) {
     setSavedForm(nextForm);
     setTouched({});
     setSubmitted(false);
+    setProfileSnapshot(null);
+    setProfileEditorOpen(false);
     setToast("Profile saved");
   }
 
   function handleMoreClick(id) {
     if (id === "addresses") {
-      document.getElementById("profile-address")?.focus();
+      openProfileEditor({ focusAddress: true });
     } else if (id === "payment") {
-      navigate("/orders");
+      navigate("/payment-history");
+    } else if (id === "notifications") {
+      navigate("/alerts");
     } else {
       setToast(id === "security" ? "Account security settings are not available yet." : "Help information is not available yet.");
     }
@@ -236,114 +269,110 @@ function ProfileEditor({ customer, allOrders, settings, settingsError }) {
   return (
     <CustomerLayout>
       <div className="portal-profile portal-profile--customer">
-        <CustomerPageHeader title="My profile" subtitle="Manage your personal information" />
+        <CustomerPageHeader
+          title="My Profile"
+          subtitle="Manage your personal information"
+          userName={customer.name}
+          showBookNow={false}
+        />
         {(memberSince || customer.id) && (
           <div className="profile-member-line">
-            {memberSince && <span>Member since {memberSince}</span>}
-            {customer.id && <span>Customer ID {customer.id}</span>}
+            {memberSince && <span className="profile-member-line__date">Customer since {memberSince}</span>}
+            {customer.id && <span className="profile-member-line__id">Customer ID {customer.id}</span>}
           </div>
         )}
 
-        <main className="portal-profile__container">
+        <div className="portal-profile__container">
           <section className="portal-profile__surface">
             <div className="portal-profile__cover" aria-hidden="true" />
             <div className="portal-profile__identity-row">
-              <div className="portal-profile__avatar" aria-hidden="true">{initials || "?"}</div>
+              <div className="portal-profile__avatar-wrap">
+                <div className="portal-profile__avatar" aria-hidden="true">{initials || "JA"}</div>
+                <button
+                  type="button"
+                  className="portal-profile__avatar-edit"
+                  aria-label="Edit profile details"
+                  onClick={() => openProfileEditor()}
+                >
+                  <PictureIcon name="edit" size={14} />
+                </button>
+              </div>
               <div className="portal-profile__identity">
                 <h2 className="portal-profile__name">{customer.name}</h2>
-                <p className="portal-profile__meta">{customer.email || customer.phone}</p>
+                <p className="portal-profile__meta">
+                  {customer.address ? (
+                    <><PictureIcon name="map-pin" size={13} /> {customer.address}</>
+                  ) : customer.email || customer.phone}
+                </p>
+                {customer.address && customer.email && (
+                  <p className="portal-profile__meta portal-profile__email">{customer.email}</p>
+                )}
+                {memberSince && (
+                  <p className="portal-profile__meta portal-profile__member-since">
+                    Customer since {memberSince}
+                  </p>
+                )}
               </div>
             </div>
 
-            <div className="portal-profile__stats-wrap">
+            <div className="portal-profile__stats-wrap" aria-busy={ordersLoading}>
               <div className="portal-profile__stats">
-                <div className="portal-profile__stat"><strong>{orders.length}</strong><span>Orders</span></div>
-                <div className="portal-profile__stat"><strong>{activeOrders}</strong><span>Active</span></div>
-                <div className="portal-profile__stat"><strong>{completedOrders}</strong><span>Completed</span></div>
-                <div className="portal-profile__stat portal-profile__stat--highlight"><strong>{peso(totalSpent)}</strong><span>Total spent</span></div>
+                <div className="portal-profile__stat"><strong>{ordersAvailable ? orders.length : "—"}</strong><span>Orders</span></div>
+                <div className="portal-profile__stat"><strong>{ordersAvailable ? activeOrders : "—"}</strong><span>Active</span></div>
+                <div className="portal-profile__stat"><strong>{ordersAvailable ? completedOrders : "—"}</strong><span>Done</span></div>
+                <div className="portal-profile__stat portal-profile__stat--highlight"><strong>{totalSpent === null ? "—" : peso(totalSpent)}</strong><span>Spent</span></div>
               </div>
             </div>
+            {ordersError && <p className="profile-page-state profile-page-state--error" role="alert">{ordersError}</p>}
 
             <div className={`portal-profile__content${viewportWidth < 1024 ? " profile-content--single" : ""}`}>
+              <section className="portal-profile__highlight profile-loyalty-card">
+                <div className="profile-loyalty-header">
+                  <div className="profile-highlight-title">
+                    <span className="profile-loyalty-icon"><PictureIcon name="sparkles" size={18} /></span>
+                    <span className="profile-loyalty-title">Loyalty Rewards</span>
+                  </div>
+                  {loyalty.enabled && (
+                    <div className="profile-loyalty-count">
+                      <strong>{loyalty.current}/{loyalty.target}</strong>
+                      <span>{loyaltyPercent}%</span>
+                    </div>
+                  )}
+                </div>
+                {loyalty.enabled ? (
+                  <>
+                    <div className="profile-loyalty-track" role="progressbar" aria-label="Loyalty reward progress" aria-valuemin={0} aria-valuemax={loyalty.target} aria-valuenow={loyalty.current}>
+                      <span style={{ width: `${loyaltyPercent}%` }} />
+                    </div>
+                    <p className="profile-loyalty-message">
+                      {loyalty.isUnlocked ? `🎉 You’ve earned: ${loyalty.reward}!` : loyalty.reward}
+                    </p>
+                  </>
+                ) : <p>The loyalty program is currently unavailable.</p>}
+                {settingsError && <p className="profile-page-state--error" role="status">Shop rewards could not be refreshed.</p>}
+              </section>
+
+              <section className="profile-shortcuts" aria-label="Profile shortcuts">
+                {PROFILE_SHORTCUTS.map((item) => (
+                  <button
+                    type="button"
+                    className={`profile-shortcut profile-shortcut--${item.id}`}
+                    key={item.id}
+                    onClick={() => handleMoreClick(item.id)}
+                  >
+                    <span className="profile-shortcut__icon">
+                      <PictureIcon name={item.icon} size={18} />
+                    </span>
+                    <span className="profile-shortcut__copy">
+                      <strong>{item.title}</strong>
+                      <span>{item.description}</span>
+                    </span>
+                    <PictureIcon name="chevron-right" size={16} className="profile-shortcut__chevron" />
+                  </button>
+                ))}
+              </section>
+
               <section className={`portal-profile__card profile-personal-card${isDirty ? " has-unsaved" : ""}`} aria-label="Personal details">
-                <SectionTitle>Personal details</SectionTitle>
-                <div className={`profile-fields${viewportWidth < 480 ? " profile-fields--single" : ""}`}>
-                  <div className="portal-profile__field">
-                    <label htmlFor="profile-name">Full name</label>
-                    <input
-                      id="profile-name"
-                      value={formData.name}
-                      aria-invalid={Boolean(visibleError("name"))}
-                      aria-describedby={visibleError("name") ? "profile-name-error" : undefined}
-                      onChange={(event) => updateField("name", event.target.value)}
-                      onBlur={() => markTouched("name")}
-                    />
-                    {visibleError("name") && <span className="profile-field-error" id="profile-name-error">{visibleError("name")}</span>}
-                  </div>
-                  <div className="portal-profile__field">
-                    <label htmlFor="profile-phone">Phone number</label>
-                    <input
-                      id="profile-phone"
-                      type="tel"
-                      autoComplete="tel"
-                      value={formData.phone}
-                      aria-invalid={Boolean(visibleError("phone"))}
-                      aria-describedby={visibleError("phone") ? "profile-phone-error" : undefined}
-                      onChange={(event) => updateField("phone", event.target.value)}
-                      onBlur={() => markTouched("phone")}
-                    />
-                    {visibleError("phone") && <span className="profile-field-error" id="profile-phone-error">{visibleError("phone")}</span>}
-                  </div>
-                  <div className="portal-profile__field">
-                    <label htmlFor="profile-email">Email address</label>
-                    <input id="profile-email" type="email" value={formData.email} readOnly />
-                  </div>
-                  <div className="portal-profile__field">
-                    <label htmlFor="profile-address">Address</label>
-                    <input
-                      id="profile-address"
-                      value={formData.address}
-                      onChange={(event) => updateField("address", event.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <div className="profile-section">
-                  <SectionTitle>Laundry preferences</SectionTitle>
-                  <p className="profile-helper">Applied automatically to your new bookings</p>
-                  <span className="profile-control-label">Detergent scent</span>
-                  <div className="profile-chip-group" role="group" aria-label="Detergent scent">
-                    {["Fresh", "Lavender", "Unscented"].map((scent) => (
-                      <button
-                        key={scent}
-                        type="button"
-                        aria-pressed={formData.detergentScent === scent}
-                        className={`profile-choice-chip${formData.detergentScent === scent ? " is-selected" : ""}`}
-                        onClick={() => updateField("detergentScent", formData.detergentScent === scent ? "" : scent)}
-                      >
-                        {scent}
-                      </button>
-                    ))}
-                  </div>
-                  <ToggleRow
-                    title="Fabric softener"
-                    description="Use fabric softener for my laundry"
-                    checked={formData.fabricSoftener}
-                    onChange={(value) => updateField("fabricSoftener", value)}
-                  />
-                  <div className="portal-profile__field profile-instructions">
-                    <label htmlFor="profile-instructions">Special instructions</label>
-                    <textarea
-                      id="profile-instructions"
-                      maxLength={200}
-                      rows={3}
-                      value={formData.specialInstructions}
-                      onChange={(event) => updateField("specialInstructions", event.target.value)}
-                    />
-                    <span className="profile-character-count">{formData.specialInstructions.length}/200</span>
-                  </div>
-                </div>
-
                 <div className="profile-section">
                   <SectionTitle>Default payment method</SectionTitle>
                   <div className="profile-payment-options" role="group" aria-label="Default payment method">
@@ -352,7 +381,7 @@ function ProfileEditor({ customer, allOrders, settings, settingsError }) {
                         key={method.id}
                         type="button"
                         aria-pressed={formData.defaultPaymentMethod === method.id}
-                        className={`profile-payment-card${formData.defaultPaymentMethod === method.id ? " is-selected" : ""}`}
+                        className={`profile-payment-card profile-payment-card--${method.id.toLowerCase()}${formData.defaultPaymentMethod === method.id ? " is-selected" : ""}`}
                         onClick={() => updateField("defaultPaymentMethod", method.id)}
                       >
                         <PictureIcon name={method.icon} size={19} />
@@ -362,28 +391,54 @@ function ProfileEditor({ customer, allOrders, settings, settingsError }) {
                   </div>
                 </div>
 
-                <div className="profile-section">
-                  <SectionTitle>Notify me by</SectionTitle>
-                  <ToggleRow
-                    title="In-app alerts"
-                    checked={formData.notifications.inApp}
-                    onChange={(value) => updateField("notifications", { ...formData.notifications, inApp: value })}
-                  />
-                  <ToggleRow
-                    title="SMS"
-                    checked={formData.notifications.sms}
-                    onChange={(value) => updateField("notifications", { ...formData.notifications, sms: value })}
-                  />
-                  <ToggleRow
-                    title="Email"
-                    checked={formData.notifications.email}
-                    onChange={(value) => updateField("notifications", { ...formData.notifications, email: value })}
-                  />
+                <div className="profile-section profile-payment-history" id="profile-payment-history">
+                  <div className="profile-payment-history__heading">
+                    <SectionTitle>Payment history</SectionTitle>
+                    <span>
+                      {ordersLoading ? "Loading…" : ordersError ? "Unavailable" : `${orders.length} transactions`}
+                    </span>
+                  </div>
+                  {ordersLoading ? (
+                    <p className="profile-page-state" role="status">Loading transactions…</p>
+                  ) : ordersError ? (
+                    <p className="profile-page-state profile-page-state--error" role="alert">Payment history could not be loaded.</p>
+                  ) : recentOrders.length ? (
+                    <div className="profile-payment-preview">
+                      {recentOrders.slice(0, 2).map((order) => {
+                        const isPaid = order.payment?.state === "paid";
+                        const weight = order.weight || order.estWeight;
+                        const amount = order.payment?.amount ?? order.total ?? 0;
+                        return (
+                          <article className="profile-payment-preview__item" key={order.id}>
+                            <div className="profile-payment-preview__top">
+                              <strong>#{order.id}</strong>
+                              <strong>{peso(amount)}</strong>
+                            </div>
+                            <div className="profile-payment-preview__details">
+                              <span>{profileTransactionDate(order.createdAt)}{weight ? ` · ${weight} kg` : ""} · {order.service}</span>
+                              <span className={`profile-payment-status${isPaid ? " is-paid" : " is-unpaid"}`}>
+                                {isPaid ? "✓ Paid" : "Unpaid"}
+                              </span>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="profile-page-state">Your payment transactions will appear here.</p>
+                  )}
+                  <button type="button" className="profile-payment-view-all" onClick={() => navigate("/payment-history")}>
+                    View all transactions
+                  </button>
                 </div>
 
                 <div className="profile-section profile-recent-orders">
                   <SectionTitle>Recent orders</SectionTitle>
-                  {recentOrders.length ? (
+                  {ordersLoading ? (
+                    <p className="profile-page-state" role="status">Loading your orders…</p>
+                  ) : ordersError ? (
+                    <p className="profile-page-state profile-page-state--error" role="alert">{ordersError}</p>
+                  ) : recentOrders.length ? (
                     <div className="profile-order-list">
                       {recentOrders.map((order) => {
                         const statusColors = getStatusColors(order.status);
@@ -430,22 +485,7 @@ function ProfileEditor({ customer, allOrders, settings, settingsError }) {
                 )}
               </section>
 
-              <aside className="portal-profile__side">
-                <section className="portal-profile__highlight">
-                  <div className="profile-highlight-title"><span aria-hidden="true" />Loyalty rewards</div>
-                  {loyalty.enabled ? (
-                    <>
-                      <p>{loyalty.current} of {loyalty.target} orders</p>
-                      <div className="profile-loyalty-track">
-                        <span style={{ width: `${(loyalty.current / loyalty.target) * 100}%` }} />
-                      </div>
-                      <p>{loyalty.reward}</p>
-                      {loyalty.isUnlocked && <p className="profile-reward-ready">You’ve unlocked: {loyalty.reward}.</p>}
-                    </>
-                  ) : <p>The loyalty program is currently unavailable.</p>}
-                  {settingsError && <p className="profile-page-state--error" role="status">Shop rewards could not be refreshed.</p>}
-                </section>
-
+                           <aside className="portal-profile__side">
                 <section className="portal-profile__card profile-more-card">
                   <SectionTitle>More</SectionTitle>
                   <div className="profile-more-list">
@@ -458,11 +498,85 @@ function ProfileEditor({ customer, allOrders, settings, settingsError }) {
                     ))}
                   </div>
                 </section>
+
+                {/* LOG OUT BUTTON */}
+                <ProfileLogoutSection />
               </aside>
             </div>
           </section>
-        </main>
+        </div>
       </div>
+      {profileEditorOpen && (
+        <div
+          className="profile-edit-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeProfileEditor();
+          }}
+        >
+          <section
+            className="profile-edit-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-edit-title"
+          >
+            <header className="profile-edit-dialog__header">
+              <div>
+                <h2 id="profile-edit-title">Edit profile</h2>
+                <p>Update your contact details and location.</p>
+              </div>
+              <button type="button" aria-label="Close profile editor" onClick={closeProfileEditor}>×</button>
+            </header>
+            <div className="profile-edit-dialog__fields">
+              <div className="portal-profile__field">
+                <label htmlFor="profile-name">Full name</label>
+                <input
+                  id="profile-name"
+                  autoFocus
+                  value={formData.name}
+                  aria-invalid={Boolean(visibleError("name"))}
+                  aria-describedby={visibleError("name") ? "profile-name-error" : undefined}
+                  onChange={(event) => updateField("name", event.target.value)}
+                  onBlur={() => markTouched("name")}
+                />
+                {visibleError("name") && <span className="profile-field-error" id="profile-name-error">{visibleError("name")}</span>}
+              </div>
+              <div className="portal-profile__field">
+                <label htmlFor="profile-address">Location</label>
+                <input
+                  id="profile-address"
+                  autoComplete="street-address"
+                  value={formData.address}
+                  onChange={(event) => updateField("address", event.target.value)}
+                />
+              </div>
+              <div className="portal-profile__field">
+                <label htmlFor="profile-phone">Phone number</label>
+                <input
+                  id="profile-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  value={formData.phone}
+                  aria-invalid={Boolean(visibleError("phone"))}
+                  aria-describedby={visibleError("phone") ? "profile-phone-error" : undefined}
+                  onChange={(event) => updateField("phone", event.target.value)}
+                  onBlur={() => markTouched("phone")}
+                />
+                {visibleError("phone") && <span className="profile-field-error" id="profile-phone-error">{visibleError("phone")}</span>}
+              </div>
+              <div className="portal-profile__field">
+                <label htmlFor="profile-email">Email address</label>
+                <input id="profile-email" type="email" value={formData.email} readOnly />
+              </div>
+            </div>
+            <footer className="profile-edit-dialog__actions">
+              <button type="button" className="profile-edit-dialog__cancel" onClick={closeProfileEditor}>Cancel</button>
+              <button type="button" className="profile-edit-dialog__save" onClick={saveChanges} disabled={saving}>
+                {saving ? "Saving…" : "Save changes"}
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
       {toast && <div className="profile-toast" role="status">{toast}</div>}
     </CustomerLayout>
   );

@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon as PictureIcon } from "../components/shared/PortalIcon";
+import LaundryMark from "../components/shared/LaundryMark.jsx";
 import { getServices, peso } from "../services/adminService.js";
-import { useStore } from "./admin/AdminUI.jsx";
+import { getServicePicture, useStore } from "./admin/AdminUI.jsx";
 import './LandingPage.css';
 
 // ============================================
@@ -162,7 +163,7 @@ function TestimonialCard({ name, role, photo, rating, text }) {
     <div className="testimonial-card">
       <div className="testimonial-stars" aria-label={`${rating} out of 5 stars`}>
         {[...Array(5)].map((_, index) => (
-          <PictureIcon key={index} name="crown" size={16} />
+          <PictureIcon key={index} name="star" size={16} />
         ))}
       </div>
 
@@ -270,21 +271,29 @@ export default function LandingPage() {
   const howItWorksSteps = [
     {
       number: '01',
+      icon: 'calendar-check',
+      photo: '/images/how-booking.jpg',
       title: 'Book or Drop Off',
       description: 'Book a drop-off time online or bring your laundry directly to the shop. Walk-ins are welcome.'
     },
     {
       number: '02',
+      icon: 'scale',
+      photo: '/images/how-dropoff.jpg',
       title: 'Weigh & Confirm',
       description: 'Your laundry is weighed, your service is confirmed, and your order details are recorded.'
     },
     {
       number: '03',
+      icon: 'wash-machine',
+      photo: '/images/laundry.jpg',
       title: 'Wash, Dry & Finish',
       description: 'Your laundry is processed according to your selected service, whether folding or pressing.'
     },
     {
       number: '04',
+      icon: 'package-check',
+      photo: '/images/how-collection.jpg',
       title: 'Pick Up Your Laundry',
       description: 'Check your order status and collect your clean laundry when it is ready for pickup.'
     }
@@ -304,7 +313,7 @@ export default function LandingPage() {
         unit: '/kg',
         description: service.description,
         turnaround: service.est || 'Turnaround varies',
-        photo: service.photo || '',
+        photo: service.photo || getServicePicture(service.name).photo || '',
         features: [
           `Estimated turnaround: ${service.est || 'Turnaround varies'}`,
           'Price is set per kilogram',
@@ -423,13 +432,7 @@ export default function LandingPage() {
         <div className="navbar-container-production">
           <Link to="/" className="navbar-logo" aria-label="LaundryGO Home">
             <span className="navbar-brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 40 40" fill="none">
-                <rect x="5" y="5" width="30" height="30" rx="9" />
-                <circle cx="20" cy="21" r="8" />
-                <path d="M14.5 21c1.7-2 3.3 2 5.5 0s3.8-2 5.5 0" />
-                <circle cx="13" cy="11.5" r="1" className="navbar-brand-dot" />
-                <circle cx="17" cy="11.5" r="1" className="navbar-brand-dot" />
-              </svg>
+              <LaundryMark size={42} />
             </span>
             <span className="navbar-brand-copy">
               <strong>Laundry<span>Go</span></strong>
@@ -464,7 +467,7 @@ export default function LandingPage() {
 
       {/* HERO */}
       <section className="hero-laundromat">
-        <video className="hero-bg-video" autoPlay muted loop playsInline preload="metadata">
+        <video className="hero-bg-video" autoPlay muted loop playsInline preload="metadata" poster="/images/hero-laundromat.png">
           <source src="/videos/Laundrygo-Hero.mp4" type="video/mp4" />
         </video>
 
@@ -612,9 +615,12 @@ export default function LandingPage() {
                 className={`timeline-step ${howItWorksVisible ? 'visible' : ''}`}
                 style={{ transitionDelay: `${index * 0.12}s` }}
               >
+                <div className="step-photo">
+                  <img src={step.photo} alt="" loading="lazy" onError={(event) => event.currentTarget.remove()} />
+                </div>
                 <div className="step-number-badge">{step.number}</div>
                 <div className="step-content">
-                  <h3 className="step-title">{step.title}</h3>
+                  <h3 className="step-title"><PictureIcon name={step.icon} size={18} /> {step.title}</h3>
                   <p className="step-description">{step.description}</p>
                 </div>
                 {index < howItWorksSteps.length - 1 && (
@@ -650,20 +656,22 @@ export default function LandingPage() {
                 <div className="device-browser-address">laundrygo.app</div>
               </div>
               <img
-                src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1200&q=85"
-                alt="Example dashboard interface"
+                src="/images/hero-commercial-laundry.jpg"
+                alt="Commercial laundry equipment"
                 className="device-screen"
                 loading="lazy"
+                onError={(event) => event.currentTarget.remove()}
               />
             </div>
 
             <div className="device-frame mobile-frame">
               <div className="mobile-device-notch" />
               <img
-                src="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=400&q=85"
-                alt="Example mobile interface"
+                src="/images/laundry.jpg"
+                alt="Freshly cleaned laundry"
                 className="device-screen"
                 loading="lazy"
+                onError={(event) => event.currentTarget.remove()}
               />
             </div>
 
@@ -713,12 +721,11 @@ export default function LandingPage() {
                     <PictureIcon name={plan.icon} size={27} />
                     {plan.photo && (
                       <img
-                        key={plan.photo}
-                        className="pricing-service-photo"
                         src={plan.photo}
                         alt=""
+                        className="pricing-service-photo"
                         loading="lazy"
-                        onError={(event) => { event.currentTarget.hidden = true; }}
+                        onError={(event) => event.currentTarget.remove()}
                       />
                     )}
                   </div>
@@ -867,13 +874,7 @@ export default function LandingPage() {
             <div className="footer-column brand-column">
               <div className="footer-logo">
                 <span className="navbar-brand-mark" aria-hidden="true">
-                  <svg viewBox="0 0 40 40" fill="none">
-                    <rect x="5" y="5" width="30" height="30" rx="9" />
-                    <circle cx="20" cy="21" r="8" />
-                    <path d="M14.5 21c1.7-2 3.3 2 5.5 0s3.8-2 5.5 0" />
-                    <circle cx="13" cy="11.5" r="1" className="navbar-brand-dot" />
-                    <circle cx="17" cy="11.5" r="1" className="navbar-brand-dot" />
-                  </svg>
+                  <LaundryMark size={38} />
                 </span>
                 <span className="logo-text-production">LaundryGO</span>
               </div>

@@ -24,6 +24,7 @@ export default function LogoutButton({
   variant = 'default',
   fullWidth = false,
   className = '',
+  bareIcon = false,
   onLogout 
 }) {
   const navigate = useNavigate();
@@ -68,12 +69,18 @@ export default function LogoutButton({
       }}
       aria-label="Logout"
     >
-      {fullWidth && isDark ? (
+      {fullWidth && isDark && !bareIcon ? (
         <span className="portal-sidebar-logout-icon">
           <PictureIcon name="logout" size={16} />
         </span>
       ) : (
-        <PictureIcon name="logout" size={16} />
+        <PictureIcon
+          name="logout"
+          size={16}
+          strokeWidth={1.8}
+          className={bareIcon ? 'w-4 h-4 shrink-0 text-current' : ''}
+          style={bareIcon ? { flexShrink: 0 } : undefined}
+        />
       )}
       <span>Log Out</span>
     </button>

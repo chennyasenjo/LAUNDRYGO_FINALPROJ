@@ -190,15 +190,6 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn }) 
 
   return (
     <section className="st-page st-dashboard">
-      <header className="st-page-heading">
-        <div>
-          <p className="st-eyebrow">STAFF WORKSPACE</p>
-          <h1>Dashboard</h1>
-          <p className="st-muted">Overview of today’s shop operations.</p>
-        </div>
-        <span className="st-live-indicator"><i aria-hidden="true" />Live updates</span>
-      </header>
-
       <div className="st-dashboard-toolbar">
         <span className="st-dashboard-caption">Orders and service activity</span>
         <div className="st-dashboard-ranges" role="group" aria-label="Chart date range">

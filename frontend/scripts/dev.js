@@ -1,0 +1,141 @@
+import { spawn } from "node:child_process";
+import process from "node:process";
+import { setTimeout as delay } from "node:timers/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const frontendDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repositoryDirectory = resolve(frontendDirectory, "..");
+const apiProject = resolve(repositoryDirectory, "backend", "LaundryGo.Api", "LaundryGo.Api.csproj");
+const apiHealthUrl = "http://127.0.0.1:5148/api/health";
+const viteUrl = "http://127.0.0.1:5173";
+const viteCli = resolve(frontendDirectory, "node_modules", "vite", "bin", "vite.js");
+const startupTimeoutMs = 120_000;
+
+let apiProcess;
+let viteProcess;
+let isShuttingDown = false;
+let exitCode = 0;
+let apiSpawnError;
+
+async function isApiHealthy() {
+  try {
+    const response = await fetch(apiHealthUrl, { signal: AbortSignal.timeout(2_000) });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function isFrontendHealthy() {
+  try {
+    const response = await fetch(viteUrl, { signal: AbortSignal.timeout(2_000) });
+    if (!response.ok) return false;
+    const html = await response.text();
+    return html.includes("<title>LaundryGo - Shop Management</title>") &&
+      html.includes('src="/src/main.jsx"');
+  } catch {
+    return false;
+  }
+}
+
+function finishIfStopped() {
+  const children = [apiProcess, viteProcess].filter(Boolean);
+  if (isShuttingDown && children.every((child) => child.exitCode !== null)) {
+    process.exitCode = exitCode;
+  }
+}
+
+function stopChildren(code) {
+  if (code !== undefined) exitCode = code;
+  isShuttingDown = true;
+  for (const child of [viteProcess, apiProcess]) {
+    if (child && child.exitCode === null) child.kill();
+  }
+  finishIfStopped();
+}
+
+function handleChildExit(name, code, signal) {
+  if (!isShuttingDown) {
+    if (name === "API") {
+      console.error("The API stopped; stopping the frontend dev server.");
+    }
+    stopChildren(code ?? (signal ? 1 : 0));
+  } else {
+    finishIfStopped();
+  }
+}
+
+async function waitForApi() {
+  const deadline = Date.now() + startupTimeoutMs;
+  while (Date.now() < deadline) {
+    if (apiSpawnError) throw new Error(`Could not start the API: ${apiSpawnError.message}`);
+    if (apiProcess.exitCode !== null) {
+      throw new Error(`The API exited with code ${apiProcess.exitCode} before becoming healthy.`);
+    }
+    if (await isApiHealthy()) return;
+    await delay(1_000);
+  }
+  throw new Error(
+    `The API did not become healthy within ${startupTimeoutMs / 1_000} seconds. ` +
+    "Check the API output, database connection, and port 5148."
+  );
+}
+
+async function main() {
+  if (await isApiHealthy()) {
+    console.log("Using the already-running API at http://127.0.0.1:5148.");
+  } else {
+    console.log("API not healthy; starting the ASP.NET Core API.");
+    apiProcess = spawn(
+      "dotnet",
+      [
+        "run",
+        "--no-launch-profile",
+        "--project",
+        apiProject,
+        "--urls",
+        "http://127.0.0.1:5148",
+      ],
+      {
+        cwd: repositoryDirectory,
+        env: {
+          ...process.env,
+          ASPNETCORE_ENVIRONMENT: process.env.ASPNETCORE_ENVIRONMENT || "Development",
+        },
+        stdio: "inherit",
+      }
+    );
+    apiProcess.on("error", (error) => {
+      apiSpawnError = error;
+    });
+    apiProcess.on("exit", (code, signal) => handleChildExit("API", code, signal));
+    await waitForApi();
+  }
+
+  if (isShuttingDown) return;
+
+  if (await isFrontendHealthy()) {
+    console.log("Using the already-running frontend at http://127.0.0.1:5173.");
+    return;
+  }
+
+  console.log("API is healthy; starting Vite.");
+  viteProcess = spawn(process.execPath, [viteCli, "--host", "0.0.0.0"], {
+    cwd: frontendDirectory,
+    stdio: "inherit",
+  });
+  viteProcess.on("error", (error) => {
+    console.error(`Could not start Vite: ${error.message}`);
+    stopChildren(1);
+  });
+  viteProcess.on("exit", (code, signal) => handleChildExit("Vite", code, signal));
+}
+
+process.on("SIGINT", () => stopChildren(130));
+process.on("SIGTERM", () => stopChildren(143));
+
+main().catch((error) => {
+  console.error(error.message);
+  stopChildren(1);
+});

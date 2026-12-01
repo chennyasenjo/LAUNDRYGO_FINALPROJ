@@ -5,6 +5,7 @@ using System.Text.Json;
 using LaundryGo.Api.Contracts;
 using LaundryGo.Api.Data;
 using LaundryGo.Api.Models;
+using LaundryGo.Api.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -62,8 +63,8 @@ public static class StaffOrderEndpoints
         if (string.IsNullOrWhiteSpace(serviceCode)) errors["serviceCode"] = ["Choose a service."];
         if (request.EstimatedWeightKg <= 0 || request.EstimatedWeightKg > 50)
             errors["estimatedWeightKg"] = ["Weight must be more than 0 and no more than 50 kg."];
-        if (method is not ("Cash" or "GCash" or "Maya"))
-            errors["preferredPaymentMethod"] = ["Choose Cash, GCash, or Maya."];
+        if (method is not ("Cash" or "GCash"))
+            errors["preferredPaymentMethod"] = ["Choose Cash or GCash."];
         if (request.Notes?.Length > 2000) errors["notes"] = ["Notes must be 2000 characters or fewer."];
         if (errors.Count > 0) return Results.ValidationProblem(errors);
         if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
@@ -178,7 +179,17 @@ public static class StaffOrderEndpoints
                 order.PricePerKgSnapshot * order.EstimatedWeightKg + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
                 order.RequestedAt,
                 order.CreatedAt,
-                order.Payments.Any(payment => payment.Status == "confirmed")))
+                order.Payments.Any(payment => payment.Status == "confirmed"),
+                order.PreferredPaymentMethod,
+                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.Method).FirstOrDefault(),
+                order.Payments.Any(payment => payment.Status == "pending") ? "pending"
+                    : order.Payments.Any(payment => payment.Status == "confirmed") ? "confirmed" : "unpaid",
+                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => (decimal?)payment.Amount).FirstOrDefault(),
+                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.Reference).FirstOrDefault(),
+                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.SenderPhone).FirstOrDefault(),
+                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.SubmissionNote).FirstOrDefault(),
+                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => (DateTimeOffset?)payment.CreatedAt).FirstOrDefault(),
+                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.ConfirmedAt).FirstOrDefault()))
             .ToListAsync(cancellationToken);
 
         return Results.Ok(new StaffOrderPage(orders, page, pageSize, count));
@@ -233,7 +244,6 @@ public static class StaffOrderEndpoints
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await ChangeStatusAsync(db, order, "received", actorId, "Booking accepted.", now, cancellationToken);
         AddAudit(db, actorId, order, "order.accepted", new { order.Status.Code });
-        AddCustomerNotification(db, order, actorId, "Booking Accepted", $"Your booking {order.OrderCode} was accepted.", now);
         if (!await SaveAndCommitAsync(db, transaction, cancellationToken))
             return Results.Conflict(new { error = "The order changed while you were processing it. Refresh and try again." });
 
@@ -265,7 +275,6 @@ public static class StaffOrderEndpoints
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await ChangeStatusAsync(db, order, "rejected", actorId, reason, now, cancellationToken);
         AddAudit(db, actorId, order, "order.rejected", new { reason });
-        AddCustomerNotification(db, order, actorId, "Booking Rejected", $"Booking {order.OrderCode} was rejected: {reason}", now);
         if (!await SaveAndCommitAsync(db, transaction, cancellationToken))
             return Results.Conflict(new { error = "The order changed while you were processing it. Refresh and try again." });
 
@@ -294,7 +303,6 @@ public static class StaffOrderEndpoints
         order.ActualWeightKg = decimal.Round(request.WeightKg, 3, MidpointRounding.AwayFromZero);
         await ChangeStatusAsync(db, order, "weighed", actorId, $"Final weight recorded: {order.ActualWeightKg:0.###} kg.", now, cancellationToken);
         AddAudit(db, actorId, order, "order.weight_recorded", new { weightKg = order.ActualWeightKg, finalTotal });
-        AddCustomerNotification(db, order, actorId, "Laundry Weighed", $"Order {order.OrderCode} was weighed. Final total: ₱{finalTotal:0.00}.", now);
         if (!await SaveAndCommitAsync(db, transaction, cancellationToken))
             return Results.Conflict(new { error = "The order changed while you were processing it. Refresh and try again." });
 
@@ -306,42 +314,79 @@ public static class StaffOrderEndpoints
         ConfirmPaymentRequest request,
         ClaimsPrincipal principal,
         LaundryGoDbContext db,
+        ICustomerAlertService customerAlertService,
         CancellationToken cancellationToken)
     {
         var method = NormalizePaymentMethod(request.Method);
         if (method is null)
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["method"] = ["Choose Cash, GCash, or Maya."] });
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["method"] = ["Choose Cash or GCash."] });
         var reference = string.IsNullOrWhiteSpace(request.Reference) ? null : request.Reference.Trim();
         if (reference is { Length: > 120 })
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["reference"] = ["Payment reference must be 120 characters or fewer."] });
         if (method != "Cash" && reference is null)
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["reference"] = ["Enter the GCash or Maya payment reference."] });
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["reference"] = ["Enter the GCash payment reference."] });
+        if (method == "GCash" && reference is not null
+            && !System.Text.RegularExpressions.Regex.IsMatch(reference, @"^[A-Za-z0-9-]{6,32}$"))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["reference"] = ["Use 6 to 32 letters, numbers, or dashes for the GCash reference."] });
 
-        var order = await GetTrackedOrderAsync(db, orderCode, cancellationToken, includeAddOns: true);
+        var order = await GetTrackedOrderAsync(db, orderCode, cancellationToken, includeAddOns: true, includePayments: true);
         if (order is null) return Results.NotFound(new { error = "Order not found." });
         if (order.Status.Code != "weighed" || order.ActualWeightKg is null)
             return Results.Conflict(new { error = "Record the final weight before confirming payment." });
-        if (await db.Payments.AnyAsync(payment => payment.OrderId == order.OrderId && payment.Status == "confirmed", cancellationToken))
+        if (order.Payments.Any(payment => payment.Status == "confirmed"))
             return Results.Conflict(new { error = "Payment for this order is already confirmed." });
 
         var actorId = GetActorId(principal);
         var now = DateTimeOffset.UtcNow;
         var finalTotal = FinalTotal(order, order.ActualWeightKg.Value);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        db.Payments.Add(new Payment
+        var payment = order.Payments
+            .Where(item => item.Method == "GCash" && item.Status == "pending")
+            .OrderByDescending(item => item.CreatedAt)
+            .FirstOrDefault();
+        if (method == "GCash" && payment is not null
+            && !string.Equals(payment.Reference, reference, StringComparison.OrdinalIgnoreCase))
+            return Results.Conflict(new { error = "The submitted GCash reference does not match the customer's pending reference." });
+
+        if (method == "Cash")
         {
-            OrderId = order.OrderId,
-            ConfirmedByUserId = actorId,
-            Amount = finalTotal,
-            Method = method,
-            Status = "confirmed",
-            Reference = reference,
-            ConfirmedAt = now,
-            CreatedAt = now,
-        });
-        await ChangeStatusAsync(db, order, "paid", actorId, $"Payment confirmed: ₱{finalTotal:0.00} via {method}.", now, cancellationToken);
+            foreach (var pending in order.Payments.Where(item => item.Status == "pending"))
+                pending.Status = "voided";
+            payment = null;
+        }
+        if (payment is null)
+        {
+            payment = new Payment
+            {
+                OrderId = order.OrderId,
+                ConfirmedByUserId = actorId,
+                Amount = finalTotal,
+                Method = method,
+                Status = "confirmed",
+                Reference = reference,
+                ConfirmedAt = now,
+                CreatedAt = now,
+            };
+            db.Payments.Add(payment);
+        }
+        else
+        {
+            payment.ConfirmedByUserId = actorId;
+            payment.Amount = finalTotal;
+            payment.Status = "confirmed";
+            payment.ConfirmedAt = now;
+        }
+
+        await ChangeStatusAsync(
+            db,
+            order,
+            "paid",
+            actorId,
+            $"Payment confirmed: ₱{finalTotal:0.00} via {method}.",
+            now,
+            cancellationToken,
+            payment);
         AddAudit(db, actorId, order, "payment.confirmed", new { finalTotal, method, reference });
-        AddCustomerNotification(db, order, actorId, "Payment Confirmed", $"Payment for order {order.OrderCode} was confirmed.", now);
 
         try
         {
@@ -351,6 +396,24 @@ public static class StaffOrderEndpoints
         catch (DbUpdateException exception) when (exception.GetBaseException() is SqlException { Number: 2601 or 2627 })
         {
             return Results.Conflict(new { error = "Payment for this order was confirmed by another request." });
+        }
+
+        if (method == "GCash")
+        {
+            var customerEmail = order.CustomerUserId is long customerId
+                ? await db.Users.AsNoTracking()
+                    .Where(user => user.UserId == customerId)
+                    .Select(user => user.Email)
+                    .SingleOrDefaultAsync(cancellationToken)
+                : null;
+            await customerAlertService.SendCustomerAlertAsync(
+                new CustomerAlertRequest(
+                    ["sms", "email"],
+                    order.CustomerPhoneSnapshot,
+                    customerEmail,
+                    new CustomerAlertOrder(order.OrderCode, order.CustomerNameSnapshot),
+                    new CustomerAlertPayment(payment.Method, payment.Amount, payment.Reference)),
+                cancellationToken);
         }
 
         return Results.Ok(ActionResponse(order, "Payment confirmed.", finalTotal));
@@ -393,11 +456,6 @@ public static class StaffOrderEndpoints
         }
 
         AddAudit(db, actorId, order, "order.status_advanced", new { status = order.Status.Code, pickupQrIssued = qrIssued });
-        AddCustomerNotification(db, order, actorId,
-            qrIssued ? "Order Ready for Pickup" : "Order Updated",
-            qrIssued
-                ? $"Order {order.OrderCode} is ready. Your one-time pickup QR is available in your orders."
-                : $"Order {order.OrderCode} moved to {order.Status.Name}.", now);
         if (!await SaveAndCommitAsync(db, transaction, cancellationToken))
             return Results.Conflict(new { error = "The order changed while you were processing it. Refresh and try again." });
 
@@ -459,19 +517,8 @@ public static class StaffOrderEndpoints
             Reason = "Pickup QR verified and redeemed.",
             ChangedAt = now,
         });
+        await AddTransitionNotificationsAsync(db, order, previousStatus, released, actorId, now, cancellationToken);
         AddAudit(db, actorId, order, "pickup.qr_redeemed", new { order.OrderCode, token.PickupTokenId });
-        if (order.CustomerUserId is long customerId)
-        {
-            db.Notifications.Add(new Notification
-            {
-                UserId = customerId,
-                OrderId = order.OrderId,
-                TriggeredByUserId = actorId,
-                Title = "Laundry Released",
-                Message = $"Order {order.OrderCode} was released after pickup verification.",
-                CreatedAt = now,
-            });
-        }
 
         if (!await SaveAndCommitAsync(db, transaction, cancellationToken))
             return Results.Conflict(new { error = "The order changed while you were processing it. Refresh and try again." });
@@ -482,11 +529,14 @@ public static class StaffOrderEndpoints
         LaundryGoDbContext db,
         string orderCode,
         CancellationToken cancellationToken,
-        bool includeAddOns = false)
+        bool includeAddOns = false,
+        bool includePayments = false)
     {
         var query = db.Orders.Include(order => order.Status).AsQueryable();
         if (includeAddOns)
             query = query.Include(order => order.AddOns);
+        if (includePayments)
+            query = query.Include(order => order.Payments);
         return await query.SingleOrDefaultAsync(order => order.OrderCode == orderCode, cancellationToken);
     }
 
@@ -497,7 +547,8 @@ public static class StaffOrderEndpoints
         long actorId,
         string? reason,
         DateTimeOffset changedAt,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Payment? payment = null)
     {
         var from = order.Status;
         var to = await db.OrderStatuses.SingleAsync(status => status.Code == toCode, cancellationToken);
@@ -513,6 +564,68 @@ public static class StaffOrderEndpoints
             Reason = reason,
             ChangedAt = changedAt,
         });
+        await AddTransitionNotificationsAsync(db, order, from, to, actorId, changedAt, cancellationToken, payment);
+    }
+
+    private static async Task AddTransitionNotificationsAsync(
+        LaundryGoDbContext db,
+        Order order,
+        OrderStatus from,
+        OrderStatus to,
+        long actorId,
+        DateTimeOffset changedAt,
+        CancellationToken cancellationToken,
+        Payment? payment = null)
+    {
+        var actorName = await db.Users.AsNoTracking()
+            .Where(user => user.UserId == actorId)
+            .Select(user => user.FullName)
+            .SingleOrDefaultAsync(cancellationToken) ?? "LaundryGo staff";
+        var staffAndOwnerIds = await db.Users.AsNoTracking()
+            .Where(user => user.IsActive && (user.Role.Code == "staff" || user.Role.Code == "owner"))
+            .Select(user => user.UserId)
+            .ToListAsync(cancellationToken);
+        var title = payment?.Method == "GCash" ? "GCash Payment Confirmed" : to.Code switch
+        {
+            "received" => "Booking Accepted",
+            "weighed" => "Laundry Weighed",
+            "paid" => "Payment Confirmed",
+            "ready_for_pickup" => "Order Ready for Pickup",
+            "released" => "Laundry Released",
+            "rejected" => "Booking Rejected",
+            _ => "Order Status Updated",
+        };
+        var message = payment is not null
+            ? $"{payment.Method} payment of ₱{payment.Amount:0.00} confirmed for Order #{order.OrderCode}"
+                + (string.IsNullOrWhiteSpace(payment.Reference) ? "" : $" (Ref: {payment.Reference})")
+                + $". Updated by {actorName}."
+            : $"Order {order.OrderCode} for {order.CustomerNameSnapshot} moved from {from.Name} to {to.Name}. Updated by {actorName}.";
+
+        foreach (var userId in staffAndOwnerIds)
+        {
+            db.Notifications.Add(new Notification
+            {
+                UserId = userId,
+                OrderId = order.OrderId,
+                TriggeredByUserId = actorId,
+                Title = title,
+                Message = message,
+                CreatedAt = changedAt,
+            });
+        }
+
+        if (order.CustomerUserId is long customerId)
+        {
+            db.Notifications.Add(new Notification
+            {
+                UserId = customerId,
+                OrderId = order.OrderId,
+                TriggeredByUserId = actorId,
+                Title = title,
+                Message = message,
+                CreatedAt = changedAt,
+            });
+        }
     }
 
     private static void AddAudit(LaundryGoDbContext db, long actorId, Order order, string action, object after)
@@ -525,26 +638,6 @@ public static class StaffOrderEndpoints
             EntityId = order.OrderCode,
             AfterJson = JsonSerializer.Serialize(after),
             CreatedAt = DateTimeOffset.UtcNow,
-        });
-    }
-
-    private static void AddCustomerNotification(
-        LaundryGoDbContext db,
-        Order order,
-        long actorId,
-        string title,
-        string message,
-        DateTimeOffset createdAt)
-    {
-        if (order.CustomerUserId is not long customerId) return;
-        db.Notifications.Add(new Notification
-        {
-            UserId = customerId,
-            OrderId = order.OrderId,
-            TriggeredByUserId = actorId,
-            Title = title,
-            Message = message,
-            CreatedAt = createdAt,
         });
     }
 
@@ -579,7 +672,7 @@ public static class StaffOrderEndpoints
                 .Select(item => new StaffStatusHistoryItem(item.FromStatus?.Name, item.ToStatus.Name, item.ChangedBy?.FullName, item.Reason, item.ChangedAt))
                 .ToArray(),
             order.Payments.OrderBy(item => item.CreatedAt)
-                .Select(item => new StaffPaymentItem(item.Amount, item.Method, item.Status, item.Reference, item.ConfirmedAt))
+                .Select(item => new StaffPaymentItem(item.Amount, item.Method, item.Status, item.Reference, item.ConfirmedAt, item.CreatedAt, item.SenderPhone, item.SubmissionNote))
                 .ToArray(),
             order.CreatedAt);
     }
@@ -616,7 +709,6 @@ public static class StaffOrderEndpoints
         if (string.IsNullOrWhiteSpace(value)) return null;
         if (value.Equals("cash", StringComparison.OrdinalIgnoreCase)) return "Cash";
         if (value.Equals("gcash", StringComparison.OrdinalIgnoreCase)) return "GCash";
-        if (value.Equals("maya", StringComparison.OrdinalIgnoreCase)) return "Maya";
         return null;
     }
 

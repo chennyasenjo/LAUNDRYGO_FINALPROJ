@@ -26,7 +26,12 @@ public sealed record CreateOrderRequest(
 public sealed record OrderStatusEventResponse(
     string Status,
     DateTimeOffset ChangedAt,
-    string? Reason);
+    string? Reason,
+    string? ChangedBy = null);
+
+public sealed record OrderAddOnResponse(
+    string Name,
+    decimal Price);
 
 public sealed record OrderResponse(
     string Id,
@@ -38,10 +43,33 @@ public sealed record OrderResponse(
     int? BagsCount,
     string PreferredPaymentMethod,
     string? Notes,
-    IReadOnlyList<string> AddOns,
+    IReadOnlyList<OrderAddOnResponse> AddOns,
     string? PickupQrValue,
     IReadOnlyList<OrderStatusEventResponse> StatusHistory,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    int ServiceId,
+    decimal PricePerKg,
+    decimal? ActualWeightKg,
+    decimal? FinalTotal,
+    DateTimeOffset? EstimatedReadyAt,
+    string PaymentStatus,
+    decimal PaidAmount,
+    DateTimeOffset? PaidAt,
+    string PaymentMethod,
+    DateTimeOffset UpdatedAt,
+    IReadOnlyList<OrderAddOnResponse> AddOnDetails,
+    string Source = "online",
+    DateTimeOffset? ReleasedAt = null,
+    string? PaymentReference = null,
+    decimal? PaymentAmount = null,
+    DateTimeOffset? PaymentSubmittedAt = null,
+    string? PaymentSenderPhone = null,
+    string? PaymentNote = null);
+
+public sealed record SubmitGcashReferenceRequest(
+    string? ReferenceNumber,
+    string? SenderPhone,
+    string? Note);
 
 public sealed record PickupQrResponse(
     string OrderCode,

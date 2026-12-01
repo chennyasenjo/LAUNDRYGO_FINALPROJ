@@ -11,8 +11,7 @@ import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
    On submit it goes to /orders and passes the new booking in router
    state (MyOrders.jsx picks it up and adds it as "Pending Approval").
 
-   Photos: set `image` on each service (e.g. "/images/wash-fold.jpg").
-   Without one, a colored placeholder with the emoji is shown.
+   Service imagery uses shared vector icons.
    ===================================================================== */
 
 const STEPS = ["Service", "Schedule", "Details", "Payment", "Summary"];
@@ -26,10 +25,10 @@ const NEXT_LABEL = [
 ];
 
 const SERVICES = [
-  { id: "wash-dry-fold", name: "Wash, Dry & Fold", price: 30, eta: "24 hours", emoji: "✨", image: "", tint: "linear-gradient(135deg,#f9c5d1,#8fb8e8)", desc: "Everyday clothes washed, dried, and neatly folded." },
-  { id: "wash-dry-press", name: "Wash, Dry & Press", price: 50, eta: "24–48 hours", emoji: "👔", image: "", tint: "linear-gradient(135deg,#a9b8d6,#5f7fb0)", desc: "Clothes washed, dried, and pressed for a ready-to-wear finish." },
-  { id: "heavy-laundry", name: "Heavy Laundry", price: 40, eta: "24–48 hours", emoji: "🛏️", image: "", tint: "linear-gradient(135deg,#9aa5ae,#4b5963)", desc: "For bedsheets, towels, tablecloths, and other household laundry." },
-  { id: "comforter-curtains", name: "Comforter & Curtains", price: 70, eta: "", emoji: "🧺", image: "", tint: "linear-gradient(135deg,#8cc7d9,#3f8fb0)", desc: "Special care for bulky bedding and curtains." },
+  { id: "wash-dry-fold", name: "Wash, Dry & Fold", price: 30, eta: "24 hours", icon: "sparkles", tint: "linear-gradient(135deg,#f9c5d1,#8fb8e8)", desc: "Everyday clothes washed, dried, and neatly folded." },
+  { id: "wash-dry-press", name: "Wash, Dry & Press", price: 50, eta: "24–48 hours", icon: "shirt", tint: "linear-gradient(135deg,#a9b8d6,#5f7fb0)", desc: "Clothes washed, dried, and pressed for a ready-to-wear finish." },
+  { id: "heavy-laundry", name: "Heavy Laundry", price: 40, eta: "24–48 hours", icon: "waves", tint: "linear-gradient(135deg,#9aa5ae,#4b5963)", desc: "For bedsheets, towels, tablecloths, and other household laundry." },
+  { id: "comforter-curtains", name: "Comforter & Curtains", price: 70, eta: "", icon: "package", tint: "linear-gradient(135deg,#8cc7d9,#3f8fb0)", desc: "Special care for bulky bedding and curtains." },
 ];
 
 const TIME_SLOTS = ["8:00 AM", "10:00 AM", "12:00 PM", "2:00 PM", "4:00 PM"];
@@ -41,9 +40,8 @@ const ADDONS = [
 ];
 
 const PAYMENTS = [
-  { id: "cash", emoji: "💰", label: "Cash", title: "💰 Pay with cash.", desc: "The final amount will be shown once your laundry has been weighed, and payment will be collected when you pick up your laundry." },
-  { id: "gcash", emoji: "📱", label: "GCash", title: "📱 Pay via GCash.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
-  { id: "maya", emoji: "💚", label: "Maya", title: "💚 Pay via Maya.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
+  { id: "cash", icon: "banknote", label: "Cash", title: "Pay with cash.", desc: "The final amount will be shown once your laundry has been weighed, and payment will be collected when you pick up your laundry." },
+  { id: "gcash", icon: "smartphone", label: "GCash", title: "Pay via GCash.", desc: "After your laundry is weighed, submit the GCash reference number for payment verification." },
 ];
 
 const MIN_WEIGHT = 3;
@@ -201,9 +199,9 @@ export default function CustomerOrders() {
                     >
                       <span
                         className="bk-svc-photo"
-                        style={s.image ? { backgroundImage: `url(${s.image})` } : { background: s.tint }}
+                        style={{ background: s.tint }}
                       >
-                        {!s.image && <span className="bk-svc-emoji">{s.emoji}</span>}
+                        <PictureIcon name={s.icon} size={26} />
                       </span>
                       <span className="bk-svc-body">
                         <span className="bk-svc-name">{s.name}</span>
@@ -351,7 +349,7 @@ export default function CustomerOrders() {
             <section>
               <h2 className="bk-heading">Preferred Payment Method</h2>
               <div className="bk-note" role="note">
-                <span className="bk-note-icon" aria-hidden="true">💡</span>
+                <span className="bk-note-icon" aria-hidden="true"><PictureIcon name="sparkles" size={20} /></span>
                 <div>
                   <p className="bk-note-title">For reference only</p>
                   <p className="bk-note-text">
@@ -365,7 +363,7 @@ export default function CustomerOrders() {
                   const on = form.payment === p.id;
                   return (
                     <button type="button" role="radio" aria-checked={on} key={p.id} className={`bk-pay${on ? " selected" : ""}`} onClick={() => update("payment", p.id)}>
-                      <span className="bk-pay-icon" aria-hidden="true">{p.emoji}</span>
+                      <span className="bk-pay-icon" aria-hidden="true"><PictureIcon name={p.icon} size={22} /></span>
                       <span className="bk-pay-body">
                         <span className="bk-pay-title">{p.title}</span>
                         <span className="bk-pay-desc">{p.desc}</span>
@@ -393,7 +391,7 @@ export default function CustomerOrders() {
                     <Row k="Drop-off Time" v={form.time} />
                     <Row k="Bags / Items" v={form.bags ?? "Not specified"} />
                     <Row k="Add-ons" v={chosenAddons.length ? chosenAddons.map((a) => a.name).join(", ") : "None"} />
-                    <Row k="Preferred Payment" v={payment ? `${payment.emoji} ${payment.label}` : "—"} accent />
+                    <Row k="Preferred Payment" v={payment ? <span><PictureIcon name={payment.icon} size={16} /> {payment.label}</span> : "—"} accent />
                     <Row k="Add-ons Total" v={peso(addonsTotal)} />
                     <Row k="Estimated Total" v={peso(total)} total />
                   </dl>
@@ -402,7 +400,7 @@ export default function CustomerOrders() {
                 </div>
 
                 <div className="bk-before">
-                  <h3 className="bk-before-title">📋 Before you submit</h3>
+                  <h3 className="bk-before-title"><PictureIcon name="clipboard" size={18} /> Before you submit</h3>
                   <ul>
                     <li>Drop off your laundry at LaundryGo on your selected date &amp; time.</li>
                     <li>The final price will be calculated after the owner weighs your laundry.</li>

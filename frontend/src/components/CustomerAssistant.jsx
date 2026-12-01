@@ -1,7 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Bot, LoaderCircle, MessageCircle, Send, Sparkles, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { apiRequest } from "../services/api.js";
 import "../styles/customer-assistant.css";
+
+const ASSISTANT_MOUNT_SELECTOR = "[data-customer-assistant-mount]";
+
+function subscribeToAssistantMount(onStoreChange) {
+  const observer = new MutationObserver(onStoreChange);
+  observer.observe(document.body, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}
+
+function getAssistantMount() {
+  return document.querySelector(ASSISTANT_MOUNT_SELECTOR);
+}
 
 const QUICK_PROMPTS = [
   "What services do you offer?",
@@ -15,6 +28,11 @@ export default function CustomerAssistant() {
   const [messages, setMessages] = useState([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const mountNode = useSyncExternalStore(
+    subscribeToAssistantMount,
+    getAssistantMount,
+    () => null
+  );
   const endRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -50,7 +68,9 @@ export default function CustomerAssistant() {
     }
   }
 
-  return (
+  if (!mountNode) return null;
+
+  return createPortal(
     <div className="lg-customer-assistant">
       {open && (
         <section className="lg-assistant-panel" aria-label="WashMate customer assistant">
@@ -124,6 +144,7 @@ export default function CustomerAssistant() {
         {open ? <X size={22} aria-hidden="true" /> : <MessageCircle size={22} aria-hidden="true" />}
         {!open && <span>Ask us</span>}
       </button>
-    </div>
+    </div>,
+    mountNode
   );
 }

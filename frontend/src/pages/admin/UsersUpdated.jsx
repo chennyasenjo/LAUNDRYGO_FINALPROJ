@@ -227,7 +227,7 @@ export default function UsersUpdated() {
 
   // Helper to get avatar color based on name
   const getAvatarColor = (name) => {
-    const colors = ['#2B7F8A', '#0F5C66', '#1E7E62', '#5A6F73', '#8B5CF6'];
+    const colors = ['#2B7F8A', '#0F5C66', '#1E7E62', '#5A6F73', '#64748B'];
     const index = name.charCodeAt(0) % colors.length;
     return colors[index];
   };

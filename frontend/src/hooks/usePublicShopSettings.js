@@ -31,12 +31,14 @@ export default function usePublicShopSettings() {
       if (document.visibilityState === "visible") void refresh();
     };
     void refresh();
-    const timer = window.setInterval(refresh, 30000);
+    const timer = window.setInterval(refresh, 5000);
+    window.addEventListener("lg-shop-settings-updated", refresh);
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", handleVisibility);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.removeEventListener("lg-shop-settings-updated", refresh);
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", handleVisibility);
     };

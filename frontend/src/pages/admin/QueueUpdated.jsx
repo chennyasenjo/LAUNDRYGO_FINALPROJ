@@ -295,7 +295,7 @@ export default function QueueUpdated() {
     all: '#2B7F8A',
     pending: '#C58B2A',
     progress: '#0F5C66',
-    ready: '#8B5CF6',
+    ready: '#16797E',
     delivered: '#1E7E62',
   };
 

@@ -7,10 +7,11 @@ import {
 } from "recharts";
 import { AdminPage, Icon, Pill, useStore } from "./AdminUI";
 import {
-  getOrders, getNotifications,
+  currentAccount, getOrders,
   peso, fmtDateTime,
   FLOW, PENDING, REJECTED,
 } from "../../services/adminService";
+import { getStaffOrders } from "../../services/staffOrderService.js";
 import "../../styles/admin-improved.css";
 import "../../styles/portal.css";
 
@@ -250,9 +251,9 @@ function Sparkline({ values, color = "#0891B2" }) {
 /* ── Donut chart (active statuses only) ────────────────────────────── */
 const DONUT_SEGS = [
   { key: "Received", label: "Received", color: "#0EA5E9" },
-  { key: "Washing",  label: "Washing",  color: "#0891B2" },
-  { key: "Paid",     label: "Paid",     color: "#F59E0B" },
-  { key: "Ready",    label: "Ready",    color: "#8B5CF6" },
+  { key: "Washing",  label: "Washing",  color: "#0D9488" },
+  { key: "Paid",     label: "Paid",     color: "#10B981" },
+  { key: "Ready",    label: "Ready",    color: "#16797E" },
 ];
 const GAP_DEG = 2.5;
 
@@ -449,8 +450,8 @@ function LineAreaChart({ data, hasPrev, legendLabels }) {
 
 /* ── Customer-initials avatar ───────────────────────────────────────── */
 const AVATAR_PALETTE = [
-  ["#E0F2FE","#075985"],
-  ["#EDE7FE","#5B21B6"],
+  ["#E2E8F0","#334155"],
+  ["#E2E8F0","#475569"],
   ["#D1FAE5","#065F46"],
   ["#FEF0D0","#92400E"],
   ["#FEE2E2","#991B1B"],
@@ -492,9 +493,51 @@ const SERIES_BUILDERS = {
 };
 
 export default function Dashboard() {
-  const orders  = useStore(getOrders);
-  const notes   = useStore(getNotifications);
+  const localOrders = useStore(getOrders);
+  const account = currentAccount();
+  const isServerOwner = Boolean(account?.role === "owner" && account?.serverAuth);
+  const [serverOrders, setServerOrders] = useState([]);
+  const [serverLoading, setServerLoading] = useState(Boolean(isServerOwner));
+  const [serverError, setServerError] = useState("");
+  const orders = isServerOwner ? serverOrders : localOrders;
   const [period, setPeriod] = useState("Daily");
+
+  useEffect(() => {
+    if (!isServerOwner) return undefined;
+    let active = true;
+    let inFlight = false;
+    const refresh = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const nextOrders = await getStaffOrders();
+        if (active) {
+          setServerOrders(nextOrders);
+          setServerError("");
+        }
+      } catch (error) {
+        if (active) setServerError(error.message || "The order overview could not be loaded.");
+      } finally {
+        inFlight = false;
+        if (active) setServerLoading(false);
+      }
+    };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 5000);
+    window.addEventListener("lg-order-updated", refresh);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("lg-order-updated", refresh);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [isServerOwner]);
 
   /* ── Live stats ─────────────────────────────────────────────────── */
   const today = startOfDay(new Date());
@@ -505,8 +548,6 @@ export default function Dashboard() {
 
   const pendingCount = orders.filter((o) => o.status === PENDING).length;
   const readyCount   = orders.filter((o) => o.status === "Ready for Pickup").length;
-  const unreadNotifs = notes.filter((n) => !n.read).length;
-
   const paidToday     = incomeBetween(orders, today, addDays(today, 1));
   const paidYesterday = incomeBetween(orders, addDays(today, -1), today);
 
@@ -607,15 +648,9 @@ export default function Dashboard() {
       className="ad-page--dashboard"
       title="Dashboard"
       subtitle="Overview of your laundry shop today."
-      actions={
-        unreadNotifs > 0 ? (
-          <Link to="/admin/notifications" className="ad-btn ghost small">
-            <Icon name="bell" size={15} />
-            {unreadNotifs} unread alert{unreadNotifs !== 1 ? "s" : ""}
-          </Link>
-        ) : null
-      }
     >
+      {isServerOwner && serverLoading && <p className="ad-notice" role="status">Loading live order data…</p>}
+      {isServerOwner && serverError && <p className="ad-notice error" role="alert">{serverError}</p>}
       {/* Quick Actions bar */}
       <div className="ad-quick-bar" role="navigation" aria-label="Quick actions">
         <Link to="/admin/orders" className="ad-quick-btn primary">
@@ -637,7 +672,7 @@ export default function Dashboard() {
 
         {/* Card 1: Today's Orders */}
         <article className="ad-stat-card ad-dash-entrance" style={{ "--dash-delay": "0ms" }}>
-          <div className="ad-stat-card__icon" style={{ background: "#0891B2" }} aria-hidden="true">
+          <div className="ad-stat-card__icon" aria-hidden="true">
             <Icon name="clipboard" size={24} />
           </div>
           <div className="ad-stat-card__body">
@@ -667,8 +702,7 @@ export default function Dashboard() {
 
         {/* Card 2: Pending Approval */}
         <article className="ad-stat-card ad-dash-entrance" style={{ "--dash-delay": "70ms" }}>
-          <div className="ad-stat-card__icon" style={{ background: "#F59E0B" }} aria-hidden="true">
-            {pendingCount > 0 && <span className="ad-stat-pulse" aria-hidden="true" />}
+          <div className="ad-stat-card__icon" aria-hidden="true">
             <Icon name="bell" size={24} />
           </div>
           <div className="ad-stat-card__body">
@@ -677,7 +711,7 @@ export default function Dashboard() {
               <AnimatedNumber value={pendingCount} />
             </p>
             <div className="ad-stat-card__trend">
-              <span className="ad-trend-muted" style={{ color: pendingCount > 0 ? "#92400E" : undefined, fontWeight: pendingCount > 0 ? 600 : undefined }}>
+              <span className="ad-trend-muted">
                 {pendingCount > 0 ? "Need your action" : "All clear"}
               </span>
             </div>
@@ -686,7 +720,7 @@ export default function Dashboard() {
 
         {/* Card 3: Ready for Pickup */}
         <article className="ad-stat-card ad-dash-entrance" style={{ "--dash-delay": "140ms" }}>
-          <div className="ad-stat-card__icon" style={{ background: "#8B5CF6" }} aria-hidden="true">
+          <div className="ad-stat-card__icon" aria-hidden="true">
             <Icon name="package" size={24} />
           </div>
           <div className="ad-stat-card__body">
@@ -695,7 +729,7 @@ export default function Dashboard() {
               <AnimatedNumber value={readyCount} />
             </p>
             <div className="ad-stat-card__trend">
-              <span className="ad-trend-muted" style={{ color: "#5B21B6", fontWeight: 600 }}>
+              <span className="ad-trend-muted">
                 Awaiting customer
               </span>
             </div>
@@ -704,9 +738,7 @@ export default function Dashboard() {
 
         {/* Card 4: Today's Sales — hero */}
         <article className="ad-stat-card ad-stat-card--hero ad-dash-entrance" style={{ "--dash-delay": "210ms" }}>
-          <span className="ad-hero-bubble ad-hero-bubble--lg" aria-hidden="true" />
-          <span className="ad-hero-bubble ad-hero-bubble--sm" aria-hidden="true" />
-          <div className="ad-stat-card__icon" style={{ background: "rgba(255,255,255,0.22)" }} aria-hidden="true">
+          <div className="ad-stat-card__icon" aria-hidden="true">
             <Icon name="peso" size={24} />
           </div>
           <div className="ad-stat-card__body">
@@ -720,17 +752,17 @@ export default function Dashboard() {
                   <span className="ad-trend-badge hero-up">
                     {salesTrendPct > 0 ? "↑" : "↓"} {Math.abs(salesTrendPct)}%
                   </span>
-                  <span className="ad-trend-muted" style={{ color: "rgba(255,255,255,0.75)" }}>
+                  <span className="ad-trend-muted">
                     vs yesterday
                   </span>
                 </>
               ) : (
-                <span className="ad-trend-muted" style={{ color: "rgba(255,255,255,0.75)" }}>
+                <span className="ad-trend-muted">
                   {salesNeutral ?? (todayOrders.length + " orders today")}
                 </span>
               )}
               <span className="ad-stat-card__spark">
-                <Sparkline values={sparkData} color="rgba(255,255,255,0.7)" />
+                <Sparkline values={sparkData} color="#0F766E" />
               </span>
             </div>
           </div>
@@ -810,9 +842,10 @@ export default function Dashboard() {
               const [avBg, avFg] = AVATAR_PALETTE[idx % AVATAR_PALETTE.length];
               const statusTone =
                 o.status === PENDING            ? "amber"  :
-                o.status === "Ready for Pickup" ? "violet" :
                 o.status === REJECTED           ? "red"    :
-                o.status === "Released"         ? "green"  : "teal";
+                o.status === "Ready for Pickup" ? "teal"   :
+                o.status === "Received"         ? "sky"    :
+                o.status === "Paid" || o.status === "Released" ? "green" : "teal";
 
               return (
                 <Link

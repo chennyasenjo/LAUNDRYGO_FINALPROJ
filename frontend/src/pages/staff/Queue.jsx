@@ -43,7 +43,20 @@ function QueueCard({ order, onOpen, onAdvance, onScan }) {
             : { label: 'View order', run: () => onOpen(order) };
 
   return (
-    <article className={`st-queue-card st-queue-card--${order.status.toLowerCase().replaceAll(' ', '-')}`}>
+    <article
+      className={`st-queue-card st-queue-card--${order.status.toLowerCase().replaceAll(' ', '-')}`}
+      role="button"
+      tabIndex={0}
+      aria-label={`Open order details for ${order.id}`}
+      onClick={() => onOpen(order)}
+      onKeyDown={event => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onOpen(order);
+        }
+      }}
+    >
       <header className="st-queue-card-header">
         <b>#{order.id}</b>
         <span className={`st-status st-status--${order.status.toLowerCase().replaceAll(' ', '-')}`}>{order.status}</span>
@@ -83,7 +96,10 @@ function QueueCard({ order, onOpen, onAdvance, onScan }) {
         <button
           type="button"
           className={`st-button st-button--small${action.style ? ` st-button--${action.style}` : ''}`}
-          onClick={action.run}
+          onClick={event => {
+            event.stopPropagation();
+            action.run();
+          }}
         >
           {action.label}
         </button>
@@ -92,7 +108,7 @@ function QueueCard({ order, onOpen, onAdvance, onScan }) {
   );
 }
 
-export default function Queue({ orders = [], setSelected, openWalkIn, go, updateOrder, flash }) {
+export default function Queue({ orders = [], setSelected, go, updateOrder, flash }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('All');
   const [paymentFilter, setPaymentFilter] = useState('all');
@@ -134,11 +150,6 @@ export default function Queue({ orders = [], setSelected, openWalkIn, go, update
 
   return (
     <section className="st-page">
-      <header className="st-page-heading">
-        <div><p className="st-eyebrow">ORDER WORKSPACE</p><h1>Order Queue</h1><p className="st-muted">{orders.length} orders in total. Select an order to manage it.</p></div>
-        <button type="button" className="st-button st-button--primary" onClick={openWalkIn}>New walk-in</button>
-      </header>
-
       <div className="st-queue-filters">
         <div className="st-filter-list" role="group" aria-label="Filter orders by status">
           {FILTERS.map(({ label, matches }) => (

@@ -813,8 +813,8 @@ function BarChart({ title, buckets, valueOf, format, isPartial }) {
               {displayData.map((entry, index) => {
                 const isLast = entry.isLast;
                 const isHovered = hovered === index;
-                const baseColor = isRevenueChart ? '#0891B2' : '#8B5CF6';
-                const lightColor = isRevenueChart ? '#CFF0F7' : '#EDE7FE';
+                const baseColor = isRevenueChart ? '#0891B2' : '#16797E';
+                const lightColor = isRevenueChart ? '#CFF0F7' : '#CCFBF1';
                 const fillColor = isLast ? baseColor : lightColor;
 
                 return (
