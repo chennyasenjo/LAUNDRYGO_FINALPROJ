@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
-import CustomerLayout from "../../components/CustomerLayout.jsx";
+import CustomerLayout, { CustomerUnreadCountContext } from "../../components/CustomerLayout.jsx";
 import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
-import { getServices, FLOW, peso } from "../../services/adminService.js";
-import { getCustomerOrders, getLoyaltyProgress } from "../../services/customerPortalData.js";
+import { FLOW, peso } from "../../services/adminService.js";
+import { getCustomerOrders } from "../../services/customerPortalData.js";
 import useCustomerSession from "../../hooks/useCustomerSession.js";
 import useCustomerOrders from "../../hooks/useCustomerOrders.js";
+import useCustomerCatalog from "../../hooks/useCustomerCatalog.js";
 import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
-import { getServicePicture, useStore } from "../admin/AdminUI.jsx";
+import { getServicePicture } from "../admin/AdminUI.jsx";
 import "./DashboardPage.css";
 
 /* =====================================================================
@@ -25,7 +26,7 @@ const STEP_CONFIG = [
   { key: "washing", label: "Washing", icon: "wash-machine" },
   { key: "drying", label: "Drying", icon: "heavy" },
   { key: "folding", label: "Folding", icon: "shirt" },
-  { key: "ready", label: "Ready", icon: "package" },
+  { key: "ready", label: "Ready for Pickup", icon: "package" },
   { key: "released", label: "Released", icon: "shield-check" },
 ];
 
@@ -37,25 +38,19 @@ const SERVICE_ICONS = {
   "comforter-curtains": "blanket",
 };
 
-function getGreeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
 function toPromo(promotion, coverUrl) {
   const discount = Number(promotion.discountPercent);
+  const discountLabel = Number.isFinite(discount) ? `${discount}% OFF` : "CURRENT OFFER";
   return {
     id: "shop-promotion",
-    headline: promotion.title,
-    description: promotion.description || `${discount}% off`,
+    headline: promotion.title.toUpperCase(),
+    description: promotion.description || (Number.isFinite(discount) ? `${discount}% off` : "See our current laundry offer."),
     validFrom: promotion.startsOn,
     validUntil: promotion.endsOn,
-    coverImage: coverUrl || "",
+    coverImage: coverUrl || "/images/hero-commercial-laundry.jpg",
     accent: "#25A9BA",
     badge: promotion.title.toUpperCase(),
-    sticker: { text: `${discount}% OFF` },
+    sticker: { text: discountLabel },
   };
 }
 
@@ -144,21 +139,33 @@ function toCustomerOrder(order) {
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const services = useStore(getServices).filter(service => service.active);
+  const unreadCount = useContext(CustomerUnreadCountContext);
+  const {
+    services: serviceRecords,
+    loading: serviceCatalogLoading,
+    error: serviceCatalogError,
+  } = useCustomerCatalog();
+  const services = useMemo(() => serviceRecords.map((service) => ({
+    id: service.code,
+    code: service.code,
+    name: service.name,
+    description: service.description || "",
+    pricePerKg: Number(service.pricePerKg),
+    est: service.turnaroundHours ? `${service.turnaroundHours} hours` : "Turnaround varies",
+    photo: getServicePicture(service.name).photo,
+    active: true,
+  })), [serviceRecords]);
   const { customer } = useCustomerSession();
   const { orders: storedOrders } = useCustomerOrders(customer);
-  const { settings: shopSettings, error: shopSettingsError } = usePublicShopSettings();
+  const { settings: shopSettings } = usePublicShopSettings();
   const user = {
     name: customer?.name || "",
     address: customer?.address || "",
   };
-  const [unreadCount] = useState(0);
-
   const ownedOrders = getCustomerOrders(storedOrders, customer);
   const customerOrders = ownedOrders
     .filter(order => order.status !== "Rejected")
     .map(toCustomerOrder);
-  const loyaltyProgress = getLoyaltyProgress(ownedOrders, shopSettings?.loyalty);
   const focusOrder = selectFocusOrder(customerOrders);
   const activePromos = shopSettings?.activePromotion
     ? [toPromo(shopSettings.activePromotion, shopSettings.coverUrl)]
@@ -195,41 +202,40 @@ export default function DashboardPage() {
           />
 
           <div className="dashboard-content-grid">
-            <div className="dashboard-left-column">
-              {focusOrder ? (
-                <OrderInFocus
-                  order={focusOrder}
-                  onTrack={() => navigate(`/orders/${focusOrder.id}`)}
-                />
-              ) : (
-                <section className="customer-empty-focus">
-                  <span className="customer-section-kicker">LAUNDRY IN PROGRESS</span>
-                  <h2>No active orders yet</h2>
-                  <p>Your current laundry status will show here after you book.</p>
-                  <button type="button" onClick={() => navigate("/book")}>Book laundry</button>
-                </section>
-              )}
-
-              <ActiveOrdersCard
-                orders={otherOrders}
-                totalCount={customerOrders.filter(order => order.status !== "released").length}
-                onOrderClick={(id) => navigate(`/orders/${id}`)}
-                onViewAll={() => navigate("/orders")}
+            {focusOrder ? (
+              <OrderInFocus
+                order={focusOrder}
+                onTrack={() => navigate(`/orders/${focusOrder.id}`)}
               />
+            ) : (
+              <section className="customer-empty-focus">
+                <span className="customer-section-kicker">LAUNDRY IN PROGRESS</span>
+                <h2>No active orders yet</h2>
+                <p>Your current laundry status will show here after you book.</p>
+                <button type="button" onClick={() => navigate("/book")}>Book laundry</button>
+              </section>
+            )}
 
-              <ServicesRow
-                services={services}
-                onViewAll={() => navigate("/services")}
-              />
-            </div>
+            <ServicePhotoStrip
+              services={services}
+              onViewAll={() => navigate("/services")}
+            />
 
-            <aside className="dashboard-right-stack">
-              <LoyaltyCard progress={loyaltyProgress} />
-              <ShopInfoCard shop={shopInfo} settingsError={shopSettingsError} />
-              <PreparationTips />
-              <PickupSteps />
-              <HelpCard shop={shopInfo} />
-            </aside>
+            <ActiveOrdersCard
+              orders={otherOrders}
+              totalCount={customerOrders.filter(order => order.status !== "released").length}
+              onOrderClick={(id) => navigate(`/orders/${id}`)}
+              onViewAll={() => navigate("/orders")}
+            />
+
+            <ServicesRow
+              services={services}
+              loading={serviceCatalogLoading}
+              error={serviceCatalogError}
+              onViewAll={() => navigate("/services")}
+            />
+            <PreparationTips />
+            <PickupSteps shop={shopInfo} />
           </div>
         </div>
       </div>
@@ -241,12 +247,13 @@ export default function DashboardPage() {
    DASHBOARD HEADER
    ===================================================================== */
 function DashboardHeader({ user, unreadCount, onNotificationClick, onProfileClick }) {
-  const greeting = getGreeting();
-  const firstName = user.name.split(/\s+/)[0] || "there";
+  const nameParts = user.name.trim().split(/\s+/).filter(Boolean);
+  const firstName = nameParts[0] || "there";
+  const initials = nameParts.slice(0, 2).map(part => part[0].toUpperCase()).join("") || "MS";
   
   return (
     <CustomerPageHeader
-      title={`${greeting}, ${firstName}`}
+      title={<>Good morning, <strong>{firstName}! 👋</strong></>}
       subtitle={
         <span className="customer-dashboard-address">
           <PictureIcon name="map-pin" size={20} />
@@ -261,7 +268,7 @@ function DashboardHeader({ user, unreadCount, onNotificationClick, onProfileClic
             {unreadCount > 0 && <span className="customer-header-unread" />}
           </button>
           <button type="button" className="customer-header-avatar" onClick={onProfileClick} aria-label="Open profile">
-            {firstName.charAt(0).toUpperCase()}
+            {initials}
           </button>
         </div>
       }
@@ -280,7 +287,7 @@ function QuickActions({ onBook, onOrders, onPayment, onNotifications }) {
   return (
     <nav className="customer-quick-actions" aria-label="Quick actions">
       {actions.map(action => (
-        <button key={action.label} type="button" onClick={action.onClick}>
+        <button key={action.label} type="button" className="quick-action" onClick={action.onClick}>
           <span className={`customer-quick-icon ${action.tone}`}>
             <PictureIcon name={action.icon} size={36} />
           </span>
@@ -307,6 +314,7 @@ function PromoCarousel({ promos, onBook }) {
   const hasPromos = activePromos.length > 0;
   const displayPromos = hasPromos ? activePromos : [];
   const hasMultiple = displayPromos.length > 1;
+  const activeIndex = displayPromos.length ? currentIndex % displayPromos.length : 0;
   
   // Auto-play with progress
   useEffect(() => {
@@ -367,108 +375,105 @@ function PromoCarousel({ promos, onBook }) {
   };
   
   return (
-    <div 
-      className="promo-banner"
-      role="region"
-      aria-roledescription="carousel"
-      aria-label="Promotions"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      onFocus={() => setIsPaused(true)}
-      onBlur={() => setIsPaused(false)}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-    >
-      {displayPromos.map((promo, index) => (
-        <div 
-          key={promo.id}
-          className={`promo-banner-slide ${index === currentIndex ? "active" : ""}`}
-          aria-label={`${index + 1} of ${displayPromos.length}`}
-        >
-          {imageErrors[promo.id] || !promo.coverImage ? (
-            <div className="promo-banner-fallback" style={{ background: promo.accent }}>
-              <PictureIcon name="crown" size={64} />
-            </div>
-          ) : (
-            <img 
-              src={promo.coverImage}
-              alt=""
-              className="promo-banner-image"
-              onError={() => handleImageError(promo.id)}
-              loading="lazy"
-            />
-          )}
-          
-          <div className="promo-banner-overlay" aria-hidden="true"></div>
-          
-          <div className="promo-banner-content">
-            <span className="promo-banner-badge" style={{ background: promo.accent }}>{promo.badge}</span>
-            <h2 className="promo-banner-headline">{promo.headline}</h2>
-            <p className="promo-banner-description">{promo.description}</p>
-            <p className="promo-banner-validity">
-              {promo.sticker?.text} · {new Date(promo.validFrom).toLocaleDateString("en-US", { month: "short", day: "numeric" })} – {new Date(promo.validUntil).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-            </p>
-            <div className="promo-banner-actions">
-              <button 
-                type="button" 
-                className="promo-banner-cta"
-                onClick={() => onBook(promo.id)}
-              >
-                Book now
-              </button>
-            </div>
-          </div>
-          
-          {promo.sticker && (
-            <div className="promo-banner-sticker" style={{ background: promo.accent }}>
-              <div className="promo-sticker-text">{promo.sticker.text}</div>
-              {promo.sticker.subtext && (
-                <div className="promo-sticker-subtext">{promo.sticker.subtext}</div>
+    <div className="promo-carousel-wrap">
+      <div
+        className="promo-banner"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Promotions"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onFocus={() => setIsPaused(true)}
+        onBlur={() => setIsPaused(false)}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      >
+        {displayPromos.map((promo, index) => (
+          <div
+            key={promo.id}
+            className={`promo-banner-slide ${index === activeIndex ? "active" : ""}`}
+            aria-label={`${index + 1} of ${displayPromos.length}`}
+          >
+            {imageErrors[promo.id] || !promo.coverImage ? (
+              <div className="promo-banner-fallback" style={{ background: promo.accent }}>
+                <PictureIcon name="crown" size={64} />
+              </div>
+            ) : (
+              <img
+                src={promo.coverImage}
+                alt=""
+                className="promo-banner-image"
+                onError={() => handleImageError(promo.id)}
+                loading="lazy"
+              />
+            )}
+
+            <div className="promo-banner-overlay" aria-hidden="true"></div>
+
+            <div className="promo-banner-content">
+              <h2 className="promo-banner-headline">
+                {promo.headline} <PictureIcon name="wash-machine" size={16} aria-hidden="true" />
+              </h2>
+              <p className="promo-banner-description">{promo.description}</p>
+              <strong className="promo-banner-value">{promo.sticker?.text}</strong>
+              {promo.validFrom && promo.validUntil && (
+                <p className="promo-banner-validity">
+                  {new Date(promo.validFrom).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} – {new Date(promo.validUntil).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                </p>
               )}
+              <div className="promo-banner-actions">
+                <button
+                  type="button"
+                  className="promo-banner-cta"
+                  onClick={() => onBook(promo.id)}
+                >
+                  BOOK NOW
+                </button>
+              </div>
             </div>
-          )}
-        </div>
-      ))}
-      
-      {hasMultiple && (
-        <>
-          <button 
-            type="button"
-            className="promo-banner-arrow promo-banner-arrow-prev"
-            onClick={goToPrevious}
-            aria-label="Previous promo"
-          >
-            <PictureIcon name="chevron" size={28} />
-          </button>
-          
-          <button 
-            type="button"
-            className="promo-banner-arrow promo-banner-arrow-next"
-            onClick={goToNext}
-            aria-label="Next promo"
-          >
-            <PictureIcon name="chevron" size={28} />
-          </button>
-          
-          <div className="promo-banner-dots">
-            {displayPromos.map((_, index) => (
-              <button
-                key={index}
-                type="button"
-                className={`promo-banner-dot ${index === currentIndex ? "active" : ""}`}
-                onClick={() => goToSlide(index)}
-                aria-label={`Go to promo ${index + 1}`}
-                aria-current={index === currentIndex ? "true" : "false"}
-              >
-                {index === currentIndex && !isPaused && !prefersReducedMotion && (
-                  <div className="promo-dot-progress"></div>
-                )}
-              </button>
-            ))}
           </div>
-        </>
-      )}
+        ))}
+
+        <span className="promo-banner-count" aria-live="polite">
+          {activeIndex + 1}/{displayPromos.length}
+        </span>
+
+        {hasMultiple && (
+          <>
+            <button
+              type="button"
+              className="promo-banner-arrow promo-banner-arrow-prev"
+              onClick={goToPrevious}
+              aria-label="Previous promo"
+            >
+              <PictureIcon name="chevron" size={28} />
+            </button>
+
+            <button
+              type="button"
+              className="promo-banner-arrow promo-banner-arrow-next"
+              onClick={goToNext}
+              aria-label="Next promo"
+            >
+              <PictureIcon name="chevron" size={28} />
+            </button>
+          </>
+        )}
+      </div>
+
+      <div className="promo-banner-dots" aria-label="Promotion slides">
+        {displayPromos.map((_, index) => (
+          <button
+            key={index}
+            type="button"
+            className={`promo-banner-dot ${index === activeIndex ? "active" : ""}`}
+            onClick={() => goToSlide(index)}
+            aria-label={`Go to promo ${index + 1}`}
+            aria-current={index === activeIndex ? "true" : "false"}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -490,7 +495,7 @@ function OrderInFocus({ order, onTrack }) {
     <div className="order-card-slim">
       <div className="focus-order-heading">
         <div className="focus-order-copy">
-          <span className="customer-section-kicker">LAUNDRY IN PROGRESS</span>
+          <span className="focus-section-title">Laundry in Progress</span>
           <h2>#{order.id}</h2>
           <p>{order.service}</p>
           {displayWeight > 0 && (
@@ -540,12 +545,12 @@ function ActiveOrdersCard({ orders, totalCount, onOrderClick, onViewAll }) {
   };
   
   const getStatusLabel = (order) => {
-    if (order.isBooking) return "Pending approval";
-    if (order.status === "ready") return "Ready for pickup";
+    if (order.isBooking) return "Pending Approval";
+    if (order.status === "ready") return "Ready for Pickup";
     if (order.status === "washing") return "Washing";
     if (order.status === "drying") return "Drying";
     if (order.status === "folding") return "Folding";
-    return "In progress";
+    return ["weighed", "paid"].includes(order.status) ? "Processing" : "In progress";
   };
   
   const getDisplayWeight = (order) => {
@@ -579,13 +584,13 @@ function ActiveOrdersCard({ orders, totalCount, onOrderClick, onViewAll }) {
             <button
               key={order.id}
               type="button"
-              className="active-order-row"
+              className={`active-order-row ${order.status === "ready" ? "ready" : order.isBooking ? "booking" : "active"}`}
               onClick={() => onOrderClick(order.id)}
             >
               <div className="active-order-content">
                 <div className="active-order-topline">
                   <span className="active-order-number">#{order.id}</span>
-                  <span className={`order-type-tag ${order.isBooking ? "booking" : "active"}`}>
+                  <span className={`order-type-tag ${order.isBooking ? "booking" : order.status === "ready" ? "ready" : "active"}`}>
                     {order.isBooking ? "BOOKING" : order.status === "ready" ? "READY" : "ACTIVE"}
                   </span>
                   <span className="active-order-total">{peso(order.total)}</span>
@@ -594,7 +599,12 @@ function ActiveOrdersCard({ orders, totalCount, onOrderClick, onViewAll }) {
                   <span>{getDisplayWeight(order)} · {order.service}</span>
                   <span className={`status-chip ${statusColor}`}>{getStatusLabel(order)}</span>
                 </div>
-                {order.status === "ready" && <span className="active-order-ready-note"><PictureIcon name="package-check" size={16} /> Ready to pick up!</span>}
+                {order.status === "ready" && (
+                  <span className="active-order-ready-note">
+                    <PictureIcon name="circle-check" size={14} />
+                    Ready to pick up!
+                  </span>
+                )}
               </div>
             </button>
           );
@@ -604,26 +614,78 @@ function ActiveOrdersCard({ orders, totalCount, onOrderClick, onViewAll }) {
   );
 }
 
+function ServicePhotoStrip({ services, onViewAll }) {
+  return (
+    <section className="service-photo-section">
+      <div className="service-photo-header">
+        <h2 className="card-title">Our Services</h2>
+        <button type="button" className="services-see-all" onClick={onViewAll}>
+          See All
+        </button>
+      </div>
+
+      {services.length > 0 ? (
+        <div className="service-photo-grid">
+          {services.slice(0, 2).map(service => {
+            const picture = getServicePicture(service.name);
+            const image = service.photo || picture.photo;
+
+            return (
+              <button
+                className="service-photo-card"
+                key={service.id}
+                type="button"
+                onClick={onViewAll}
+                aria-label={`View ${service.name} services`}
+              >
+                {image && <img src={image} alt="" loading="lazy" />}
+                <span className="service-photo-shade" aria-hidden="true" />
+                <span className="service-photo-label">{service.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="service-photo-empty">No active services are available right now.</p>
+      )}
+    </section>
+  );
+}
+
 /* =====================================================================
    SERVICES ROW
    ===================================================================== */
-function ServicesRow({ services, onViewAll }) {
+function ServicesRow({ services, loading, error, onViewAll }) {
   return (
     <section className="services-section">
       <div className="services-header">
-        <h2 className="card-title">Our Services</h2>
+        <div>
+          <span className="customer-section-kicker">SERVICES &amp; PRICING</span>
+          <h2 className="card-title">What We Offer</h2>
+        </div>
         <button type="button" className="services-see-all" onClick={onViewAll}>
-          View all
+          See All
         </button>
       </div>
+
+      <div className="services-browse-note">
+        <strong>Browse only — no booking here</strong>
+        <span>To place an order, use Book Now on the quick actions above.</span>
+      </div>
+      {error && <p className="services-data-error" role="alert">{error}</p>}
+      {loading && services.length === 0 && (
+        <p className="services-data-loading" role="status">Loading available services…</p>
+      )}
       
       <div className="services-grid">
         {services.map((service) => {
           const picture = getServicePicture(service.name);
           const image = service.photo || picture.photo;
-          
+          const turnaround = service.est
+            ? (/^est\.?/i.test(service.est) || /confirm/i.test(service.est) ? service.est : `Est. ${service.est}`)
+            : "Turnaround varies";
           return (
-            <div key={service.id} className="service-card">
+            <article key={service.id} className="service-card">
               <div className="service-image-wrap">
                 <div className="service-image-fallback" aria-hidden="true">
                   <PictureIcon name={picture.icon || SERVICE_ICONS[service.id] || "fold"} size={40} />
@@ -640,10 +702,17 @@ function ServicesRow({ services, onViewAll }) {
               </div>
               
               <div className="service-content">
-                <h3 className="service-name">{service.name}</h3>
-                <span className="service-price-chip">{peso(service.pricePerKg)} / kg</span>
+                <div className="service-card-heading">
+                  <h3 className="service-name">
+                    {service.name}{" "}
+                    <PictureIcon name={picture.icon || SERVICE_ICONS[service.id] || "fold"} size={14} />
+                  </h3>
+                  <span className="service-price-chip">{peso(service.pricePerKg)}/kg</span>
+                </div>
+                {service.description && <p className="service-description">{service.description}</p>}
+                <span className="service-turnaround">{turnaround}</span>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>
@@ -651,48 +720,11 @@ function ServicesRow({ services, onViewAll }) {
   );
 }
 
-function LoyaltyCard({ progress }) {
-  return (
-    <section className="loyalty-card">
-      <h2 className="loyalty-title">Loyalty rewards</h2>
-      {progress.enabled ? (
-        <>
-          <p className="loyalty-message">
-            {progress.current} of {progress.target} orders completed
-          </p>
-          <p className="loyalty-reward">{progress.reward}</p>
-        </>
-      ) : <p className="loyalty-message">The loyalty program is currently unavailable.</p>}
-    </section>
-  );
-}
-
-function ShopInfoCard({ shop, settingsError }) {
-  return (
-    <section className="shop-info-card">
-      <div className="shop-info-header">
-        <span className="shop-info-icon"><PictureIcon name="map-pin" size={28} /></span>
-        <h2 className="shop-info-title">{shop.name || "Shop information"}</h2>
-      </div>
-      <p className="shop-info-hours">
-        <span>{shop.todayHours}</span>
-        <span className={`shop-status ${shop.isOpen ? "open" : "closed"}`}>
-          <span className="shop-status-dot" />
-          {shop.isOpen ? "Open now" : "Closed"}
-        </span>
-      </p>
-      {shop.address && <p className="shop-info-address">{shop.address}</p>}
-      {shop.notice && <p className="shop-info-notice">{shop.notice}</p>}
-      {settingsError && <p className="shop-info-error" role="status">Shop information could not be refreshed.</p>}
-    </section>
-  );
-}
-
 const PREPARATION_TIPS = [
-  { icon: "shirt", tone: "blue", title: "Sort by Color", text: "Separate darks, lights, and whites to prevent color bleeding." },
-  { icon: "search", tone: "orange", title: "Check Pockets", text: "Remove all items from pockets before drop-off." },
-  { icon: "receipt", tone: "purple", title: "Read Care Labels", text: "Flag delicate items so our team handles them with care." },
-  { icon: "package", tone: "green", title: "Use a Laundry Bag", text: "Pack items in a bag for easy drop-off and pickup." },
+  { icon: "shirt", tone: "blue", title: "Sort by Color", text: "Separate lights, darks, and whites." },
+  { icon: "search", tone: "orange", title: "Check Pockets", text: "Empty pockets before drop-off." },
+  { icon: "receipt", tone: "purple", title: "Read Care Labels", text: "Point out delicate items to our team." },
+  { icon: "package", tone: "green", title: "Use a Laundry Bag", text: "Keep your laundry together for drop-off." },
 ];
 
 function PreparationTips() {
@@ -718,12 +750,12 @@ function PreparationTips() {
 }
 
 const PICKUP_STEPS = [
-  { title: 'Wait for the "Ready for Pickup" notification', text: "You'll be notified in the Alerts tab when your order is ready." },
-  { title: "Show your QR code at the counter", text: "Tap the QR button on any ready order card to show your claim code." },
-  { title: "Claim and go!", text: "Our staff will verify your pickup details and release your laundry." },
+  { title: 'Wait for the "Ready for Pickup" notification', text: "Check Alerts when your order is ready." },
+  { title: "Show your QR code at the counter", text: "Open the QR code on your ready order and show it to staff." },
+  { title: "Claim and go!", text: "Staff will verify and release your laundry." },
 ];
 
-function PickupSteps() {
+function PickupSteps({ shop }) {
   return (
     <section className="pickup-help-section">
       <div className="customer-section-heading">
@@ -740,15 +772,17 @@ function PickupSteps() {
           </li>
         ))}
       </ol>
+      <HelpCard shop={shop} />
     </section>
   );
 }
 
 function HelpCard({ shop }) {
+  const location = shop.address || "Cebu City, Cebu";
   return (
     <aside className="dashboard-help-card">
-      <span className="dashboard-help-icon"><PictureIcon name="phone" size={26} /></span>
-      <div><h2>Need Help?</h2><p>For questions about your laundry, ask the team at {shop.address || "the shop"}.</p></div>
+      <span className="dashboard-help-icon"><PictureIcon name="message-square" size={20} /></span>
+      <div><h2>Need Help?</h2><p>For questions about your laundry, ask the team at the store in {location}.</p></div>
     </aside>
   );
 }

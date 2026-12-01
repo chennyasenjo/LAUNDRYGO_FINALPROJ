@@ -16,10 +16,14 @@ export default function useCustomerOrders(customer) {
   useEffect(() => {
     let active = true;
     let inFlight = false;
+    let refreshQueued = false;
     if (!customerId) return undefined;
 
     const refresh = async () => {
-      if (inFlight) return;
+      if (inFlight) {
+        refreshQueued = true;
+        return;
+      }
       inFlight = true;
       try {
         const nextOrders = await fetchCustomerOrders(customer);
@@ -42,6 +46,12 @@ export default function useCustomerOrders(customer) {
         }
       } finally {
         inFlight = false;
+        if (refreshQueued && active) {
+          refreshQueued = false;
+          window.setTimeout(() => {
+            if (active) void refresh();
+          }, 0);
+        }
       }
     };
     const onVisibilityChange = () => {
@@ -50,11 +60,13 @@ export default function useCustomerOrders(customer) {
 
     void refresh();
     const timer = window.setInterval(refresh, 5000);
+    window.addEventListener("lg-order-updated", refresh);
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.removeEventListener("lg-order-updated", refresh);
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };

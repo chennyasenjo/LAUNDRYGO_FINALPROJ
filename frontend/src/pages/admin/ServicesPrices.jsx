@@ -15,6 +15,10 @@ const FILTERS = [
   { key: "inactive", label: "Inactive" },
 ];
 
+function notifyCustomerCatalogChanged() {
+  window.dispatchEvent(new Event("lg-catalog-updated"));
+}
+
 function toAdminService(service) {
   const turnaroundHours = Number(service.turnaroundHours);
   return {
@@ -80,7 +84,11 @@ export default function ServicesPrices() {
   );
 
   async function saveServiceRecord(form, editingId) {
-    if (!isServerOwner) return saveService(form, editingId);
+    if (!isServerOwner) {
+      const result = saveService(form, editingId);
+      if (result.ok) notifyCustomerCatalogChanged();
+      return result;
+    }
     try {
       const item = await apiRequest(
         editingId ? `/api/owner/services/${editingId}` : "/api/owner/services",
@@ -99,6 +107,7 @@ export default function ServicesPrices() {
         ? current.map(service => service.id === next.id ? next : service)
         : [...current, next].sort((a, b) => a.name.localeCompare(b.name)));
       setServicesError("");
+      notifyCustomerCatalogChanged();
       return { ok: true };
     } catch (error) {
       const fieldErrors = Object.fromEntries(
@@ -120,6 +129,7 @@ export default function ServicesPrices() {
     const next = toAdminService(item);
     setServerServices(current => current.map(existing => existing.id === next.id ? next : existing));
     setServicesError("");
+    notifyCustomerCatalogChanged();
   }
 
   function activate(service) {
@@ -130,7 +140,10 @@ export default function ServicesPrices() {
       return;
     }
     const result = setServiceActive(service.id, true);
-    if (result.ok) toast(service.name + " is active.");
+    if (result.ok) {
+      notifyCustomerCatalogChanged();
+      toast(service.name + " is active.");
+    }
     else toast(result.error, "error");
   }
 
@@ -141,6 +154,7 @@ export default function ServicesPrices() {
         if (confirm.type === "delete") {
           await apiRequest(`/api/owner/services/${confirm.service.id}`, { method: "DELETE" });
           setServerServices(current => current.filter(service => service.id !== confirm.service.id));
+          notifyCustomerCatalogChanged();
           toast(confirm.service.name + " deleted.");
         } else {
           await setOwnerServiceActive(confirm.service, false);
@@ -155,11 +169,17 @@ export default function ServicesPrices() {
 
     if (confirm.type === "delete") {
       const result = deleteService(confirm.service.id);
-      if (result.ok) toast(confirm.service.name + " deleted.");
+      if (result.ok) {
+        notifyCustomerCatalogChanged();
+        toast(confirm.service.name + " deleted.");
+      }
       else toast(result.error, "error");
     } else {
       const result = setServiceActive(confirm.service.id, false);
-      if (result.ok) toast(confirm.service.name + " is now inactive.");
+      if (result.ok) {
+        notifyCustomerCatalogChanged();
+        toast(confirm.service.name + " is now inactive.");
+      }
       else toast(result.error, "error");
     }
     setConfirm(null);

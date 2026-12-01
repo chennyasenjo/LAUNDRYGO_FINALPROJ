@@ -59,62 +59,9 @@ const navItems = [
   { label: "Profile", icon: "profile", path: "/profile" },
 ];
 
-const NavIcon = ({ type, active }) => {
-  const p = {
-    width: 24,
-    height: 24,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-  };
-  switch (type) {
-    case "home":
-      return (
-        <svg {...p}>
-          <path d="M3 11l9-8 9 8" />
-          <path d="M5 10v10h14V10" />
-          <path d="M10 20v-6h4v6" />
-        </svg>
-      );
-    case "orders":
-      return (
-        <svg {...p}>
-          <path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" />
-          <path d="M8 12h8M8 16h8M8 8h4" />
-        </svg>
-      );
-    case "services":
-      return active ? (
-        <svg {...p} stroke="none">
-          <circle cx="12" cy="12" r="10" fill="currentColor" />
-          <path d="M7.5 12.5l3 3 6-6.5" stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      ) : (
-        <svg {...p}>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M8 12.5l3 3 5-6" />
-        </svg>
-      );
-    case "alerts":
-      return (
-        <svg {...p}>
-          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-        </svg>
-      );
-    case "profile":
-      return (
-        <svg {...p}>
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
-        </svg>
-      );
-    default:
-      return null;
-  }
+const NavIcon = ({ type }) => {
+  const name = type === "alerts" ? "bell" : type === "services" ? "services" : type;
+  return <PictureIcon name={name} size={24} scale={1} />;
 };
 
 const Logo = () => (
@@ -146,7 +93,7 @@ export default function Services() {
                 aria-current={active ? "page" : undefined}
                 onClick={() => navigate(item.path)}
               >
-                <NavIcon type={item.icon} active={active} />
+                <NavIcon type={item.icon} />
                 <span>{item.label}</span>
               </button>
             );
@@ -164,10 +111,7 @@ export default function Services() {
                 </div>
                 <div className="sv-header-actions">
                   <button type="button" className="sv-bell" aria-label="Notifications" onClick={() => navigate("/alerts")}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff">
-                      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9z" />
-                      <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-                    </svg>
+                    <PictureIcon name="bell" size={16} scale={1} />
                   </button>
                   <button type="button" className="sv-avatar" aria-label="Profile" onClick={() => navigate("/profile")}>MS</button>
                 </div>

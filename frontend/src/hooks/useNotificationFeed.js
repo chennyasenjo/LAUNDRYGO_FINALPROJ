@@ -90,6 +90,7 @@ export default function useNotificationFeed(enabled = true) {
     };
     window.addEventListener("lg-notification-read", handleNotificationRead);
     window.addEventListener("lg-notifications-read-all", handleAllNotificationsRead);
+    window.addEventListener("lg-order-updated", refresh);
     const initialTimer = window.setTimeout(() => { void refresh(); }, 0);
     const timer = window.setInterval(refresh, 5000);
     window.addEventListener("focus", refresh);
@@ -101,6 +102,7 @@ export default function useNotificationFeed(enabled = true) {
       refreshRef.current = null;
       window.removeEventListener("lg-notification-read", handleNotificationRead);
       window.removeEventListener("lg-notifications-read-all", handleAllNotificationsRead);
+      window.removeEventListener("lg-order-updated", refresh);
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };

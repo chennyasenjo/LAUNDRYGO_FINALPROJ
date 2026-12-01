@@ -56,40 +56,16 @@ const peso = (n) => `₱${Number(n).toLocaleString("en-PH")}`;
 const initials = (name) =>
   name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
 
-const NavIcon = ({ type, active }) => {
-  const p = {
-    width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
-    strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round",
-  };
-  switch (type) {
-    case "home":
-      return (<svg {...p}><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" /></svg>);
-    case "orders":
-      return (<svg {...p}><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" /><path d="M8 12h8M8 16h8M8 8h4" /></svg>);
-    case "services":
-      return (<svg {...p}><circle cx="12" cy="12" r="9" /><path d="M8 12.5l3 3 5-6" /></svg>);
-    case "alerts":
-      return (<svg {...p}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>);
-    case "profile":
-      return active ? (
-        <svg {...p} fill="currentColor"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7z" /></svg>
-      ) : (
-        <svg {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>
-      );
-    default:
-      return null;
-  }
+const NavIcon = ({ type }) => {
+  const name = type === "alerts" ? "bell" : type === "services" ? "services" : type;
+  return <PictureIcon name={name} size={24} scale={1} />;
 };
 
 const Logo = () => (
   <LaundryMark size={24} color="#2fb3c8" />
 );
 
-const Chevron = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a97a3" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M9 5l7 7-7 7" />
-  </svg>
-);
+const Chevron = () => <PictureIcon name="chevron-right" size={16} scale={1} />;
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -200,7 +176,7 @@ export default function Profile() {
                 aria-current={active ? "page" : undefined}
                 onClick={() => navigate(item.path)}
               >
-                <NavIcon type={item.icon} active={active} />
+                <NavIcon type={item.icon} />
                 <span>{item.label}</span>
               </button>
             );
@@ -324,20 +300,7 @@ export default function Profile() {
                     aria-label="Log out of your account"
                   >
                     <span className="pf-logout-icon" aria-hidden="true">
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M10 17l5-5-5-5" />
-                        <path d="M15 12H3" />
-                        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
-                      </svg>
+                      <PictureIcon name="logout" size={20} scale={1} />
                     </span>
                     <span>Sign Out</span>
                   </button>

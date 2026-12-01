@@ -4,7 +4,8 @@ import { getServicePicture, Icon as PictureIcon } from "../../components/shared/
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import { getCurrentCustomer } from "../../services/authService.js";
 import { getAvailablePaymentMethods } from "../../services/customerPortalData.js";
-import { createCustomerBooking, getCustomerCatalog } from "../../services/customerApiService.js";
+import { createCustomerBooking } from "../../services/customerApiService.js";
+import useCustomerCatalog from "../../hooks/useCustomerCatalog.js";
 import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
 
 /* =====================================================================
@@ -97,15 +98,20 @@ export default function Booking() {
   const { state } = useLocation();
   const days = useMemo(() => buildDays(), []);
   const { settings: shopSettings, error: settingsError } = usePublicShopSettings();
-  const [serviceRecords, setServiceRecords] = useState([]);
-  const [addons, setAddons] = useState([]);
-  const [catalogError, setCatalogError] = useState("");
+  const {
+    services: serviceRecords,
+    addOns: catalogAddOns,
+    error: catalogError,
+  } = useCustomerCatalog();
   const allowedPaymentIds = useMemo(() => {
-    const availableIds = new Set(getAvailablePaymentMethods(shopSettings).map((method) => method.id.toLowerCase()));
-    availableIds.add("gcash");
-    return availableIds;
+    return new Set(getAvailablePaymentMethods(shopSettings).map((method) => method.id.toLowerCase()));
   }, [shopSettings]);
   const visiblePayments = PAYMENTS.filter((option) => allowedPaymentIds.has(option.id));
+  const addons = useMemo(() => catalogAddOns.map((item) => ({
+    id: item.code,
+    name: item.name,
+    price: item.pricePerLoad,
+  })), [catalogAddOns]);
   const services = useMemo(() => serviceRecords
     .map(service => {
       return {
@@ -119,23 +125,6 @@ export default function Booking() {
     }), [serviceRecords]);
   const minimumWeight = Number(shopSettings?.bookingRules?.minimumOrderKg || 0.5);
   const maximumWeight = Number(shopSettings?.bookingRules?.maximumWeightKg || 50);
-
-  useEffect(() => {
-    let active = true;
-    getCustomerCatalog().then(({ services: apiServices, addOns }) => {
-      if (!active) return;
-      setServiceRecords(apiServices);
-      setAddons(addOns.map((item) => ({
-        id: item.code,
-        name: item.name,
-        price: item.pricePerLoad,
-      })));
-    }).catch((error) => {
-      if (!active) return;
-      setCatalogError(error.message || "Unable to load services. Please try again.");
-    });
-    return () => { active = false; };
-  }, []);
 
   const [step, setStep] = useState(0); // 0–4
   const [submitting, setSubmitting] = useState(false);
@@ -395,6 +384,7 @@ export default function Booking() {
       <BookingLayout
         step={step}
         initials={customerProfile?.name?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "JA"}
+        shopLocation={shopSettings?.address || shopSettings?.location || ""}
         onBack={back}
         onNotifications={() => navigate("/alerts")}
         onProfile={() => navigate("/profile")}
@@ -869,12 +859,13 @@ export default function Booking() {
   );
 }
 
-function BookingLayout({ step, initials, onBack, onNotifications, onProfile, children }) {
+function BookingLayout({ step, initials, shopLocation, onBack, onNotifications, onProfile, children }) {
   return (
     <div className="bk-app">
       <TopHeader
         step={step}
         initials={initials}
+        shopLocation={shopLocation}
         onBack={onBack}
         onNotifications={onNotifications}
         onProfile={onProfile}
@@ -889,7 +880,7 @@ function BookingLayout({ step, initials, onBack, onNotifications, onProfile, chi
   );
 }
 
-function TopHeader({ step, initials, onBack, onNotifications, onProfile }) {
+function TopHeader({ step, initials, shopLocation, onBack, onNotifications, onProfile }) {
   return (
     <header className="bk-header">
       <div className="bk-header-inner">
@@ -908,7 +899,10 @@ function TopHeader({ step, initials, onBack, onNotifications, onProfile }) {
         </div>
         <div className="bk-header-copy">
           <h1 className="bk-title">Book Laundry</h1>
-          <p className="bk-sub">Step {step + 1} of 5: {STEPS[step]}</p>
+          <p className="bk-sub">
+            Step {step + 1} of 5: {STEPS[step]}
+            {shopLocation && ` · ${shopLocation}`}
+          </p>
         </div>
       </div>
     </header>

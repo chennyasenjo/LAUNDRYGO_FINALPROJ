@@ -169,6 +169,7 @@ export default function ShopSettings() {
       setTouched({});
       setSubmitted(false);
       setServerErrors({});
+      window.dispatchEvent(new Event("lg-shop-settings-updated"));
       toast("Settings saved.");
     } catch (error) {
       setServerErrors(error.fieldErrors || {});

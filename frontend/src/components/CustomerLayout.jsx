@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { createContext, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Sidebar } from "./shared";
 import Logo from "./shared/Logo.jsx";
 import { Icon as PortalIcon } from "./shared/PortalIcon.jsx";
+import DeviceFrame from "./DeviceFrame.jsx";
 import { logoutCustomer } from "../services/authService.js";
 import useNotificationFeed from "../hooks/useNotificationFeed.js";
 import LiveUpdateToast from "./LiveUpdateToast.jsx";
@@ -21,12 +22,14 @@ const NAV_GROUPS = [
     items: [
       { to: "/dashboard", label: "Home", icon: "home" },
       { to: "/orders", label: "Orders", icon: "orders" },
-      { to: "/services", label: "Services", icon: "circle-check" },
+      { to: "/services", label: "Services", icon: "services" },
       { to: "/alerts", label: "Alerts", icon: "bell", badge: true },
       { to: "/profile", label: "Profile", icon: "profile" },
     ],
   },
 ];
+
+export const CustomerUnreadCountContext = createContext(0);
 
 function CustomerBrandLink({
   className,
@@ -110,135 +113,132 @@ export default function CustomerLayout({
   };
 
   return (
-    <div
-      className={`customer-portal min-h-screen${
-        mobileFrame ? " customer-portal--mobile-frame" : ""
-      }`}
-    >
-      {/* Desktop Sidebar */}
-      <Sidebar
-        navGroups={NAV_GROUPS}
-        unreadCount={liveUnreadCount}
-        variant="dark"
-        role="Customer Portal"
-        iconRenderer={PortalIcon}
-      />
+    <CustomerUnreadCountContext.Provider value={liveUnreadCount}>
+      <DeviceFrame mode="customer" enabled={mobileFrame}>
+            <div
+              className={`customer-portal min-h-screen${
+                mobileFrame ? " customer-portal--mobile-frame relative md:z-10" : ""
+              }`}
+            >
+              {/* Desktop Sidebar */}
+              <Sidebar
+                navGroups={NAV_GROUPS}
+                unreadCount={liveUnreadCount}
+                variant="dark"
+                role="Customer Portal"
+                iconRenderer={PortalIcon}
+              />
 
-      {mobileFrame && (
-        <div className="customer-device-statusbar" aria-hidden="true">
-          <span>9:41</span>
-          <svg viewBox="0 0 54 18" focusable="false">
-            <path d="M1 13h3v4H1zm5-3h3v7H6zm5-3h3v10h-3z" />
-            <path d="M19 6.2a10.5 10.5 0 0 1 14 0l-1.6 1.7a8.1 8.1 0 0 0-10.8 0L19 6.2Zm3.1 3.2a5.9 5.9 0 0 1 7.8 0l-1.7 1.8a3.5 3.5 0 0 0-4.4 0l-1.7-1.8Zm3.2 3.4a1.5 1.5 0 0 1 1.4 1.5 1.4 1.4 0 1 1-2.8 0 1.5 1.5 0 0 1 1.4-1.5Z" />
-            <rect x="38" y="4" width="13" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
-            <path d="M52 7.5h1.5v4H52zM40 6h9v7h-9z" />
-          </svg>
-        </div>
-      )}
+              {/* Main Content — offset only by the Tailwind sidebar class, never by both */}
+              <main
+                className="lg:pl-sidebar min-h-screen"
+                style={{ backgroundColor: "#F8FAFA" }}
+              >
+                {notificationFeed.error && (
+                  <p role="alert" className="mx-6 mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+                    {notificationFeed.error}
+                  </p>
+                )}
+                {children}
+              </main>
 
-      {/* Main Content — offset only by the Tailwind sidebar class, never by both */}
-      <main
-        className="lg:pl-sidebar min-h-screen"
-        style={{ backgroundColor: "#F8FAFA" }}
-      >
-        {notificationFeed.error && (
-          <p role="alert" className="mx-6 mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
-            {notificationFeed.error}
-          </p>
-        )}
-        {children}
-      </main>
+              {isDashboard && !mobileFrame && (
+                <CustomerBrandLink
+                  className="customer-mobile-nav__brand customer-mobile-nav__brand--detached"
+                  dashboardUser={dashboardUser}
+                  unreadCount={liveUnreadCount}
+                  onNotifications={() => navigate("/alerts")}
+                  onProfile={() => navigate("/profile")}
+                />
+              )}
 
-      {isDashboard && !mobileFrame && (
-        <CustomerBrandLink
-          className="customer-mobile-nav__brand customer-mobile-nav__brand--detached"
-          dashboardUser={dashboardUser}
-          unreadCount={liveUnreadCount}
-          onNotifications={() => navigate("/alerts")}
-          onProfile={() => navigate("/profile")}
-        />
-      )}
-
-      {/* Mobile Bottom Navigation */}
-      <nav
-        className="customer-mobile-nav lg:hidden fixed bottom-0 left-0 right-0 bg-white z-30"
-        style={{
-          borderTop: "1px solid #DCE6E8",
-          boxShadow: "0 -1px 2px rgba(0, 0, 0, 0.04)",
-        }}
-      >
-        {!isDashboard && !mobileFrame && (
-          <CustomerBrandLink className="customer-mobile-nav__brand" />
-        )}
-
-        <div
-          className="flex items-center justify-around px-2"
-          style={{ height: "64px" }}
-        >
-          {NAV_GROUPS[0].items.map((item) => {
-            const active = pathname === item.to ||
-              (item.to === "/orders" && pathname.startsWith("/orders")) ||
-              (item.to === "/profile" && pathname === "/payment-history");
-            const hasNotifications = item.badge && liveUnreadCount > 0;
-
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                aria-current={active ? "page" : undefined}
-                className={`customer-mobile-nav__item relative flex flex-col items-center gap-1 px-3 py-2 transition-colors duration-150${
-                  active ? " is-active" : ""
-                }`}
+              {/* Mobile Bottom Navigation */}
+              <nav
+                className="customer-mobile-nav lg:hidden fixed bottom-0 left-0 right-0 bg-white z-30"
                 style={{
-                  color: active ? "#0F5C66" : "#5A6F73",
+                  borderTop: "1px solid #DCE6E8",
+                  boxShadow: "0 -1px 2px rgba(0, 0, 0, 0.04)",
                 }}
               >
-                <PortalIcon name={item.icon} size={24} scale={1} />
-
-                <span style={{ fontSize: "12px", fontWeight: 600 }}>
-                  {item.label}
-                </span>
-
-                {hasNotifications && (
-                  <div
-                    className="absolute flex items-center justify-center"
-                    style={{
-                      top: "4px",
-                      right: "8px",
-                      width: "16px",
-                      height: "16px",
-                      backgroundColor: "#0F5C66",
-                      color: "#FFFFFF",
-                      fontSize: "11px",
-                      fontWeight: 500,
-                    }}
-                  >
-                    {liveUnreadCount > 9 ? '9+' : liveUnreadCount}
-                  </div>
+                {!isDashboard && !mobileFrame && (
+                  <CustomerBrandLink className="customer-mobile-nav__brand" />
                 )}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-      {mobileFrame && <div className="customer-device-home-indicator" aria-hidden="true" />}
 
-      {!mobileFrame && (
-        <nav className="customer-signout-nav" aria-label="Account actions">
-          <button type="button" onClick={handleLogout} aria-label="Sign out">
-            <PortalIcon name="logout" size={19} />
-            <span>Sign out</span>
-          </button>
-        </nav>
-      )}
+                <div
+                  className="flex items-center justify-around px-2"
+                  style={{ height: "64px" }}
+                >
+                  {NAV_GROUPS[0].items.map((item) => {
+                    const active = pathname === item.to ||
+                      (item.to === "/orders" && pathname.startsWith("/orders")) ||
+                      (item.to === "/profile" && pathname === "/payment-history");
+                    const hasNotifications = item.badge && liveUnreadCount > 0;
 
-      {logoutError && (
-        <p className="customer-signout-error" role="alert">
-          {logoutError}
-        </p>
-      )}
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        aria-current={active ? "page" : undefined}
+                        className={`customer-mobile-nav__item relative flex flex-col items-center gap-1 px-3 py-2 transition-colors duration-150${
+                          active ? " is-active" : ""
+                        }`}
+                        style={{
+                          color: active ? "#0F5C66" : "#5A6F73",
+                        }}
+                      >
+                        <PortalIcon name={item.icon} size={24} scale={1} />
 
-      <LiveUpdateToast />
-    </div>
+                        <span style={{ fontSize: "12px", fontWeight: 600 }}>
+                          {item.label}
+                        </span>
+
+                        {hasNotifications && (
+                          <div
+                            className="absolute flex items-center justify-center"
+                            style={{
+                              top: "4px",
+                              right: "8px",
+                              width: "16px",
+                              height: "16px",
+                              backgroundColor: "#0F5C66",
+                              color: "#FFFFFF",
+                              fontSize: "11px",
+                              fontWeight: 500,
+                            }}
+                          >
+                            {liveUnreadCount > 9 ? '9+' : liveUnreadCount}
+                          </div>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </nav>
+              {!mobileFrame && (
+                <nav className="customer-signout-nav" aria-label="Account actions">
+                  <button type="button" onClick={handleLogout} aria-label="Sign out">
+                    <PortalIcon name="logout" size={19} />
+                    <span>Sign out</span>
+                  </button>
+                </nav>
+              )}
+
+              {logoutError && (
+                <p className="customer-signout-error" role="alert">
+                  {logoutError}
+                </p>
+              )}
+
+              {mobileFrame && (
+                <div
+                  className="customer-assistant-mount"
+                  data-customer-assistant-mount
+                />
+              )}
+
+              <LiveUpdateToast />
+            </div>
+      </DeviceFrame>
+    </CustomerUnreadCountContext.Provider>
   );
 }

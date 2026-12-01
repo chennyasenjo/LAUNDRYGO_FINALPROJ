@@ -77,13 +77,20 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
         inFlight = false;
       }
     };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
     void refresh();
     const timer = window.setInterval(refresh, 5000);
+    window.addEventListener("lg-order-updated", refresh);
     window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.removeEventListener("lg-order-updated", refresh);
       window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
   }, [id, isServerOwner]);
 

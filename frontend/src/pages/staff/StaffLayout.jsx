@@ -34,6 +34,7 @@ import StaffProfile from './Profile.jsx';
 import Icon from './Icon.jsx';
 import StaffAreaHeader from './StaffAreaHeader.jsx';
 import LiveUpdateToast from '../../components/LiveUpdateToast.jsx';
+import DeviceFrame from '../../components/DeviceFrame.jsx';
 import '../../styles/staff.css';
 import '../../styles/staff-design-system.css';
 
@@ -180,16 +181,23 @@ export default function StaffLayout() {
     const refreshOnFocus = () => {
       refreshOrders().catch(error => flash(error.message || 'Orders could not be refreshed.'));
     };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') refreshOnFocus();
+    };
     const timer = window.setInterval(() => {
       refreshOrders().catch(error => {
         if (active) flash(error.message || 'Orders could not be refreshed.');
       });
     }, 5000);
+    window.addEventListener('lg-order-updated', refreshOnFocus);
     window.addEventListener('focus', refreshOnFocus);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.removeEventListener('lg-order-updated', refreshOnFocus);
       window.removeEventListener('focus', refreshOnFocus);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, [flash, refreshOrders]);
 
@@ -209,13 +217,20 @@ export default function StaffLayout() {
         inFlight = false;
       }
     };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
     void refresh();
     const timer = window.setInterval(refresh, 5000);
+    window.addEventListener('lg-order-updated', refresh);
     window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.removeEventListener('lg-order-updated', refresh);
       window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, [orderId, flash]);
   const go = useCallback(key => {
@@ -333,6 +348,7 @@ export default function StaffLayout() {
   };
 
   return (
+    <DeviceFrame mode="business">
     <div className="st">
       <aside className="st-sidebar" aria-label="Staff navigation">
         <div className="st-brand"><LaundryMark size={32} className="st-brand-mark" /><span><b>LaundryGo</b><small>Staff Portal</small></span></div>
@@ -390,5 +406,6 @@ export default function StaffLayout() {
       {notice && <div className="st-toast" role="status" aria-live="polite">{notice}</div>}
       <LiveUpdateToast />
     </div>
+    </DeviceFrame>
   );
 }

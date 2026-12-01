@@ -11,6 +11,18 @@
   padding: 28px 32px 40px;
 }
 
+.services-catalog-error {
+  margin: 0 0 16px;
+  color: #b42318;
+  font-size: 13px;
+}
+
+.services-catalog-loading {
+  margin: 0 0 16px;
+  color: #64757b;
+  font-size: 13px;
+}
+
 .services-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));

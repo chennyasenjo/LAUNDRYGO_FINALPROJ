@@ -5,8 +5,9 @@ import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import { getServicePicture } from "../admin/AdminUI.jsx";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
-import { getServices, peso } from "../../services/adminService.js";
-import { useStore } from "../admin/AdminUI.jsx";
+import { peso } from "../../services/adminService.js";
+import useCustomerCatalog from "../../hooks/useCustomerCatalog.js";
+import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
 import "./ServicesNew.css";
 
 const ICON_MAP = {
@@ -106,31 +107,50 @@ function ServiceCard({ service, index, navigate }) {
 
 export default function ServicesNew() {
   const navigate = useNavigate();
-  const serviceRecords = useStore(getServices);
-  const services = useMemo(() => serviceRecords.filter(service => service.active).map(service => {
-    const icon = defaultServiceIcon(service);
+  const {
+    services: serviceRecords,
+    loading: catalogLoading,
+    error: catalogError,
+  } = useCustomerCatalog();
+  const { settings: shopSettings } = usePublicShopSettings();
+  const minimumWeight = Number(shopSettings?.bookingRules?.minimumOrderKg || 0.5);
+  const services = useMemo(() => serviceRecords.map(service => {
+    const record = {
+      ...service,
+      id: service.code,
+      pricePerKg: Number(service.pricePerKg),
+      est: service.turnaroundHours ? `${service.turnaroundHours} hours` : "",
+    };
+    const icon = defaultServiceIcon(record);
     const photo = service.photo || getServicePicture(service.name).photo;
     return {
-      ...service,
+      ...record,
       icon,
       photo,
       price: service.pricePerKg,
       priceLabel: `${peso(service.pricePerKg)}/kg`,
-      minWeight: 0.5,
-      turnaround: service.est || "Turnaround varies",
+      minWeight: minimumWeight,
+      turnaround: record.est || "Turnaround varies",
       included: [service.description].filter(Boolean),
     };
-  }), [serviceRecords]);
+  }), [minimumWeight, serviceRecords]);
 
   return (
     <CustomerLayout>
       <div className="services-page">
         <CustomerPageHeader
           title="Our services"
-          subtitle="Clear pricing for every kind of laundry"
+          subtitle={[
+            "Clear pricing for every kind of laundry",
+            shopSettings?.address || shopSettings?.location,
+          ].filter(Boolean).join(" · ")}
         />
 
         <main className="services-page__content">
+          {catalogError && <p className="services-catalog-error" role="alert">{catalogError}</p>}
+          {catalogLoading && services.length === 0 && (
+            <p className="services-catalog-loading" role="status">Loading available services…</p>
+          )}
           <section className="services-grid" aria-label="Laundry services">
             {services.map((service, index) => (
               <ServiceCard

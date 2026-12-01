@@ -8,6 +8,7 @@ import "../../styles/admin-design-system.css";
 import AdminPageHeader from "../../components/AdminPageHeader.jsx";
 import useNotificationFeed from "../../hooks/useNotificationFeed.js";
 import LiveUpdateToast from "../../components/LiveUpdateToast.jsx";
+import DeviceFrame from "../../components/DeviceFrame.jsx";
 import LaundryMark from "../../components/shared/LaundryMark.jsx";
 import {
   PAYMENT_METHODS,
@@ -465,27 +466,29 @@ export function AdminPage({ title, subtitle, actions, children, className = "", 
     : localNotifications.filter((notification) => !notification.read).length);
 
   return (
-    <div className="ad">
-      <div className="ad-layout">
-        <SidebarNav />
-        <div className="ad-content">
-          <main className={`ad-page ${className}`.trim()}>
-            {account?.serverAuth && notificationFeed.error && (
-              <p className="ad-notice warn" role="alert">{notificationFeed.error}</p>
-            )}
-            <AdminPageHeader
-              title={title}
-              subtitle={subtitle}
-              unreadCount={unreadCount}
-              actions={actions}
-            />
-            {children}
-          </main>
+    <DeviceFrame mode="business">
+      <div className="ad">
+        <div className="ad-layout">
+          <SidebarNav />
+          <div className="ad-content">
+            <main className={`ad-page ${className}`.trim()}>
+              {account?.serverAuth && notificationFeed.error && (
+                <p className="ad-notice warn" role="alert">{notificationFeed.error}</p>
+              )}
+              <AdminPageHeader
+                title={title}
+                subtitle={subtitle}
+                unreadCount={unreadCount}
+                actions={actions}
+              />
+              {children}
+            </main>
+          </div>
+          <MobileNav />
         </div>
-        <MobileNav />
+        <LiveUpdateToast />
       </div>
-      <LiveUpdateToast />
-    </div>
+    </DeviceFrame>
   );
 }
 

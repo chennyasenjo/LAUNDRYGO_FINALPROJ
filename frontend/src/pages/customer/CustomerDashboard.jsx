@@ -841,156 +841,27 @@ function QrPlaceholder({ value }) {
 
 /* ICONS */
 
-const base = {
-  width: 22,
-  height: 22,
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.8,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": true,
-};
-
-const PlusIcon = () => (
-  <svg {...base}>
-    <path d="M12 5v14M5 12h14" />
-  </svg>
-);
-
-const ClipboardIcon = () => (
-  <svg {...base}>
-    <rect x="5" y="4" width="14" height="17" rx="2.5" />
-    <path d="M9 4.5h6M9 11h6M9 15h4" />
-  </svg>
-);
-
-const CardIcon = () => (
-  <svg {...base}>
-    <rect x="3" y="5" width="18" height="14" rx="3" />
-    <path d="M3 10h18M7 15h3" />
-  </svg>
-);
-
-const BellIcon = () => (
-  <svg {...base}>
-    <path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z" />
-    <path d="M10 20a2 2 0 004 0" />
-  </svg>
-);
-
-const HomeIcon = () => (
-  <svg {...base}>
-    <path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z" />
-  </svg>
-);
-
-const OrdersIcon = () => (
-  <svg {...base}>
-    <path d="M6 3h9l4 4v13a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1z" />
-    <path d="M9 12h7M9 16h5" />
-  </svg>
-);
-
-const ServicesIcon = () => (
-  <svg {...base}>
-    <circle cx="11" cy="13" r="7" />
-    <path d="M11 9v4l2.5 1.5M17.5 4.5l2 2M20 3l-1 3" />
-  </svg>
-);
-
-const ProfileIcon = () => (
-  <svg {...base}>
-    <circle cx="12" cy="8" r="4" />
-    <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
-  </svg>
-);
-
-const PinIcon = () => (
-  <svg {...base} width="13" height="13">
-    <path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z" />
-    <circle cx="12" cy="9.5" r="2.5" />
-  </svg>
-);
-
-const CheckIcon = () => (
-  <svg {...base} width="12" height="12" strokeWidth="3.2">
-    <path d="M5 12.5l4.5 4.5L19 7.5" />
-  </svg>
-);
-
-const QrIcon = () => (
-  <svg {...base} width="18" height="18">
-    <rect x="3" y="3" width="7" height="7" rx="1" />
-    <rect x="14" y="3" width="7" height="7" rx="1" />
-    <rect x="3" y="14" width="7" height="7" rx="1" />
-    <path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" />
-  </svg>
-);
-
+const PlusIcon = () => <PictureIcon name="plus" size={22} scale={1} />;
+const ClipboardIcon = () => <PictureIcon name="clipboard" size={22} scale={1} />;
+const CardIcon = () => <PictureIcon name="credit-card" size={22} scale={1} />;
+const BellIcon = () => <PictureIcon name="bell" size={22} scale={1} />;
+const HomeIcon = () => <PictureIcon name="home" size={22} scale={1} />;
+const OrdersIcon = () => <PictureIcon name="orders" size={22} scale={1} />;
+const ServicesIcon = () => <PictureIcon name="services" size={22} scale={1} />;
+const ProfileIcon = () => <PictureIcon name="profile" size={22} scale={1} />;
+const PinIcon = () => <PictureIcon name="map-pin" size={13} scale={1} />;
+const CheckIcon = () => <PictureIcon name="check" size={12} scale={1} />;
+const QrIcon = () => <PictureIcon name="qr-code" size={18} scale={1} />;
 const LogoIcon = () => <LaundryMark size={28} color="#128caa" />;
-
-const ArrowIcon = () => (
-  <svg {...base} width="15" height="15">
-    <path d="M5 12h14M13 6l6 6-6 6" />
-  </svg>
-);
-
-const SparkleIcon = () => (
-  <svg {...base} width="14" height="14">
-    <path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2z" />
-  </svg>
-);
-
-const ScaleIcon = () => (
-  <svg {...base} width="15" height="15">
-    <path d="M12 3v18M5 7h14M5 7l-3 7h6L5 7zM19 7l-3 7h6l-3-7zM8 21h8" />
-  </svg>
-);
-
-const WashingIcon = () => (
-  <svg {...base} width="21" height="21">
-    <rect x="4" y="3" width="16" height="18" rx="2" />
-    <circle cx="12" cy="13" r="5" />
-    <path d="M8 6h.01M11 6h.01M9 13c1.5-2 4.5-2 6 0" />
-  </svg>
-);
-
-const ClockIcon = () => (
-  <svg {...base} width="14" height="14">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7v5l3 2" />
-  </svg>
-);
-
-const InfoIcon = () => (
-  <svg {...base} width="19" height="19">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 11v5M12 8h.01" />
-  </svg>
-);
-
-const CheckCircleIcon = () => (
-  <svg {...base} width="15" height="15">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M8 12l3 3 5-6" />
-  </svg>
-);
-
-const MessageIcon = () => (
-  <svg {...base} width="22" height="22">
-    <path d="M21 11.5a8.5 8.5 0 01-12.7 7.4L3 21l2.1-5.3A8.5 8.5 0 1121 11.5z" />
-    <path d="M8 11h8M8 14h5" />
-  </svg>
-);
-
-const LogoutIcon = () => (
-  <svg {...base} width="17" height="17">
-    <path d="M10 17l5-5-5-5M15 12H3" />
-    <path d="M12 3h6a2 2 0 012 2v14a2 2 0 01-2 2h-6" />
-  </svg>
-);
+const ArrowIcon = () => <PictureIcon name="arrow-right" size={15} scale={1} />;
+const SparkleIcon = () => <PictureIcon name="sparkles" size={14} scale={1} />;
+const ScaleIcon = () => <PictureIcon name="scale" size={15} scale={1} />;
+const WashingIcon = () => <PictureIcon name="wash-machine" size={21} scale={1} />;
+const ClockIcon = () => <PictureIcon name="clock" size={14} scale={1} />;
+const InfoIcon = () => <PictureIcon name="circle-help" size={19} scale={1} />;
+const CheckCircleIcon = () => <PictureIcon name="circle-check" size={15} scale={1} />;
+const MessageIcon = () => <PictureIcon name="message-square" size={22} scale={1} />;
+const LogoutIcon = () => <PictureIcon name="logout" size={17} scale={1} />;
 
 /* DATA */
 
@@ -2637,7 +2508,7 @@ const css = `
 
 .lg-dash .tips {
   display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -2985,7 +2856,7 @@ const css = `
   }
 
   .lg-dash .tips {
-    grid-template-columns: repeat(4,minmax(0,1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

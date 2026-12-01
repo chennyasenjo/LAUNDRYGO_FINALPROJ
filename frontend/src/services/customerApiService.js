@@ -9,17 +9,29 @@ export async function getCustomerCatalog() {
 }
 
 export async function createCustomerBooking(request) {
-  return apiRequest("/api/orders", {
+  const order = await apiRequest("/api/orders", {
     method: "POST",
     body: JSON.stringify(request),
   });
+  dispatchOrderUpdated(order.id);
+  return order;
 }
 
 export async function submitCustomerGcashReference(orderCode, request) {
-  return apiRequest(`/api/orders/${encodeURIComponent(orderCode)}/payments/gcash-reference`, {
+  const result = await apiRequest(`/api/orders/${encodeURIComponent(orderCode)}/payments/gcash-reference`, {
     method: "POST",
     body: JSON.stringify(request),
   });
+  dispatchOrderUpdated(orderCode);
+  return result;
+}
+
+function dispatchOrderUpdated(orderCode) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("lg-order-updated", {
+      detail: { orderCode },
+    }));
+  }
 }
 
 export async function getCustomerOrders(customer) {
