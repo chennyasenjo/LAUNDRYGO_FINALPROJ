@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import AnimatedIcon from "../../components/AnimatedIcon";
 import NotificationTable from "../../components/notifications/NotificationTable.jsx";
 import { AdminPage, ServiceThumb, useToastState } from "./AdminUI";
-import { peso } from "../../services/adminService";
+import { currentAccount, peso } from "../../services/adminService";
+import useNotificationFeed from "../../hooks/useNotificationFeed.js";
 import "../../styles/notifications.css";
 
 /* ═══════════════════════════════════════════════════════
@@ -157,7 +158,7 @@ function initialsOf(name = "") {
 function avatarColor(name) {
   const colors = [
     { bg: "#CFF0F7", fg: "#0E4F6B" },
-    { bg: "#EDE7FE", fg: "#5B21B6" },
+    { bg: "#E2E8F0", fg: "#334155" },
     { bg: "#D1FAE5", fg: "#065F46" },
     { bg: "#FEF0D0", fg: "#92400E" },
   ];
@@ -174,13 +175,50 @@ function avatarColor(name) {
 
 export default function Notifications() {
   const [toastEl, toast] = useToastState();
-
-  const [notifications, setNotifications] = useState(SAMPLE_NOTIFICATIONS);
+  const isServerOwner = Boolean(currentAccount()?.serverAuth);
+  const notificationFeed = useNotificationFeed(isServerOwner);
+  const [localNotifications, setLocalNotifications] = useState(SAMPLE_NOTIFICATIONS);
   const [selectedId, setSelectedId] = useState(null);
   const [filter, setFilter] = useState("all");
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
 
   const isMobile = typeof window !== "undefined" && window.innerWidth < 900;
+  const notifications = isServerOwner
+    ? notificationFeed.notifications.map(notification => {
+      const lowerTitle = notification.title.toLowerCase();
+      const status = notification.newStatus || "Order updated";
+      const weight = notification.actualWeightKg
+        ? `${notification.actualWeightKg} kg`
+        : notification.estimatedWeightKg ? `~${notification.estimatedWeightKg} kg` : "—";
+      return {
+        id: notification.id,
+        type: lowerTitle.includes("payment") ? "payment"
+          : lowerTitle.includes("ready") || lowerTitle.includes("released") ? "completed" : "order",
+        title: notification.title,
+        text: notification.message,
+        orderId: notification.orderCode || "",
+        customer: notification.customerName || "LaundryGo customer",
+        createdAt: notification.createdAt,
+        isRead: Boolean(notification.readAt),
+        needsAction: false,
+        status: notification.readAt ? "read" : "unread",
+        resolvedAt: notification.readAt,
+        resolvedBy: null,
+        actorName: notification.actorName || "",
+        previousStatus: notification.previousStatus || "",
+        newStatus: notification.newStatus || "",
+        orderData: {
+          weight,
+          service: notification.service || "Laundry service",
+          total: Number(notification.total || 0),
+          status,
+          phone: notification.customerPhone || "",
+          customerOrderCount: 0,
+          paymentStatus: notification.paymentStatus || "unpaid",
+        },
+      };
+    })
+    : localNotifications;
 
   // Filtered and sorted notifications
   const filtered = useMemo(() => {
@@ -212,7 +250,9 @@ export default function Notifications() {
     return groups;
   }, [filtered]);
 
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const unreadCount = isServerOwner
+    ? notificationFeed.unreadCount
+    : notifications.filter((n) => !n.isRead).length;
   const actionCount = notifications.filter((n) => n.needsAction && !n.resolvedAt).length;
 
   const counts = {
@@ -225,16 +265,23 @@ export default function Notifications() {
 
   function handleSelect(id) {
     setSelectedId(id);
-    setNotifications(prev => prev.map(notification =>
-      notification.id === id ? { ...notification, isRead: true } : notification
-    ));
+    if (isServerOwner) {
+      const selectedNotification = notifications.find(notification => notification.id === id);
+      if (selectedNotification && !selectedNotification.isRead) {
+        notificationFeed.markRead(id).catch(error => toast(error.message || "Notification could not be marked as read.", "error"));
+      }
+    } else {
+      setLocalNotifications(prev => prev.map(notification =>
+        notification.id === id ? { ...notification, isRead: true } : notification
+      ));
+    }
     if (isMobile) {
       setMobileDetailOpen(true);
     }
   }
 
   function handleDismiss(id) {
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    setLocalNotifications((prev) => prev.filter((n) => n.id !== id));
     if (selectedId === id) {
       setSelectedId(null);
     }
@@ -242,12 +289,18 @@ export default function Notifications() {
   }
 
   function handleMarkAllRead() {
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    toast("All notifications marked as read");
+    if (isServerOwner) {
+      notificationFeed.markAllRead()
+        .then(() => toast("All notifications marked as read"))
+        .catch(error => toast(error.message || "Notifications could not be marked as read.", "error"));
+    } else {
+      setLocalNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      toast("All notifications marked as read");
+    }
   }
 
   function handleAction(id, action) {
-    setNotifications((prev) =>
+    setLocalNotifications((prev) =>
       prev.map((n) =>
         n.id === id
           ? {
@@ -269,6 +322,7 @@ export default function Notifications() {
       subtitle={`${unreadCount} unread, ${actionCount} need action`}
       className="notif-role-page"
     >
+      {notificationFeed.error && isServerOwner && <p className="ad-notice warn" role="alert">{notificationFeed.error}</p>}
       <div className="notif-role-controls">
         {unreadCount > 0 && (
           <div className="notif-customer-actions">
@@ -305,7 +359,7 @@ export default function Notifications() {
             selectedId={selected?.id}
             onSelect={item => handleSelect(item.id)}
             getSummary={item => `${item.customer} · ${item.text}`}
-            onDismiss={item => handleDismiss(item.id)}
+            onDismiss={isServerOwner ? undefined : item => handleDismiss(item.id)}
           />
         </div>
 
@@ -368,12 +422,12 @@ function NotificationDetail({ notification, onAction, onDismiss, onClose }) {
     "Ready",
     "Released",
   ];
-  const currentStepIndex = STEPS.findIndex((s) => s === orderData.status) || 0;
-
-  const activity = [
-    "Order weighed by Staff, 7h ago",
-    "Payment submitted by customer, 1h ago",
-  ];
+  const stage = orderData.status === "Ready for Pickup" ? "Ready" : orderData.status;
+  const foundStepIndex = STEPS.findIndex((step) => step === stage);
+  const currentStepIndex = foundStepIndex < 0 ? 0 : foundStepIndex;
+  const activity = notification.previousStatus && notification.newStatus
+    ? [`${notification.previousStatus} → ${notification.newStatus} · ${notification.actorName || "LaundryGo staff"}`, notification.text]
+    : [notification.text || "Order activity recorded."];
 
   return (
     <div className="notif-detail">

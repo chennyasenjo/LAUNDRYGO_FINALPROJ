@@ -9,6 +9,7 @@ import {
   requestPasswordReset,
 } from "../services/authService.js";
 import { loginAdmin } from "../services/adminService.js";
+import LaundryMark from "../components/shared/LaundryMark.jsx";
 
 /* =========================================================
    LAUNDRYGO — PROFESSIONAL UNIFIED LOGIN
@@ -867,33 +868,7 @@ const AppleIcon = () => (
   </svg>
 );
 
-const LogoIcon = () => (
-  <svg
-    width="54"
-    height="54"
-    viewBox="0 0 40 40"
-    fill="none"
-    aria-hidden="true"
-  >
-    <defs>
-      <linearGradient id="lgLg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#4fc7da" />
-        <stop offset="1" stopColor="#1b8a9f" />
-      </linearGradient>
-    </defs>
-
-    <circle cx="20" cy="20" r="16" stroke="url(#lgLg)" strokeWidth="2.6" />
-    <circle cx="20" cy="20" r="9" stroke="url(#lgLg)" strokeWidth="2.6" />
-    <path
-      d="M13.5 21c2-2.4 4 2.4 6.5 0s4.5-2.4 6.5 0"
-      stroke="url(#lgLg)"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-    <circle cx="12" cy="9.5" r="1.2" fill="#1b8a9f" />
-    <circle cx="16" cy="9.5" r="1.2" fill="#1b8a9f" />
-  </svg>
-);
+const LogoIcon = () => <LaundryMark size={54} color="#1b8a9f" />;
 
 /* =========================================================
    CSS — FULL SCREEN / COMPACT PROFESSIONAL LAYOUT
@@ -1068,16 +1043,14 @@ const css = `
   margin: 0 auto 10px;
   display: grid;
   place-items: center;
-  border: 1px solid #d8f0f4;
-  border-radius: 19px;
-  background: #effafd;
-  box-shadow: 0 8px 22px rgba(27, 138, 159, .10);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   transition: .25s ease;
 }
 
 .lg-logo-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 12px 25px rgba(27, 138, 159, .16);
 }
 
 .lg-card.welcome {
@@ -1693,7 +1666,7 @@ const css = `
     width: 58px;
     height: 58px;
     margin-bottom: 9px;
-    border-radius: 15px;
+    border-radius: 50%;
   }
 
   .lg-logo-card svg {

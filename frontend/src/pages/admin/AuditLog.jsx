@@ -13,9 +13,9 @@ const CATEGORIES = [
   { key: "all",      label: "All",      dot: null        },
   { key: "orders",   label: "Orders",   dot: "#0891B2"   },
   { key: "payments", label: "Payments", dot: "#10B981"   },
-  { key: "pickup",   label: "Pickup",   dot: "#8B5CF6"   },
+  { key: "pickup",   label: "Pickup",   dot: "#16797E"   },
   { key: "security", label: "Security", dot: "#64748B"   },
-  { key: "settings", label: "Settings", dot: "#0EA5E9"   },
+  { key: "settings", label: "Settings", dot: "#16797E"   },
 ];
 
 const PAGE_SIZE = 20;
@@ -24,9 +24,9 @@ const PAGE_SIZE = 20;
 const CAT_STYLE = {
   orders:   { tile: "#CFF0F7", iconColor: "#0E4F6B" },
   payments: { tile: "#D1FAE5", iconColor: "#065F46" },
-  pickup:   { tile: "#EDE7FE", iconColor: "#5B21B6" },
+  pickup:   { tile: "#CCFBF1", iconColor: "#115E59" },
   security: { tile: "#E2E8F0", iconColor: "#334155" },
-  settings: { tile: "#E0F2FE", iconColor: "#075985" },
+  settings: { tile: "#CCFBF1", iconColor: "#115E59" },
 };
 const CAT_ICON = {
   orders:   "package-import",
@@ -99,7 +99,7 @@ function isMobile() {
 /* ── Rotating avatar palette ──────────────────────────── */
 const AVT = [
   ["#CFF0F7","#0E4F6B"],
-  ["#EDE7FE","#5B21B6"],
+  ["#E2E8F0","#334155"],
   ["#FEF0D0","#92400E"],
   ["#D1FAE5","#065F46"],
 ];

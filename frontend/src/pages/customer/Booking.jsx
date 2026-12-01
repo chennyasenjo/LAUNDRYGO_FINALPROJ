@@ -30,8 +30,7 @@ const NEXT_LABEL = [
 
 const PAYMENTS = [
   { id: "cash", label: "Cash on pickup", title: "Pay with cash.", desc: "The final amount will be shown once your laundry has been weighed, and payment will be collected when you pick up your laundry." },
-  { id: "gcash", label: "GCash", title: "Pay via GCash.", desc: "Pay digitally via GCash; receive a payment link or QR code once your laundry is weighed." },
-  { id: "maya", label: "Maya", title: "Pay via Maya.", desc: "You'll receive a payment link or QR code once your laundry has been weighed. Payment must be completed before pickup." },
+  { id: "gcash", label: "GCash", title: "Pay via GCash.", desc: "After your laundry is weighed, submit the GCash reference number for payment verification." },
 ];
 const PAYMENT_METHOD_VALUES = { cash: "Cash", gcash: "GCash", maya: "Maya" };
 const TIME_SLOTS = ["8:00 AM", "10:00 AM", "12:00 PM", "2:00 PM", "4:00 PM"];
@@ -109,15 +108,13 @@ export default function Booking() {
   const visiblePayments = PAYMENTS.filter((option) => allowedPaymentIds.has(option.id));
   const services = useMemo(() => serviceRecords
     .map(service => {
-      const fallbackPhoto = getServicePicture(service.name).photo || "";
       return {
         id: service.code,
         name: service.name,
+        photo: getServicePicture(service.name).photo,
         price: service.pricePerKg,
         eta: service.turnaroundHours ? `${service.turnaroundHours} hours` : "Turnaround varies",
         desc: service.description,
-        photo: service.photo || fallbackPhoto,
-        fallbackPhoto,
       };
     }), [serviceRecords]);
   const minimumWeight = Number(shopSettings?.bookingRules?.minimumOrderKg || 0.5);
@@ -276,7 +273,6 @@ export default function Booking() {
   const paymentIcons = {
     cash: "coin",
     gcash: "phone",
-    maya: "wallet",
   };
 
   const { base, addonsTotal, total } = useMemo(() => {
@@ -432,22 +428,7 @@ export default function Booking() {
                     >
                       <span className="bk-svc-icon" aria-hidden="true">
                         <PictureIcon name={ServiceIcon} size={23} />
-                        {s.photo && (
-                          <img
-                            key={`${s.id}-${s.photo}`}
-                            className="bk-svc-photo"
-                            src={s.photo}
-                            alt=""
-                            onError={(event) => {
-                              const image = event.currentTarget;
-                              if (s.fallbackPhoto && image.getAttribute("src") !== s.fallbackPhoto) {
-                                image.src = s.fallbackPhoto;
-                              } else {
-                                image.hidden = true;
-                              }
-                            }}
-                          />
-                        )}
+                        {s.photo && <img className="bk-svc-photo" src={s.photo} alt="" loading="lazy" onError={(event) => event.currentTarget.remove()} />}
                       </span>
                       <span className="bk-svc-body">
                         <span className="bk-svc-title-row">
@@ -477,21 +458,6 @@ export default function Booking() {
                   <div className="bk-summary-service">
                     <span className="bk-summary-icon" aria-hidden="true">
                       <PictureIcon name="wash-machine" size={20} />
-                      {service.photo && (
-                        <img
-                          key={`${service.id}-${service.photo}`}
-                          src={service.photo}
-                          alt=""
-                          onError={(event) => {
-                            const image = event.currentTarget;
-                            if (service.fallbackPhoto && image.getAttribute("src") !== service.fallbackPhoto) {
-                              image.src = service.fallbackPhoto;
-                            } else {
-                              image.hidden = true;
-                            }
-                          }}
-                        />
-                      )}
                     </span>
                     <div>
                       <p className="bk-summary-name">{service.name}</p>

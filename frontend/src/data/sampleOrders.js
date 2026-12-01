@@ -153,7 +153,7 @@ export const SAMPLE_ORDERS = {
     pricePerKg: 30,
     total: 220,
     paymentStatus: "paid",
-    paymentMethod: "Maya",
+    paymentMethod: "GCash",
     paymentDate: "2026-09-01T07:50:00",
     estimatedReady: "2026-09-01T12:00:00",
     activity: [

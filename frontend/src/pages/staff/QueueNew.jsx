@@ -46,13 +46,13 @@ export default function QueueNew({ orders = [], setSelected, updateOrder, flash,
   const pillStyle = status => {
     const map = {
       'Pending Approval': { bg: '#FEF3C7', fg: '#92400E' },
-      'Received':         { bg: '#DBEAFE', fg: '#1E40AF' },
-      'Weighed':          { bg: '#DBEAFE', fg: '#1E40AF' },
+      'Received':         { bg: '#E0F2FE', fg: '#075985' },
+      'Weighed':          { bg: '#E0F2FE', fg: '#075985' },
       'Paid':             { bg: '#D1FAE5', fg: '#065F46' },
       'Washing':          { bg: '#CFF0F7', fg: '#0E4F6B' },
       'Drying':           { bg: '#CFF0F7', fg: '#0E4F6B' },
       'Folding':          { bg: '#CFF0F7', fg: '#0E4F6B' },
-      'Ready for Pickup': { bg: '#EDE9FE', fg: '#5B21B6' },
+      'Ready for Pickup': { bg: '#CCFBF1', fg: '#115E59' },
       'Released':         { bg: '#D1FAE5', fg: '#065F46' },
       'Rejected':         { bg: '#FEE2E2', fg: '#991B1B' },
     };

@@ -1,4 +1,6 @@
 import { useNavigate, useLocation } from "react-router-dom";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon.jsx";
+import LaundryMark from "../../components/shared/LaundryMark.jsx";
 
 /* =====================================================================
    Services.jsx  –  LaundryGo "Our Services" screen
@@ -7,50 +9,44 @@ import { useNavigate, useLocation } from "react-router-dom";
 
    Route:  <Route path="/services" element={<Services />} />
 
-   Photos: set `image` on each service to a URL or an imported file,
-   e.g. image: "/images/wash-fold.jpg". Without one, a colored
-   placeholder with the emoji is shown.
+   Service imagery uses consistent vector icons.
    ===================================================================== */
 
 const services = [
   {
     id: "wash-dry-fold",
-    emoji: "✨",
+    icon: "sparkles",
     name: "Wash, Dry & Fold",
     price: 30,
     desc: "Everyday clothes washed, dried, and neatly folded.",
     eta: "Est. 24 hours",
-    image: "/images/service-wash-fold.jpg",
     tint: "linear-gradient(135deg, #f9c5d1, #8fb8e8)",
   },
   {
     id: "wash-dry-press",
-    emoji: "👔",
+    icon: "shirt",
     name: "Wash, Dry & Press",
     price: 50,
     desc: "Clothes washed, dried, and pressed for a ready-to-wear finish.",
     eta: "Est. 24–48 hours",
-    image: "/images/service-wash-press.jpg",
     tint: "linear-gradient(135deg, #a9b8d6, #5f7fb0)",
   },
   {
     id: "heavy-laundry",
-    emoji: "🛏️",
+    icon: "waves",
     name: "Heavy Laundry",
     price: 40,
     desc: "For bedsheets, towels, tablecloths, and other heavier household laundry.",
     eta: "Est. 24–48 hours",
-    image: "/images/service-heavy-laundry.jpg",
     tint: "linear-gradient(135deg, #9aa5ae, #4b5963)",
   },
   {
     id: "comforter-curtains",
-    emoji: "",
+    icon: "package",
     name: "Comforter & Curtains",
     price: 70,
     desc: "Special care for bulky bedding and curtains.",
     eta: "",
-    image: "/images/service-comforters-curtains.jpg",
     tint: "linear-gradient(135deg, #8cc7d9, #3f8fb0)",
   },
 ];
@@ -122,11 +118,7 @@ const NavIcon = ({ type, active }) => {
 };
 
 const Logo = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="#2fb3c8" strokeWidth="1.8">
-    <rect x="4" y="3" width="16" height="18" rx="3" />
-    <circle cx="12" cy="13" r="4" />
-    <circle cx="8" cy="6.5" r="0.8" fill="#2fb3c8" />
-  </svg>
+  <LaundryMark size={24} color="#2fb3c8" />
 );
 
 export default function Services() {
@@ -208,39 +200,20 @@ export default function Services() {
                     role="img"
                     aria-label={s.name}
                   >
-                    {s.image && (
-                      <img
-                        className="sv-photo-image"
-                        src={s.image}
-                        alt=""
-                        onError={(event) => { event.currentTarget.hidden = true; }}
-                      />
-                    )}
-                    <span className="sv-photo-emoji">{s.emoji || "🧺"}</span>
+                    <PictureIcon name={s.icon} size={34} />
                   </div>
 
                   <div className="sv-body">
                     <div className="sv-body-top">
                       <h3 className="sv-name">
-                        {s.emoji && <span aria-hidden="true">{s.emoji} </span>}
                         {s.name}
                       </h3>
                       <p className="sv-price">
                         ₱{s.price}<span>/kg</span>
                       </p>
                     </div>
-                    <p
-                      className="sv-desc"
-                      style={{
-                        display: "block",
-                        visibility: "visible",
-                        opacity: 1,
-                        color: "#334155",
-                      }}
-                    >
-                      {s.desc}
-                    </p>
-                    {s.eta && <p className="sv-eta">⏱ {s.eta}</p>}
+                    <p className="sv-desc">{s.desc}</p>
+                    {s.eta && <p className="sv-eta"><PictureIcon name="clock" size={14} /> {s.eta}</p>}
                   </div>
                 </article>
               ))}

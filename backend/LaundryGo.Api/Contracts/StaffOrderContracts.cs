@@ -11,7 +11,16 @@ public sealed record StaffOrderListItem(
     decimal EstimatedTotal,
     DateTimeOffset? RequestedAt,
     DateTimeOffset CreatedAt,
-    bool IsPaid);
+    bool IsPaid,
+    string PreferredPaymentMethod,
+    string? PaymentMethod,
+    string PaymentStatus,
+    decimal? PaymentAmount,
+    string? PaymentReference,
+    string? PaymentSenderPhone,
+    string? PaymentNote,
+    DateTimeOffset? PaymentCreatedAt,
+    DateTimeOffset? PaymentConfirmedAt);
 
 public sealed record StaffOrderPage(
     IReadOnlyList<StaffOrderListItem> Orders,
@@ -55,7 +64,10 @@ public sealed record StaffPaymentItem(
     string Method,
     string Status,
     string? Reference,
-    DateTimeOffset? ConfirmedAt);
+    DateTimeOffset? ConfirmedAt,
+    DateTimeOffset CreatedAt,
+    string? SenderPhone,
+    string? SubmissionNote);
 
 public sealed record RejectOrderRequest(string? Reason);
 public sealed record RecordWeightRequest(decimal WeightKg);

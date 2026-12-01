@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
+import LaundryMark from "../../components/shared/LaundryMark.jsx";
 
 /* =====================================================================
    TrackBooking.jsx  –  LaundryGo "Booking Details" screen
@@ -12,14 +13,14 @@ import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 
 /* ---------- Order progress steps (in order) ---------- */
 const STEPS = [
-  { key: "received", label: "Received", emoji: "📦", done: "Laundry dropped off at store", active: "Customer dropped off laundry at the store", pending: "Waiting for drop-off" },
-  { key: "weighed", label: "Weighed", emoji: "⚖️", done: "Final weight confirmed: {weight}", active: "Weighing your laundry", pending: "Laundry will be weighed" },
-  { key: "paid", label: "Paid", emoji: "💸", done: "Final total paid: {total}", active: "Waiting for your payment", pending: "Payment after weighing" },
-  { key: "washing", label: "Washing", emoji: "🧺", done: "Washing finished", active: "Your laundry is now washing.", pending: "Laundry will be washed" },
-  { key: "drying", label: "Drying", emoji: "🌬️", done: "Drying finished", active: "Your laundry is now drying.", pending: "Laundry is drying" },
-  { key: "folding", label: "Folding", emoji: "🧴", done: "Folding finished", active: "Your laundry is now being folded.", pending: "Laundry is being folded" },
-  { key: "ready", label: "Ready for Pickup", emoji: "🛍️", done: "Picked up", active: "Your laundry is ready!", pending: "Cleaned — awaiting pickup" },
-  { key: "released", label: "Released", emoji: "👋", done: "Laundry released to you", active: "Releasing your laundry", pending: "Laundry is released" },
+  { key: "received", label: "Received", icon: "package", done: "Laundry dropped off at store", active: "Customer dropped off laundry at the store", pending: "Waiting for drop-off" },
+  { key: "weighed", label: "Weighed", icon: "scale", done: "Final weight confirmed: {weight}", active: "Weighing your laundry", pending: "Laundry will be weighed" },
+  { key: "paid", label: "Paid", icon: "wallet", done: "Final total paid: {total}", active: "Waiting for your payment", pending: "Payment after weighing" },
+  { key: "washing", label: "Washing", icon: "wash-machine", done: "Washing finished", active: "Your laundry is now washing.", pending: "Laundry will be washed" },
+  { key: "drying", label: "Drying", icon: "wind", done: "Drying finished", active: "Your laundry is now drying.", pending: "Laundry is drying" },
+  { key: "folding", label: "Folding", icon: "shirt", done: "Folding finished", active: "Your laundry is now being folded.", pending: "Laundry is being folded" },
+  { key: "ready", label: "Ready for Pickup", icon: "package-check", done: "Picked up", active: "Your laundry is ready!", pending: "Cleaned — awaiting pickup" },
+  { key: "released", label: "Released", icon: "package-check", done: "Laundry released to you", active: "Releasing your laundry", pending: "Laundry is released" },
 ];
 
 /* ---------- Sample data (swap for your API) ---------- */
@@ -32,7 +33,7 @@ const BOOKINGS = {
     estWeight: "6 kg (estimate)",
     items: 2,
     estTotal: "₱180",
-    preferredPayment: "💙 GCash",
+    preferredPayment: "GCash",
     finalWeight: "6.2 kg (actual)",
     finalWeightShort: "6.2 kg",
     finalTotal: "₱310",
@@ -149,7 +150,7 @@ export default function TrackBooking() {
     ["Preferred Payment", booking.preferredPayment, "accent"],
     ["Final Weight", booking.finalWeight, "accent"],
     ["Final Total", booking.finalTotal, "accent"],
-    ["Payment", booking.paid ? `✓ PAID via ${booking.paidVia}` : "Unpaid", booking.paid ? "paid" : "unpaid"],
+    ["Payment", booking.paid ? <><PictureIcon name="check" size={14} /> PAID via {booking.paidVia}</> : "Unpaid", booking.paid ? "paid" : "unpaid"],
   ];
 
   return (
@@ -161,11 +162,7 @@ export default function TrackBooking() {
         <nav className="tb-nav" aria-label="Main navigation">
           <div className="tb-nav-brand">
             <div className="tb-logo">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#2fb3c8" strokeWidth="1.8">
-                <rect x="4" y="3" width="16" height="18" rx="3" />
-                <circle cx="12" cy="13" r="4" />
-                <circle cx="8" cy="6.5" r="0.8" fill="#2fb3c8" />
-              </svg>
+              <LaundryMark size={20} color="#2fb3c8" />
             </div>
             <span>LaundryGo</span>
           </div>
@@ -212,7 +209,7 @@ export default function TrackBooking() {
           <main className="tb-content">
             {/* Status banner */}
             <section className="tb-banner" role="status">
-              <span className="tb-banner-emoji" aria-hidden="true">🧺</span>
+              <span className="tb-banner-emoji" aria-hidden="true"><PictureIcon name="wash-machine" size={30} /></span>
               <div>
                 <p className="tb-banner-title">
                   <span className="tb-banner-dot" />
@@ -243,7 +240,7 @@ export default function TrackBooking() {
               {/* LEFT: selected step + booking info */}
               <div className="tb-col">
                 <section className={`tb-selected ${selState}`}>
-                  <span className="tb-selected-check">{selState === "done" || selState === "active" ? <PictureIcon name="check" size={16} /> : sel.emoji}</span>
+                  <span className="tb-selected-check">{selState === "done" || selState === "active" ? <PictureIcon name="check" size={16} /> : <PictureIcon name={sel.icon} size={20} />}</span>
                   <div className="tb-selected-body">
                     <p className="tb-selected-title">{selected === 0 ? "Laundry Received" : sel.label}</p>
                     <p className="tb-selected-text">{selState === "done" ? fill(sel.done) : selState === "active" ? fill(sel.active) : fill(sel.pending)}</p>
@@ -282,13 +279,13 @@ export default function TrackBooking() {
                         <li key={s.key} className={`tb-tl-item ${st}`}>
                           <span className="tb-tl-icon" aria-hidden="true">
                             {st === "pending" ? <span className="tb-tl-num">{i + 1}</span> : null}
-                            <span className="tb-tl-emoji">{s.emoji}</span>
+                            <span className="tb-tl-emoji"><PictureIcon name={s.icon} size={18} /></span>
                           </span>
                           <div className="tb-tl-body">
                             <p className="tb-tl-title">{s.label}</p>
                             <p className="tb-tl-text">{st === "done" ? fill(s.done) : st === "active" ? fill(s.active) : fill(s.pending)}</p>
                           </div>
-                          {st === "done" && <span className="tb-tl-tag done">✓ DONE</span>}
+                          {st === "done" && <span className="tb-tl-tag done"><PictureIcon name="check" size={13} /> DONE</span>}
                           {st === "active" && <span className="tb-tl-tag active">ACTIVE</span>}
                         </li>
                       );

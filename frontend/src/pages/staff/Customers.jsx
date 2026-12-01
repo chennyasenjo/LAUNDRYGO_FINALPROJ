@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Icon as PictureIcon } from '../../components/shared/PortalIcon.jsx';
 
 const ACTIVE_STATUSES = ['Pending Approval', 'Received', 'Weighed', 'Paid', 'Washing', 'Drying', 'Folding', 'Ready for Pickup'];
 const FILTERS = [
@@ -81,14 +82,6 @@ export default function Customers({ customers = [], orders = [], rewardClaims = 
 
   return (
     <section className="st-page st-customers-page">
-      <header className="st-page-heading">
-        <div>
-          <p className="st-eyebrow">CUSTOMER DIRECTORY</p>
-          <h1>Customers</h1>
-          <p className="st-muted">View contact details and order history. Customer information is view only.</p>
-        </div>
-      </header>
-
       <div className="st-customer-overview" aria-label="Customer summary">
         <article className="st-card st-customer-overview-card"><strong>{directory.length}</strong><span>Customers</span></article>
         <article className="st-card st-customer-overview-card"><strong>{activeCustomerCount}</strong><span>With active orders</span></article>
@@ -159,7 +152,7 @@ export default function Customers({ customers = [], orders = [], rewardClaims = 
           <section className="st-dialog" role="dialog" aria-modal="true" aria-labelledby="st-customer-title">
             <header className="st-dialog-heading">
               <div><p className="st-eyebrow">CUSTOMER DETAILS</p><h2 id="st-customer-title">{selectedCustomer.name}</h2><p className="st-muted">{selectedCustomer.phone || 'No phone'} · {selectedCustomer.email || 'No email'}</p></div>
-              <button type="button" className="st-icon-button" onClick={() => setSelected(null)} aria-label="Close customer details">×</button>
+              <button type="button" className="st-icon-button" onClick={() => setSelected(null)} aria-label="Close customer details"><PictureIcon name="x" size={18} /></button>
             </header>
             <h3>Order history</h3>
             <div className="st-customer-orders">

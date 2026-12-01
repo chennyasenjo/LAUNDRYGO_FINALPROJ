@@ -1,9 +1,11 @@
-
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Logo, Sidebar } from "./shared";
-import { Icon as PortalIcon } from "./shared/PortalIcon";
+import { Sidebar } from "./shared";
+import Logo from "./shared/Logo.jsx";
+import { Icon as PortalIcon } from "./shared/PortalIcon.jsx";
 import { logoutCustomer } from "../services/authService.js";
+import useNotificationFeed from "../hooks/useNotificationFeed.js";
+import LiveUpdateToast from "./LiveUpdateToast.jsx";
 import "./CustomerLayout.css";
 import "./CustomerMobileFrame.css";
 
@@ -35,12 +37,11 @@ function CustomerBrandLink({
 }) {
   const isDetached = className.includes("brand--detached");
   const name = dashboardUser?.name?.trim() || "";
-  const initials =
-    name
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join("") || "?";
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || "?";
 
   return (
     <div className={className}>
@@ -82,12 +83,14 @@ function CustomerBrandLink({
 
 export default function CustomerLayout({
   children,
-  unreadCount = 0,
+  unreadCount,
   dashboardUser,
   mobileFrame = true,
 }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const notificationFeed = useNotificationFeed();
+  const liveUnreadCount = unreadCount ?? notificationFeed.unreadCount;
   const isDashboard = pathname === "/dashboard";
   const [logoutError, setLogoutError] = useState("");
 
@@ -115,7 +118,7 @@ export default function CustomerLayout({
       {/* Desktop Sidebar */}
       <Sidebar
         navGroups={NAV_GROUPS}
-        unreadCount={unreadCount}
+        unreadCount={liveUnreadCount}
         variant="dark"
         role="Customer Portal"
         iconRenderer={PortalIcon}
@@ -133,8 +136,16 @@ export default function CustomerLayout({
         </div>
       )}
 
-      {/* Main Customer Content */}
-      <main className="lg:pl-sidebar min-h-screen">
+      {/* Main Content — offset only by the Tailwind sidebar class, never by both */}
+      <main
+        className="lg:pl-sidebar min-h-screen"
+        style={{ backgroundColor: "#F8FAFA" }}
+      >
+        {notificationFeed.error && (
+          <p role="alert" className="mx-6 mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+            {notificationFeed.error}
+          </p>
+        )}
         {children}
       </main>
 
@@ -142,7 +153,7 @@ export default function CustomerLayout({
         <CustomerBrandLink
           className="customer-mobile-nav__brand customer-mobile-nav__brand--detached"
           dashboardUser={dashboardUser}
-          unreadCount={unreadCount}
+          unreadCount={liveUnreadCount}
           onNotifications={() => navigate("/alerts")}
           onProfile={() => navigate("/profile")}
         />
@@ -165,12 +176,10 @@ export default function CustomerLayout({
           style={{ height: "64px" }}
         >
           {NAV_GROUPS[0].items.map((item) => {
-            const active =
-              pathname === item.to ||
+            const active = pathname === item.to ||
               (item.to === "/orders" && pathname.startsWith("/orders")) ||
               (item.to === "/profile" && pathname === "/payment-history");
-
-            const hasNotifications = item.badge && unreadCount > 0;
+            const hasNotifications = item.badge && liveUnreadCount > 0;
 
             return (
               <Link
@@ -204,7 +213,7 @@ export default function CustomerLayout({
                       fontWeight: 500,
                     }}
                   >
-                    {unreadCount > 9 ? "9+" : unreadCount}
+                    {liveUnreadCount > 9 ? '9+' : liveUnreadCount}
                   </div>
                 )}
               </Link>
@@ -212,16 +221,11 @@ export default function CustomerLayout({
           })}
         </div>
       </nav>
-
       {mobileFrame && <div className="customer-device-home-indicator" aria-hidden="true" />}
 
       {!mobileFrame && (
         <nav className="customer-signout-nav" aria-label="Account actions">
-          <button
-            type="button"
-            onClick={handleLogout}
-            aria-label="Sign out"
-          >
+          <button type="button" onClick={handleLogout} aria-label="Sign out">
             <PortalIcon name="logout" size={19} />
             <span>Sign out</span>
           </button>
@@ -233,6 +237,8 @@ export default function CustomerLayout({
           {logoutError}
         </p>
       )}
+
+      <LiveUpdateToast />
     </div>
   );
 }

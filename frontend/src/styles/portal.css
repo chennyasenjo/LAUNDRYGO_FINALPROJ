@@ -372,16 +372,6 @@
 .ad-nav-item.active svg,
 .ad-nav-item:hover svg { color: var(--sb-active-fg) !important; opacity: 1 !important; }
 
-/* Nav icon tile inside admin sidebar */
-.ad-sidebar .ad-icon {
-  /* dark background → use the white tile, NOT multiply */
-  mix-blend-mode: normal !important;
-  background: var(--icon-tile-bg);
-  border-radius: var(--icon-tile-radius);
-  padding: var(--icon-tile-pad);
-  box-sizing: content-box;
-}
-
 .portal-sidebar-icon--dark .ad-icon {
   mix-blend-mode: normal !important;
   background: #fff;
@@ -539,15 +529,10 @@
   overflow: hidden;
 }
 
-/* ================================================================
-   ICON MIX-BLEND CONTEXT SWITCH
-   Inside any dark sidebar: normal (tile handles it)
-   Everywhere else: multiply (removes white bg on light surface)
-   ================================================================ */
+/* Shared vector icons inherit their surrounding text color. */
 .ad-icon {
-  mix-blend-mode: multiply;
+  mix-blend-mode: normal;
 }
-/* Sidebar contexts: tile provides white bg, blend is normal */
 .ad-sidebar .ad-icon,
 .staff-sidebar .ad-icon,
 .ad-quick-btn.primary .ad-icon {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon.jsx";
+import LaundryMark from "../../components/shared/LaundryMark.jsx";
 import { logoutCustomer } from "../../services/authService.js";
 
 /* =====================================================================
@@ -33,7 +34,7 @@ const transactions = [
   { id: "LAU-2026-0142", amount: 240, date: "Aug 28, 2026", dateLong: "August 28, 2026", weight: "8 kg", service: "Wash, Dry & Fold", paid: true, completed: true, total: 240, paidAmount: 240, method: "Cash" },
   { id: "LAU-2026-0135", amount: 250, date: "Aug 20, 2026", dateLong: "August 20, 2026", weight: "5 kg", service: "Wash, Dry & Press", paid: true, completed: true, total: 250, paidAmount: 250, method: "GCash" },
   { id: "LAU-2026-0120", amount: 280, date: "Aug 12, 2026", dateLong: "August 12, 2026", weight: "7 kg", service: "Heavy Laundry", paid: true, completed: true, total: 280, paidAmount: 280, method: "Cash" },
-  { id: "LAU-2026-0108", amount: 280, date: "Aug 5, 2026", dateLong: "August 5, 2026", weight: "4 kg", service: "Comforter & Curtains", paid: true, completed: true, total: 280, paidAmount: 280, method: "Maya" },
+  { id: "LAU-2026-0108", amount: 280, date: "Aug 5, 2026", dateLong: "August 5, 2026", weight: "4 kg", service: "Comforter & Curtains", paid: true, completed: true, total: 280, paidAmount: 280, method: "GCash" },
 ];
 
 const FILTERS = [
@@ -81,11 +82,7 @@ const NavIcon = ({ type, active }) => {
 };
 
 const Logo = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="#2fb3c8" strokeWidth="1.8">
-    <rect x="4" y="3" width="16" height="18" rx="3" />
-    <circle cx="12" cy="13" r="4" />
-    <circle cx="8" cy="6.5" r="0.8" fill="#2fb3c8" />
-  </svg>
+  <LaundryMark size={24} color="#2fb3c8" />
 );
 
 const Chevron = () => (
@@ -169,12 +166,12 @@ export default function Profile() {
   const goBack = () => (view === "payment" ? setView("history") : setView("profile"));
 
   const menu = [
-    { icon: "📍", title: "Saved Addresses", desc: "Home, work, and other locations", onClick: () => soon("Saved Addresses") },
-    { icon: "💳", title: "Payment History", desc: "View past transactions", onClick: () => { setFilter("all"); setView("history"); } },
-    { icon: "🔔", title: "Notifications", desc: "Order updates, promos, reminders", onClick: () => navigate("/alerts") },
-    { icon: "🔒", title: "Account Security", desc: "Password, two-factor authentication", onClick: () => soon("Account Security") },
-    { icon: "🛟", title: "Help & Support", desc: "FAQs, chat support", onClick: () => soon("Help & Support") },
-    { icon: "📄", title: "Terms & Privacy", desc: "Legal information", onClick: () => soon("Terms & Privacy") },
+    { icon: "map-pin", title: "Saved Addresses", desc: "Home, work, and other locations", onClick: () => soon("Saved Addresses") },
+    { icon: "credit-card", title: "Payment History", desc: "View past transactions", onClick: () => { setFilter("all"); setView("history"); } },
+    { icon: "bell", title: "Notifications", desc: "Order updates, promos, reminders", onClick: () => navigate("/alerts") },
+    { icon: "shield-lock", title: "Account Security", desc: "Password, two-factor authentication", onClick: () => soon("Account Security") },
+    { icon: "circle-help", title: "Help & Support", desc: "FAQs, chat support", onClick: () => soon("Help & Support") },
+    { icon: "file-search", title: "Terms & Privacy", desc: "Legal information", onClick: () => soon("Terms & Privacy") },
   ];
 
   /* ---------- Header text for sub views ---------- */
@@ -301,7 +298,7 @@ export default function Profile() {
                       <span style={{ width: `${loyaltyPct}%` }} />
                     </div>
                     <p className="pf-bar-pct">{loyaltyPct}%</p>
-                    {loyaltyCount >= 10 && <p className="pf-reward">🎉 You've earned a FREE 1 kg wash!</p>}
+                    {loyaltyCount >= 10 && <p className="pf-reward"><PictureIcon name="sparkles" size={16} /> You've earned a FREE 1 kg wash!</p>}
                   </section>
                 </div>
 
@@ -309,7 +306,7 @@ export default function Profile() {
                   <section className="pf-card pf-menu" aria-label="Account">
                     {menu.map((m) => (
                       <button type="button" key={m.title} className="pf-menu-row" onClick={m.onClick}>
-                        <span className="pf-menu-icon" aria-hidden="true">{m.icon}</span>
+                        <span className="pf-menu-icon" aria-hidden="true"><PictureIcon name={m.icon} size={20} scale={1} /></span>
                         <span className="pf-menu-text">
                           <span className="pf-menu-title">{m.title}</span>
                           <span className="pf-menu-desc">{m.desc}</span>
@@ -381,8 +378,8 @@ export default function Profile() {
                         <span className="pf-tx-date">{t.date}</span>
                         <span className="pf-tx-detail">Final Weight: {t.weight} — {t.service}</span>
                         <span className="pf-tx-badges">
-                          {t.paid ? <span className="pf-badge ok">✓ Paid</span> : <span className="pf-badge warn">Unpaid</span>}
-                          {t.completed && <span className="pf-badge ok">✓ Completed</span>}
+                          {t.paid ? <span className="pf-badge ok"><PictureIcon name="check" size={13} /> Paid</span> : <span className="pf-badge warn">Unpaid</span>}
+                          {t.completed && <span className="pf-badge ok"><PictureIcon name="check" size={13} /> Completed</span>}
                         </span>
                       </button>
                     </li>
@@ -433,7 +430,7 @@ export default function Profile() {
                     <ul className="pf-pay-list">
                       {selected.paidAmount > 0 && (
                         <li>
-                          <span className="pf-pay-icon ok" aria-hidden="true">✓</span>
+                          <span className="pf-pay-icon ok" aria-hidden="true"><PictureIcon name="check" size={18} /></span>
                           <span className="pf-pay-body">
                             <b>{selected.method} Payment</b>
                             <small>{selected.dateLong} • Recorded</small>

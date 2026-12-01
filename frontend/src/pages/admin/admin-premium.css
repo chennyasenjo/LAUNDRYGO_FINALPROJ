@@ -32,10 +32,10 @@
   --status-warning-bg: rgba(255, 165, 0, 0.1);
   --status-success: #00D47E;
   --status-success-bg: rgba(0, 212, 126, 0.1);
-  --status-info: #3B82F6;
-  --status-info-bg: rgba(59, 130, 246, 0.1);
-  --status-purple: #8B5CF6;
-  --status-purple-bg: rgba(139, 92, 246, 0.1);
+  --status-info: #0EA5E9;
+  --status-info-bg: rgba(14, 165, 233, 0.1);
+  --status-purple: #16797E;
+  --status-purple-bg: rgba(22, 121, 126, 0.1);
   --status-error: #EF4444;
   --status-error-bg: rgba(239, 68, 68, 0.1);
   
@@ -122,8 +122,7 @@
 .premium-logo-icon {
   width: 40px;
   height: 40px;
-  background: var(--gradient-teal);
-  border-radius: var(--radius-md);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;

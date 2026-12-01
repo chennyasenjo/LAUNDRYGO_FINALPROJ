@@ -17,7 +17,7 @@ import {
 /* ── Rotating avatar palette ──────────────────────── */
 const AVT = [
   ["#CFF0F7","#0E4F6B"],
-  ["#EDE7FE","#5B21B6"],
+  ["#E2E8F0","#334155"],
   ["#FEF0D0","#92400E"],
   ["#D1FAE5","#065F46"],
 ];
@@ -141,8 +141,8 @@ export default function UserManagement() {
       {/* ── Stat cards ──────────────────────────── */}
       <div className="um-stats">
         <div className="um-stat-card um-stat-purple">
-          <div className="um-stat-tile" style={{ background: "#EDE7FE" }}>
-            <Icon name="crown" size={20} style={{ color: "#5B21B6" }} />
+          <div className="um-stat-tile" style={{ background: "#CCFBF1" }}>
+            <Icon name="crown" size={20} style={{ color: "#115E59" }} />
           </div>
           <div className="um-stat-body">
             <span className="um-stat-label">Owners</span>

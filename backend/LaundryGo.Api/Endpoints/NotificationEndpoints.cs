@@ -31,19 +31,63 @@ public static class NotificationEndpoints
         var unreadCount = await db.Notifications.AsNoTracking()
             .CountAsync(notification => notification.UserId == userId && notification.ReadAt == null, cancellationToken);
 
-        var items = await db.Notifications.AsNoTracking()
+        var notifications = await db.Notifications.AsNoTracking()
+            .AsSplitQuery()
             .Where(notification => notification.UserId == userId)
             .OrderByDescending(notification => notification.CreatedAt)
             .ThenByDescending(notification => notification.NotificationId)
             .Take(100)
-            .Select(notification => new NotificationResponse(
+            .Include(notification => notification.TriggeredBy)
+            .Include(notification => notification.Order)
+                .ThenInclude(order => order!.StatusHistory)
+                    .ThenInclude(history => history.FromStatus)
+            .Include(notification => notification.Order)
+                .ThenInclude(order => order!.StatusHistory)
+                    .ThenInclude(history => history.ToStatus)
+            .Include(notification => notification.Order)
+                .ThenInclude(order => order!.Payments)
+            .Include(notification => notification.Order)
+                .ThenInclude(order => order!.AddOns)
+            .ToListAsync(cancellationToken);
+
+        var items = notifications.Select(notification =>
+        {
+            var order = notification.Order;
+            var transition = order?.StatusHistory
+                .Where(history => history.ChangedAt == notification.CreatedAt)
+                .OrderByDescending(history => history.OrderStatusHistoryId)
+                .FirstOrDefault();
+            var paid = order?.Payments
+                .Where(payment => payment.Status == "confirmed")
+                .OrderByDescending(payment => payment.ConfirmedAt)
+                .FirstOrDefault();
+            var weight = order?.ActualWeightKg;
+            decimal? total = order is null
+                ? null
+                : decimal.Round(
+                    order.PricePerKgSnapshot * (weight ?? order.EstimatedWeightKg)
+                        + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+                    2,
+                    MidpointRounding.AwayFromZero);
+
+            return new NotificationResponse(
                 notification.NotificationId,
                 notification.Title,
                 notification.Message,
-                notification.Order == null ? null : notification.Order.OrderCode,
+                order?.OrderCode,
                 notification.CreatedAt,
-                notification.ReadAt))
-            .ToListAsync(cancellationToken);
+                notification.ReadAt,
+                order?.CustomerNameSnapshot,
+                order?.CustomerPhoneSnapshot,
+                transition?.FromStatus?.Name,
+                transition?.ToStatus.Name,
+                notification.TriggeredBy?.FullName,
+                order?.ServiceNameSnapshot,
+                order?.EstimatedWeightKg,
+                weight,
+                total,
+                paid is null ? "unpaid" : "paid");
+        }).ToArray();
 
         return Results.Ok(new NotificationListResponse(items, unreadCount));
     }

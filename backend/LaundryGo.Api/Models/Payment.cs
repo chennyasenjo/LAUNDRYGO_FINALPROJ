@@ -9,6 +9,8 @@ public sealed class Payment
     public required string Method { get; set; }
     public required string Status { get; set; }
     public string? Reference { get; set; }
+    public string? SenderPhone { get; set; }
+    public string? SubmissionNote { get; set; }
     public DateTimeOffset? ConfirmedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 

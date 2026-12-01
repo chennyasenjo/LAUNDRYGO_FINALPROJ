@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import AnimatedIcon from "../../components/AnimatedIcon";
 import { AdminPage, PaymentModal, useStore, useToastState } from "./AdminUI";
 import {
-  PAYMENT_METHODS, PENDING, REJECTED,
+  PAYMENT_METHODS, PENDING, REJECTED, currentAccount,
   getOrders, peso,
 } from "../../services/adminService";
+import { getStaffOrders, updateStaffOrder } from "../../services/staffOrderService.js";
 import "../../styles/payments.css";
 
 /* ═══════════════════════════════════════════════════════
@@ -18,7 +19,7 @@ Payment object structure:
   id: "pay-001",
   orderId: "LG-2017",
   customer: "Pedro Santos",
-  method: "GCash" | "Maya" | "Cash",
+  method: "GCash" | "Cash",
   reference: "GC123757", // For digital payments
   amount: 135,
   isEstimate: false, // true if not weighed yet
@@ -43,7 +44,7 @@ const TABS = [
 function avatarColor(name) {
   const colors = [
     { bg: "#CFF0F7", fg: "#0E4F6B" },
-    { bg: "#EDE7FE", fg: "#5B21B6" },
+    { bg: "#E2E8F0", fg: "#334155" },
     { bg: "#D1FAE5", fg: "#065F46" },
     { bg: "#FEF0D0", fg: "#92400E" },
   ];
@@ -75,7 +76,7 @@ function fmtCompactDateTime(iso) {
 
 function getPaymentIcon(method) {
   if (method === "Cash") return "cash";
-  if (method === "GCash" || method === "Maya") return "gcash";
+  if (method === "GCash") return "gcash";
   return "cash";
 }
 
@@ -83,7 +84,7 @@ function getPaymentStatusConfig(status) {
   const configs = {
     paid: { label: "Paid", bg: "#D1FAE5", color: "#065F46" },
     unpaid: { label: "Unpaid", bg: "#FED7AA", color: "#EA580C" },
-    pending: { label: "Needs confirmation", bg: "#DBEAFE", color: "#1E40AF" },
+    pending: { label: "Pending Verification", bg: "#FEF0D0", color: "#92400E" },
     refunded: { label: "Refunded", bg: "#F3F4F6", color: "#6B7280" },
   };
   return configs[status] || configs.unpaid;
@@ -94,7 +95,12 @@ function getPaymentStatusConfig(status) {
    ═══════════════════════════════════════════════════════ */
 
 export default function Payments() {
-  const orders = useStore(getOrders);
+  const localOrders = useStore(getOrders);
+  const isServerOwner = currentAccount()?.role === "owner" && currentAccount()?.serverAuth;
+  const [serverOrders, setServerOrders] = useState([]);
+  const [serverError, setServerError] = useState("");
+  const [ordersLoading, setOrdersLoading] = useState(Boolean(isServerOwner));
+  const orders = isServerOwner ? serverOrders : localOrders;
   const [toastEl, toast] = useToastState();
 
   const [tab, setTab] = useState("all");
@@ -103,6 +109,55 @@ export default function Payments() {
   const [modal, setModal] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
+
+  useEffect(() => {
+    if (!isServerOwner) return undefined;
+    let active = true;
+    let inFlight = false;
+    const refresh = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const nextOrders = await getStaffOrders();
+        if (active) {
+          setServerOrders(nextOrders);
+          setServerError("");
+        }
+      } catch (error) {
+        if (active) setServerError(error.message || "Payments could not be loaded.");
+      } finally {
+        inFlight = false;
+        if (active) setOrdersLoading(false);
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 5000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [isServerOwner]);
+
+  async function confirmServerPayment(order, form) {
+    try {
+      await updateStaffOrder(order.id, {
+        confirmPayIt: true,
+        paymentMethod: form.method,
+        paymentRef: form.reference.trim(),
+      });
+      try {
+        setServerOrders(await getStaffOrders());
+        setServerError("");
+      } catch (refreshError) {
+        setServerError(refreshError.message || "Payment was confirmed, but the list could not be refreshed.");
+      }
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error.message || "Payment could not be confirmed." };
+    }
+  }
 
   // Extract payment rows from orders
   const rows = useMemo(
@@ -251,6 +306,7 @@ export default function Payments() {
         </div>
       }
     >
+      {isServerOwner && serverError && <p className="ad-notice error" role="alert">{serverError}</p>}
       {/* Summary cards */}
       <div className="pay-summary-grid">
         <button
@@ -380,7 +436,9 @@ export default function Payments() {
       </div>
 
       {/* Table or empty state */}
-      {filtered.length === 0 ? (
+      {ordersLoading ? (
+        <div className="pay-empty-state" role="status">Loading payments…</div>
+      ) : filtered.length === 0 ? (
         <div className="pay-empty-state">
           <AnimatedIcon name="wallet" size={48} className="pay-empty-icon" />
           <div className="pay-empty-title">No payments found</div>
@@ -607,6 +665,7 @@ export default function Payments() {
         <PaymentModal
           order={orders.find((o) => o.id === modal.order.id) || modal.order}
           mode={modal.mode}
+          onConfirm={isServerOwner ? (form) => confirmServerPayment(modal.order, form) : undefined}
           onClose={() => setModal(null)}
           onDone={(message) => {
             setModal(null);

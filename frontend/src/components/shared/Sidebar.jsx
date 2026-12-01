@@ -10,6 +10,7 @@ export default function Sidebar({
   navGroups = [], 
   role = null,
   variant = 'light',
+  bareIcons = false,
   unreadCount = 0,
   onLogout,
   iconRenderer: IconRenderer = AdminPortalIcon,
@@ -110,15 +111,25 @@ export default function Sidebar({
                   >
                     {() => (
                       <>
-                        {/* Icon — string → image-based PortalIcon, component → Lucide */}
+                        {/* Icon keys use the shared Lucide resolver; component icons render directly. */}
                         {Icon && (
                           typeof Icon === 'string'
-                            ? <span className={`portal-sidebar-icon${isDark ? ' portal-sidebar-icon--dark' : ''}`} style={{ marginRight: '10px', flexShrink: 0, display: 'inline-flex' }}>
-                                <IconRenderer name={Icon} size={24} scale={isDark ? 1.15 : 1} />
-                              </span>
+                            ? bareIcons
+                              ? <IconRenderer
+                                  name={Icon}
+                                  size={18}
+                                  scale={1}
+                                  strokeWidth={1.8}
+                                  className="w-[18px] h-[18px] shrink-0 text-current"
+                                  style={{ marginRight: '10px', flexShrink: 0 }}
+                                />
+                              : <span className={`portal-sidebar-icon${isDark ? ' portal-sidebar-icon--dark' : ''}`} style={{ marginRight: '10px', flexShrink: 0, display: 'inline-flex' }}>
+                                  <IconRenderer name={Icon} size={24} scale={isDark ? 1.15 : 1} />
+                                </span>
                             : <Icon
-                                size={16}
-                                strokeWidth={1.5}
+                                size={18}
+                                strokeWidth={1.8}
+                                className="w-[18px] h-[18px] shrink-0 text-current"
                                 style={{ marginRight: '10px' }}
                                 aria-hidden="true"
                               />
@@ -165,6 +176,7 @@ export default function Sidebar({
           variant={isDark ? 'dark' : 'default'}
           fullWidth 
           className={isDark ? 'portal-sidebar-logout' : ''}
+          bareIcon={bareIcons}
           onLogout={onLogout}
         />
       </div>

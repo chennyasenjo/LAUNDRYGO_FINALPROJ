@@ -26,7 +26,7 @@ function getIconColors(type) {
     payment: { bg: '#FED7AA', color: '#EA580C' },
     completed: { bg: '#D1FAE5', color: '#059669' },
     warning: { bg: '#FEF0D0', color: '#D97706' },
-  }[type] || { bg: '#E0F2FE', color: '#0284C7' };
+  }[type] || { bg: '#E2E8F0', color: '#334155' };
 }
 
 function initials(name = '') {
@@ -123,12 +123,7 @@ export default function Notifications({
 
   return (
     <section className="st-page notif-role-page">
-      <header className="st-page-heading">
-        <div>
-          <h1>Notifications</h1>
-          <p className="st-muted">{unreadCount} unread, {actionCount} need action</p>
-        </div>
-      </header>
+      <p className="st-notification-summary">{unreadCount} unread, {actionCount} need action</p>
 
       <div className="notif-role-controls">
         {unreadCount > 0 && (

@@ -15,7 +15,7 @@ const EMPTY_SETTINGS = {
   address: "",
   acceptingBookings: true,
   gcashNumber: "",
-  mayaNumber: "",
+  gcashAccountName: "",
   logoUrl: "",
   coverUrl: "",
   notifyNewOrder: true,
@@ -145,7 +145,7 @@ export default function ShopSettings() {
           ? "staff"
           : first.startsWith("loyalty.") || first.startsWith("promotion.")
             ? "promotions"
-            : ["gcashNumber", "mayaNumber"].includes(first)
+            : ["gcashNumber", "gcashAccountName"].includes(first)
               ? "payments"
               : ["schedule", "closures"].includes(first)
                 ? "hours"
@@ -456,8 +456,8 @@ export default function ShopSettings() {
             {/* ── Notifications ─────────────────── */}
             <section className="ss-card" data-settings-section="notifications">
               <header className="ss-card-head">
-                <span className="ss-head-tile" style={{ background: "#EDE9FE" }} aria-hidden="true">
-                  <Icon name="bell" size={18} style={{ color: "#6D28D9" }} />
+                <span className="ss-head-tile" style={{ background: "#CCFBF1" }} aria-hidden="true">
+                  <Icon name="bell" size={18} style={{ color: "#115E59" }} />
                 </span>
                 <div>
                   <h2 className="ss-card-title">Notifications</h2>
@@ -508,31 +508,29 @@ export default function ShopSettings() {
                   </div>
                 </div>
                 <div className="ss-field">
-                  <label className="ss-pay-label maya" htmlFor="st-mayaNumber">Maya</label>
-                  <div className="ss-pay-input-wrap">
-                    <input
-                      id="st-mayaNumber"
-                      type="text"
-                      inputMode="tel"
-                      placeholder="09XX XXX XXXX"
-                      className={"ss-input" + (show("mayaNumber") ? " ss-input-err" : "")}
-                      aria-describedby={show("mayaNumber") ? "st-mayaNumber-err" : undefined}
-                      value={form.mayaNumber}
-                      onChange={setPhone("mayaNumber")}
-                      onBlur={blur("mayaNumber")}
-                    />
-                    {show("mayaNumber") && (
-                      <p className="ss-err" id="st-mayaNumber-err" role="alert">{show("mayaNumber")}</p>
-                    )}
-                  </div>
+                  <label className="ss-label" htmlFor="st-gcashAccountName">GCash account name</label>
+                  <input
+                    id="st-gcashAccountName"
+                    type="text"
+                    autoComplete="name"
+                    placeholder="Account holder name"
+                    className={"ss-input" + (show("gcashAccountName") ? " ss-input-err" : "")}
+                    aria-describedby={show("gcashAccountName") ? "st-gcashAccountName-err" : undefined}
+                    value={form.gcashAccountName}
+                    onChange={set("gcashAccountName")}
+                    onBlur={blur("gcashAccountName")}
+                  />
+                  {show("gcashAccountName") && (
+                    <p className="ss-err" id="st-gcashAccountName-err" role="alert">{show("gcashAccountName")}</p>
+                  )}
                 </div>
               </div>
             </section>
 
             <section className="ss-card" data-settings-section="promotions">
               <header className="ss-card-head">
-                <span className="ss-head-tile" style={{ background: "#EDE9FE" }} aria-hidden="true">
-                  <Icon name="gift" size={18} style={{ color: "#6D28D9" }} />
+                <span className="ss-head-tile" style={{ background: "#CCFBF1" }} aria-hidden="true">
+                  <Icon name="gift" size={18} style={{ color: "#115E59" }} />
                 </span>
                 <div>
                   <h2 className="ss-card-title">Promotions and loyalty</h2>
@@ -736,7 +734,6 @@ export default function ShopSettings() {
                     <div className="ss-pv-chips">
                       <span className="ss-chip cash">Cash</span>
                       {form.gcashNumber && <span className="ss-chip gcash">GCash</span>}
-                      {form.mayaNumber && <span className="ss-chip maya">Maya</span>}
                     </div>
                   </div>
                   {form.shopNotice && (
@@ -864,10 +861,14 @@ function validateForm(form) {
     errors.email = "Enter a valid email address.";
   if (String(form.address || "").trim().length < 5 || form.address.trim().length > 120)
     errors.address = "Enter an address with 5 to 120 characters.";
-  for (const [field, value] of [["gcashNumber", form.gcashNumber], ["mayaNumber", form.mayaNumber]]) {
-    if (value && !/^09\d{9}$/.test(String(value).replace(/[\s()-]/g, "").replace(/^\+63/, "0")))
-      errors[field] = "Enter a valid Philippine mobile number.";
-  }
+  if (form.gcashNumber && !/^09\d{9}$/.test(String(form.gcashNumber).replace(/[\s()-]/g, "").replace(/^\+63/, "0")))
+    errors.gcashNumber = "Enter a valid Philippine mobile number.";
+  if (form.gcashNumber && !String(form.gcashAccountName || "").trim())
+    errors.gcashAccountName = "Enter the GCash account name.";
+  if (String(form.gcashAccountName || "").length > 120)
+    errors.gcashAccountName = "GCash account name must be 120 characters or fewer.";
+  if (!form.gcashNumber && String(form.gcashAccountName || "").trim())
+    errors.gcashNumber = "Enter a GCash number for this account name.";
   if (String(form.shopNotice || "").length > 160)
     errors.shopNotice = "Shop notice must be 160 characters or fewer.";
 

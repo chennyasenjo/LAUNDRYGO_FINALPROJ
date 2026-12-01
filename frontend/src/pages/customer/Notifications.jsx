@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon.jsx";
+import LaundryMark from "../../components/shared/LaundryMark.jsx";
 
 /* =====================================================================
    Notifications.jsx  –  LaundryGo "Notifications" (Alerts) screen
@@ -14,27 +16,27 @@ import { useNavigate, useLocation } from "react-router-dom";
    `action` = button label (leave empty for no button)            */
 const initialNotifications = [
   {
-    id: 1, icon: "🔔", title: "Booking Submitted!", time: "Just now", unread: true,
+    id: 1, icon: "bell", title: "Booking Submitted!", time: "Just now", unread: true,
     text: "Your booking #LG-1001 has been submitted and is waiting for owner approval.",
     action: "VIEW BOOKING", to: "/orders/LG-1001",
   },
   {
-    id: 2, icon: "⚖️", title: "Your laundry has been weighed.", time: "Just now", unread: true,
+    id: 2, icon: "scale", title: "Your laundry has been weighed.", time: "Just now", unread: true,
     text: "Your estimated weight was 6 kg. Our staff measured your laundry at 6.5 kg. Updated Total: ₱325",
     action: "VIEW ORDER", to: "/orders",
   },
   {
-    id: 3, icon: "🔔", title: "Laundry Ready", time: "5 minutes ago", unread: true,
+    id: 3, icon: "bell", title: "Laundry Ready", time: "5 minutes ago", unread: true,
     text: "Your Order #LAU-2026-0158 is ready for pickup.",
     action: "", to: "",
   },
   {
-    id: 4, icon: "✅", title: "Payment Recorded", time: "Today", unread: false,
+    id: 4, icon: "check", title: "Payment Recorded", time: "Today", unread: false,
     text: "Your ₱200 payment has been recorded for Order #LAU-2026-0158.",
     action: "", to: "",
   },
   {
-    id: 5, icon: "🧺", title: "Order Status Updated", time: "Today", unread: false,
+    id: 5, icon: "package", title: "Order Status Updated", time: "Today", unread: false,
     text: "Your laundry is currently being dried.",
     action: "", to: "",
   },
@@ -77,11 +79,7 @@ const NavIcon = ({ type, active }) => {
 };
 
 const Logo = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="#2fb3c8" strokeWidth="1.8">
-    <rect x="4" y="3" width="16" height="18" rx="3" />
-    <circle cx="12" cy="13" r="4" />
-    <circle cx="8" cy="6.5" r="0.8" fill="#2fb3c8" />
-  </svg>
+  <LaundryMark size={24} color="#2fb3c8" />
 );
 
 export default function Notifications() {
@@ -174,7 +172,7 @@ export default function Notifications() {
                     className={`nf-card${n.unread ? " unread" : ""}`}
                     onClick={() => n.unread && markRead(n.id)}
                   >
-                    <span className="nf-icon" aria-hidden="true">{n.icon}</span>
+                    <span className="nf-icon" aria-hidden="true"><PictureIcon name={n.icon} size={20} /></span>
 
                     <div className="nf-body">
                       <div className="nf-top">

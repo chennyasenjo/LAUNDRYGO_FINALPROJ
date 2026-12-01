@@ -93,10 +93,6 @@ export default function StaffProfile({ me, flash, onSignOut }) {
 
   return (
     <section className="st-page st-account-page portal-profile portal-profile--staff">
-      <header className="st-page-heading">
-        <div><p className="st-eyebrow">STAFF ACCOUNT</p><h1>More</h1><p className="st-muted">Manage your profile, account security and support.</p></div>
-      </header>
-
       <div className="st-account-layout portal-profile__layout">
         <aside className="st-account-sidebar">
           <section className="st-card st-account-summary portal-profile__hero">

@@ -15,6 +15,13 @@ export async function createCustomerBooking(request) {
   });
 }
 
+export async function submitCustomerGcashReference(orderCode, request) {
+  return apiRequest(`/api/orders/${encodeURIComponent(orderCode)}/payments/gcash-reference`, {
+    method: "POST",
+    body: JSON.stringify(request),
+  });
+}
+
 export async function getCustomerOrders(customer) {
   const orders = await apiRequest("/api/orders/mine");
   return orders.map((order) => {
@@ -39,7 +46,11 @@ export async function getCustomerOrders(customer) {
         method: order.paymentMethod || order.preferredPaymentMethod,
         state: order.paymentStatus || "unpaid",
         amount: order.paidAmount ?? 0,
-        reference: "",
+        pendingAmount: order.paymentStatus === "pending" ? order.paymentAmount || 0 : 0,
+        reference: order.paymentReference || "",
+        senderPhone: order.paymentSenderPhone || "",
+        note: order.paymentNote || "",
+        submittedAt: order.paymentSubmittedAt || null,
         paidAt: order.paidAt,
       },
       createdAt: order.createdAt,
@@ -49,12 +60,13 @@ export async function getCustomerOrders(customer) {
       estimatedReady: order.estimatedReadyAt,
       bags: order.bagsCount,
       notes: order.notes || "",
-      source: "online",
+      source: order.source || "online",
       history: (order.statusHistory || []).map((event) => ({
         at: event.changedAt,
-        by: "System",
+        by: event.changedBy || "LaundryGo",
         text: event.reason || event.status,
       })),
+      releasedAt: order.releasedAt,
       pickupQrValue: order.pickupQrValue,
     };
   });

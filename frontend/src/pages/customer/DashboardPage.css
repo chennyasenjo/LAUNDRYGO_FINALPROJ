@@ -190,8 +190,247 @@
   box-shadow: 0 8px 18px rgba(13, 81, 101, .26);
 }
 
-.customer-portal:not(.customer-portal--mobile-frame) .customer-mobile-nav__item:focus-visible {
-  outline: 2px solid var(--teal);
+.loyalty-redeem-btn:hover {
+  background: #22A6B3;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(14, 116, 144, 0.3);
+}
+
+/* =====================================================================
+   SHOP INFO CARD
+   ===================================================================== */
+.shop-info-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.shop-info-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #E6F6F8;
+  color: #0E7490;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.shop-info-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0F2A33;
+  margin: 0;
+}
+
+.shop-info-hours {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #3B5560;
+  margin-bottom: 8px;
+}
+
+.shop-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shop-status.open {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10B981;
+}
+
+.shop-status.closed {
+  background: rgba(122, 146, 155, 0.1);
+  color: #7A929B;
+}
+
+.shop-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.shop-info-address {
+  font-size: 13px;
+  color: #7A929B;
+  line-height: 1.4;
+  margin: 0 0 12px 0;
+}
+
+.shop-directions-link {
+  display: block;
+  width: 100%;
+  padding: 8px 0;
+  background: none;
+  border: none;
+  color: #0E7490;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s ease;
+  margin-bottom: 12px;
+}
+
+.shop-directions-link:hover {
+  color: #22A6B3;
+  text-decoration: underline;
+}
+
+.shop-info-note {
+  font-size: 13px;
+  color: #7A929B;
+  line-height: 1.4;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid #E6F6F8;
+}
+
+/* =====================================================================
+   SERVICES SECTION
+   ===================================================================== */
+.services-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.dashboard-page .services-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.dashboard-page .service-card {
+  background: #fff;
+  border: 1px solid #D5EEF1;
+  border-radius: 14px;
+  overflow: hidden;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.service-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(14, 116, 144, 0.12);
+}
+
+.dashboard-page .service-image-wrap {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%; /* 16:9 aspect ratio */
+  overflow: hidden;
+  background: #E6F6F8;
+}
+
+.dashboard-page .service-image {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.service-card:hover .service-image {
+  transform: scale(1.03);
+}
+
+.service-image-fallback {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0E7490 0%, #22A6B3 100%);
+  color: #fff;
+}
+
+.service-image-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.3), transparent);
+  pointer-events: none;
+}
+
+.service-price-chip {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 6px 12px;
+  background: #fff;
+  color: #0E7490;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.service-content {
+  padding: 16px;
+}
+
+.service-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0F2A33;
+  margin: 0 0 8px 0;
+  line-height: 1.3;
+}
+
+.service-turnaround {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #7A929B;
+  margin-bottom: 12px;
+}
+
+.service-book-btn {
+  width: 100%;
+  padding: 8px 16px;
+  background: none;
+  border: 1px solid #D5EEF1;
+  border-radius: 8px;
+  color: #0E7490;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.service-book-btn:hover {
+  background: rgba(14, 116, 144, 0.05);
+  border-color: #0E7490;
+}
+
+/* =====================================================================
+   FOCUS INDICATORS
+   ===================================================================== */
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #0E7490;
   outline-offset: 2px;
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Icon } from "../components/shared/PortalIcon.jsx";
 
 const stats = [
   {
@@ -947,7 +948,7 @@ export default function LaundryGo() {
               <div>
                 <div className="stat-value">
                   <Odometer value={display} />
-                  {star && <span className="star">★</span>}
+                  {star && <span className="star"><Icon name="star" size={18} /></span>}
                 </div>
                 <div className="stat-label">{label}</div>
               </div>

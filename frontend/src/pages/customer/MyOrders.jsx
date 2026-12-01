@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { Icon as PictureIcon } from "../../components/shared/PortalIcon.jsx";
+import LaundryMark from "../../components/shared/LaundryMark.jsx";
 
 /* =====================================================================
    MyOrders.jsx  –  LaundryGo "My Orders"
@@ -66,11 +68,7 @@ const NavIcon = ({ type, active }) => {
 };
 
 const Logo = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="#2fb3c8" strokeWidth="1.8">
-    <rect x="4" y="3" width="16" height="18" rx="3" />
-    <circle cx="12" cy="13" r="4" />
-    <circle cx="8" cy="6.5" r="0.8" fill="#2fb3c8" />
-  </svg>
+  <LaundryMark size={24} color="#2fb3c8" />
 );
 
 export default function MyOrders() {
@@ -182,7 +180,7 @@ export default function MyOrders() {
                   <div className="lg-row lg-details-row">
                     <div className="lg-details-col">
                       <span className="lg-details">{o.details}</span>
-                      {o.ready && <span className="lg-ready-text">🎉 Ready to pick up!</span>}
+                      {o.ready && <span className="lg-ready-text"><PictureIcon name="package-check" size={16} /> Ready to pick up!</span>}
                     </div>
                     <span className={`lg-status ${o.statusClass}`}>{o.status}</span>
                   </div>
@@ -190,7 +188,7 @@ export default function MyOrders() {
                   {/* Verified order (LG-2002 style) */}
                   {o.verified && (
                     <div className="lg-verified">
-                      <span className="lg-verified-chip">✔ Order Verified</span>
+                      <span className="lg-verified-chip"><PictureIcon name="circle-check" size={15} /> Order Verified</span>
                       <span className="lg-verified-note">{o.note}</span>
                     </div>
                   )}
@@ -200,8 +198,8 @@ export default function MyOrders() {
                     <dl className="lg-info">
                       <div><dt>Order ID</dt><dd>#{o.id}</dd></div>
                       <div><dt>Customer</dt><dd>{o.customer}</dd></div>
-                      <div><dt>Collected by</dt><dd className="ok">{o.collectedBy}</dd></div>
-                      <div><dt>QR Status</dt><dd className="ok">{o.qrStatus}</dd></div>
+                      <div><dt>Collected by</dt><dd className="ok">{o.collectedBy.replace(/ ✓$/, '')} <PictureIcon name="check" size={14} /></dd></div>
+                      <div><dt>QR Status</dt><dd className="ok">{o.qrStatus.replace(/ ✓$/, '')} <PictureIcon name="check" size={14} /></dd></div>
                     </dl>
                   )}
 
@@ -209,7 +207,7 @@ export default function MyOrders() {
                     <>
                       <p className="lg-qr-note">{o.qrNote}</p>
                       <div className="lg-pickup-row">
-                        <button type="button" className="lg-btn-pickup" disabled>READY FOR PICKUP ✓</button>
+                        <button type="button" className="lg-btn-pickup" disabled><PictureIcon name="package-check" size={14} /> READY FOR PICKUP</button>
                         <div className="lg-qr-wrap">
                           <button type="button" className="lg-qr-btn" aria-label="Show QR code" onClick={() => setQrOrder(o)}>
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2fb3c8" strokeWidth="2">

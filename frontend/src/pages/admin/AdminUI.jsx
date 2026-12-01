@@ -4,6 +4,11 @@ import "../../styles/admin.css";
 import "../../styles/admin-improved.css";
 import "../../styles/animated-icons.css";
 import "../../styles/portal.css";
+import "../../styles/admin-design-system.css";
+import AdminPageHeader from "../../components/AdminPageHeader.jsx";
+import useNotificationFeed from "../../hooks/useNotificationFeed.js";
+import LiveUpdateToast from "../../components/LiveUpdateToast.jsx";
+import LaundryMark from "../../components/shared/LaundryMark.jsx";
 import {
   PAYMENT_METHODS,
   PENDING,
@@ -20,6 +25,87 @@ import {
   validateReason,
 } from "../../services/adminService";
 import { ADMIN_NAV_GROUPS } from "./adminNavigation.js";
+import {
+  Activity,
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Banknote,
+  BarChart3,
+  Bell,
+  Building2,
+  CalendarDays,
+  Camera,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CircleDollarSign,
+  CircleHelp,
+  ClipboardList,
+  Clock3,
+  Coins,
+  CreditCard,
+  Download,
+  Droplets,
+  Edit3,
+  Eye,
+  EyeOff,
+  FileClock,
+  FileSearch,
+  Filter,
+  Gift,
+  History,
+  Hourglass,
+  KeyRound,
+  LayoutDashboard,
+  List,
+  LogIn,
+  LogOut,
+  Mail,
+  MapPin,
+  Menu,
+  MessageSquare,
+  MoreHorizontal,
+  Package,
+  PackageCheck,
+  Phone,
+  Plus,
+  PlusCircle,
+  QrCode,
+  Star,
+  Receipt,
+  RefreshCw,
+  Save,
+  Scale,
+  ScanLine,
+  Search,
+  Settings,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldX,
+  SlidersHorizontal,
+  Shirt,
+  Smartphone,
+  Sparkles,
+  Store,
+  Tag,
+  Truck,
+  Trash2,
+  TrendingDown,
+  TrendingUp,
+  User,
+  UserCircle,
+  UserPlus,
+  Users,
+  Wallet,
+  Waves,
+  Wind,
+  X,
+} from "lucide-react";
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — SHARED ICON WRAPPER                     ║
@@ -48,167 +134,151 @@ export function cleanDisplayName(name = "") {
   return name.replace(/\s*\(.*?\)\s*$/, "").trim();
 }
 
-/* ── Image icon map (public/images/icon/) ──────────────── */
-const IMG_ICON_MAP = {
-  // ── sidebar / nav ───────────────────────────────────
-  grid:              "/images/icon/dashboard.png",
-  dashboard:         "/images/icon/dashboard.png",
-  home:              "/images/icon/dashboard.png",
-  bell:              "/images/icon/bell.png",
-  notifications:     "/images/icon/bell.png",
-  notification:      "/images/icon/bell.png",
-  clipboard:         "/images/icon/order.jpg",
-  orders:            "/images/icon/order.jpg",
-  queue:             "/images/icon/order.jpg",
-  peso:              "/images/icon/peso.png",
-  payments:          "/images/icon/peso.png",
-  users:             "/images/icon/user.png",
-  user:              "/images/icon/user.png",
-  customers:         "/images/icon/user.png",
-  profile:           "/images/icon/user.png",
-  services:          "/images/icon/services.png",
-  report:            "/images/icon/report.png",
-  reports:           "/images/icon/report.png",
-  audit:             "/images/icon/audit.png",
-  settings:          "/images/icon/settings.jpg",
-  pickup:            "/images/icon/order.jpg",
-  // ── general actions ──────────────────────────────────
-  package:           "/images/icon/order.jpg",
-  plus:              "/images/icon/plus.png",
-  download:          "/images/icon/download.png",
-  edit:              "/images/icon/edit.png",
-  logout:            "/images/icon/logout.png",
-  login:             "/images/icon/login.png",
-  // ── data / objects ───────────────────────────────────
-  coin:              "/images/icon/coin.png",
-  receipt:           "/images/icon/receipt.png",
-  scale:             "/images/icon/scale.png",
-  hourglass:         "/images/icon/hourglass.png",
-  calendar:          "/images/icon/calendar.png",
-  "bar-chart":       "/images/icon/bar-chart.png",
-  "list-details":    "/images/icon/list-details.png",
-  crown:             "/images/icon/crown.png",
-  "user-off":        "/images/icon/user-off.png",
-  key:               "/images/icon/key.png",
-  "building-store":  "/images/icon/building-store.png",
-  clock:             "/images/icon/clock.png",
-  "map-pin":         "/images/icon/map-pin.png",
-  envelope:          "/images/icon/envelope.png",
-  phone:             "/images/icon/phone.png",
-  "wash-machine":    "/images/icon/wash-machine.png",
-  spinner:           "/images/icon/spinner.png",
-  more:              "/images/icon/more.png",
-  arrowright:        "/images/icon/arrowright.png",
-  chevron:           "/images/icon/chevron.png",
-  "chevron-right":   "/images/icon/chevron.png",
-  "chevron-left":    "/images/icon/chevronleft.png",
-  "arrow-left":      "/images/icon/arrowleft.png",
-  back:              "/images/icon/arrowleft.png",
-  "arrow-right":     "/images/icon/arrowright.png",
-  "more-horizontal": "/images/icon/more.png",
-  trash:             "/images/icon/edit.png",
-  "eye-off":         "/images/icon/shield-x.png",
-  eye:               "/images/icon/shield-check.png",
-  check:             "/images/icon/shield-check.png",
-  x:                 "/images/icon/shield-x.png",
-  search:            "/images/icon/list-details.png",
-  filter:            "/images/icon/list-details.png",
-  refresh:           "/images/icon/spinner.png",
-  "image-plus":      "/images/icon/plus.png",
-  camera:            "/images/icon/plus.png",
-  banknote:          "/images/icon/coin.png",
-  smartphone:        "/images/icon/phone.png",
-  "package-check":   "/images/icon/order.jpg",
-  shirt:             "/images/icon/press.png",
-  wind:              "/images/icon/heavy.png",
-  "circle-check":    "/images/icon/shield-check.png",
-  "file-search":     "/images/icon/audit.png",
-  sparkles:          "/images/icon/crown.png",
-  "chart-column":    "/images/icon/bar-chart.png",
-  "trending-up":     "/images/icon/bar-chart.png",
-  coins:             "/images/icon/coin.png",
-  wallet:            "/images/icon/coin.png",
-  list:              "/images/icon/list-details.png",
-  shield:            "/images/icon/shield-check.png",
-  "shield-alert":    "/images/icon/alert-triangle.png",
-  store:             "/images/icon/building-store.png",
-  mail:              "/images/icon/envelope.png",
-  save:              "/images/icon/settings.jpg",
-  "peso-sign":       "/images/icon/peso.png",
-  // ── status / shield ──────────────────────────────────
-  "shield-lock":     "/images/icon/shield-lock.png",
-  "shield-x":        "/images/icon/shield-x.png",
-  "shield-check":    "/images/icon/shield-check.png",
-  "alert-triangle":  "/images/icon/alert-triangle.png",
-  "alert-circle":    "/images/icon/alert-triangle.png",   // reuse closest
-  // ── service thumbnails ───────────────────────────────
-  fold:              "/images/icon/fold.png",
-  press:             "/images/icon/press.png",
-  heavy:             "/images/icon/heavy.png",
-  blanket:           "/images/icon/blanket.png",
+const ICON_MAP = {
+  brand: Droplets,
+  grid: LayoutDashboard,
+  dashboard: LayoutDashboard,
+  home: LayoutDashboard,
+  bell: Bell,
+  notifications: Bell,
+  notification: Bell,
+  alerts: Bell,
+  clipboard: ClipboardList,
+  orders: ClipboardList,
+  queue: ClipboardList,
+  peso: CircleDollarSign,
+  "peso-sign": CircleDollarSign,
+  payments: CreditCard,
+  users: Users,
+  user: User,
+  customers: Users,
+  profile: UserCircle,
+  services: Shirt,
+  report: BarChart3,
+  reports: BarChart3,
+  audit: History,
+  settings: Settings,
+  pickup: QrCode,
+  scan: ScanLine,
+  package: Package,
+  plus: Plus,
+  "plus-circle": PlusCircle,
+  download: Download,
+  edit: Edit3,
+  logout: LogOut,
+  login: LogIn,
+  coin: Coins,
+  receipt: Receipt,
+  scale: Scale,
+  hourglass: Hourglass,
+  calendar: CalendarDays,
+  "bar-chart": BarChart3,
+  "chart-column": BarChart3,
+  "list-details": ClipboardList,
+  list: List,
+  crown: Sparkles,
+  sparkle: Sparkles,
+  "user-off": User,
+  key: KeyRound,
+  "building-store": Store,
+  building: Building2,
+  clock: Clock3,
+  "map-pin": MapPin,
+  envelope: Mail,
+  mail: Mail,
+  phone: Phone,
+  "wash-machine": Waves,
+  spinner: RefreshCw,
+  refresh: RefreshCw,
+  more: Menu,
+  arrowright: ArrowRight,
+  "arrow-right": ArrowRight,
+  chevron: ChevronDown,
+  "chevron-right": ChevronRight,
+  "chevron-left": ChevronLeft,
+  "arrow-left": ArrowLeft,
+  back: ArrowLeft,
+  "more-horizontal": MoreHorizontal,
+  trash: Trash2,
+  "eye-off": EyeOff,
+  eye: Eye,
+  check: Check,
+  x: X,
+  search: Search,
+  filter: Filter,
+  "image-plus": PlusCircle,
+  camera: Camera,
+  banknote: Banknote,
+  smartphone: Smartphone,
+  "package-check": PackageCheck,
+  shirt: Shirt,
+  wind: Wind,
+  waves: Waves,
+  "circle-check": CheckCircle2,
+  "file-search": FileSearch,
+  "file-clock": FileClock,
+  sparkles: Sparkles,
+  "trending-up": TrendingUp,
+  "trending-down": TrendingDown,
+  coins: Coins,
+  wallet: Wallet,
+  cash: Banknote,
+  truck: Truck,
+  star: Star,
+  "calendar-check": CalendarDays,
+  shield: Shield,
+  "shield-alert": ShieldAlert,
+  store: Store,
+  save: Save,
+  "shield-lock": Shield,
+  "shield-x": ShieldX,
+  "shield-check": ShieldCheck,
+  "alert-triangle": AlertTriangle,
+  "alert-circle": AlertCircle,
+  fold: Shirt,
+  press: Shirt,
+  heavy: Waves,
+  blanket: Package,
+  tag: Tag,
+  activity: Activity,
+  "user-plus": UserPlus,
+  "circle-dollar-sign": CircleDollarSign,
+  "credit-card": CreditCard,
+  "gift": Gift,
+  sliders: SlidersHorizontal,
+  "sliders-horizontal": SlidersHorizontal,
+  "message-square": MessageSquare,
+  "circle-help": CircleHelp,
+  arrow: ArrowRight,
 };
 
-export function Icon({ name, size = 18, scale = 1.15, className = "", ...props }) {
-  const imgSrc = IMG_ICON_MAP[name];
-
-  if (imgSrc) {
-    return <ImgIcon src={imgSrc} size={size} scale={scale} name={name} className={className} {...props} />;
-  }
-  return null;
-}
-
-function ImgIcon({ src, size, scale, name, className = "", ...props }) {
-  const [errored, setErrored] = useState(false);
-  if (errored) {
-    return null;
-  }
-  const displaySize = ["arrow-left", "arrow-right", "chevron-left", "chevron-right", "back"].includes(name)
+export function Icon({ name, size = 18, scale = 1.15, className = "", strokeWidth = 1.8, ...props }) {
+  const IconComponent = ICON_MAP[String(name || "").toLowerCase()] || CircleHelp;
+  const displaySize = ["arrow-left", "arrow-right", "arrowright", "chevron-left", "chevron-right", "back"].includes(String(name || "").toLowerCase())
     ? Math.max(size, 22)
     : size;
   const scaledSize = Math.round(displaySize * scale);
   return (
-    <img
-      src={src}
-      alt=""
-      aria-hidden="true"
+    <IconComponent
+      size={scaledSize}
+      strokeWidth={strokeWidth}
       className={`ad-icon ${className}`.trim()}
-      width={scaledSize}
-      height={scaledSize}
-      style={{ width: scaledSize, height: scaledSize }}
-      onError={() => setErrored(true)}
+      aria-hidden="true"
+      focusable="false"
       {...props}
     />
   );
 }
 
-/* ── Service picture helpers ──────────────────────────────
-   Maps a service name to icons from /images/icon/ and
-   full photos from /images/. Returns null when no match.
-   ────────────────────────────────────────────────────── */
+/* ── Service icon helpers ───────────────────────────────── */
 const SERVICE_RULES = [
-  {
-    re:    /press|iron/i,
-    icon:  "/images/icon/press.png",
-    photo: "/images/service-wash-press.jpg",
-  },
-  {
-    re:    /fold|wash/i,
-    icon:  "/images/icon/fold.png",
-    photo: "/images/service-wash-fold.jpg",
-  },
-  {
-    re:    /heavy/i,
-    icon:  "/images/icon/heavy.png",
-    photo: "/images/service-heavy-laundry.jpg",
-  },
-  {
-    re:    /comforter|curtain|blanket/i,
-    icon:  "/images/icon/blanket.png",
-    photo: "/images/service-comforters-curtains.jpg",
-  },
+  { re: /press|iron/i, icon: "shirt", photo: "/images/service-wash-press.jpg" },
+  { re: /heavy/i, icon: "waves", photo: "/images/service-heavy-laundry.jpg" },
+  { re: /comforter|curtain|blanket/i, icon: "package", photo: "/images/service-comforters-curtains.jpg" },
+  { re: /fold|wash/i, icon: "shirt", photo: "/images/service-wash-fold.jpg" },
 ];
 
-/** Returns { icon: string|null, photo: string|null } for a service name. */
+/** Returns the matching local photo and vector fallback for a service. */
 export function getServicePicture(name = "") {
   for (const rule of SERVICE_RULES) {
     if (rule.re.test(name)) {
@@ -218,18 +288,15 @@ export function getServicePicture(name = "") {
   return { icon: null, photo: null };
 }
 
-/** 32 px circle thumbnail for a service — renders nothing when no match. */
+/** Compact service photo with a vector fallback. */
 export function ServiceThumb({ name = "", className = "" }) {
-  const { icon } = getServicePicture(name);
-  if (!icon) return null;
+  const { icon, photo } = getServicePicture(name);
+  if (!icon && !photo) return null;
   return (
-    <img
-      src={icon}
-      alt=""
-      aria-hidden="true"
-      className={"ad-service-thumb" + (className ? " " + className : "")}
-      title={name}
-    />
+    <span className={"ad-service-thumb" + (className ? " " + className : "")} title={name} aria-hidden="true">
+      <Icon name={icon || "shirt"} size={20} scale={1} />
+      {photo && <img src={photo} alt="" loading="lazy" onError={(event) => event.currentTarget.remove()} />}
+    </span>
   );
 }
 
@@ -239,14 +306,7 @@ export function ServiceThumb({ name = "", className = "" }) {
 
 /* Logo SVG */
 function LogoMark({ size = 28 }) {
-  return (
-    <svg viewBox="0 0 48 48" width={size} height={size} fill="none" stroke="#0E7490" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="24" cy="24" r="16" />
-      <circle cx="24" cy="25" r="8" />
-      <path d="M17 25c2-3 5-3 7 0s5 3 7 0" />
-      <path d="M14 11h.01M19 11h.01" />
-    </svg>
-  );
+  return <LaundryMark size={size} color="#0E7490" />;
 }
 
 function SidebarNav() {
@@ -269,7 +329,6 @@ function SidebarNav() {
     bg:        "#092A30",
     border:    "#16464F",
     logoText:  "#ffffff",
-    logoTile:  "#ffffff",
     logoSub:   "#9bbdc4",
     label:     "#9dbbc1",
     itemFg:    "#c2d5d8",
@@ -293,9 +352,7 @@ function SidebarNav() {
         className="ad-sidebar-logo"
         style={{ color: SB.logoText }}
       >
-        <div style={{ width: 32, height: 32, background: SB.logoTile, borderRadius: 8, border: `1px solid rgba(8,145,178,0.4)`, display: "grid", placeItems: "center" }}>
-          <LogoMark size={20} />
-        </div>
+        <LogoMark size={32} />
         <span>
           LaundryGo
           <small style={{ background: "transparent", color: SB.logoSub, padding: 0, fontSize: 10, letterSpacing: "0.08em", borderRadius: 0 }}>Admin Portal</small>
@@ -319,7 +376,13 @@ function SidebarNav() {
               onMouseEnter={e => { if (!e.currentTarget.classList.contains("active")) { e.currentTarget.style.background = SB.hoverBg; e.currentTarget.style.color = SB.hoverFg; }}}
               onMouseLeave={e => { if (!e.currentTarget.classList.contains("active")) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = SB.itemFg; }}}
             >
-              <Icon name={item.icon} size={20} />
+              <Icon
+                name={item.icon}
+                size={18}
+                scale={1}
+                strokeWidth={1.8}
+                className="w-[18px] h-[18px] shrink-0 text-current"
+              />
               {item.label}
               {item.badge && unread > 0 && (
                 <span className="ad-nav-badge" style={{ background: SB.badgeBg }}>{unread}</span>
@@ -336,7 +399,7 @@ function SidebarNav() {
           style={{ color: SB.logoutFg, background: "transparent", borderColor: "rgba(239,68,68,0.3)" }}
           onClick={handleLogout}
         >
-          <Icon name="logout" size={18} />
+          <Icon name="logout" size={16} strokeWidth={1.8} className="w-4 h-4 shrink-0 text-current" />
           Log Out
         </button>
       </div>
@@ -393,25 +456,35 @@ function MobileNav() {
    ║  PART 3 — PAGE FRAME                              ║
    ╚═══════════════════════════════════════════════════╝ */
 
-export function AdminPage({ title, subtitle, actions, children, className = "" }) {
+export function AdminPage({ title, subtitle, actions, children, className = "", unreadCount: providedUnreadCount }) {
+  const account = currentAccount();
+  const notificationFeed = useNotificationFeed(Boolean(account?.serverAuth));
+  const localNotifications = useStore(getNotifications);
+  const unreadCount = providedUnreadCount ?? (account?.serverAuth
+    ? notificationFeed.unreadCount
+    : localNotifications.filter((notification) => !notification.read).length);
+
   return (
     <div className="ad">
       <div className="ad-layout">
         <SidebarNav />
         <div className="ad-content">
           <main className={`ad-page ${className}`.trim()}>
-            <div className="ad-head">
-              <div>
-                <h1 className="ad-title">{title}</h1>
-                {subtitle && <p className="ad-sub">{subtitle}</p>}
-              </div>
-              {actions && <div className="ad-actions">{actions}</div>}
-            </div>
+            {account?.serverAuth && notificationFeed.error && (
+              <p className="ad-notice warn" role="alert">{notificationFeed.error}</p>
+            )}
+            <AdminPageHeader
+              title={title}
+              subtitle={subtitle}
+              unreadCount={unreadCount}
+              actions={actions}
+            />
             {children}
           </main>
         </div>
         <MobileNav />
       </div>
+      <LiveUpdateToast />
     </div>
   );
 }
@@ -471,20 +544,28 @@ export function useToastState() {
 }
 
 /* ---------- Form field with label and error ---------- */
-export function Field({ id, label, error, hint, as: Tag = "input", children, ...props }) {
+export function Field({ id, label, error, hint, suffix, as: Tag = "input", children, ...props }) {
   const describedBy = error ? id + "-err" : hint ? id + "-hint" : undefined;
+  const control = (
+    <Tag
+      id={id}
+      className={error ? "has-error" : undefined}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy}
+      {...props}
+    >
+      {children}
+    </Tag>
+  );
   return (
     <div className="ad-field">
       {label && <label htmlFor={id}>{label}</label>}
-      <Tag
-        id={id}
-        className={error ? "has-error" : undefined}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        {...props}
-      >
-        {children}
-      </Tag>
+      {suffix ? (
+        <span className="ad-field-suffix-wrap">
+          {control}
+          <span className="ad-field-suffix" aria-hidden="true">{suffix}</span>
+        </span>
+      ) : control}
       {error ? (
         <p className="ad-error" id={id + "-err"} role="alert">{error}</p>
       ) : hint ? (
@@ -605,9 +686,10 @@ export function Pill({ tone = "gray", children }) {
 export function statusTone(status) {
   if (status === PENDING) return "amber";
   if (status === REJECTED) return "red";
-  if (["Received", "Weighed", "Paid"].includes(status)) return "blue";
+  if (["Received", "Weighed"].includes(status)) return "blue";
+  if (["Paid", "Released"].includes(status)) return "green";
   if (["Washing", "Drying", "Folding"].includes(status)) return "teal";
-  if (status === "Ready for Pickup") return "green";
+  if (status === "Ready for Pickup") return "teal";
   return "gray";
 }
 
@@ -616,7 +698,7 @@ export const paymentTone = (state) =>
 
 export function paymentLabel(order) {
   if (order.payment.state === "paid") return "Paid";
-  if (order.payment.state === "pending") return "Awaiting confirmation";
+  if (order.payment.state === "pending") return "Pending Verification";
   return order.weight > 0 ? "Unpaid" : "Not weighed yet";
 }
 
@@ -634,11 +716,11 @@ export function EmptyState({ title, text, action }) {
    ║  PART 5 — PAYMENT WINDOW                          ║
    ╚═══════════════════════════════════════════════════╝ */
 
-export function PaymentModal({ order, mode, onClose, onDone }) {
+export function PaymentModal({ order, mode, onClose, onDone, onConfirm }) {
   const isEdit = mode === "edit";
 
   const [form, setForm] = useState({
-    method: order.payment.method || "GCash",
+    method: order.payment.method === "Cash" ? "Cash" : "GCash",
     amount: String(order.total),
     reference: order.payment.reference || "",
     reason: "",
@@ -647,6 +729,7 @@ export function PaymentModal({ order, mode, onClose, onDone }) {
   const [submitted, setSubmitted] = useState(false);
   const [serverErrors, setServerErrors] = useState({});
   const [notice, setNotice] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const errors = useMemo(() => {
     const e = validatePaymentForm(form, order, getOrders());
@@ -683,15 +766,24 @@ export function PaymentModal({ order, mode, onClose, onDone }) {
     onDone(message);
   }
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     setSubmitted(true);
     setNotice("");
     if (Object.keys(errors).length) return;
-    const result = isEdit
-      ? editPayment(order.id, form)
-      : confirmPayment(order.id, form);
-    handleResult(result, isEdit ? "Payment updated." : "Payment confirmed.");
+    setSaving(true);
+    try {
+      const result = onConfirm
+        ? await onConfirm(form)
+        : isEdit
+          ? editPayment(order.id, form)
+          : confirmPayment(order.id, form);
+      handleResult(result, isEdit ? "Payment updated." : "Payment confirmed.");
+    } catch (error) {
+      setNotice(error.message || "Payment could not be confirmed.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function undo() {
@@ -703,7 +795,7 @@ export function PaymentModal({ order, mode, onClose, onDone }) {
 
   return (
     <Modal
-      title={isEdit ? "Edit payment" : "Confirm payment"}
+      title={isEdit ? "Edit payment" : form.method === "GCash" ? "Confirm GCash Payment" : "Confirm payment"}
       onClose={onClose}
       footer={
         <>
@@ -715,8 +807,8 @@ export function PaymentModal({ order, mode, onClose, onDone }) {
               Undo payment
             </button>
           )}
-          <button type="submit" form="payment-form" className="ad-btn primary">
-            {isEdit ? "Save changes" : "Confirm paid"}
+          <button type="submit" form="payment-form" className="ad-btn primary" disabled={saving}>
+            {saving ? "Saving…" : isEdit ? "Save changes" : form.method === "GCash" ? "Confirm GCash Payment" : "Confirm paid"}
           </button>
         </>
       }
@@ -728,6 +820,13 @@ export function PaymentModal({ order, mode, onClose, onDone }) {
         <span>Order total</span>
         <strong>{peso(order.total)}</strong>
       </div>
+      {order.payment.state === "pending" && (
+        <div className="ad-notice warn" role="status">
+          Customer-submitted GCash reference: <strong>{order.payment.reference}</strong>
+          {order.payment.senderPhone && <span> · Sender: {order.payment.senderPhone}</span>}
+          {order.payment.note && <p>{order.payment.note}</p>}
+        </div>
+      )}
 
       {notice && (
         <div className="ad-notice error" role="alert">
@@ -766,10 +865,10 @@ export function PaymentModal({ order, mode, onClose, onDone }) {
           <Field
             id="pm-ref"
             label="Reference number"
-            hint="Copy it from the GCash or Maya receipt."
+            hint="Copy it from the GCash receipt."
             error={show("reference")}
             autoComplete="off"
-            maxLength={20}
+            maxLength={32}
             placeholder="e.g. GC123456"
             value={form.reference}
             onChange={set("reference")}

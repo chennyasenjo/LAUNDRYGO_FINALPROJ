@@ -579,6 +579,110 @@
   border: 1px solid rgba(245, 158, 11, 0.2);
 }
 
+.payment-status.pending {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #BFDBFE;
+}
+
+.payment-status-reference {
+  flex-basis: 100%;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.gcash-payment-card {
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid #BFE7E9;
+  border-radius: 14px;
+  background: #F7FCFC;
+}
+
+.gcash-payment-card h2 {
+  margin: 0 0 12px;
+  color: #0F2A33;
+  font-size: 16px;
+}
+
+.gcash-shop-details {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 14px;
+  color: #3B5560;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.gcash-shop-details strong {
+  color: #0F2A33;
+}
+
+.gcash-reference-form {
+  display: grid;
+  gap: 12px;
+}
+
+.gcash-reference-form label {
+  display: grid;
+  gap: 6px;
+  color: #3B5560;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gcash-reference-form input,
+.gcash-reference-form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #C9DDE0;
+  border-radius: 8px;
+  background: #fff;
+  color: #0F2A33;
+  font: inherit;
+}
+
+.gcash-reference-form input:focus,
+.gcash-reference-form textarea:focus {
+  outline: 2px solid #14B8A6;
+  outline-offset: 1px;
+}
+
+.gcash-reference-form button {
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: #0F766E;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gcash-reference-form button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.gcash-payment-error,
+.gcash-payment-success,
+.gcash-payment-pending {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.gcash-payment-error {
+  color: #B91C1C;
+}
+
+.gcash-payment-success,
+.gcash-payment-pending {
+  color: #0F766E;
+}
+
 .payment-status svg {
   flex-shrink: 0;
 }

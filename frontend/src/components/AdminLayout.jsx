@@ -9,7 +9,7 @@ import { logout } from "../services/adminService.js";
  * Uses shared Sidebar component with admin-specific nav items.
  *
  * VISUAL: dark variant — same dark-teal background as the staff sidebar.
- * Icons:  string keys → resolved to public/images/icon/*.png by PortalIcon.
+ * Icons: string keys resolve to shared Lucide outline icons.
  * Admin navigation is shared with the current Admin portal so legacy screens
  * keep the same destinations and active-route behavior.
  */
@@ -23,6 +23,7 @@ export default function AdminLayout({ children, unreadCount = 0 }) {
         role="Admin Portal"
         unreadCount={unreadCount}
         variant="dark"
+        bareIcons
         onLogout={() =>
           logout().catch((error) => {
             window.alert(error.message || "Unable to sign out from the server.");

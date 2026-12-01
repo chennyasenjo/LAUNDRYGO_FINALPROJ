@@ -3,91 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
+import useNotificationFeed from "../../hooks/useNotificationFeed.js";
 import "../../styles/notifications.css";
-
-// Sample notification data with proper structure
-const initialNotifications = [
-  {
-    id: 1,
-    type: "booking",
-    title: "Booking Submitted",
-    message: "Your booking #LG-1001 has been submitted and is awaiting owner approval.",
-    createdAt: new Date(Date.now() - 2 * 60 * 1000), // 2 minutes ago
-    isRead: false,
-    actionLabel: "View booking",
-    actionLink: "/orders/LG-1001",
-    orderId: "#LG-1001",
-  },
-  {
-    id: 2,
-    type: "weighed",
-    title: "Your laundry has been weighed.",
-    message: "Your estimated weight was 6 kg. Our staff measured your laundry at 6.5 kg. Updated total: ₱325.",
-    createdAt: new Date(Date.now() - 5 * 60 * 1000), // 5 minutes ago
-    isRead: false,
-    actionLabel: "View order",
-    actionLink: "/orders/LAU-2026-0158",
-    orderId: "#LAU-2026-0158",
-    amount: "₱325",
-  },
-  {
-    id: 3,
-    type: "ready",
-    title: "Laundry Ready",
-    message: "Your order #LAU-2026-0158 is ready for pickup at our store.",
-    createdAt: new Date(Date.now() - 25 * 60 * 1000), // 25 minutes ago
-    isRead: false,
-    actionLabel: "View order",
-    actionLink: "/orders/LAU-2026-0158",
-    orderId: "#LAU-2026-0158",
-  },
-  {
-    id: 4,
-    type: "payment",
-    title: "Payment Recorded",
-    message: "Your payment of ₱200 has been recorded for order #LAU-2026-0158.",
-    createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000), // 3 hours ago
-    isRead: true,
-    actionLabel: "View receipt",
-    actionLink: "/payment/LAU-2026-0158",
-    orderId: "#LAU-2026-0158",
-    amount: "₱200",
-  },
-  {
-    id: 5,
-    type: "order",
-    title: "Order Status Updated",
-    message: "Your laundry is currently being dried.",
-    createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000), // 5 hours ago
-    isRead: true,
-    actionLabel: "View order",
-    actionLink: "/orders/LG-2001",
-    orderId: "#LG-2001",
-  },
-  {
-    id: 6,
-    type: "payment",
-    title: "Payment Reminder",
-    message: "Order #LG-2001 has a remaining balance of ₱180. Please pay upon pickup.",
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
-    isRead: true,
-    actionLabel: "View order",
-    actionLink: "/orders/LG-2001",
-    orderId: "#LG-2001",
-    amount: "₱180",
-  },
-  {
-    id: 7,
-    type: "booking",
-    title: "Booking Approved",
-    message: "Your booking #LG-1002 has been approved. We will contact you for pickup scheduling.",
-    createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000), // 4 days ago
-    isRead: true,
-    actionLabel: "View booking",
-    actionLink: "/orders/LG-1002",
-    orderId: "#LG-1002",
-  },
-];
 
 // Group notifications by time period
 const groupNotificationsByDate = (notifications) => {
@@ -172,21 +89,46 @@ function notificationListTime(value) {
 
 export default function Alerts() {
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const notificationFeed = useNotificationFeed();
   const [activeFilter, setActiveFilter] = useState("all");
   const [selectedId, setSelectedId] = useState(null);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
 
-  const unreadCount = notifications.filter(notification => !notification.isRead).length;
-  const actionCount = notifications.filter(needsCustomerAction).length;
+  const notifications = useMemo(() => notificationFeed.notifications.map(notification => {
+      const title = notification.title || "Order update";
+      const lowerTitle = title.toLowerCase();
+      const type = lowerTitle.includes("booking") ? "booking"
+        : lowerTitle.includes("payment") ? "payment"
+          : lowerTitle.includes("ready") ? "ready" : "order";
+      const orderCode = notification.orderCode || "";
+      return {
+        id: notification.id,
+        type,
+        title,
+        message: notification.message,
+        createdAt: new Date(notification.createdAt),
+        isRead: Boolean(notification.readAt),
+        actionLabel: orderCode ? "View order" : "",
+        actionLink: orderCode ? `/orders/${encodeURIComponent(orderCode)}` : "",
+        orderId: orderCode ? `#${orderCode}` : "",
+        amount: notification.total == null ? "" : `₱${Number(notification.total).toFixed(2)}`,
+      };
+    }), [notificationFeed.notifications]);
+
+  const displayedNotifications = useMemo(
+    () => notificationFeed.loading ? [] : notifications,
+    [notificationFeed.loading, notifications],
+  );
+  const unreadCount = displayedNotifications.filter(notification => !notification.isRead).length;
+  const actionCount = displayedNotifications.filter(needsCustomerAction).length;
 
   const filteredNotifications = useMemo(() => {
-    return notifications.filter(notification => {
+    return displayedNotifications.filter(notification => {
       if (activeFilter === "unread") return !notification.isRead;
       if (activeFilter === "action") return needsCustomerAction(notification);
       return true;
     }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  }, [notifications, activeFilter]);
+  }, [displayedNotifications, activeFilter]);
 
   const groupedNotifications = useMemo(
     () => groupNotificationsByDate(filteredNotifications),
@@ -197,14 +139,23 @@ export default function Alerts() {
     || filteredNotifications[0]
     || null;
 
-  const markAsRead = (id) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
+  const markAsRead = async (id) => {
+    try {
+      await notificationFeed.markRead(id);
+    } catch (error) {
+      setNotificationActionError(error.message || "Notification could not be marked as read.");
+    }
   };
 
-  const markAllAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+  const [notificationActionError, setNotificationActionError] = useState("");
+
+  const markAllAsRead = async () => {
+    try {
+      await notificationFeed.markAllRead();
+      setNotificationActionError("");
+    } catch (error) {
+      setNotificationActionError(error.message || "Notifications could not be marked as read.");
+    }
   };
 
   const handleNotificationClick = (notification) => {
@@ -221,7 +172,7 @@ export default function Alerts() {
   };
 
   return (
-    <CustomerLayout unreadCount={unreadCount}>
+    <CustomerLayout unreadCount={notificationFeed.unreadCount}>
       <>
         <CustomerPageHeader
           title="Notifications"
@@ -230,6 +181,11 @@ export default function Alerts() {
           showBookNow={false}
         />
       <section className="notif-customer-page">
+        {(notificationFeed.error || notificationActionError) && (
+          <p role="alert" className="notif-error">
+            {notificationActionError || notificationFeed.error}
+          </p>
+        )}
         {unreadCount > 0 && (
           <div className="notif-customer-actions">
             <button type="button" className="notif-mark-all" onClick={markAllAsRead}>
@@ -240,7 +196,7 @@ export default function Alerts() {
 
         <div className="notif-tabs" role="group" aria-label="Filter notifications">
           {[
-            { key: "all", label: "All", count: notifications.length },
+            { key: "all", label: "All", count: displayedNotifications.length },
             { key: "unread", label: "Unread", count: unreadCount },
             { key: "action", label: "Needs action", count: actionCount },
           ].map(tab => (
@@ -438,7 +394,7 @@ function CustomerNotificationDetail({ notification, onMarkRead, onOpen, onClose 
             {notification.isRead ? "Read" : "Unread"}
           </span>
           <button type="button" className="notif-detail-close" aria-label="Close details" onClick={onClose}>
-            <span aria-hidden="true">×</span>
+            <PictureIcon name="x" size={18} />
           </button>
         </div>
       </header>

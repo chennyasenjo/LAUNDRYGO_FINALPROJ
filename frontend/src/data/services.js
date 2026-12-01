@@ -12,13 +12,8 @@ export const SERVICES_DATA = [
     turnaround: "24 hours",
     minWeight: 3,
     active: true,
-    images: [
-      "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1582735689369-4fe89db7114c?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1610557892470-55d9e80c0bce?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1521656693074-0ef32e80a5d5?auto=format&fit=crop&w=1200&q=85",
-    ],
-    coverImage: "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=1200&q=85",
+    images: ["/images/service-wash-fold.jpg"],
+    coverImage: "/images/service-wash-fold.jpg",
     badge: "Most popular",
     included: [
       "Washing and drying",
@@ -35,12 +30,8 @@ export const SERVICES_DATA = [
     turnaround: "24–48 hours",
     minWeight: 3,
     active: true,
-    images: [
-      "https://images.unsplash.com/photo-1489274495757-95c7c837b101?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=1200&q=85",
-    ],
-    coverImage: "https://images.unsplash.com/photo-1489274495757-95c7c837b101?auto=format&fit=crop&w=1200&q=85",
+    images: ["/images/service-wash-press.jpg"],
+    coverImage: "/images/service-wash-press.jpg",
     included: [
       "Washing and drying",
       "Professional pressing",
@@ -56,12 +47,8 @@ export const SERVICES_DATA = [
     turnaround: "24–48 hours",
     minWeight: 3,
     active: true,
-    images: [
-      "/images/how-collection.jpg",
-      "https://images.unsplash.com/photo-1631679706909-1844bbd07221?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?auto=format&fit=crop&w=1200&q=85",
-    ],
-    coverImage: "/images/how-collection.jpg",
+    images: ["/images/service-heavy-laundry.jpg"],
+    coverImage: "/images/service-heavy-laundry.jpg",
     included: [
       "Care for bulky linens",
       "Washing and drying",
@@ -77,12 +64,8 @@ export const SERVICES_DATA = [
     turnaround: "Confirm at booking",
     minWeight: 3,
     active: true,
-    images: [
-      "/images/hero-commercial-laundry.jpg",
-      "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1540518614846-7eded433c457?auto=format&fit=crop&w=1200&q=85",
-    ],
-    coverImage: "/images/hero-commercial-laundry.jpg",
+    images: ["/images/service-comforters-curtains.jpg"],
+    coverImage: "/images/service-comforters-curtains.jpg",
     included: [
       "Special care for bulky bedding",
       "Washing and drying",

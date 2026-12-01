@@ -95,11 +95,17 @@ select:focus-visible {
 }
 
 /* Auth screens */
-.lg-login,
-.lg-reg {
+.lg-login {
   background:
     radial-gradient(circle at 8% 12%, rgba(92, 195, 209, 0.14), transparent 28rem),
     linear-gradient(135deg, #eef8f9 0%, #f8fbfc 100%) !important;
+}
+
+.lg-reg {
+  background:
+    radial-gradient(circle at 8% 12%, rgba(92, 195, 209, 0.14), transparent 28rem),
+    linear-gradient(135deg, rgba(238, 248, 249, 0.9), rgba(248, 251, 252, 0.86)),
+    url("/images/login-hero.jpg") center / cover no-repeat !important;
 }
 
 .lg-shell {
@@ -276,15 +282,6 @@ select:focus-visible {
   font-size: 12px !important;
 }
 
-.ad-sidebar .ad-sidebar-logo > div:first-child {
-  background: #fff !important;
-  border-color: rgba(8, 145, 178, 0.4) !important;
-}
-
-.ad-sidebar .ad-sidebar-logo > div:first-child svg {
-  stroke: #0E7490 !important;
-}
-
 .ad-sidebar .ad-sidebar-logo small {
   color: #9bbdc4 !important;
   font-size: 11px !important;
@@ -299,19 +296,10 @@ select:focus-visible {
 }
 
 .ad-sidebar .ad-nav-item svg {
-  width: 21px;
-  height: 21px;
+  width: 18px;
+  height: 18px;
   color: currentColor !important;
   opacity: 1 !important;
-}
-
-.ad-sidebar .ad-nav-item img.ad-icon,
-.ad-mobile-nav-item img.ad-icon {
-  mix-blend-mode: normal !important;
-  background: #fff !important;
-  border-radius: 5px;
-  padding: 2px;
-  box-sizing: content-box;
 }
 
 .ad-mobile-nav {
@@ -532,12 +520,6 @@ table {
     padding-bottom: 18px !important;
   }
 
-  .ad-sidebar .ad-sidebar-logo > div:first-child {
-    width: 32px !important;
-    height: 32px !important;
-    border-radius: 8px !important;
-  }
-
   .ad-sidebar .ad-sidebar-logo small {
     font-size: 11px !important;
   }
@@ -557,12 +539,8 @@ table {
   }
 
   .ad-sidebar .ad-nav-item svg {
-    width: 20px !important;
-    height: 20px !important;
-  }
-
-  .ad-sidebar .ad-nav-item img.ad-icon {
-    padding: 3px !important;
+    width: 18px !important;
+    height: 18px !important;
   }
 
   .ad-sidebar .ad-nav-badge {
@@ -654,8 +632,8 @@ table {
   }
 
   .portal-sidebar .portal-sidebar-icon--dark .ad-icon {
-    padding: 3px;
-    border-radius: 4px;
+    padding: 0;
+    background: transparent;
   }
 
   .portal-sidebar .portal-sidebar-footer {
@@ -1000,6 +978,7 @@ table {
 
 .ad .ad-page.admin-services-page .ad-services {
   grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
   gap: 22px;
   margin-top: 0;
   align-items: stretch;
@@ -1011,14 +990,23 @@ table {
   flex-direction: column;
   gap: 0;
   overflow: hidden;
-  border-radius: 18px !important;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px !important;
   background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: box-shadow 200ms ease, border-color 200ms ease, transform 200ms ease;
+}
+
+.ad .ad-page.admin-services-page .ad-service:hover {
+  transform: translateY(-2px);
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
 }
 
 .ad .ad-page.admin-services-page .ad-service-photo {
   width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
+  height: 192px;
+  aspect-ratio: auto;
   flex-shrink: 0;
   border-radius: 0;
   background: #f0f7f8;
@@ -1028,6 +1016,11 @@ table {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 200ms ease;
+}
+
+.ad .ad-page.admin-services-page .ad-service:hover .ad-service-photo img {
+  transform: scale(1.03);
 }
 
 .ad .ad-page.admin-services-page .ad-service-photo img.ad-service-photo-icon {
@@ -1041,35 +1034,46 @@ table {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   padding: 20px;
 }
 
 .ad .ad-page.admin-services-page .ad-service-top h3 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
   margin: 0;
-  color: #173a43;
-  font-size: 19px !important;
+  color: #0f172a;
+  font-size: 18px !important;
+  font-weight: 700;
   line-height: 1.3;
+  text-overflow: ellipsis;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.ad .ad-page.admin-services-page .ad-service-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .ad .ad-page.admin-services-page .ad-service-description {
   display: -webkit-box;
   overflow: hidden;
-  margin: 0;
-  color: #60737b;
-  line-height: 1.5;
+  margin: -6px 0 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.45;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
 }
 
 .ad .ad-page.admin-services-page .ad-service-price-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-top: 1px solid #e8eff1;
-  border-bottom: 1px solid #e8eff1;
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
 }
 
 .ad .ad-page.admin-services-page .ad-service-price-row > div {
@@ -1078,24 +1082,32 @@ table {
 }
 
 .ad .ad-page.admin-services-page .ad-service-price {
-  color: #178ca0;
+  color: #0f766e;
   font-size: 24px !important;
   font-weight: 800;
   line-height: 1.15;
 }
 
 .ad .ad-page.admin-services-page .ad-service-minimum {
-  color: #667985;
-  font-size: 13px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .ad .ad-page.admin-services-page .ad-service-turnaround {
+  width: fit-content;
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 6px;
-  color: #4c636c;
-  text-align: right;
+  margin-top: 2px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #f0fdfa;
+  color: #115e59;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .ad .ad-page.admin-services-page .ad-service-turnaround img,
@@ -1107,13 +1119,14 @@ table {
 
 .ad .ad-page.admin-services-page .ad-service-included {
   display: grid;
-  gap: 6px;
+  gap: 8px;
+  margin-top: 6px;
 }
 
 .ad .ad-page.admin-services-page .ad-service-included h4 {
   margin: 0;
-  color: #263f47;
-  font-size: 15px;
+  color: #1e293b;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1121,7 +1134,8 @@ table {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  color: #60737b;
+  color: #475569;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -1130,30 +1144,34 @@ table {
   width: 18px;
   height: 18px;
   flex: 0 0 auto;
+  color: #0d9488;
 }
 
 .ad .ad-page.admin-services-page .ad-service-status {
-  margin-top: auto;
+  flex: 0 0 auto;
 }
 
 .ad .ad-page.admin-services-page .ad-service-actions {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 42px;
-  gap: 8px;
-  padding-top: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 16px;
   border-top: 1px solid #e8eff1;
 }
 
 .ad .ad-page.admin-services-page .ad-service-actions .ad-btn {
   justify-content: center;
   min-width: 0;
-  padding-right: 10px;
-  padding-left: 10px;
+  padding-right: 2px;
+  padding-left: 2px;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .ad .ad-page.admin-services-page .ad-service-actions .ad-btn-icon {
-  width: 42px;
-  height: 42px;
+  width: 36px;
+  height: 36px;
 }
 
 .ad .ad-page.admin-pickup-page .st-scan-page--embedded {
@@ -1167,12 +1185,6 @@ table {
 }
 
 @media (min-width: 1200px) {
-  .ad .ad-page.admin-services-page .ad-services {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1600px) {
   .ad .ad-page.admin-services-page .ad-services {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

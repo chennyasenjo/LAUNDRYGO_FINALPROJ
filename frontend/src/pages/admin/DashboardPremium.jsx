@@ -1,4 +1,5 @@
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
+import LaundryMark from "../../components/shared/LaundryMark.jsx";
 import { useStore } from "./AdminUI";
 import { getOrders, getNotifications, peso, PENDING, REJECTED } from "../../services/adminService";
 import './admin-premium.css';
@@ -120,7 +121,7 @@ export default function DashboardPremium() {
       <aside className="premium-sidebar">
         <div className="premium-sidebar-header">
           <Link to="/admin/dashboard" className="premium-logo">
-            <div className="premium-logo-icon">LG</div>
+            <div className="premium-logo-icon"><LaundryMark size={40} color="currentColor" /></div>
             <div className="premium-logo-text">
               <h1>LaundryGo</h1>
               <p>Admin panel</p>

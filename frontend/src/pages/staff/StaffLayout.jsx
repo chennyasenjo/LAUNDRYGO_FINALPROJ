@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Icon as PortalIcon, useStore } from '../admin/AdminUI.jsx';
+import LaundryMark from '../../components/shared/LaundryMark.jsx';
 import {
   claimReward,
   createWalkInOrder,
@@ -14,6 +15,7 @@ import {
 } from '../../services/adminService.js';
 import { readCustomersForStaff as getCustomerAccounts } from '../../services/authService.js';
 import { apiRequest } from '../../services/api.js';
+import useNotificationFeed from '../../hooks/useNotificationFeed.js';
 import {
   getStaffOrder,
   getStaffOrders,
@@ -30,7 +32,10 @@ import Customers from './Customers.jsx';
 import Notifications from './Notifications.jsx';
 import StaffProfile from './Profile.jsx';
 import Icon from './Icon.jsx';
+import StaffAreaHeader from './StaffAreaHeader.jsx';
+import LiveUpdateToast from '../../components/LiveUpdateToast.jsx';
 import '../../styles/staff.css';
+import '../../styles/staff-design-system.css';
 
 const PAGES = {
   dashboard: Dashboard,
@@ -50,6 +55,14 @@ const TITLES = {
   profile: 'Profile',
   more: 'Profile',
 };
+const SUBTITLES = {
+  dashboard: 'Overview of today’s shop operations.',
+  scan: 'Verify secure pickup codes and complete customer handoffs.',
+  customers: 'View contact details and order history. Customer information is view only.',
+  notifications: 'Review order updates and items that need attention.',
+  profile: 'Manage your profile, account security and support.',
+  more: 'Manage your profile, account security and support.',
+};
 const NAV = [
   ['dashboard', 'Dashboard', 'dashboard'],
   ['orders', 'Orders', 'orders'],
@@ -66,7 +79,14 @@ export default function StaffLayout() {
   const [orders, setOrders] = useState([]);
   const [selectedOrderDetails, setSelectedOrderDetails] = useState(null);
   const services = useStore(getServices);
-  const notifications = useStore(getNotifications);
+  const localNotifications = useStore(getNotifications);
+  const {
+    notifications: serverNotifications,
+    unreadCount: serverUnreadCount,
+    error: notificationError,
+    markRead: markRemoteNotificationRead,
+    markAllRead: markAllRemoteNotificationsRead,
+  } = useNotificationFeed(Boolean(me?.serverAuth));
   const customerAccounts = useStore(getCustomerAccounts);
   const rewardClaims = useStore(getRewardClaims);
   const [notice, setNotice] = useState('');
@@ -105,8 +125,28 @@ export default function StaffLayout() {
       ? selectedOrderDetails
       : orders.find(order => order.id === orderId))
     : null;
-  const unreadCount = notifications.filter(item => !item.read).length;
+  const notifications = me?.serverAuth
+    ? serverNotifications.map(item => ({
+      id: item.id,
+      at: item.createdAt,
+      title: item.title,
+      text: item.message,
+      link: item.orderCode ? `/staff/orders/${encodeURIComponent(item.orderCode)}` : '',
+      orderId: item.orderCode || '',
+      customer: item.customerName || '',
+      previousStatus: item.previousStatus || '',
+      newStatus: item.newStatus || '',
+      actor: item.actorName || '',
+      read: Boolean(item.readAt),
+    }))
+    : localNotifications;
+  const unreadCount = me?.serverAuth
+    ? serverUnreadCount
+    : notifications.filter(item => !item.read).length;
   const pendingCount = orders.filter(order => order.status === 'Pending Approval').length;
+  const readyCount = orders.filter(order =>
+    order.status === 'Ready for Pickup' && order.payment?.state === 'paid'
+  ).length;
 
   const refreshOrders = useCallback(async () => {
     const nextOrders = await getStaffOrders();
@@ -144,7 +184,7 @@ export default function StaffLayout() {
       refreshOrders().catch(error => {
         if (active) flash(error.message || 'Orders could not be refreshed.');
       });
-    }, 15000);
+    }, 5000);
     window.addEventListener('focus', refreshOnFocus);
     return () => {
       active = false;
@@ -156,12 +196,27 @@ export default function StaffLayout() {
   useEffect(() => {
     let active = true;
     if (!orderId) return () => { active = false; };
-    getStaffOrder(orderId)
-      .then(order => { if (active) setSelectedOrderDetails(order); })
-      .catch(error => {
+    let inFlight = false;
+    const refresh = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const order = await getStaffOrder(orderId);
+        if (active) setSelectedOrderDetails(order);
+      } catch (error) {
         if (active) flash(error.message || 'Order details could not be loaded.');
-      });
-    return () => { active = false; };
+      } finally {
+        inFlight = false;
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 5000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
   }, [orderId, flash]);
   const go = useCallback(key => {
     const sectionKey = key === 'pickup' ? 'scan' : key;
@@ -209,6 +264,22 @@ export default function StaffLayout() {
     await refreshOrders();
     return result;
   }, [refreshOrders]);
+  async function handleMarkNotificationRead(id) {
+    try {
+      if (me?.serverAuth) await markRemoteNotificationRead(id);
+      else markRead(id);
+    } catch (error) {
+      flash(error.message || 'Notification could not be marked as read.');
+    }
+  }
+  async function handleMarkAllNotificationsRead() {
+    try {
+      if (me?.serverAuth) await markAllRemoteNotificationsRead();
+      else markAllRead();
+    } catch (error) {
+      flash(error.message || 'Notifications could not be marked as read.');
+    }
+  }
 
   function createWalkIn(form) {
     const result = createWalkInOrder(form);
@@ -255,8 +326,8 @@ export default function StaffLayout() {
     onScan: redeemPickup,
     onVerify: verifyPickup,
     onClaimReward: handleClaimReward,
-    onMarkNotificationRead: markRead,
-    onMarkAllNotificationsRead: markAllRead,
+    onMarkNotificationRead: handleMarkNotificationRead,
+    onMarkAllNotificationsRead: handleMarkAllNotificationsRead,
     onSignOut: handleSignOut,
     me,
   };
@@ -264,35 +335,46 @@ export default function StaffLayout() {
   return (
     <div className="st">
       <aside className="st-sidebar" aria-label="Staff navigation">
-        <div className="st-brand"><span className="st-brand-mark"><Icon name="brand" size={21} /></span><span><b>LaundryGo</b><small>Staff Portal</small></span></div>
+        <div className="st-brand"><LaundryMark size={32} className="st-brand-mark" /><span><b>LaundryGo</b><small>Staff Portal</small></span></div>
         <p className="st-nav-label">WORKSPACE</p>
         <nav className="st-sidebar-nav">{NAV.map(([key, label, icon]) => {
           const isActive = section === key || (key === 'profile' && section === 'more');
           return (
           <button type="button" className={isActive ? 'is-active' : ''} aria-current={isActive ? 'page' : undefined} key={key} onClick={() => go(key)}>
-            <PortalIcon name={icon} size={20} scale={1} /><span>{label}</span>
+            <PortalIcon name={icon} size={18} scale={1} strokeWidth={1.8} className="w-[18px] h-[18px] shrink-0 text-current" /><span>{label}</span>
             {key === 'orders' && pendingCount > 0 && <i>{pendingCount}</i>}
             {key === 'notifications' && unreadCount > 0 && <i>{unreadCount}</i>}
           </button>
           );
         })}</nav>
-        <div className="st-sidebar-account"><b>{me.name}</b><small>{me.role === 'owner' ? 'Owner' : 'Counter staff'}</small><button type="button" onClick={handleSignOut}><Icon name="logout" size={18} /><span>Log Out</span></button></div>
+        <div className="st-sidebar-account"><b>{me.name}</b><small>{me.role === 'owner' ? 'Owner' : 'Counter staff'}</small><button type="button" onClick={handleSignOut}><Icon name="logout" size={16} strokeWidth={1.8} className="w-4 h-4 shrink-0 text-current" /><span>Log Out</span></button></div>
       </aside>
 
       <main className="st-main">
-        <header className="st-topbar">
-          <div><small>Shop Management</small><b>{TITLES[section] || 'Dashboard'}</b></div>
-          <div className="st-topbar-actions">
-            <button type="button" aria-label={`Notifications${unreadCount ? ` (${unreadCount} unread)` : ''}`} onClick={() => go('notifications')}><PortalIcon name="bell" size={20} scale={1} />{unreadCount > 0 && <i>{unreadCount}</i>}</button>
-            <button type="button" onClick={() => go('profile')} aria-label="Open profile"><PortalIcon name="user" size={20} scale={1} /></button>
-          </div>
-        </header>
-
         <div className="st-content">
-          {routeSection === 'walk-in' ? <Dashboard {...sharedProps} /> : Page && <Page {...sharedProps} />}
-          {orderId && selectedOrder && <OrderManage key={`${selectedOrder.id}-${selectedOrder.total}-${selectedOrder.status}`} order={selectedOrder} onClose={() => navigate('/staff/orders')} onUpdate={updateOrder} flash={flash} canApproveBookings={staffPermissions?.approveOrders ?? null} />}
-          {orderId && !selectedOrder && <div className="st-card st-empty-message">Order #{orderId} was not found. <button type="button" className="st-link-button" onClick={() => navigate('/staff/orders')}>Back to orders</button></div>}
-          {showWalkIn && <WalkInBooking initialCustomer={walkInCustomer} services={services} onClose={closeWalkIn} onCreate={createWalkIn} />}
+          <StaffAreaHeader
+            title={TITLES[section] || 'Dashboard'}
+            subtitle={section === 'orders'
+              ? `${orders.length} orders in total. Select an order to manage it.`
+              : section === 'scan'
+                ? `${readyCount} paid ${readyCount === 1 ? 'order is' : 'orders are'} ready for pickup.`
+                : SUBTITLES[section] || SUBTITLES.dashboard}
+            unreadCount={unreadCount}
+            onNotifications={() => go('notifications')}
+            onProfile={() => go('profile')}
+            action={section === 'orders' ? 'New walk-in' : undefined}
+            onAction={openWalkIn}
+          />
+
+          <div className="st-page-content">
+            {me?.serverAuth && notificationError && (
+              <p className="st-inline-error" role="alert">{notificationError}</p>
+            )}
+            {routeSection === 'walk-in' ? <Dashboard {...sharedProps} /> : Page && <Page {...sharedProps} />}
+            {orderId && selectedOrder && <OrderManage key={`${selectedOrder.id}-${selectedOrder.total}-${selectedOrder.status}`} order={selectedOrder} onClose={() => navigate('/staff/orders')} onUpdate={updateOrder} flash={flash} canApproveBookings={staffPermissions?.approveOrders ?? null} />}
+            {orderId && !selectedOrder && <div className="st-card st-empty-message">Order #{orderId} was not found. <button type="button" className="st-link-button" onClick={() => navigate('/staff/orders')}>Back to orders</button></div>}
+            {showWalkIn && <WalkInBooking initialCustomer={walkInCustomer} services={services} onClose={closeWalkIn} onCreate={createWalkIn} />}
+          </div>
         </div>
 
         <nav className="st-bottom-nav" aria-label="Staff menu">{NAV.map(([key, label, icon]) => {
@@ -306,6 +388,7 @@ export default function StaffLayout() {
         })}</nav>
       </main>
       {notice && <div className="st-toast" role="status" aria-live="polite">{notice}</div>}
+      <LiveUpdateToast />
     </div>
   );
 }

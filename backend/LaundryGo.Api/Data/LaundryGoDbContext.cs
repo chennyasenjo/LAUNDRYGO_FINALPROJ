@@ -187,6 +187,8 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.Property(x => x.Method).HasMaxLength(16).IsRequired();
             entity.Property(x => x.Status).HasMaxLength(16).IsRequired();
             entity.Property(x => x.Reference).HasMaxLength(120);
+            entity.Property(x => x.SenderPhone).HasMaxLength(32);
+            entity.Property(x => x.SubmissionNote).HasMaxLength(500);
             entity.Property(x => x.ConfirmedAt).HasColumnType("datetimeoffset(0)");
             entity.Property(x => x.CreatedAt).HasColumnType("datetimeoffset(0)");
             entity.HasOne(x => x.Order).WithMany(x => x.Payments).HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);

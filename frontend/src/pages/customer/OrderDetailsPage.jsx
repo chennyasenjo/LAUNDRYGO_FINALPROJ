@@ -4,7 +4,9 @@ import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import { FLOW, peso } from "../../services/adminService.js";
 import { getCurrentCustomer } from "../../services/authService.js";
+import { submitCustomerGcashReference } from "../../services/customerApiService.js";
 import useCustomerOrders from "../../hooks/useCustomerOrders.js";
+import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
 import "./OrderDetailsPage.css";
 
 /* =====================================================================
@@ -118,6 +120,7 @@ export default function OrderDetailsPage() {
   const [customerError, setCustomerError] = useState("");
   const [showAllActivity, setShowAllActivity] = useState(false);
   const { orders, loading: ordersLoading, error: ordersError } = useCustomerOrders(customer);
+  const { settings: shopSettings, error: shopSettingsError } = usePublicShopSettings();
   const storedOrder = orders.find((item) => item.id === id);
   const requestedAt = storedOrder?.scheduledAt;
 
@@ -255,7 +258,17 @@ export default function OrderDetailsPage() {
             paymentStatus={order.paymentStatus}
             paymentMethod={order.paymentMethod}
             paymentDate={order.paymentDate}
+            paymentReference={order.payment?.reference}
           />
+          {order.status === "weighed" && order.paymentMethod === "GCash" && order.paymentStatus !== "paid" && (
+            <GcashReferenceForm
+              orderCode={order.id}
+              amount={Math.max(order.total - (storedOrder.payment?.amount || 0), 0)}
+              settings={shopSettings}
+              settingsError={shopSettingsError}
+              payment={storedOrder.payment}
+            />
+          )}
           <HelpCard
             shopName={order.shopName}
             shopAddress={order.shopAddress}
@@ -422,6 +435,104 @@ function OrderDetailsCard({
 }
 
 /* =====================================================================
+   GCASH REFERENCE SUBMISSION
+   ===================================================================== */
+function GcashReferenceForm({ orderCode, amount, settings, settingsError, payment }) {
+  const [form, setForm] = useState({ referenceNumber: "", senderPhone: "", note: "" });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    if (payment?.state === "pending") {
+      setForm({
+        referenceNumber: payment.reference || "",
+        senderPhone: payment.senderPhone || "",
+        note: payment.note || "",
+      });
+    }
+  }, [payment?.state, payment?.reference, payment?.senderPhone, payment?.note]);
+
+  async function submit(event) {
+    event.preventDefault();
+    setSubmitting(true);
+    setError("");
+    setSuccess("");
+    try {
+      await submitCustomerGcashReference(orderCode, {
+        referenceNumber: form.referenceNumber.trim(),
+        senderPhone: form.senderPhone.trim() || null,
+        note: form.note.trim() || null,
+      });
+      setSuccess("GCash reference submitted and awaiting verification.");
+    } catch (requestError) {
+      setError(requestError.message || "Unable to submit the GCash reference.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <section className="gcash-payment-card" aria-labelledby="gcash-payment-title">
+      <h2 id="gcash-payment-title">Pay with GCash</h2>
+      {settingsError ? (
+        <p className="gcash-payment-error" role="alert">{settingsError}</p>
+      ) : (
+        <div className="gcash-shop-details">
+          <span>Send exactly <strong>₱{Number(amount).toFixed(2)}</strong> to:</span>
+          <strong>{settings?.gcashAccountName || "Shop GCash account"}</strong>
+          <span>{settings?.gcashNumber || "GCash number not configured"}</span>
+        </div>
+      )}
+      <form onSubmit={submit} className="gcash-reference-form">
+        <label>
+          GCash reference number
+          <input
+            type="text"
+            autoComplete="off"
+            maxLength={32}
+            pattern="[A-Za-z0-9-]{6,32}"
+            required
+            value={form.referenceNumber}
+            onChange={(event) => setForm((current) => ({ ...current, referenceNumber: event.target.value }))}
+            placeholder="Enter your GCash reference"
+          />
+        </label>
+        <label>
+          Sender mobile (optional)
+          <input
+            type="tel"
+            autoComplete="tel"
+            maxLength={20}
+            value={form.senderPhone}
+            onChange={(event) => setForm((current) => ({ ...current, senderPhone: event.target.value }))}
+            placeholder="09XX XXX XXXX"
+          />
+        </label>
+        <label>
+          Note (optional)
+          <textarea
+            rows={2}
+            maxLength={500}
+            value={form.note}
+            onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))}
+            placeholder="Add any payment details for the shop"
+          />
+        </label>
+        {error && <p className="gcash-payment-error" role="alert">{error}</p>}
+        {success && <p className="gcash-payment-success" role="status">{success}</p>}
+        {payment?.state === "pending" && (
+          <p className="gcash-payment-pending" role="status">Your reference is awaiting Staff or Admin verification.</p>
+        )}
+        <button type="submit" disabled={submitting || !settings?.gcashNumber}>
+          {submitting ? "Submitting…" : payment?.state === "pending" ? "Update reference" : "Submit reference"}
+        </button>
+      </form>
+    </section>
+  );
+}
+
+/* =====================================================================
    PAYMENT SUMMARY (Sidebar)
    ===================================================================== */
 function PaymentSummary({
@@ -433,6 +544,7 @@ function PaymentSummary({
   paymentStatus,
   paymentMethod,
   paymentDate,
+  paymentReference,
 }) {
   const hasFinalWeight = finalWeight > 0;
   const billingWeight = hasFinalWeight ? finalWeight : estimatedWeight;
@@ -485,6 +597,13 @@ function PaymentSummary({
           <span>Paid</span>
           <span className="payment-status-method">via {paymentMethod === "Maya" ? "PayMaya" : paymentMethod}</span>
           <span className="payment-status-date">{formatDateTime(paymentDate)}</span>
+        </div>
+      ) : paymentStatus === "pending" ? (
+        <div className="payment-status pending">
+          <PictureIcon name="clock" size={14} />
+          <span>Pending Verification</span>
+          <span className="payment-status-method">via {paymentMethod}</span>
+          {paymentReference && <span className="payment-status-reference">Ref: {paymentReference}</span>}
         </div>
       ) : (
         <div className="payment-status unpaid">

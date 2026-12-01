@@ -35,7 +35,7 @@
  * @property {number} pricePerKg - Price per kilogram in PHP
  * @property {number} total - Total price in PHP
  * @property {"paid"|"unpaid"} paymentStatus - Payment status
- * @property {string} paymentMethod - Payment method (e.g., "GCash", "Cash", "Maya")
+ * @property {string} paymentMethod - Payment method ("GCash" or "Cash")
  * @property {string} paymentDate - ISO 8601 timestamp of payment
  * @property {string} estimatedReady - ISO 8601 timestamp of estimated completion
  * @property {ActivityItem[]} activity - Array of activity events (newest first)

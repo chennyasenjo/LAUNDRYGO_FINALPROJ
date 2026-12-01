@@ -40,7 +40,28 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
 
    SMS can be configured with `Twilio:AccountSid`, `Twilio:AuthToken`, and `Twilio:FromNumber`. After configuring a provider and pepper, start the API and request a reset for a test account you control, confirm the message arrives, and complete the reset. The route returns a generic response for unknown accounts, enforces expiry/cooldown/attempt limits and API rate limiting, and returns 503 when delivery is not configured. Provider credentials are not currently present in this checkout's user-secrets store, so real delivery still needs setup and a test.
 
-4. Start the frontend and API together:
+4. To enable the customer assistant, create a Gemini API key in [Google AI Studio](https://aistudio.google.com/app/apikey), then configure it and a model available to your project as .NET user secrets:
+
+   ```powershell
+   cd backend/LaundryGo.Api
+   dotnet user-secrets set "Assistant:ApiKey" "<your Gemini API key>"
+   dotnet user-secrets set "Assistant:Model" "gemini-3.5-flash-lite"
+   dotnet user-secrets set "Assistant:FallbackModel" "gemini-3.1-flash-lite"
+   ```
+
+   Keep the key out of source control and frontend environment variables. The customer-only endpoint sends the recent chat messages and active service catalog details to the Gemini API; it does not send customer profile or order data. The assistant stays unavailable until the API key and primary model are configured. When Gemini returns HTTP 429 or 503, it retries with the configured fallback model. Gemini free-tier quotas and model availability can change; check [Google's current pricing and limits](https://ai.google.dev/gemini-api/docs/pricing).
+
+5. Optional GCash confirmation SMS and email alerts use Semaphore and Resend provider hooks. Configure secrets locally; without them, payment confirmation still succeeds and the API logs that delivery was skipped:
+
+   ```powershell
+   cd backend/LaundryGo.Api
+   dotnet user-secrets set "LaundryGo:Alerts:SemaphoreApiKey" "<Semaphore API key>"
+   dotnet user-secrets set "LaundryGo:Alerts:SemaphoreSenderName" "<approved sender name>"
+   dotnet user-secrets set "LaundryGo:Alerts:ResendApiKey" "<Resend API key>"
+   dotnet user-secrets set "LaundryGo:Alerts:EmailFrom" "<verified sender address>"
+   ```
+
+6. Start the frontend and API together (or start the frontend in a second terminal if the API is already running):
 
    ```powershell
    cd frontend
@@ -52,7 +73,7 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
 
 ## Active application areas
 
-- Customer: registration/login, service selection, booking, order tracking, notifications, pickup token, and profile.
+- Customer: registration/login, service selection, booking, order tracking, notifications, pickup token, profile, and AI assistant.
 - Staff: dashboard, queue, order processing, pickup verification, customer lookup, and notifications.
 - Owner: dashboard, order queue, payments, notifications, audit log, account management, service pricing, reports, and shop settings.
 
