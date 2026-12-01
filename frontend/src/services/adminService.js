@@ -396,7 +396,22 @@ export const hasAccounts = () => getAccounts().length > 0;
 const publicAccount = (account) => Object.fromEntries(
   Object.entries(account).filter(([key]) => !["salt", "hash", "iterations"].includes(key)),
 );
-export const getTeam = () => getAccounts().map(publicAccount);
+export async function getTeam() {
+  if (currentAccount()?.serverAuth) {
+    const accounts = await apiRequest("/api/owner/accounts");
+    return accounts.map((account) => ({
+      id: String(account.id),
+      accountId: String(account.id),
+      name: account.name || "",
+      email: account.email || "",
+      phone: account.phone || "",
+      role: account.role,
+      active: Boolean(account.isActive),
+      createdAt: account.createdAt,
+    }));
+  }
+  return getAccounts().map(publicAccount);
+}
 
 /* ---------- Session ---------- */
 export function getSession() {
@@ -569,6 +584,15 @@ export async function loginAdmin(identifier, password, remember) {
 const activeOwners = (accounts) => accounts.filter((a) => a.role === "owner" && a.active);
 
 export async function addStaff({ name, email, role, password }) {
+  if (currentAccount()?.serverAuth) {
+    if (role !== "staff") return fail("Only staff accounts can be created here.");
+    await apiRequest("/api/owner/staff", {
+      method: "POST",
+      body: { name: name.trim(), email: normalizeEmail(email), phone: null, password },
+    });
+    return OK;
+  }
+
   const accounts = getAccounts();
   const cred = await hashPassword(password);
   const prefix = role === "owner" ? "OW" : "ST";
@@ -590,7 +614,19 @@ export async function addStaff({ name, email, role, password }) {
   return OK;
 }
 
-export function setRole(id, role) {
+export async function setRole(id, role) {
+  if (currentAccount()?.serverAuth) {
+    try {
+      await apiRequest(`/api/owner/accounts/${encodeURIComponent(id)}/role`, {
+        method: "PATCH",
+        body: { role },
+      });
+      return OK;
+    } catch (error) {
+      return fail(error.message || "Could not update the account role.");
+    }
+  }
+
   const accounts = getAccounts();
   const target = accounts.find((a) => a.id === id);
   const me = currentAccount();
@@ -603,7 +639,19 @@ export function setRole(id, role) {
   return OK;
 }
 
-export function setActive(id, active) {
+export async function setActive(id, active) {
+  if (currentAccount()?.serverAuth) {
+    try {
+      await apiRequest(`/api/owner/accounts/${encodeURIComponent(id)}/active`, {
+        method: "PATCH",
+        body: { isActive: active },
+      });
+      return OK;
+    } catch (error) {
+      return fail(error.message || "Could not update the account status.");
+    }
+  }
+
   const accounts = getAccounts();
   const target = accounts.find((a) => a.id === id);
   const me = currentAccount();
@@ -616,6 +664,20 @@ export function setActive(id, active) {
 }
 
 export async function resetPassword(id, password) {
+  if (currentAccount()?.serverAuth) {
+    const error = passwordError(password);
+    if (error) return fail(error);
+    try {
+      await apiRequest(`/api/owner/accounts/${encodeURIComponent(id)}/reset-password`, {
+        method: "POST",
+        body: { password },
+      });
+      return OK;
+    } catch (requestError) {
+      return fail(requestError.message || "Could not reset the account password.");
+    }
+  }
+
   const accounts = getAccounts();
   const target = accounts.find((a) => a.id === id);
   if (!target) return fail("Account not found.");
@@ -628,11 +690,33 @@ export async function resetPassword(id, password) {
 }
 
 /* ---------- Own profile ---------- */
-export function updateProfile({ name, phone }) {
+export async function updateProfile({ name, phone }) {
   const me = currentAccount();
   if (!me) return fail("Please sign in again.");
   const errors = validateProfile({ name, phone });
   if (Object.keys(errors).length) return { ok: false, errors };
+  if (me.serverAuth) {
+    try {
+      const account = await apiRequest("/api/auth/profile", {
+        method: "PATCH",
+        body: { name: name.trim(), phone: phone.trim() || null },
+      });
+      const updated = {
+        ...me,
+        ...account,
+        id: String(account.id),
+        staffId: account.email || account.phone || "",
+        active: true,
+        serverAuth: true,
+      };
+      localStorage.setItem("laundrygo_backend_staff_account", JSON.stringify(updated));
+      window.dispatchEvent(new Event("lg-admin-change"));
+      return { ok: true, account: updated };
+    } catch (error) {
+      if (error instanceof ApiError) return { ok: false, error: error.message, errors: error.fieldErrors };
+      throw error;
+    }
+  }
   write(
     KEY.accounts,
     getAccounts().map((a) => (a.id === me.id ? { ...a, name: name.trim(), phone: phone.trim() ? normalizePhone(phone) : "" } : a))

@@ -653,8 +653,9 @@ function filterTeam(team, query, roleFilter) {
     if (roleFilter !== "All" && a.role !== roleFilter) return false;
     if (!q) return true;
     return (
-      a.name.toLowerCase().includes(q) ||
-      a.email.includes(q) ||
+      (a.name || "").toLowerCase().includes(q) ||
+      (a.email || "").toLowerCase().includes(q) ||
+      (a.phone || "").includes(q) ||
       (a.accountId || "").toLowerCase().includes(q)
     );
   });

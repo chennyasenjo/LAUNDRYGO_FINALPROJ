@@ -172,27 +172,34 @@ function ProfileEditor({ customer, allOrders, settings, settingsError }) {
     setSubmitted(false);
   }
 
-  function saveChanges() {
+  async function saveChanges() {
     setSubmitted(true);
     if (Object.keys(errors).length) return;
 
     setSaving(true);
-    const result = updateCurrentCustomerProfile({
-      name: formData.name,
-      email: formData.email,
-      phone: normalizedPhone(formData.phone),
-      address: formData.address,
-      preferences: {
-        laundry: {
-          detergentScent: formData.detergentScent,
-          fabricSoftener: formData.fabricSoftener,
-          specialInstructions: formData.specialInstructions.slice(0, 200),
+    let result;
+    try {
+      result = await updateCurrentCustomerProfile({
+        name: formData.name,
+        email: formData.email,
+        phone: normalizedPhone(formData.phone),
+        address: formData.address,
+        preferences: {
+          laundry: {
+            detergentScent: formData.detergentScent,
+            fabricSoftener: formData.fabricSoftener,
+            specialInstructions: formData.specialInstructions.slice(0, 200),
+          },
+          defaultPaymentMethod: validSavedPayment ? formData.defaultPaymentMethod : "",
+          notifications: formData.notifications,
         },
-        defaultPaymentMethod: validSavedPayment ? formData.defaultPaymentMethod : "",
-        notifications: formData.notifications,
-      },
-    });
-    setSaving(false);
+      });
+    } catch {
+      setToast("Could not save your profile. Please try again.");
+      return;
+    } finally {
+      setSaving(false);
+    }
 
     if (!result.ok) {
       if (result.errors) {

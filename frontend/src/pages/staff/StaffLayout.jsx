@@ -62,7 +62,7 @@ const NAV = [
 export default function StaffLayout() {
   const navigate = useNavigate();
   const { section: routeSection, id: orderId } = useParams();
-  const me = currentAccount();
+  const [me, setMe] = useState(() => currentAccount());
   const [orders, setOrders] = useState([]);
   const [selectedOrderDetails, setSelectedOrderDetails] = useState(null);
   const services = useStore(getServices);
@@ -73,6 +73,16 @@ export default function StaffLayout() {
   const [selectedWalkInCustomer, setSelectedWalkInCustomer] = useState(null);
   const [staffPermissions, setStaffPermissions] = useState(null);
   const [staffPermissionError, setStaffPermissionError] = useState('');
+
+  useEffect(() => {
+    const refreshAccount = () => setMe(currentAccount());
+    window.addEventListener('lg-admin-change', refreshAccount);
+    window.addEventListener('storage', refreshAccount);
+    return () => {
+      window.removeEventListener('lg-admin-change', refreshAccount);
+      window.removeEventListener('storage', refreshAccount);
+    };
+  }, []);
 
   const section = orderId ? 'orders' : routeSection === 'walk-in' ? 'dashboard' : routeSection;
   const showWalkIn = routeSection === 'walk-in';
@@ -280,7 +290,7 @@ export default function StaffLayout() {
 
         <div className="st-content">
           {routeSection === 'walk-in' ? <Dashboard {...sharedProps} /> : Page && <Page {...sharedProps} />}
-          {orderId && selectedOrder && <OrderManage key={`${selectedOrder.id}-${selectedOrder.total}-${selectedOrder.status}`} order={selectedOrder} onClose={() => navigate('/staff/orders')} onUpdate={updateOrder} flash={flash} />}
+          {orderId && selectedOrder && <OrderManage key={`${selectedOrder.id}-${selectedOrder.total}-${selectedOrder.status}`} order={selectedOrder} onClose={() => navigate('/staff/orders')} onUpdate={updateOrder} flash={flash} canApproveBookings={staffPermissions?.approveOrders ?? null} />}
           {orderId && !selectedOrder && <div className="st-card st-empty-message">Order #{orderId} was not found. <button type="button" className="st-link-button" onClick={() => navigate('/staff/orders')}>Back to orders</button></div>}
           {showWalkIn && <WalkInBooking initialCustomer={walkInCustomer} services={services} onClose={closeWalkIn} onCreate={createWalkIn} />}
         </div>

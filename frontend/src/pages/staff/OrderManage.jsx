@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { validatePaymentForm, validateReject, validateWeight } from '../../services/adminService.js';
 
 const FLOW = ['Received', 'Weighed', 'Paid', 'Washing', 'Drying', 'Folding', 'Ready for Pickup', 'Released'];
 const REASONS = ['Fully booked on that date', 'Service not available', 'Drop-off slot unavailable', 'Outside service area', 'Other'];
 
-export default function OrderManage({ order, onClose, onUpdate, flash }) {
+export default function OrderManage({ order, onClose, onUpdate, flash, canApproveBookings }) {
   const [weight, setWeight] = useState(order.weight ? String(order.weight) : '');
   const [method, setMethod] = useState(order.payment?.method || 'Cash');
   const [amount, setAmount] = useState(String(order.total));
@@ -14,6 +14,8 @@ export default function OrderManage({ order, onClose, onUpdate, flash }) {
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [serverErrors, setServerErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
   const currentIndex = FLOW.indexOf(order.status);
   const next = currentIndex >= 0 ? FLOW[currentIndex + 1] : null;
@@ -23,6 +25,9 @@ export default function OrderManage({ order, onClose, onUpdate, flash }) {
   const showError = (key, error) => ((touched[key] || submitted) && error) || serverErrors[key] || '';
 
   async function run(changes, message) {
+    if (savingRef.current) return { ok: false, error: 'Please wait for the current order update to finish.' };
+    savingRef.current = true;
+    setSaving(true);
     let result;
     try {
       result = await onUpdate(order.id, changes);
@@ -37,6 +42,8 @@ export default function OrderManage({ order, onClose, onUpdate, flash }) {
     } else {
       flash(result?.error || 'The order could not be updated.');
     }
+    savingRef.current = false;
+    setSaving(false);
     return result;
   }
 
@@ -105,11 +112,13 @@ export default function OrderManage({ order, onClose, onUpdate, flash }) {
                 <input value={note} maxLength={200} onChange={event => setNote(event.target.value)} onBlur={() => setTouched(state => ({ ...state, note: true }))} />
                 {showError('note', rejectErrors.note) && <small className="st-error">{showError('note', rejectErrors.note)}</small>}
               </label>}
-              <div className="st-button-row">
-                <button type="submit" className="st-button st-button--danger">Reject booking</button>
-                <button type="button" className="st-button st-button--primary" onClick={() => run({ acceptIt: true }, 'Booking accepted.')}>Accept booking</button>
-              </div>
             </form>
+            {canApproveBookings === false && <p className="st-error" role="status">Your account does not have permission to accept or reject bookings. Ask the owner to enable booking approvals.</p>}
+            {canApproveBookings === null && <p className="st-muted" role="status">Checking booking approval permission…</p>}
+            <div className="st-button-row">
+              <button type="button" className="st-button st-button--danger" disabled={saving || canApproveBookings !== true} onClick={reject}>Reject booking</button>
+              <button type="button" className="st-button st-button--primary" disabled={saving || canApproveBookings !== true} onClick={() => run({ acceptIt: true }, 'Booking accepted.')}>{saving ? 'Saving…' : 'Accept booking'}</button>
+            </div>
           </section>
         )}
 

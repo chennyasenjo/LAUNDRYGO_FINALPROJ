@@ -13,7 +13,6 @@ import {
   changeOwnPassword, updateProfile,
 } from '../../services/adminService.js';
 
-const EMAIL_RE  = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE  = /^09\d{9}$/;
 const NAME_RE   = /^[\p{L}\s.'-]+$/u;
 
@@ -49,7 +48,12 @@ export default function MoreNew({ me, flash }) {
     setProfileSubmitted(true);
     if (Object.keys(profileErrors).length) return;
     setProfileSaving(true);
-    const r = updateProfile({ name: profileForm.name.trim(), phone: profileForm.phone.trim() });
+    let r;
+    try {
+      r = await updateProfile({ name: profileForm.name.trim(), phone: profileForm.phone.trim() });
+    } catch {
+      r = { ok: false, error: 'Could not update your profile. Please try again.' };
+    }
     setProfileSaving(false);
     if (r?.ok === false) { flash && flash(r.error || 'Could not save.'); }
     else { flash && flash('Profile updated.'); setProfileSubmitted(false); setProfileTouched({}); }
@@ -61,7 +65,7 @@ export default function MoreNew({ me, flash }) {
   const [pwSubmitted,setPwSubmitted]= useState(false);
   const [pwSaving,   setPwSaving]   = useState(false);
 
-  const pwErrors = useMemo(() => {
+  const pwErrors = (() => {
     const e = {};
     if (!pwForm.current)                e.current  = 'Enter your current password.';
     if (!pwForm.next)                   e.next     = 'Enter a new password.';
@@ -72,7 +76,7 @@ export default function MoreNew({ me, flash }) {
     if (!pwForm.confirm)                e.confirm  = 'Confirm the new password.';
     else if (pwForm.confirm !== pwForm.next) e.confirm = 'Passwords do not match.';
     return e;
-  }, [pwForm]);
+  })();
 
   const showPw = f => ((pwTouched[f] || pwSubmitted) && pwErrors[f]) || '';
 
@@ -206,11 +210,11 @@ export default function MoreNew({ me, flash }) {
                   onBlur={() => setPwTouched(t => ({ ...t, [field]: true }))}
                 />
                 {showPw(field) && <p className="st-field-err">{showPw(field)}</p>}
+                {field === 'next' && !pwErrors.next && pwForm.next && (
+                  <p className="st-field-hint">At least 8 characters, upper + lower + number.</p>
+                )}
               </div>
             ))}
-            {field === 'next' && !pwErrors.next && pwForm.next && (
-              <p className="st-field-hint">At least 8 characters, upper + lower + number.</p>
-            )}
             <div className="st-form-actions">
               <button type="submit" className="st-btn-primary" disabled={pwSaving}>
                 {pwSaving ? 'Updating…' : 'Update password'}

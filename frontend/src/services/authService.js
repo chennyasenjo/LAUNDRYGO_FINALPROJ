@@ -86,7 +86,7 @@ export async function getCurrentCustomer() {
   return mapped;
 }
 
-export function updateCurrentCustomerProfile(profile) {
+export async function updateCurrentCustomerProfile(profile) {
   const id = localStorage.getItem(CUSTOMER_KEY.currentId);
   if (!id) return { ok: false, error: "Please sign in again." };
 
@@ -97,22 +97,27 @@ export function updateCurrentCustomerProfile(profile) {
   if (!/^09\d{9}$/.test(phone)) errors.phone = "Enter a valid Philippine mobile number (09XXXXXXXXX).";
   if (Object.keys(errors).length) return { ok: false, errors };
 
-  const profiles = readProfiles();
-  const updatedProfile = {
-    name,
-    email: String(profile.email || ""),
-    phone,
-    address: String(profile.address || "").trim(),
-    preferences: profile.preferences || {},
-  };
-  profiles[id] = updatedProfile;
-  localStorage.setItem(CUSTOMER_KEY.profiles, JSON.stringify(profiles));
-  window.dispatchEvent(new Event(CUSTOMER_UPDATED_EVENT));
-
-  return {
-    ok: true,
-    customer: { ...updatedProfile, id },
-  };
+  try {
+    const account = await apiRequest("/api/auth/customer/profile", {
+      method: "PATCH",
+      body: { name, phone, address: String(profile.address || "").trim() || null },
+    });
+    const profiles = readProfiles();
+    const updatedProfile = {
+      name: account.name,
+      email: account.email || String(profile.email || ""),
+      phone: account.phone || "",
+      address: account.address || "",
+      preferences: profile.preferences || {},
+    };
+    profiles[id] = updatedProfile;
+    localStorage.setItem(CUSTOMER_KEY.profiles, JSON.stringify(profiles));
+    window.dispatchEvent(new Event(CUSTOMER_UPDATED_EVENT));
+    return { ok: true, customer: { ...updatedProfile, id: String(account.id) } };
+  } catch (error) {
+    if (error instanceof ApiError) return { ok: false, error: error.message, errors: error.fieldErrors };
+    throw error;
+  }
 }
 
 export async function logoutCustomer() {

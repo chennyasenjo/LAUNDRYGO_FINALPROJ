@@ -10,7 +10,8 @@ public sealed record StaffOrderListItem(
     decimal? ActualWeightKg,
     decimal EstimatedTotal,
     DateTimeOffset? RequestedAt,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool IsPaid);
 
 public sealed record StaffOrderPage(
     IReadOnlyList<StaffOrderListItem> Orders,

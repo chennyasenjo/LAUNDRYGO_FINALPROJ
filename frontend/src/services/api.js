@@ -1,3 +1,14 @@
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+
+function resolveApiUrl(path) {
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const apiPath = normalizedPath === "/api" || normalizedPath.startsWith("/api/")
+    ? normalizedPath
+    : `/api${normalizedPath}`;
+  return `${API_BASE}${apiPath}`;
+}
+
 export class ApiError extends Error {
   constructor(message, status, fieldErrors = {}) {
     super(message);
@@ -9,15 +20,25 @@ export class ApiError extends Error {
 
 export async function apiRequest(path, options = {}) {
   const headers = new Headers(options.headers || {});
-  if (options.body !== undefined && !headers.has("Content-Type")) {
+  const hasBody = options.body !== undefined && options.body !== null;
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+  if (hasBody && !isFormData && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(path, {
-    ...options,
-    headers,
-    credentials: "include",
-  });
+  let response;
+  try {
+    response = await fetch(resolveApiUrl(path), {
+      ...options,
+      headers,
+      credentials: "include",
+      body: hasBody && !isFormData && typeof options.body !== "string"
+        ? JSON.stringify(options.body)
+        : options.body,
+    });
+  } catch {
+    throw new ApiError("LaundryGo could not reach the server. Check that the API is running and try again.", 0);
+  }
   const text = await response.text();
   let payload = null;
   if (text) {
@@ -31,7 +52,7 @@ export async function apiRequest(path, options = {}) {
   if (!response.ok) {
     const fieldErrors = payload?.errors || {};
     const validationMessage = Object.values(fieldErrors).flat().join(" ");
-    const message = validationMessage || payload?.error || payload?.title || `Request failed (${response.status}).`;
+    const message = validationMessage || payload?.error || payload?.detail || payload?.title || `Request failed (${response.status}).`;
     throw new ApiError(message, response.status, fieldErrors);
   }
 

@@ -45,12 +45,18 @@ export default function AdminProfile() {
   const showPasswordError = (key) =>
     ((passwordTouched[key] || passwordSubmitted) && passwordErrors[key]) || serverErrors[key] || "";
 
-  function saveProfile(event) {
+  async function saveProfile(event) {
     event.preventDefault();
     setProfileSubmitted(true);
     if (Object.keys(profileErrors).length) return;
 
-    const result = updateProfile(profile);
+    let result;
+    try {
+      result = await updateProfile(profile);
+    } catch {
+      setServerErrors({ name: "Could not update your profile. Please try again." });
+      return;
+    }
     if (!result.ok) {
       setServerErrors(result.errors || { name: result.error || "Could not update your profile." });
       return;

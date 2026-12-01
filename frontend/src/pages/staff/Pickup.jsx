@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Html5Qrcode } from 'html5-qrcode';
 import Icon from './Icon';
+
+let scannerInstance = 0;
 
 function formatTime(value) {
   const date = new Date(value);
@@ -18,7 +21,8 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const [busyOrderId, setBusyOrderId] = useState('');
-  const videoRef = useRef(null);
+  const scannerRef = useRef(null);
+  const scannerId = useRef(`staff-pickup-qr-${++scannerInstance}`).current;
 
   const readyOrders = useMemo(() => orders
     .filter(order => order.status === 'Ready for Pickup' && order.payment?.state === 'paid')
@@ -93,58 +97,65 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
 
   useEffect(() => {
     if (!cameraOn) return undefined;
-    let stream;
-    let frame;
     let cancelled = false;
-    const video = videoRef.current;
+    let decoded = false;
+    let scanner;
 
     async function startCamera() {
-      if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
-        setCameraError('Camera QR scanning is not supported in this browser. Enter the code below.');
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setCameraError('Camera access is unavailable. Open LaundryGo over HTTPS or localhost, then enter the pickup code manually.');
         setCameraOn(false);
         return;
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        if (cancelled) {
-          stream.getTracks().forEach(track => track.stop());
-          return;
-        }
-        if (!video) return;
-        video.srcObject = stream;
-        await video.play();
-        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-        const scanFrame = async () => {
-          if (cancelled) return;
-          try {
-            const codes = await detector.detect(video);
-            if (codes[0]?.rawValue) {
-              const scannedCode = codes[0].rawValue;
-              setCode(scannedCode);
-              setCameraOn(false);
-              verify(scannedCode);
-              return;
-            }
-          } catch {
-            setCameraError('Could not read the QR code. Keep it in frame or enter the code manually.');
-          }
-          frame = requestAnimationFrame(scanFrame);
-        };
-        scanFrame();
-      } catch {
-        setCameraError('Camera access was unavailable. Enter the order code manually.');
+        scanner = new Html5Qrcode(scannerId, { verbose: false });
+        scannerRef.current = scanner;
+        await scanner.start(
+          { facingMode: 'environment' },
+          {
+            fps: 10,
+            aspectRatio: 1.777,
+            qrbox: (width, height) => {
+              const size = Math.floor(Math.min(width, height) * 0.72);
+              return { width: size, height: size };
+            },
+          },
+          scannedCode => {
+            if (cancelled || decoded) return;
+            decoded = true;
+            setCode(scannedCode);
+            setCameraOn(false);
+            void verify(scannedCode);
+          },
+          () => {},
+        );
+        if (cancelled) await scanner.stop();
+      } catch (error) {
+        const name = error?.name || '';
+        const message = name === 'NotAllowedError' || /permission|denied/i.test(error?.message || '')
+          ? 'Camera permission was blocked. Allow camera access for this site, then try again.'
+          : name === 'NotFoundError'
+            ? 'No camera was found on this device. Enter the pickup code manually.'
+            : name === 'NotReadableError'
+              ? 'The camera is being used by another app. Close it there and try again.'
+              : 'Could not start the camera. Check browser permission and use HTTPS or localhost.';
+        setCameraError(message);
         setCameraOn(false);
       }
     }
 
-    startCamera();
+    setCameraError('');
+    void startCamera();
     return () => {
       cancelled = true;
-      cancelAnimationFrame(frame);
-      stream?.getTracks().forEach(track => track.stop());
-      if (video) video.srcObject = null;
+      const activeScanner = scannerRef.current;
+      scannerRef.current = null;
+      if (activeScanner) {
+        const stop = activeScanner.isScanning ? activeScanner.stop() : Promise.resolve();
+        void stop.then(() => activeScanner.clear()).catch(() => {});
+      }
     };
-  }, [cameraOn, verify]);
+  }, [cameraOn, scannerId, verify]);
 
   function submitCode(event) {
     event.preventDefault();
@@ -172,8 +183,9 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
           </div>
 
           <div className="st-camera-box">
-            {cameraOn && <video className="st-camera-view" ref={videoRef} muted playsInline aria-label="Camera QR scanner" />}
-            <div className="st-camera-frame" aria-hidden="true" />
+            {cameraOn
+              ? <div id={scannerId} className="st-camera-view" aria-label="Camera QR scanner" />
+              : <div className="st-camera-frame" aria-hidden="true" />}
             {!cameraOn && <p>Use the camera or enter a pickup code below.</p>}
           </div>
           {cameraError && <p className="st-error" role="status">{cameraError}</p>}
