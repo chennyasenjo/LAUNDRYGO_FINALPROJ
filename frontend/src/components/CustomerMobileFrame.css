@@ -22,7 +22,10 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 100vh;
+  top: 0 !important;
+  margin-top: 0 !important;
   padding: 0 !important;
+  padding-top: 0 !important;
   background: var(--mobile-page) !important;
 }
 
@@ -61,7 +64,7 @@ max-width: 393px;
 .customer-portal--mobile-frame .dashboard-page .customer-page-header__inner {
   min-height: 0;
   gap: 18px;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 20px;
+  padding: 50px 20px 20px;
 }
 
 .customer-portal--mobile-frame .customer-page-header h1,
@@ -412,7 +415,7 @@ max-width: 393px;
 
 .customer-portal--mobile-frame .customer-orders-content {
   max-width: 393px;
-  padding: 16px 14px calc(132px + env(safe-area-inset-bottom, 0px));
+  padding: 16px 14px 84px;
 }
 
 .customer-portal--mobile-frame .customer-orders-tabs {
@@ -1197,6 +1200,7 @@ max-width: 393px;
     width: 100% !important;
     margin: 0 !important;
     padding: 0 0 calc(132px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-top: 0 !important;
     background: transparent !important;
   }
 
@@ -3350,6 +3354,9 @@ max-width: 393px;
     width: 100% !important;
     height: 100%;
     min-height: 0;
+    top: 0 !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-width: none;
@@ -3362,16 +3369,16 @@ max-width: 393px;
   .customer-portal--mobile-frame .customer-page-header__inner,
   .customer-portal--mobile-frame .dashboard-page .customer-page-header__inner {
     gap: 8px !important;
-    padding-top: calc(40px + env(safe-area-inset-top, 0px)) !important;
+    padding-top: 50px !important;
     padding-bottom: 12px !important;
   }
 
   .customer-portal--mobile-frame:has(.bk-app) .bk-header {
-    padding-top: calc(40px + env(safe-area-inset-top, 0px)) !important;
+    padding-top: 50px !important;
   }
 
   .customer-portal.customer-portal--mobile-frame .order-header {
-    padding-top: calc(40px + env(safe-area-inset-top, 0px)) !important;
+    padding-top: 50px !important;
   }
 
   .customer-portal.customer-portal--mobile-frame .customer-mobile-nav,
@@ -3389,45 +3396,6 @@ max-width: 393px;
     padding-bottom: 17px !important;
     border-radius: 0 0 44px 44px !important;
     transform: none !important;
-  }
-
-  .customer-device-statusbar {
-    position: absolute;
-    z-index: 100;
-    top: 14px;
-    right: 27px;
-    left: 27px;
-    display: flex;
-    height: 21px;
-    align-items: center;
-    justify-content: space-between;
-    color: #fff;
-    font-family: Arial, sans-serif;
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1;
-    pointer-events: none;
-  }
-
-  .customer-device-statusbar::after {
-    position: absolute;
-    z-index: -1;
-    top: -5px;
-    left: 50%;
-    width: 124px;
-    height: 34px;
-    border: 1px solid #292a2d;
-    border-radius: 999px;
-    background: #08090b;
-    box-shadow: inset 0 1px 2px rgba(255, 255, 255, .08);
-    content: "";
-    transform: translateX(-50%);
-  }
-
-  .customer-device-statusbar svg {
-    width: 48px;
-    height: 16px;
-    fill: currentColor;
   }
 
   .customer-device-home-indicator {
@@ -4506,27 +4474,6 @@ max-width: 393px;
     border-radius: 46px 46px 0 0;
   }
 
-  .customer-portal--mobile-frame .customer-device-statusbar {
-    top: 0;
-    right: 0;
-    left: 0;
-    height: 42px;
-    padding: 8px 27px 0;
-    background: linear-gradient(115deg, #22a8b8 0%, #1596a0 58%, #0e7c87 100%);
-  }
-
-  .customer-portal--mobile-frame .customer-device-statusbar > span,
-  .customer-portal--mobile-frame .customer-device-statusbar > svg {
-    position: relative;
-    z-index: 2;
-  }
-
-  .customer-portal--mobile-frame .customer-device-statusbar::after {
-    z-index: 1;
-    top: 6px;
-    height: 30px;
-  }
-
   .customer-portal--mobile-frame .dashboard-page,
   .customer-portal--mobile-frame .services-page,
   .customer-portal--mobile-frame .order-page,
@@ -4534,13 +4481,15 @@ max-width: 393px;
   .customer-portal--mobile-frame .portal-profile--customer {
     padding-bottom: 20px !important;
   }
-  .customer-portal--mobile-frame .customer-orders-content,
+  .customer-portal--mobile-frame .customer-orders-content {
+    padding-bottom: 84px !important;
+  }
   .customer-portal--mobile-frame .order-container {
     padding-bottom: 20px !important;
   }
 
   .customer-portal--mobile-frame .services-page__content {
-    padding-bottom: calc(190px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: 20px !important;
   }
 
   .customer-portal.customer-portal--mobile-frame:not(:has(.dashboard-page)) .customer-mobile-nav,

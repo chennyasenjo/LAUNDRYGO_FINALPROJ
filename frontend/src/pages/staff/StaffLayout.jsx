@@ -454,6 +454,7 @@ export default function StaffLayout() {
                 ? `${readyCount} paid ${readyCount === 1 ? 'order is' : 'orders are'} ready for pickup.`
                 : SUBTITLES[section] || SUBTITLES.dashboard}
             unreadCount={unreadCount}
+            notificationsPage={section === 'notifications'}
             onNotifications={showHeaderNotifications ? () => go('notifications') : undefined}
             quickScan={section === 'dashboard' ? () => go('scan') : undefined}
             shopStatus={section === 'dashboard' ? 'Live updates' : undefined}

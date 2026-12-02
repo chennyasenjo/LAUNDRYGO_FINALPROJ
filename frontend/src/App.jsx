@@ -1,7 +1,6 @@
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
 import { currentAccount } from "./services/adminService.js";
-import CustomerAssistant from "./components/CustomerAssistant.jsx";
 import "./styles/portal.css";
 
 // ── Shared pages ─────────────────────────────────────
@@ -56,20 +55,6 @@ function CustomerRoute({ children }) {
   return <ProtectedRoute allow="customer">{children}</ProtectedRoute>;
 }
 
-function CustomerAssistantHost() {
-  const { pathname } = useLocation();
-  const isCustomerPage = pathname === "/dashboard"
-    || pathname === "/services"
-    || pathname === "/book"
-    || pathname === "/booking"
-    || pathname === "/orders"
-    || pathname.startsWith("/orders/")
-    || pathname === "/alerts"
-    || pathname === "/profile";
-
-  return isCustomerPage ? <CustomerAssistant /> : null;
-}
-
 export default function App() {
   return (
     <>
@@ -113,7 +98,6 @@ export default function App() {
       {/* ── Fallback ── */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-    <CustomerAssistantHost />
     </>
   );
 }

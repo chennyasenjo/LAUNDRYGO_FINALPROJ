@@ -31,6 +31,17 @@
   margin-top: 12px;
 }
 
+.st .notif-role-page .notif-layout {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 12px;
+}
+
+.st .notif-role-page .notif-list-panel,
+.st .notif-role-page .notif-table-wrap {
+  width: 100%;
+  min-width: 0;
+}
+
 .notif-role-controls {
   min-width: 0;
 }
