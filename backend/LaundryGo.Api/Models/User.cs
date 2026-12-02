@@ -14,5 +14,4 @@ public sealed class User
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 
-    public Role Role { get; set; } = null!;
 }

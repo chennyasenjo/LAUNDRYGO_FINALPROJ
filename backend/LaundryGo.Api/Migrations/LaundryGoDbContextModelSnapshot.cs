@@ -640,52 +640,6 @@ namespace LaundryGo.Api.Migrations
                     b.ToTable("PickupTokens", (string)null);
                 });
 
-            modelBuilder.Entity("LaundryGo.Api.Models.Role", b =>
-                {
-                    b.Property<int>("RoleId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RoleId"));
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(24)
-                        .HasColumnType("nvarchar(24)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("nvarchar(60)");
-
-                    b.HasKey("RoleId");
-
-                    b.HasIndex("Code")
-                        .IsUnique();
-
-                    b.ToTable("Roles", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            RoleId = 1,
-                            Code = "customer",
-                            Name = "Customer"
-                        },
-                        new
-                        {
-                            RoleId = 2,
-                            Code = "staff",
-                            Name = "Staff"
-                        },
-                        new
-                        {
-                            RoleId = 3,
-                            Code = "owner",
-                            Name = "Owner"
-                        });
-                });
-
             modelBuilder.Entity("LaundryGo.Api.Models.Service", b =>
                 {
                     b.Property<int>("ServiceId")
@@ -801,7 +755,7 @@ namespace LaundryGo.Api.Migrations
 
                     b.HasKey("ShopSettingsId");
 
-                    b.ToTable("ShopSettings", (string)null);
+                    b.ToTable("ShopSettings");
                 });
 
             modelBuilder.Entity("LaundryGo.Api.Models.User", b =>
@@ -861,11 +815,11 @@ namespace LaundryGo.Api.Migrations
                         .IsUnique()
                         .HasFilter("[Phone] IS NOT NULL");
 
-                    b.HasIndex("RoleId");
-
                     b.ToTable("Users", null, t =>
                         {
                             t.HasCheckConstraint("CK_Users_EmailOrPhone", "[Email] IS NOT NULL OR [Phone] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Users_RoleId", "[RoleId] IN (1, 2, 3)");
                         });
                 });
 
@@ -1037,17 +991,6 @@ namespace LaundryGo.Api.Migrations
                     b.Navigation("Order");
                 });
 
-            modelBuilder.Entity("LaundryGo.Api.Models.User", b =>
-                {
-                    b.HasOne("LaundryGo.Api.Models.Role", "Role")
-                        .WithMany("Users")
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Role");
-                });
-
             modelBuilder.Entity("LaundryGo.Api.Models.Order", b =>
                 {
                     b.Navigation("AddOns");
@@ -1059,11 +1002,6 @@ namespace LaundryGo.Api.Migrations
                     b.Navigation("PickupTokens");
 
                     b.Navigation("StatusHistory");
-                });
-
-            modelBuilder.Entity("LaundryGo.Api.Models.Role", b =>
-                {
-                    b.Navigation("Users");
                 });
 #pragma warning restore 612, 618
         }

@@ -19,7 +19,8 @@ public sealed record AuthUserResponse(
     string? Phone,
     string Role,
     string? Address = null,
-    DateTimeOffset? CreatedAt = null);
+    DateTimeOffset? CreatedAt = null,
+    int RoleId = 0);
 
 public sealed record UpdateCustomerProfileRequest(string? Name, string? Phone, string? Address);
 public sealed record UpdateOwnProfileRequest(string? Name, string? Phone);

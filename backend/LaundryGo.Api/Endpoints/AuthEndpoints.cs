@@ -162,8 +162,8 @@ public static partial class AuthEndpoints
 
         var identifier = NormalizeIdentifier(request.Identifier);
         var user = channel == "email"
-            ? await db.Users.Include(item => item.Role).SingleOrDefaultAsync(item => item.Email == identifier && item.IsActive, cancellationToken)
-            : await db.Users.Include(item => item.Role).SingleOrDefaultAsync(item => item.Phone == identifier && item.IsActive, cancellationToken);
+            ? await db.Users.SingleOrDefaultAsync(item => item.Email == identifier && item.IsActive, cancellationToken)
+            : await db.Users.SingleOrDefaultAsync(item => item.Phone == identifier && item.IsActive, cancellationToken);
         if (user is null)
             return InvalidResetCode();
 
@@ -252,14 +252,10 @@ public static partial class AuthEndpoints
         if (duplicate)
             return Results.Conflict(new { error = "An account already uses that email or phone number." });
 
-        var customerRole = await db.Roles.SingleOrDefaultAsync(role => role.Code == "customer", cancellationToken);
-        if (customerRole is null)
-            return Results.Problem("Customer role is not configured.", statusCode: StatusCodes.Status500InternalServerError);
-
         var now = DateTimeOffset.UtcNow;
         var user = new User
         {
-            RoleId = customerRole.RoleId,
+            RoleId = RoleIds.Customer,
             Email = email,
             Phone = phone,
             FullName = name,
@@ -292,7 +288,7 @@ public static partial class AuthEndpoints
             return Results.Conflict(new { error = "An account already uses that email or phone number." });
         }
 
-        return Results.Json(ToResponse(user, customerRole.Code), statusCode: StatusCodes.Status201Created);
+        return Results.Json(ToResponse(user, RoleIds.ToCode(user.RoleId)), statusCode: StatusCodes.Status201Created);
     }
 
     private static async Task<IResult> LoginAsync(
@@ -311,7 +307,7 @@ public static partial class AuthEndpoints
         }
 
         var identifier = NormalizeIdentifier(request.Identifier);
-        var user = await db.Users.Include(account => account.Role).SingleOrDefaultAsync(account =>
+        var user = await db.Users.SingleOrDefaultAsync(account =>
             account.Email == identifier || account.Phone == identifier, cancellationToken);
 
         if (user is null)
@@ -328,8 +324,7 @@ public static partial class AuthEndpoints
             return InvalidCredentials();
         }
 
-        // Existing accounts were created with bcrypt. Upgrade a verified legacy hash
-        // to the current ASP.NET Identity format during this successful login.
+        // A verified legacy PBKDF2 hash is upgraded to BCrypt during this login.
         if (passwordResult == PasswordVerificationResult.SuccessRehashNeeded)
         {
             user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
@@ -340,7 +335,7 @@ public static partial class AuthEndpoints
         {
             new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
             new(ClaimTypes.Name, user.FullName),
-            new(ClaimTypes.Role, user.Role.Code),
+            new(ClaimTypes.Role, RoleIds.ToCode(user.RoleId)),
             new("security_stamp", user.SecurityStamp.ToString("D")),
         };
         if (user.Email is not null) claims.Add(new Claim(ClaimTypes.Email, user.Email));
@@ -370,7 +365,7 @@ public static partial class AuthEndpoints
             new ClaimsPrincipal(identity),
             properties);
 
-        return Results.Ok(ToResponse(user, user.Role.Code));
+        return Results.Ok(ToResponse(user, RoleIds.ToCode(user.RoleId)));
     }
 
     private static async Task<IResult> GetCurrentUser(
@@ -382,9 +377,9 @@ public static partial class AuthEndpoints
         if (!long.TryParse(id, out var userId))
             return Results.Unauthorized();
 
-        var user = await db.Users.AsNoTracking().Include(item => item.Role)
+        var user = await db.Users.AsNoTracking()
             .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive, cancellationToken);
-        return user is null ? Results.Unauthorized() : Results.Ok(ToResponse(user, user.Role.Code));
+        return user is null ? Results.Unauthorized() : Results.Ok(ToResponse(user, RoleIds.ToCode(user.RoleId)));
     }
 
     private static async Task<IResult> GetCustomerProfile(
@@ -394,9 +389,9 @@ public static partial class AuthEndpoints
     {
         if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Results.Unauthorized();
-        var user = await db.Users.AsNoTracking().Include(item => item.Role)
-            .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive && item.Role.Code == "customer", cancellationToken);
-        return user is null ? Results.NotFound(new { error = "Customer account not found." }) : Results.Ok(ToResponse(user, user.Role.Code));
+        var user = await db.Users.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive && item.RoleId == RoleIds.Customer, cancellationToken);
+        return user is null ? Results.NotFound(new { error = "Customer account not found." }) : Results.Ok(ToResponse(user, RoleIds.ToCode(user.RoleId)));
     }
 
     private static async Task<IResult> UpdateCustomerProfileAsync(
@@ -407,8 +402,8 @@ public static partial class AuthEndpoints
     {
         if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Results.Unauthorized();
-        var user = await db.Users.Include(item => item.Role)
-            .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive && item.Role.Code == "customer", cancellationToken);
+        var user = await db.Users
+            .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive && item.RoleId == RoleIds.Customer, cancellationToken);
         if (user is null) return Results.NotFound(new { error = "Customer account not found." });
 
         var name = request.Name?.Trim();
@@ -441,7 +436,7 @@ public static partial class AuthEndpoints
             CreatedAt = user.UpdatedAt,
         });
         await db.SaveChangesAsync(cancellationToken);
-        return Results.Ok(ToResponse(user, user.Role.Code));
+        return Results.Ok(ToResponse(user, RoleIds.ToCode(user.RoleId)));
     }
 
     private static async Task<IResult> UpdateOwnProfileAsync(
@@ -452,9 +447,9 @@ public static partial class AuthEndpoints
     {
         if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Results.Unauthorized();
-        var user = await db.Users.Include(item => item.Role)
+        var user = await db.Users
             .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive
-                && (item.Role.Code == "owner" || item.Role.Code == "staff"), cancellationToken);
+                && (item.RoleId == RoleIds.Owner || item.RoleId == RoleIds.Staff), cancellationToken);
         if (user is null) return Results.NotFound(new { error = "Account not found." });
 
         var name = request.Name?.Trim();
@@ -483,7 +478,7 @@ public static partial class AuthEndpoints
             CreatedAt = user.UpdatedAt,
         });
         await db.SaveChangesAsync(cancellationToken);
-        return Results.Ok(ToResponse(user, user.Role.Code));
+        return Results.Ok(ToResponse(user, RoleIds.ToCode(user.RoleId)));
     }
 
     private static async Task<IResult> LogoutAsync(
@@ -517,20 +512,6 @@ public static partial class AuthEndpoints
         IPasswordHasher<User> passwordHasher,
         string password)
     {
-        if (user.PasswordHash.StartsWith("$2", StringComparison.Ordinal))
-        {
-            try
-            {
-                return BCrypt.Net.BCrypt.Verify(password, user.PasswordHash)
-                    ? PasswordVerificationResult.SuccessRehashNeeded
-                    : PasswordVerificationResult.Failed;
-            }
-            catch (BCrypt.Net.SaltParseException)
-            {
-                return PasswordVerificationResult.Failed;
-            }
-        }
-
         try
         {
             return passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
@@ -542,7 +523,7 @@ public static partial class AuthEndpoints
     }
 
     private static AuthUserResponse ToResponse(User user, string role) =>
-        new(user.UserId, user.FullName, user.Email, user.Phone, role, user.Address, user.CreatedAt);
+        new(user.UserId, user.FullName, user.Email, user.Phone, role, user.Address, user.CreatedAt, user.RoleId);
 
     private static Dictionary<string, string[]> ValidateRegistration(RegisterRequest request)
     {

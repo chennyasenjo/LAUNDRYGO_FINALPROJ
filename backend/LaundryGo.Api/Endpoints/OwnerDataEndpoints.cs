@@ -168,7 +168,10 @@ public static class OwnerDataEndpoints
             {
                 id = item.AuditLogId,
                 actorName = item.Actor == null ? "System" : item.Actor.FullName,
-                actorRole = item.Actor == null ? "system" : item.Actor.Role.Code,
+                actorRole = item.Actor == null ? "system"
+                    : item.Actor.RoleId == RoleIds.Customer ? "customer"
+                    : item.Actor.RoleId == RoleIds.Staff ? "staff"
+                    : "owner",
                 action = item.ActionCode,
                 entityType = item.EntityType,
                 entityId = item.EntityId,
