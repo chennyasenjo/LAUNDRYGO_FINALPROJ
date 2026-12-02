@@ -50,7 +50,7 @@ public static class StaffOrderEndpoints
         CancellationToken cancellationToken)
     {
         var customers = await db.Users.AsNoTracking()
-            .Where(user => user.Role.Code == "customer")
+            .Where(user => user.RoleId == RoleIds.Customer)
             .OrderBy(user => user.FullName)
             .Select(user => new
             {
