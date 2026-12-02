@@ -38,7 +38,7 @@ This is the recommended production shape, not evidence of an existing deployment
 - EF Core parameterizes database operations. Input validation and database constraints provide separate checks.
 - Owner account operations and staff workflow actions write audit entries; order transitions also append status history.
 - Owner-only report, audit-log read, and service-management endpoints use persisted SQL Server data. The Service Prices and Audit Log screens remain to be connected to those endpoints.
-- Password reset codes are generated and hashed by the API, then sent through configured SMTP/Twilio providers. Credentials and the reset-code pepper belong in user-secrets or the deployment secret store.
+- Password reset codes are generated and hashed by the API, then sent by SMTP to registered Gmail addresses. The API returns a time-limited protected proof only after code verification; completion also checks the active reset record. SMTP credentials and the reset-code pepper belong in user-secrets or the deployment secret store.
 - Configure all secrets outside source control. Frontend build-time variables are public; server secrets must not use the `VITE_` prefix.
 - Production must use HTTPS, a least-privilege SQL account, backups, monitoring, and tested restoration procedures.
 

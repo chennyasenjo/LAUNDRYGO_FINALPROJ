@@ -35,7 +35,7 @@
 
   /* ── Typography ── */
   --nav-font:   "Inter", "Segoe UI", Roboto, Arial, sans-serif;
-  --nav-size:   14px;
+  --nav-size:   12px;
   --nav-weight: 600;
   --nav-lh:     1.4;
   --nav-item-h: 44px;
@@ -81,13 +81,13 @@
 
 .portal-sidebar .portal-brand-name {
   font-family: var(--nav-font);
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--sb-logo-fg);
   line-height: 1.2;
 }
 .portal-sidebar .portal-brand-sub {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -98,7 +98,7 @@
 
 .portal-sidebar .portal-nav-label {
   font-family: var(--nav-font);
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -950,6 +950,62 @@
 .portal-profile--admin .portal-profile__links {
   display: grid;
   gap: 9px;
+}
+
+.portal-profile--admin .portal-profile__hero {
+  background:
+    radial-gradient(circle at 92% 10%, rgb(15 118 110 / 12%), transparent 30%),
+    linear-gradient(125deg, #fff, #E6F5F4 70%, #f3fbfa);
+  border-color: #0F766E;
+  box-shadow: 0 8px 24px rgb(15 118 110 / 7%);
+}
+
+.portal-profile--admin .portal-profile__avatar {
+  color: #0F766E;
+  background: linear-gradient(145deg, #D6F1EE, #E6F5F4);
+  box-shadow: 0 5px 16px rgb(15 118 110 / 15%);
+}
+
+.portal-profile--admin .portal-profile__badge {
+  color: #133434;
+  background: #E6F5F4;
+  border-color: #D5EEF1;
+}
+
+.portal-profile--admin .portal-profile__card {
+  border-color: #D5EEF1;
+  box-shadow: 0 8px 26px rgb(15 118 110 / 7%);
+}
+
+.portal-profile--admin .portal-profile__card-icon {
+  color: #0F766E;
+  background: #E6F5F4;
+}
+
+.portal-profile--admin .portal-profile__button--primary {
+  border-color: #0F766E;
+  background: #0F766E;
+  box-shadow: 0 5px 13px rgb(15 118 110 / 20%);
+}
+
+.portal-profile--admin .portal-profile__button--primary:not(:disabled):hover {
+  background: #0C5F58;
+  box-shadow: 0 7px 16px rgb(15 118 110 / 18%);
+}
+
+.portal-profile--admin .portal-profile__button--secondary {
+  color: #133434;
+  border-color: #99F6E4;
+}
+
+.portal-profile--admin .portal-profile__button--secondary:not(:disabled):hover {
+  background: #E6F5F4;
+  border-color: #0F766E;
+}
+
+.portal-profile--admin .portal-profile__field input:focus {
+  border-color: #0F766E;
+  box-shadow: 0 0 0 3px rgb(15 118 110 / 14%);
 }
 
 .portal-profile--staff .portal-profile__hero {

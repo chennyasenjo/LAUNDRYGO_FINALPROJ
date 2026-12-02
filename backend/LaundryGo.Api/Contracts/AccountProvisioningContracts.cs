@@ -13,4 +13,5 @@ public sealed record ManagedAccountResponse(
     string? Phone,
     string Role,
     bool IsActive,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    int RoleId);

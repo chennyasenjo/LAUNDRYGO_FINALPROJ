@@ -592,7 +592,7 @@ table {
 
   .portal-sidebar .portal-nav-label {
     color: #9dbbc1 !important;
-    font-size: 11px !important;
+    font-size: 9px !important;
     font-weight: 700 !important;
     letter-spacing: 0.08em;
   }
@@ -604,7 +604,7 @@ table {
     gap: 0;
     border-radius: 10px;
     color: #c2d5d8 !important;
-    font-size: 14px !important;
+    font-size: 12px !important;
     font-weight: 600 !important;
     text-decoration: none;
   }
@@ -697,8 +697,8 @@ table {
   }
 
   .st .st-sidebar-account button {
-    min-height: 44px;
-    border-radius: 0;
+    min-height: 46px;
+    border-radius: 12px;
   }
 
   .landing-production .container {
@@ -990,7 +990,7 @@ table {
   flex-direction: column;
   gap: 0;
   overflow: hidden;
-  border: 1px solid #e2e8f0;
+  border: 1.5px solid #99F6E4;
   border-radius: 16px !important;
   background: #fff;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
@@ -999,13 +999,57 @@ table {
 
 .ad .ad-page.admin-services-page .ad-service:hover {
   transform: translateY(-2px);
-  border-color: #cbd5e1;
+  border-color: #0F766E;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+}
+
+.ad .ad-page.admin-services-page .ad-chip {
+  border-color: #99F6E4;
+}
+
+.ad .ad-page.admin-services-page .ad-chip.on {
+  border-color: #0F766E;
+  background: #0F766E;
+}
+
+.ad .ad-page.admin-services-page .ad-chip.on em {
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+
+.ad .ad-page.admin-services-page .ad-service-actions .ad-btn.primary {
+  border-color: #0F766E;
+  background: #0F766E;
+}
+
+.ad .ad-page.admin-services-page .ad-service-actions .ad-btn.primary:hover:not(:disabled) {
+  border-color: #0C5F58;
+  background: #0C5F58;
+}
+
+.ad .ad-page.admin-services-page .ad-service-actions .ad-btn.ghost {
+  border-color: #99F6E4;
+  color: #133434;
+}
+
+.ad .ad-page.admin-services-page .ad-service-actions .ad-btn.ghost:hover:not(:disabled) {
+  border-color: #0F766E;
+  background: #E6F5F4;
+}
+
+.ad .ad-page.admin-services-page :is(.ad-btn, .ad-chip):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.25);
+}
+
+.ad .ad-page.admin-services-page .ad-field :is(input, select, textarea):focus {
+  border-color: #0F766E;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.25);
 }
 
 .ad .ad-page.admin-services-page .ad-service-photo {
   width: 100%;
-  height: 192px;
+  height: 120px;
   aspect-ratio: auto;
   flex-shrink: 0;
   border-radius: 0;
@@ -1034,8 +1078,8 @@ table {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 10px;
-  padding: 20px;
+  gap: 6px;
+  padding: 12px;
 }
 
 .ad .ad-page.admin-services-page .ad-service-top h3 {
@@ -1044,7 +1088,7 @@ table {
   overflow: hidden;
   margin: 0;
   color: #0f172a;
-  font-size: 18px !important;
+  font-size: 16px !important;
   font-weight: 700;
   line-height: 1.3;
   text-overflow: ellipsis;
@@ -1083,7 +1127,7 @@ table {
 
 .ad .ad-page.admin-services-page .ad-service-price {
   color: #0f766e;
-  font-size: 24px !important;
+  font-size: 22px !important;
   font-weight: 800;
   line-height: 1.15;
 }
@@ -1119,7 +1163,7 @@ table {
 
 .ad .ad-page.admin-services-page .ad-service-included {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   margin-top: 6px;
 }
 
@@ -1156,7 +1200,7 @@ table {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
   gap: 6px;
   margin-top: auto;
-  padding-top: 16px;
+  padding-top: 8px;
   border-top: 1px solid #e8eff1;
 }
 
@@ -1284,4 +1328,308 @@ table {
 
 .st .st-topbar b {
   font-size: 17px;
+}
+
+/* Admin portal shared visual polish */
+.ad .ad-content > .ad-page {
+  padding: 18px clamp(14px, 2vw, 28px) 32px !important;
+}
+
+.ad .ad-page :is(p, li, dd, dt, td, th, label, small, time, input, select, textarea, button, a):not(.ad-dash-owner):not(.ad-dash-big):not([style*="font-size"]) {
+  font-size: 13px !important;
+}
+
+.ad .ad-page [style*="font-size: 9px"],
+.ad .ad-page [style*="font-size: 10px"],
+.ad .ad-page [style*="font-size: 11px"],
+.ad .ad-page [style*="font-size: 12px"],
+.ad .ad-page [style*="font-size: 12.5px"],
+.ad .ad-page [style*="font-size: 13px"],
+.ad .ad-page [style*="font-size: 13.5px"],
+.ad .ad-page [style*="font-size: 14px"] {
+  font-size: 13px !important;
+}
+
+.ad .ad-content .ad-page :is(.ad-card, [class*="-card"], [class*="-panel"]) {
+  border-radius: 12px !important;
+}
+
+.ad .ad-content .ad-page :is(button, input, select, textarea),
+.ad .ad-page-header__alerts,
+.ad .ad-sidebar .ad-nav-item,
+.ad .ad-sidebar .ad-sidebar-logout,
+.ad .ad-mobile-nav-item {
+  border-radius: 8px !important;
+}
+
+.ad .ad-page :is(.ad-pill, .ad-status, [class*="badge"], [class*="pill"], [class$="-status"]) {
+  border-radius: 999px !important;
+  font-size: 12px !important;
+}
+
+.ad .ad-page :is(h2, h3) {
+  font-size: 16px !important;
+}
+
+.ad .ad-page .ad-table :is(th, td),
+.ad .ad-page .ad-audit-detail p {
+  font-size: 13px !important;
+}
+
+.ad .ad-page .recharts-cartesian-axis-tick text {
+  font-size: 11px !important;
+}
+
+.ad .ad-sidebar .ad-sidebar-logo {
+  font-size: 18px !important;
+}
+
+.ad .ad-sidebar .ad-sidebar-logo small {
+  font-size: 12px !important;
+}
+
+.ad .ad-sidebar .ad-nav-label {
+  font-size: 9px !important;
+}
+
+.ad .ad-sidebar .ad-nav-item {
+  font-size: 12px !important;
+}
+
+.ad .ad-sidebar .ad-nav-badge {
+  border-radius: 999px !important;
+  font-size: 9px !important;
+}
+
+.ad .ad-sidebar .ad-sidebar-logout {
+  font-size: 12px !important;
+}
+
+.ad .ad-mobile-nav-item {
+  font-size: 10px !important;
+}
+
+.ad .ad-mobile-nav-badge {
+  border-radius: 999px !important;
+  font-size: 9px !important;
+}
+
+.ad .ad-page-header {
+  position: relative;
+  isolation: isolate;
+  min-height: 100px;
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 88% 20%, rgba(13, 148, 136, 0.24), transparent 50%),
+    linear-gradient(135deg, #133434 0%, #19403f 65%, #1d4645 100%) !important;
+  border: 1px solid #1d4645;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.ad .ad-page-header::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 16px 16px;
+  content: "";
+  pointer-events: none;
+}
+
+.ad .ad-page-header > * {
+  position: relative;
+  z-index: 1;
+}
+
+.ad .ad-page-header__title {
+  color: #fff;
+  font-size: 17px !important;
+}
+
+.ad .ad-page-header__subtitle {
+  margin-top: 2px;
+  color: #cbd5e1;
+  font-size: 12px !important;
+}
+
+.ad .ad-page-header__actions,
+.ad .ad-page-header__page-actions,
+.ad .ad-page-header__page-actions .ad-actions {
+  gap: 8px;
+}
+
+.ad .ad-page-header__alerts {
+  flex-basis: 32px;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.ad .ad-page-header__alerts:hover {
+  background: rgba(255, 255, 255, 0.17);
+}
+
+.ad .ad-page-header__badge {
+  border-color: #19403f;
+  border-radius: 999px !important;
+  font-size: 10px !important;
+}
+
+.ad .ad-page-header__page-actions .ad-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  color: #133434 !important;
+  background: #fff !important;
+  border: 1px solid #fff !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+}
+
+.ad .ad-page-header__page-actions .ad-btn:hover {
+  color: #133434 !important;
+  background: #f1f5f9 !important;
+  border-color: #f1f5f9 !important;
+}
+
+.ad .ad-order-modal {
+  border-radius: 16px !important;
+}
+
+@media (max-width: 768px) {
+  .ad .ad-content > .ad-page {
+    padding: 14px 10px 96px !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .ad .ad-page-header {
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .ad .ad-page-header__actions {
+    justify-content: flex-start;
+  }
+}
+
+/* Keep the staff sidebar aligned with the admin navigation. */
+.st .st-sidebar {
+  width: 260px !important;
+  flex-basis: 260px !important;
+  padding: 24px 16px 8px;
+  background: #092a30 !important;
+  border-right-color: #16464f !important;
+}
+
+.st .st-sidebar .st-brand {
+  gap: 10px;
+  padding: 4px 8px 20px;
+}
+
+.st .st-sidebar .st-brand b {
+  font-size: 18px !important;
+}
+
+.st .st-sidebar .st-brand small {
+  color: #67b7b9 !important;
+  font-size: 12px !important;
+}
+
+.st .st-sidebar .st-nav-label {
+  padding: 10px 10px 4px;
+  color: #8aa5a6 !important;
+  font-size: 9px !important;
+}
+
+.st .st-sidebar .st-sidebar-nav {
+  gap: 5px;
+}
+
+.st .st-sidebar .st-sidebar-nav button {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0 !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  font-weight: 600;
+}
+
+.st .st-sidebar .st-sidebar-nav button span {
+  font-size: 12px !important;
+}
+
+.st .st-sidebar .st-sidebar-nav button {
+  gap: 10px;
+}
+
+.st .st-sidebar .st-sidebar-nav button:hover:not(.is-active) {
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+.st .st-sidebar .st-sidebar-nav button.is-active,
+.st .st-sidebar .st-sidebar-nav button[aria-current="page"] {
+  color: #16383a !important;
+  background: #fff !important;
+  border-left-color: transparent !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+.st .st-sidebar .st-sidebar-nav button i {
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  color: #fff;
+  background: #f59e0b !important;
+  border-radius: 999px !important;
+  font-size: 9px !important;
+}
+
+.st .st-sidebar .st-sidebar-account {
+  margin-top: auto;
+  padding: 16px 0 0;
+  border-top: 1px solid #16464f;
+}
+
+.st .st-sidebar .st-sidebar-account button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: #d5e3e3 !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 200ms ease;
+}
+
+.st .st-sidebar .st-sidebar-account button:hover {
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+.st .st-sidebar .st-sidebar-account button span {
+  min-height: 0;
+  color: inherit;
+  font-size: 12px !important;
+}
+
+.ad .ad-sidebar .ad-nav-item,
+.st .st-sidebar .st-sidebar-nav button,
+.st .st-sidebar .st-sidebar-nav button span {
+  font-size: 13px !important;
 }

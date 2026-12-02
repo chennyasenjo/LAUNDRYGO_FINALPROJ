@@ -1,0 +1,121 @@
+using MailKit;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using MimeKit;
+using Microsoft.Extensions.Options;
+using Microsoft.EntityFrameworkCore;
+using LaundryGo.Api.Data;
+using LaundryGo.Api.Models;
+
+namespace LaundryGo.Api.Services;
+
+public interface IEmailReceiptService
+{
+    Task SendGcashReceiptAsync(Order order, Payment payment, CancellationToken cancellationToken);
+}
+
+public sealed class GmailReceiptService(
+    IOptions<EmailSettings> emailSettings,
+    LaundryGoDbContext db,
+    ILogger<GmailReceiptService> logger) : IEmailReceiptService
+{
+    public async Task SendGcashReceiptAsync(Order order, Payment payment, CancellationToken cancellationToken)
+    {
+        var settings = emailSettings.Value;
+        var senderEmail = settings.SenderEmail?.Trim() ?? string.Empty;
+        var appPassword = string.Concat((settings.AppPassword ?? string.Empty)
+            .Where(character => !char.IsWhiteSpace(character)));
+
+        try
+        {
+            var customerEmail = order.Customer?.Email;
+            if (string.IsNullOrWhiteSpace(customerEmail) && order.CustomerUserId is long customerId)
+            {
+                customerEmail = await db.Users.AsNoTracking()
+                    .Where(user => user.UserId == customerId)
+                    .Select(user => user.Email)
+                    .SingleOrDefaultAsync(cancellationToken);
+            }
+            if (string.IsNullOrWhiteSpace(customerEmail))
+            {
+                logger.LogWarning("GCash receipt email skipped for {OrderCode}: the customer's registered email is missing.", order.OrderCode);
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(senderEmail) || string.IsNullOrWhiteSpace(appPassword))
+            {
+                logger.LogWarning("GCash receipt email skipped for {OrderCode}: configure EmailSettings:SenderEmail and EmailSettings:AppPassword using .NET User Secrets or environment variables.", order.OrderCode);
+                return;
+            }
+
+            var senderName = settings.SenderName.Trim();
+            var smtpServer = settings.SmtpServer.Trim();
+            var port = settings.Port;
+
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(
+                string.IsNullOrWhiteSpace(senderName) ? "LaundryGo" : senderName,
+                senderEmail));
+            message.To.Add(MailboxAddress.Parse(customerEmail.Trim()));
+            message.Subject = $"LaundryGo GCash Receipt - {order.OrderCode}";
+
+            var customerName = System.Net.WebUtility.HtmlEncode(order.CustomerNameSnapshot);
+            var orderCode = System.Net.WebUtility.HtmlEncode(order.OrderCode);
+            var serviceName = System.Net.WebUtility.HtmlEncode(order.ServiceNameSnapshot);
+            var reference = System.Net.WebUtility.HtmlEncode(payment.Reference ?? "");
+            var weight = order.ActualWeightKg ?? order.EstimatedWeightKg;
+            var weightLabel = order.ActualWeightKg is not null ? "Final Weight" : "Estimated Weight";
+
+            var html = $"""
+            <div style="margin:0;padding:24px;background:#eef5f4;font-family:Arial,sans-serif;color:#17333a">
+              <div style="max-width:620px;margin:auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #d8e7e5">
+                <div style="background:#183d43;padding:24px;color:#fff">
+                  <div style="font-size:20px;font-weight:700">LaundryGo</div>
+                  <div style="margin-top:6px;color:#b9dad5">Digital GCash Receipt</div>
+                </div>
+                <div style="padding:28px">
+                  <div style="display:inline-block;background:#e8f7ef;color:#13784d;border:1px solid #b9dfca;border-radius:999px;padding:8px 12px;font-weight:700">
+                    Successful Payment through GCash
+                  </div>
+                  <h1 style="margin:22px 0 4px;font-size:30px;color:#183d43">₱{payment.Amount:0.00}</h1>
+                  <div style="color:#60787d;margin-bottom:24px">Amount Paid</div>
+                  <table style="width:100%;border-collapse:collapse">
+                    <tr><td style="padding:12px 0;border-bottom:1px solid #edf2f1">Service Availed</td><td style="padding:12px 0;border-bottom:1px solid #edf2f1;text-align:right;font-weight:700">{serviceName}</td></tr>
+                    <tr><td style="padding:12px 0;border-bottom:1px solid #edf2f1">Order ID</td><td style="padding:12px 0;border-bottom:1px solid #edf2f1;text-align:right;font-weight:700">#{orderCode}</td></tr>
+                    <tr><td style="padding:12px 0;border-bottom:1px solid #edf2f1">{weightLabel}</td><td style="padding:12px 0;border-bottom:1px solid #edf2f1;text-align:right;font-weight:700">{weight:0.###} kg</td></tr>
+                    <tr><td style="padding:12px 0;border-bottom:1px solid #edf2f1">GCash Reference Number</td><td style="padding:12px 0;border-bottom:1px solid #edf2f1;text-align:right;font-weight:700">{reference}</td></tr>
+                    <tr><td style="padding:12px 0">Date/Time</td><td style="padding:12px 0;text-align:right;font-weight:700">{(payment.ConfirmedAt ?? payment.CreatedAt).ToLocalTime():MMMM d, yyyy h:mm tt}</td></tr>
+                  </table>
+                  <p style="margin-top:24px;color:#60787d">Hello {customerName}, thank you for your GCash payment.</p>
+                  <p style="margin-top:12px;padding:12px;background:#edf7f5;border-radius:10px;color:#36575d">
+                    Counter note: Present this digital receipt or your in-app GCash receipt pass to the assigned staff for verification.
+                  </p>
+                </div>
+              </div>
+            </div>
+            """;
+
+            var paidAt = payment.ConfirmedAt ?? payment.CreatedAt;
+            var text = $"Successful Payment through GCash\nAmount Paid: ₱{payment.Amount:0.00}\nService Availed: {order.ServiceNameSnapshot}\nOrder ID: #{order.OrderCode}\n{weightLabel}: {weight:0.###} kg\nGCash Reference Number: {payment.Reference}\nDate/Time: {paidAt.ToLocalTime():MMMM d, yyyy h:mm tt}\nCounter note: Present this receipt or your in-app receipt pass to the assigned staff.";
+            message.Body = new Multipart("alternative")
+            {
+                new TextPart("plain") { Text = text },
+                new TextPart("html") { Text = html },
+            };
+
+            using var client = new SmtpClient();
+            await client.ConnectAsync(
+                string.IsNullOrWhiteSpace(smtpServer) ? "smtp.gmail.com" : smtpServer,
+                port,
+                SecureSocketOptions.StartTls,
+                cancellationToken);
+            await client.AuthenticateAsync(senderEmail, appPassword, cancellationToken);
+            await client.SendAsync(new SendRequest(message), cancellationToken);
+            await client.DisconnectAsync(true, cancellationToken);
+            logger.LogInformation("Gmail GCash receipt sent for order {OrderCode} to the customer's registered address.", order.OrderCode);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Gmail receipt delivery failed for order {OrderCode} to the customer's registered address; database payment remains committed.", order.OrderCode);
+        }
+    }
+}

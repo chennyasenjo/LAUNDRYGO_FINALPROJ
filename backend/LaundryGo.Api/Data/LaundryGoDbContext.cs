@@ -5,7 +5,6 @@ namespace LaundryGo.Api.Data;
 
 public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> options) : DbContext(options)
 {
-    public DbSet<Role> Roles => Set<Role>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Service> Services => Set<Service>();
     public DbSet<AddOn> AddOns => Set<AddOn>();
@@ -23,24 +22,12 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<Role>(entity =>
-        {
-            entity.ToTable("Roles");
-            entity.HasKey(x => x.RoleId);
-            entity.Property(x => x.Code).HasMaxLength(24).IsRequired();
-            entity.Property(x => x.Name).HasMaxLength(60).IsRequired();
-            entity.HasIndex(x => x.Code).IsUnique();
-            entity.HasData(
-                new Role { RoleId = 1, Code = "customer", Name = "Customer" },
-                new Role { RoleId = 2, Code = "staff", Name = "Staff" },
-                new Role { RoleId = 3, Code = "owner", Name = "Owner" });
-        });
-
         modelBuilder.Entity<User>(entity =>
         {
             entity.ToTable("Users", table =>
             {
                 table.HasCheckConstraint("CK_Users_EmailOrPhone", "[Email] IS NOT NULL OR [Phone] IS NOT NULL");
+                table.HasCheckConstraint("CK_Users_RoleId", "[RoleId] IN (1, 2, 3)");
             });
             entity.HasKey(x => x.UserId);
             entity.Property(x => x.Email).HasMaxLength(254);
@@ -53,7 +40,6 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.Property(x => x.UpdatedAt).HasColumnType("datetimeoffset(0)");
             entity.HasIndex(x => x.Email).IsUnique().HasFilter("[Email] IS NOT NULL");
             entity.HasIndex(x => x.Phone).IsUnique().HasFilter("[Phone] IS NOT NULL");
-            entity.HasOne(x => x.Role).WithMany(x => x.Users).HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Service>(entity =>
@@ -68,6 +54,7 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.Property(x => x.Name).HasMaxLength(100).IsRequired();
             entity.Property(x => x.Description).HasMaxLength(1000);
             entity.Property(x => x.PricePerKg).HasPrecision(10, 2);
+            entity.Property(x => x.PhotoContentType).HasMaxLength(32);
             entity.Property(x => x.CreatedAt).HasColumnType("datetimeoffset(0)");
             entity.Property(x => x.UpdatedAt).HasColumnType("datetimeoffset(0)");
             entity.HasIndex(x => x.Code).IsUnique();

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AnimatedIcon from '../../components/AnimatedIcon.jsx';
 import NotificationTable from '../../components/notifications/NotificationTable.jsx';
@@ -68,7 +68,9 @@ export default function Notifications({
   const navigate = useNavigate();
   const [filter, setFilter] = useState('all');
   const [selectedId, setSelectedId] = useState(null);
-  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const detailDialogRef = useRef(null);
+  const readTimersRef = useRef(new Map());
 
   const items = useMemo(() => notifications.map(notification => {
     const orderId = getOrderId(notification);
@@ -96,16 +98,52 @@ export default function Notifications({
 
   const unreadCount = items.filter(item => !item.read).length;
   const actionCount = items.filter(item => item.needsAction).length;
-  const selected = filtered.find(item => item.id === selectedId) || filtered[0] || null;
+  const selected = items.find(item => item.id === selectedId) || null;
+
+  useEffect(() => {
+    const dialog = detailDialogRef.current;
+    if (!dialog) return;
+    if (detailOpen && !dialog.open) dialog.showModal();
+    else if (!detailOpen && dialog.open) dialog.close();
+  }, [detailOpen]);
+
+  useEffect(() => () => {
+    readTimersRef.current.forEach(timer => window.clearTimeout(timer));
+    readTimersRef.current.clear();
+  }, []);
+
+  function markNotificationRead(item) {
+    const timer = readTimersRef.current.get(item.id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      readTimersRef.current.delete(item.id);
+    }
+    if (!item.read) onMarkNotificationRead?.(item.id);
+  }
 
   function selectNotification(item) {
     setSelectedId(item.id);
-    if (!item.read) onMarkNotificationRead?.(item.id);
-    if (window.matchMedia('(max-width: 900px)').matches) setMobileDetailOpen(true);
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      markNotificationRead(item);
+      setDetailOpen(true);
+      return;
+    }
+    if (item.read || readTimersRef.current.has(item.id)) return;
+    const timer = window.setTimeout(() => {
+      readTimersRef.current.delete(item.id);
+      onMarkNotificationRead?.(item.id);
+    }, 650);
+    readTimersRef.current.set(item.id, timer);
+  }
+
+  function openDetails(item) {
+    markNotificationRead(item);
+    setSelectedId(item.id);
+    setDetailOpen(true);
   }
 
   function openOrder(item) {
-    setMobileDetailOpen(false);
+    setDetailOpen(false);
     if (item.order) {
       setSelected(item.order);
       return;
@@ -118,13 +156,13 @@ export default function Notifications({
   }
 
   function markAllRead() {
+    readTimersRef.current.forEach(timer => window.clearTimeout(timer));
+    readTimersRef.current.clear();
     onMarkAllNotificationsRead?.();
   }
 
   return (
     <section className="st-page notif-role-page">
-      <p className="st-notification-summary">{unreadCount} unread, {actionCount} need action</p>
-
       <div className="notif-role-controls">
         {unreadCount > 0 && (
           <div className="notif-customer-actions">
@@ -160,31 +198,37 @@ export default function Notifications({
             groups={Object.entries(grouped)}
             selectedId={selected?.id}
             onSelect={selectNotification}
+            onDoubleClick={openDetails}
             getSummary={item => `${item.order?.customer || item.text}${item.orderId ? ` · #${item.orderId}` : ''}`}
           />
         </div>
-
-        <div className={`notif-detail-panel${mobileDetailOpen ? ' mobile-open' : ''}`}>
-          {mobileDetailOpen && (
-            <button type="button" className="notif-mobile-back" onClick={() => setMobileDetailOpen(false)}>
-              <AnimatedIcon name="back" size={18} /> Back to notifications
-            </button>
-          )}
-          {selected ? (
-            <StaffNotificationDetail
-              notification={selected}
-              onOpenOrder={() => openOrder(selected)}
-              onMarkRead={() => onMarkNotificationRead?.(selected.id)}
-              onClose={() => { setSelectedId(null); setMobileDetailOpen(false); }}
-            />
-          ) : (
-            <div className="notif-detail-empty">
-              <AnimatedIcon name="bell" size={42} className="notif-detail-empty-icon" />
-              <p>Select a notification to see its details</p>
-            </div>
-          )}
-        </div>
       </div>
+      {selected && (
+        <dialog
+          ref={detailDialogRef}
+          className="notification-detail-dialog"
+          aria-modal="true"
+          aria-labelledby="notification-detail-dialog-title"
+          onClose={() => setDetailOpen(false)}
+          onCancel={event => {
+            event.preventDefault();
+            setDetailOpen(false);
+          }}
+          onKeyDown={event => {
+            if (event.key === 'Escape') setDetailOpen(false);
+          }}
+          onClick={event => {
+            if (event.target === detailDialogRef.current) setDetailOpen(false);
+          }}
+        >
+          <StaffNotificationDetail
+            notification={selected}
+            onOpenOrder={() => openOrder(selected)}
+            onMarkRead={() => onMarkNotificationRead?.(selected.id)}
+            onClose={() => setDetailOpen(false)}
+          />
+        </dialog>
+      )}
     </section>
   );
 }
@@ -193,13 +237,14 @@ function StaffNotificationDetail({ notification, onOpenOrder, onMarkRead, onClos
   const order = notification.order;
   const customerName = order?.customer || 'LaundryGo staff update';
   const currentStep = order ? FLOW.indexOf(order.status) : -1;
+  const isReleased = order?.status === 'Released';
   const colors = getIconColors(notification.type);
 
   return (
     <article className="notif-detail">
       <header className="notif-detail-header">
         <div>
-          <div className="notif-detail-label">{order ? 'Order' : 'Notification'}</div>
+          <div className="notif-detail-label" id="notification-detail-dialog-title">{order ? 'Order' : 'Notification'}</div>
           <div className="notif-detail-order-id">{order ? `#${order.id}` : notification.title}</div>
         </div>
         <div className="notif-detail-header-right">
@@ -251,8 +296,8 @@ function StaffNotificationDetail({ notification, onOpenOrder, onMarkRead, onClos
           <h2 className="notif-detail-section-title">Order progress</h2>
           <div className="notif-detail-tracker">
             {FLOW.map((step, index) => {
-              const complete = index < currentStep;
-              const current = index === currentStep;
+              const complete = index < currentStep || (isReleased && index === currentStep);
+              const current = !isReleased && index === currentStep;
               return (
                 <div key={step} className="notif-tracker-step">
                   <div className={`notif-tracker-dot${complete ? ' complete' : current ? ' current' : ''}`}>

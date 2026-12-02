@@ -22,6 +22,9 @@ public static class OrderEndpoints
         endpoints.MapGet("/api/services", GetServicesAsync)
             .AllowAnonymous()
             .WithTags("Catalog");
+        endpoints.MapGet("/api/services/{serviceId:int}/photo", GetServicePhotoAsync)
+            .AllowAnonymous()
+            .WithTags("Catalog");
 
         endpoints.MapGet("/api/add-ons", GetAddOnsAsync)
             .AllowAnonymous()
@@ -34,25 +37,59 @@ public static class OrderEndpoints
         customerOrders.MapPost("", CreateOrderAsync);
         customerOrders.MapGet("/mine", GetMyOrdersAsync);
         customerOrders.MapPost("/{orderCode}/payments/gcash-reference", SubmitGcashReferenceAsync);
+        customerOrders.MapPost("/{orderCode}/payments/gcash-sandbox", StaffOrderEndpoints.CompleteSandboxGcashPaymentAsync);
         customerOrders.MapPost("/{orderCode}/pickup-qr", GetOrIssuePickupQrAsync);
         return endpoints;
     }
 
-    private static async Task<IResult> GetServicesAsync(LaundryGoDbContext db, CancellationToken cancellationToken)
+    private static async Task<IResult> GetServicesAsync(
+        LaundryGoDbContext db,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
     {
-        var services = await db.Services.AsNoTracking()
+        httpContext.Response.Headers.CacheControl = "no-store";
+        var records = await db.Services.AsNoTracking()
             .Where(service => service.IsActive)
             .OrderBy(service => service.ServiceId)
-            .Select(service => new ServiceCatalogResponse(
+            .Select(service => new
+            {
                 service.ServiceId,
                 service.Code,
                 service.Name,
                 service.Description,
                 service.PricePerKg,
-                service.TurnaroundHours))
+                service.TurnaroundHours,
+                HasPhoto = service.PhotoData != null && service.PhotoData.Length > 0,
+                service.PhotoVersion,
+            })
             .ToListAsync(cancellationToken);
 
+        var services = records.Select(service => new ServiceCatalogResponse(
+            service.ServiceId,
+            service.Code,
+            service.Name,
+            service.Description,
+            service.PricePerKg,
+            service.TurnaroundHours,
+            service.HasPhoto ? $"/api/services/{service.ServiceId}/photo?v={service.PhotoVersion?.ToString("N") ?? "legacy"}" : null));
         return Results.Ok(services);
+    }
+
+    private static async Task<IResult> GetServicePhotoAsync(
+        int serviceId,
+        LaundryGoDbContext db,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        var photo = await db.Services.AsNoTracking()
+            .Where(service => service.ServiceId == serviceId)
+            .Select(service => new { service.PhotoData, service.PhotoContentType })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (photo is null || photo.PhotoData is not { Length: > 0 } || string.IsNullOrWhiteSpace(photo.PhotoContentType))
+            return Results.NotFound();
+
+        httpContext.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        return Results.File(photo.PhotoData, photo.PhotoContentType);
     }
 
     private static async Task<IResult> GetAddOnsAsync(LaundryGoDbContext db, CancellationToken cancellationToken)
@@ -98,7 +135,7 @@ public static class OrderEndpoints
             return Results.Unauthorized();
 
         var customer = await db.Users.AsNoTracking()
-            .SingleOrDefaultAsync(user => user.UserId == userId && user.IsActive && user.Role.Code == "customer", cancellationToken);
+            .SingleOrDefaultAsync(user => user.UserId == userId && user.IsActive && user.RoleId == RoleIds.Customer, cancellationToken);
         if (customer is null)
             return Results.Unauthorized();
 
@@ -178,7 +215,7 @@ public static class OrderEndpoints
             2,
             MidpointRounding.AwayFromZero);
         var staffAndOwners = await db.Users.AsNoTracking()
-            .Where(user => user.IsActive && (user.Role.Code == "staff" || user.Role.Code == "owner"))
+            .Where(user => user.IsActive && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
             .Select(user => user.UserId)
             .ToListAsync(cancellationToken);
 
@@ -357,7 +394,7 @@ public static class OrderEndpoints
         if (settings.NotifyPayment)
         {
             var staffAndOwnerIds = await db.Users.AsNoTracking()
-                .Where(user => user.IsActive && (user.Role.Code == "staff" || user.Role.Code == "owner"))
+                .Where(user => user.IsActive && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
                 .Select(user => user.UserId)
                 .ToListAsync(cancellationToken);
             foreach (var userId in staffAndOwnerIds)

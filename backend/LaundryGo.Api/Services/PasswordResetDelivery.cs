@@ -1,85 +1,92 @@
 using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Mail;
-using System.Text;
+using MailKit;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using Microsoft.Extensions.Options;
+using MimeKit;
 
 namespace LaundryGo.Api.Services;
 
 public interface IPasswordResetDelivery
 {
-    bool IsConfigured(string channel);
-    Task SendAsync(string channel, string destination, string code, CancellationToken cancellationToken);
+    bool IsConfigured();
+    Task SendAsync(string destination, string code, CancellationToken cancellationToken);
 }
 
-public sealed class PasswordResetDelivery(IConfiguration configuration, IHttpClientFactory httpClientFactory)
+public sealed class PasswordResetDelivery(
+    IOptions<EmailSettings> emailSettings)
     : IPasswordResetDelivery
 {
-    public bool IsConfigured(string channel) => channel switch
-    {
-        "email" => !string.IsNullOrWhiteSpace(configuration["Email:SmtpHost"])
-            && !string.IsNullOrWhiteSpace(configuration["Email:FromAddress"]),
-        "sms" => !string.IsNullOrWhiteSpace(configuration["Twilio:AccountSid"])
-            && !string.IsNullOrWhiteSpace(configuration["Twilio:AuthToken"])
-            && !string.IsNullOrWhiteSpace(configuration["Twilio:FromNumber"]),
-        _ => false,
-    };
+    public bool IsConfigured() =>
+        !string.IsNullOrWhiteSpace(emailSettings.Value.SmtpServer)
+        && !string.IsNullOrWhiteSpace(emailSettings.Value.SenderEmail)
+        && !string.IsNullOrWhiteSpace(emailSettings.Value.AppPassword);
 
-    public async Task SendAsync(string channel, string destination, string code, CancellationToken cancellationToken)
+    public async Task SendAsync(string destination, string code, CancellationToken cancellationToken)
     {
-        var body = $"Your LaundryGo password reset code is {code}. It expires in 10 minutes.";
-        if (channel == "email")
-        {
-            var host = configuration["Email:SmtpHost"]!;
-            var from = configuration["Email:FromAddress"]!;
-            var port = int.TryParse(configuration["Email:SmtpPort"], out var configuredPort) ? configuredPort : 587;
-            using var message = new MailMessage(from, destination)
-            {
-                Subject = "LaundryGo password reset code",
-                Body = body,
-                IsBodyHtml = false,
-            };
-            using var smtp = new SmtpClient(host, port)
-            {
-                EnableSsl = !bool.TryParse(configuration["Email:EnableSsl"], out var enableSsl) || enableSsl,
-                DeliveryMethod = SmtpDeliveryMethod.Network,
-                UseDefaultCredentials = false,
-            };
-            var username = configuration["Email:SmtpUsername"];
-            if (!string.IsNullOrWhiteSpace(username))
-                smtp.Credentials = new NetworkCredential(username, configuration["Email:SmtpPassword"]);
-            await smtp.SendMailAsync(message, cancellationToken);
-            return;
-        }
+        var settings = emailSettings.Value;
+        var senderEmail = settings.SenderEmail.Trim();
+        var appPassword = string.Concat(settings.AppPassword.Where(character => !char.IsWhiteSpace(character)));
+        var message = new MimeMessage();
+        message.From.Add(new MailboxAddress(
+            string.IsNullOrWhiteSpace(settings.SenderName) ? "LaundryGo" : settings.SenderName.Trim(),
+            senderEmail));
+        message.To.Add(MailboxAddress.Parse(destination.Trim()));
+        message.Subject = "LaundryGo Password Reset Verification";
 
-        var accountSid = configuration["Twilio:AccountSid"]!;
-        var authToken = configuration["Twilio:AuthToken"]!;
-        using var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            $"https://api.twilio.com/2010-04-01/Accounts/{Uri.EscapeDataString(accountSid)}/Messages.json")
+        var safeEmail = WebUtility.HtmlEncode(destination.Trim());
+        var safeCode = WebUtility.HtmlEncode(code);
+        var html = $"""
+            <div style="margin:0;padding:24px;background:#eef5f4;font-family:Arial,sans-serif;color:#17333a">
+              <div style="max-width:620px;margin:auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #d8e7e5">
+                <div style="background:#183d43;padding:24px;color:#fff">
+                  <div style="font-size:20px;font-weight:700">LaundryGo</div>
+                  <div style="margin-top:6px;color:#b9dad5">Password Reset Verification</div>
+                </div>
+                <div style="padding:28px">
+                  <div style="display:inline-block;background:#e8f7ef;color:#13784d;border:1px solid #b9dfca;border-radius:999px;padding:8px 12px;font-weight:700">
+                    Secure account verification
+                  </div>
+                  <h1 style="margin:22px 0 8px;font-size:18px;color:#183d43">Your verification code</h1>
+                  <div style="margin:0 0 8px;padding:18px;background:#edf7f5;border:1px solid #d8e7e5;border-radius:12px;text-align:center;color:#183d43;font-size:36px;font-weight:700;letter-spacing:10px">{safeCode}</div>
+                  <div style="color:#60787d;margin-bottom:24px;text-align:center">Enter this code to reset your password.</div>
+                  <table style="width:100%;border-collapse:collapse">
+                    <tr><td style="padding:12px 0;border-bottom:1px solid #edf2f1;color:#60787d">Account Email</td><td style="padding:12px 0;border-bottom:1px solid #edf2f1;text-align:right;font-weight:700">{safeEmail}</td></tr>
+                    <tr><td style="padding:12px 0;border-bottom:1px solid #edf2f1;color:#60787d">Expires In</td><td style="padding:12px 0;border-bottom:1px solid #edf2f1;text-align:right;font-weight:700">10 minutes</td></tr>
+                    <tr><td style="padding:12px 0;color:#60787d">Requested Via</td><td style="padding:12px 0;text-align:right;font-weight:700">Email</td></tr>
+                  </table>
+                  <p style="margin-top:24px;padding:12px;background:#edf7f5;border-radius:10px;color:#36575d">
+                    If you didn't request a password reset, ignore this email. Your password will remain unchanged.
+                  </p>
+                </div>
+              </div>
+            </div>
+            """;
+        var text = $"""
+            LaundryGo
+            Password Reset Verification
+
+            Your verification code: {code}
+            Account Email: {destination.Trim()}
+            Expires In: 10 minutes
+            Requested Via: Email
+
+            If you didn't request a password reset, ignore this email. Your password will remain unchanged.
+            """;
+        message.Body = new Multipart("alternative")
         {
-            Content = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["To"] = ToE164(destination),
-                ["From"] = configuration["Twilio:FromNumber"]!,
-                ["Body"] = body,
-            }),
+            new TextPart("plain") { Text = text },
+            new TextPart("html") { Text = html },
         };
-        request.Headers.Authorization = new AuthenticationHeaderValue(
-            "Basic",
-            Convert.ToBase64String(Encoding.UTF8.GetBytes($"{accountSid}:{authToken}")));
-        using var response = await httpClientFactory.CreateClient().SendAsync(request, cancellationToken);
-        response.EnsureSuccessStatusCode();
-    }
 
-    private static string ToE164(string phone)
-    {
-        var digits = new string(phone.Where(char.IsDigit).ToArray());
-        if (digits.StartsWith("09", StringComparison.Ordinal) && digits.Length == 11)
-            return $"+63{digits[1..]}";
-        if (digits.StartsWith("639", StringComparison.Ordinal) && digits.Length == 12)
-            return $"+{digits}";
-        if (digits.StartsWith("63", StringComparison.Ordinal) && digits.Length == 12)
-            return $"+{digits}";
-        throw new FormatException("The saved phone number cannot receive SMS.");
+        using var client = new SmtpClient();
+        await client.ConnectAsync(
+            string.IsNullOrWhiteSpace(settings.SmtpServer) ? "smtp.gmail.com" : settings.SmtpServer.Trim(),
+            settings.Port,
+            SecureSocketOptions.StartTls,
+            cancellationToken);
+        await client.AuthenticateAsync(senderEmail, appPassword, cancellationToken);
+        await client.SendAsync(new SendRequest(message), cancellationToken);
+        await client.DisconnectAsync(true, cancellationToken);
     }
 }

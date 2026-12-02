@@ -127,16 +127,8 @@ export default function UserManagement() {
     <AdminPage
       title="User Management"
       subtitle="Add staff, change roles and turn accounts on or off."
-      actions={
-        <button
-          type="button"
-          className="ad-btn primary"
-          onClick={() => setModal("add")}
-        >
-          <Icon name="plus" size={15} />
-          "Add staff account"
-        </button>
-      }
+      className="admin-users-page"
+      showNotifications={false}
     >
       {/* ── Stat cards ──────────────────────────── */}
       <div className="um-stats">

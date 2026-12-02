@@ -8,6 +8,7 @@ using LaundryGo.Api.Models;
 using LaundryGo.Api.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -21,7 +22,7 @@ public static partial class AuthEndpoints
     private const int ResetCodeLifetimeMinutes = 10;
     private const int ResetCodeCooldownSeconds = 60;
     private const int MaxResetAttempts = 5;
-    private const string ResetCodeMessage = "If the account and selected contact method match, a verification code will be sent.";
+    private const string ResetProofPurpose = "LaundryGo.PasswordReset.VerifiedCode.v1";
 
     private sealed record ChangeCustomerPasswordRequest(string? CurrentPassword, string? NewPassword, string? ConfirmPassword);
 
@@ -31,6 +32,9 @@ public static partial class AuthEndpoints
         auth.MapPost("/register", RegisterAsync).AllowAnonymous();
         auth.MapPost("/login", LoginAsync).AllowAnonymous();
         auth.MapPost("/password-reset/request", RequestPasswordResetAsync)
+            .AllowAnonymous()
+            .RequireRateLimiting("password-reset");
+        auth.MapPost("/password-reset/verify", VerifyPasswordResetCodeAsync)
             .AllowAnonymous()
             .RequireRateLimiting("password-reset");
         auth.MapPost("/password-reset/complete", CompletePasswordResetAsync)
@@ -100,33 +104,32 @@ public static partial class AuthEndpoints
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
-        var channel = request.Channel?.Trim().ToLowerInvariant();
-        if (channel is not ("email" or "sms"))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["channel"] = ["Choose email or SMS."] });
-
-        var pepper = configuration["PasswordReset:CodePepper"];
-        if (string.IsNullOrWhiteSpace(pepper) || Encoding.UTF8.GetByteCount(pepper) < 32 || !delivery.IsConfigured(channel))
-            return Results.Problem("Password reset delivery is not configured. Contact the administrator.", statusCode: StatusCodes.Status503ServiceUnavailable);
-
         var rawIdentifier = request.Identifier?.Trim();
         if (string.IsNullOrWhiteSpace(rawIdentifier) || rawIdentifier.Length > 254)
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["identifier"] = ["Enter the email address or phone number on the account."] });
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["identifier"] = ["Enter your registered Gmail address."] });
 
-        var identifier = NormalizeIdentifier(rawIdentifier);
-        var user = channel == "email"
-            ? await db.Users.SingleOrDefaultAsync(item => item.Email == identifier && item.IsActive, cancellationToken)
-            : await db.Users.SingleOrDefaultAsync(item => item.Phone == identifier && item.IsActive, cancellationToken);
+        var identifier = rawIdentifier.ToLowerInvariant();
+        if (!IsValidGmailAddress(identifier))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["identifier"] = ["Enter a valid Gmail address ending in @gmail.com."] });
+
+        var user = await db.Users.SingleOrDefaultAsync(item => item.Email == identifier, cancellationToken);
         if (user is null)
-            return Results.Ok(new { message = ResetCodeMessage });
+            return Results.NotFound(new { error = "No registered LaundryGo account exists for this Gmail address." });
+        if (!user.IsActive)
+            return Results.Conflict(new { error = "This registered account is inactive. Contact LaundryGo support for help." });
 
-        var destination = channel == "email" ? user.Email : user.Phone;
+        var destination = user.Email;
         if (string.IsNullOrWhiteSpace(destination))
-            return Results.Ok(new { message = ResetCodeMessage });
+            return Results.NotFound(new { error = "No registered LaundryGo account exists for this Gmail address." });
+
+        var pepper = configuration["PasswordReset:CodePepper"];
+        if (string.IsNullOrWhiteSpace(pepper) || Encoding.UTF8.GetByteCount(pepper) < 32 || !delivery.IsConfigured())
+            return Results.Problem("Password reset delivery is not configured. Contact the administrator.", statusCode: StatusCodes.Status503ServiceUnavailable);
 
         var now = DateTimeOffset.UtcNow;
         var reset = await db.PasswordResetTokens.SingleOrDefaultAsync(item => item.UserId == user.UserId, cancellationToken);
         if (reset is not null && now - reset.LastSentAt < TimeSpan.FromSeconds(ResetCodeCooldownSeconds))
-            return Results.Ok(new { message = ResetCodeMessage });
+            return Results.Conflict(new { error = "A verification code was sent recently. Check your Gmail inbox or wait 60 seconds before requesting another." });
 
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
         var salt = RandomNumberGenerator.GetBytes(16);
@@ -135,7 +138,7 @@ public static partial class AuthEndpoints
             reset = new PasswordResetToken
             {
                 UserId = user.UserId,
-                Channel = channel,
+                Channel = "email",
                 CodeSalt = salt,
                 CodeHash = HashResetCode(user.UserId, code, salt, pepper),
                 ExpiresAt = now.AddMinutes(ResetCodeLifetimeMinutes),
@@ -146,7 +149,7 @@ public static partial class AuthEndpoints
         }
         else
         {
-            reset.Channel = channel;
+            reset.Channel = "email";
             reset.CodeSalt = salt;
             reset.CodeHash = HashResetCode(user.UserId, code, salt, pepper);
             reset.ExpiresAt = now.AddMinutes(ResetCodeLifetimeMinutes);
@@ -166,11 +169,11 @@ public static partial class AuthEndpoints
 
         try
         {
-            await delivery.SendAsync(channel, destination, code, cancellationToken);
+            await delivery.SendAsync(destination, code, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            loggerFactory.CreateLogger("PasswordReset").LogError(exception, "Password reset code delivery failed for channel {Channel}.", channel);
+            loggerFactory.CreateLogger("PasswordReset").LogError(exception, "Password reset email delivery failed.");
             try
             {
                 db.PasswordResetTokens.Remove(reset);
@@ -180,43 +183,39 @@ public static partial class AuthEndpoints
             {
                 loggerFactory.CreateLogger("PasswordReset").LogError(cleanupException, "Could not remove an undelivered password reset code.");
             }
-            return Results.Problem("We couldn't send the verification code. Check the delivery provider settings and try again.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            return Results.Problem("We couldn't send the verification email. Check the SMTP settings and try again.", statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
-        return Results.Ok(new { message = ResetCodeMessage });
+        return Results.Ok(new { sent = true, message = "A verification code was sent to your Gmail address." });
     }
 
-    private static async Task<IResult> CompletePasswordResetAsync(
-        CompletePasswordResetRequest request,
+    private static async Task<IResult> VerifyPasswordResetCodeAsync(
+        VerifyPasswordResetCodeRequest request,
         IConfiguration configuration,
+        IDataProtectionProvider dataProtectionProvider,
         LaundryGoDbContext db,
-        IPasswordHasher<User> passwordHasher,
         CancellationToken cancellationToken)
     {
-        var channel = request.Channel?.Trim().ToLowerInvariant();
-        if (channel is not ("email" or "sms"))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["channel"] = ["Choose email or SMS."] });
         if (request.Code is not { Length: 6 } code || !code.All(char.IsDigit))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["code"] = ["Enter the 6-digit verification code."] });
-        if (!PasswordMeetsRequirements(request.NewPassword))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["newPassword"] = ["Use 8–128 characters with an uppercase letter, lowercase letter, and number."] });
         if (string.IsNullOrWhiteSpace(request.Identifier) || request.Identifier.Trim().Length > 254)
+            return InvalidResetCode();
+
+        var identifier = request.Identifier.Trim().ToLowerInvariant();
+        if (!IsValidGmailAddress(identifier))
             return InvalidResetCode();
 
         var pepper = configuration["PasswordReset:CodePepper"];
         if (string.IsNullOrWhiteSpace(pepper) || Encoding.UTF8.GetByteCount(pepper) < 32)
             return Results.Problem("Password reset is not configured. Contact the administrator.", statusCode: StatusCodes.Status503ServiceUnavailable);
 
-        var identifier = NormalizeIdentifier(request.Identifier);
-        var user = channel == "email"
-            ? await db.Users.Include(item => item.Role).SingleOrDefaultAsync(item => item.Email == identifier && item.IsActive, cancellationToken)
-            : await db.Users.Include(item => item.Role).SingleOrDefaultAsync(item => item.Phone == identifier && item.IsActive, cancellationToken);
+        var user = await db.Users.SingleOrDefaultAsync(item => item.Email == identifier && item.IsActive, cancellationToken);
         if (user is null)
             return InvalidResetCode();
 
         var reset = await db.PasswordResetTokens.SingleOrDefaultAsync(item => item.UserId == user.UserId, cancellationToken);
         var now = DateTimeOffset.UtcNow;
-        if (reset is null || reset.Channel != channel || reset.ExpiresAt <= now || reset.Attempts >= MaxResetAttempts)
+        if (reset is null || reset.Channel != "email" || reset.ExpiresAt <= now || reset.Attempts >= MaxResetAttempts)
             return InvalidResetCode();
 
         var expectedHash = HashResetCode(user.UserId, code, reset.CodeSalt, pepper);
@@ -235,6 +234,76 @@ public static partial class AuthEndpoints
             }
             return InvalidResetCode();
         }
+
+        var lifetime = reset.ExpiresAt - now;
+        if (lifetime <= TimeSpan.Zero)
+            return InvalidResetCode();
+
+        var payload = $"{user.UserId.ToString(System.Globalization.CultureInfo.InvariantCulture)}:{reset.CodeHash}:{reset.ExpiresAt.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+        var protector = dataProtectionProvider
+            .CreateProtector(ResetProofPurpose)
+            .ToTimeLimitedDataProtector();
+        var verificationToken = protector.Protect(payload, lifetime);
+        return Results.Ok(new { verified = true, verificationToken });
+    }
+
+    private static async Task<IResult> CompletePasswordResetAsync(
+        CompletePasswordResetRequest request,
+        IConfiguration configuration,
+        IDataProtectionProvider dataProtectionProvider,
+        LaundryGoDbContext db,
+        IPasswordHasher<User> passwordHasher,
+        CancellationToken cancellationToken)
+    {
+        if (!PasswordMeetsRequirements(request.NewPassword))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["newPassword"] = ["Use 8–128 characters with an uppercase letter, lowercase letter, and number."] });
+        if (string.IsNullOrWhiteSpace(request.Identifier) || request.Identifier.Trim().Length > 254)
+            return InvalidResetCode();
+        if (request.VerificationToken is not { Length: > 0 and <= 4096 } verificationToken)
+            return InvalidResetCode();
+
+        var identifier = request.Identifier.Trim().ToLowerInvariant();
+        if (!IsValidGmailAddress(identifier))
+            return InvalidResetCode();
+
+        var pepper = configuration["PasswordReset:CodePepper"];
+        if (string.IsNullOrWhiteSpace(pepper) || Encoding.UTF8.GetByteCount(pepper) < 32)
+            return Results.Problem("Password reset is not configured. Contact the administrator.", statusCode: StatusCodes.Status503ServiceUnavailable);
+
+        var user = await db.Users.SingleOrDefaultAsync(item => item.Email == identifier && item.IsActive, cancellationToken);
+        if (user is null)
+            return InvalidResetCode();
+
+        var reset = await db.PasswordResetTokens.SingleOrDefaultAsync(item => item.UserId == user.UserId, cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        if (reset is null || reset.Channel != "email" || reset.ExpiresAt <= now || reset.Attempts >= MaxResetAttempts)
+            return InvalidResetCode();
+
+        string proofPayload;
+        DateTimeOffset proofExpiresAt;
+        try
+        {
+            var protector = dataProtectionProvider
+                .CreateProtector(ResetProofPurpose)
+                .ToTimeLimitedDataProtector();
+            proofPayload = protector.Unprotect(verificationToken, out proofExpiresAt);
+        }
+        catch (CryptographicException)
+        {
+            return InvalidResetCode();
+        }
+
+        var proofParts = proofPayload.Split(':');
+        if (proofParts.Length != 3
+            || !long.TryParse(proofParts[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var proofUserId)
+            || !long.TryParse(proofParts[2], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var proofExpiry)
+            || proofUserId != user.UserId
+            || proofExpiry != reset.ExpiresAt.ToUnixTimeSeconds()
+            || proofExpiresAt <= now
+            || !CryptographicOperations.FixedTimeEquals(
+                Encoding.ASCII.GetBytes(proofParts[1]),
+                Encoding.ASCII.GetBytes(reset.CodeHash)))
+            return InvalidResetCode();
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         user.PasswordHash = passwordHasher.HashPassword(user, request.NewPassword!);
@@ -265,6 +334,11 @@ public static partial class AuthEndpoints
 
     private static IResult InvalidResetCode() =>
         Results.BadRequest(new { error = "The code is invalid or expired. Request a new code and try again." });
+
+    private static bool IsValidGmailAddress(string email) =>
+        email.EndsWith("@gmail.com", StringComparison.Ordinal)
+        && System.Net.Mail.MailAddress.TryCreate(email, out var parsed)
+        && string.Equals(parsed.Address, email, StringComparison.Ordinal);
 
     private static string HashResetCode(long userId, string code, byte[] salt, string pepper)
     {
@@ -299,14 +373,10 @@ public static partial class AuthEndpoints
         if (duplicate)
             return Results.Conflict(new { error = "An account already uses that email or phone number." });
 
-        var customerRole = await db.Roles.SingleOrDefaultAsync(role => role.Code == "customer", cancellationToken);
-        if (customerRole is null)
-            return Results.Problem("Customer role is not configured.", statusCode: StatusCodes.Status500InternalServerError);
-
         var now = DateTimeOffset.UtcNow;
         var user = new User
         {
-            RoleId = customerRole.RoleId,
+            RoleId = RoleIds.Customer,
             Email = email,
             Phone = phone,
             FullName = name,
@@ -339,7 +409,7 @@ public static partial class AuthEndpoints
             return Results.Conflict(new { error = "An account already uses that email or phone number." });
         }
 
-        return Results.Json(ToResponse(user, customerRole.Code), statusCode: StatusCodes.Status201Created);
+        return Results.Json(ToResponse(user, RoleIds.ToCode(user.RoleId)), statusCode: StatusCodes.Status201Created);
     }
 
     private static async Task<IResult> LoginAsync(
@@ -358,7 +428,7 @@ public static partial class AuthEndpoints
         }
 
         var identifier = NormalizeIdentifier(request.Identifier);
-        var user = await db.Users.Include(account => account.Role).SingleOrDefaultAsync(account =>
+        var user = await db.Users.SingleOrDefaultAsync(account =>
             account.Email == identifier || account.Phone == identifier, cancellationToken);
 
         if (user is null)
@@ -375,8 +445,7 @@ public static partial class AuthEndpoints
             return InvalidCredentials();
         }
 
-        // Existing accounts were created with bcrypt. Upgrade a verified legacy hash
-        // to the current ASP.NET Identity format during this successful login.
+        // A verified legacy PBKDF2 hash is upgraded to BCrypt during this login.
         if (passwordResult == PasswordVerificationResult.SuccessRehashNeeded)
         {
             user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
@@ -387,7 +456,7 @@ public static partial class AuthEndpoints
         {
             new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
             new(ClaimTypes.Name, user.FullName),
-            new(ClaimTypes.Role, user.Role.Code),
+            new(ClaimTypes.Role, RoleIds.ToCode(user.RoleId)),
             new("security_stamp", user.SecurityStamp.ToString("D")),
         };
         if (user.Email is not null) claims.Add(new Claim(ClaimTypes.Email, user.Email));
@@ -417,7 +486,7 @@ public static partial class AuthEndpoints
             new ClaimsPrincipal(identity),
             properties);
 
-        return Results.Ok(ToResponse(user, user.Role.Code));
+        return Results.Ok(ToResponse(user, RoleIds.ToCode(user.RoleId)));
     }
 
     private static async Task<IResult> GetCurrentUser(
@@ -429,9 +498,9 @@ public static partial class AuthEndpoints
         if (!long.TryParse(id, out var userId))
             return Results.Unauthorized();
 
-        var user = await db.Users.AsNoTracking().Include(item => item.Role)
+        var user = await db.Users.AsNoTracking()
             .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive, cancellationToken);
-        return user is null ? Results.Unauthorized() : Results.Ok(ToResponse(user, user.Role.Code));
+        return user is null ? Results.Unauthorized() : Results.Ok(ToResponse(user, RoleIds.ToCode(user.RoleId)));
     }
 
     private static async Task<IResult> GetCustomerProfile(
@@ -441,9 +510,9 @@ public static partial class AuthEndpoints
     {
         if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Results.Unauthorized();
-        var user = await db.Users.AsNoTracking().Include(item => item.Role)
-            .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive && item.Role.Code == "customer", cancellationToken);
-        return user is null ? Results.NotFound(new { error = "Customer account not found." }) : Results.Ok(ToResponse(user, user.Role.Code));
+        var user = await db.Users.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive && item.RoleId == RoleIds.Customer, cancellationToken);
+        return user is null ? Results.NotFound(new { error = "Customer account not found." }) : Results.Ok(ToResponse(user, RoleIds.ToCode(user.RoleId)));
     }
 
     private static async Task<IResult> UpdateCustomerProfileAsync(
@@ -454,8 +523,8 @@ public static partial class AuthEndpoints
     {
         if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Results.Unauthorized();
-        var user = await db.Users.Include(item => item.Role)
-            .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive && item.Role.Code == "customer", cancellationToken);
+        var user = await db.Users
+            .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive && item.RoleId == RoleIds.Customer, cancellationToken);
         if (user is null) return Results.NotFound(new { error = "Customer account not found." });
 
         var name = request.Name?.Trim();
@@ -488,7 +557,7 @@ public static partial class AuthEndpoints
             CreatedAt = user.UpdatedAt,
         });
         await db.SaveChangesAsync(cancellationToken);
-        return Results.Ok(ToResponse(user, user.Role.Code));
+        return Results.Ok(ToResponse(user, RoleIds.ToCode(user.RoleId)));
     }
 
     private static async Task<IResult> UpdateOwnProfileAsync(
@@ -499,9 +568,9 @@ public static partial class AuthEndpoints
     {
         if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Results.Unauthorized();
-        var user = await db.Users.Include(item => item.Role)
+        var user = await db.Users
             .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive
-                && (item.Role.Code == "owner" || item.Role.Code == "staff"), cancellationToken);
+                && (item.RoleId == RoleIds.Owner || item.RoleId == RoleIds.Staff), cancellationToken);
         if (user is null) return Results.NotFound(new { error = "Account not found." });
 
         var name = request.Name?.Trim();
@@ -530,7 +599,7 @@ public static partial class AuthEndpoints
             CreatedAt = user.UpdatedAt,
         });
         await db.SaveChangesAsync(cancellationToken);
-        return Results.Ok(ToResponse(user, user.Role.Code));
+        return Results.Ok(ToResponse(user, RoleIds.ToCode(user.RoleId)));
     }
 
     private static async Task<IResult> LogoutAsync(
@@ -564,20 +633,6 @@ public static partial class AuthEndpoints
         IPasswordHasher<User> passwordHasher,
         string password)
     {
-        if (user.PasswordHash.StartsWith("$2", StringComparison.Ordinal))
-        {
-            try
-            {
-                return BCrypt.Net.BCrypt.Verify(password, user.PasswordHash)
-                    ? PasswordVerificationResult.SuccessRehashNeeded
-                    : PasswordVerificationResult.Failed;
-            }
-            catch (BCrypt.Net.SaltParseException)
-            {
-                return PasswordVerificationResult.Failed;
-            }
-        }
-
         try
         {
             return passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
@@ -589,7 +644,7 @@ public static partial class AuthEndpoints
     }
 
     private static AuthUserResponse ToResponse(User user, string role) =>
-        new(user.UserId, user.FullName, user.Email, user.Phone, role, user.Address, user.CreatedAt);
+        new(user.UserId, user.FullName, user.Email, user.Phone, role, user.Address, user.CreatedAt, user.RoleId);
 
     private static Dictionary<string, string[]> ValidateRegistration(RegisterRequest request)
     {

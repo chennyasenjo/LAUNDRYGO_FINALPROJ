@@ -19,15 +19,17 @@ public sealed record AuthUserResponse(
     string? Phone,
     string Role,
     string? Address = null,
-    DateTimeOffset? CreatedAt = null);
+    DateTimeOffset? CreatedAt = null,
+    int RoleId = 0);
 
 public sealed record UpdateCustomerProfileRequest(string? Name, string? Phone, string? Address);
 public sealed record UpdateOwnProfileRequest(string? Name, string? Phone);
 
-public sealed record PasswordResetRequest(string? Identifier, string? Channel);
+public sealed record PasswordResetRequest(string? Identifier);
+
+public sealed record VerifyPasswordResetCodeRequest(string? Identifier, string? Code);
 
 public sealed record CompletePasswordResetRequest(
     string? Identifier,
-    string? Channel,
-    string? Code,
+    string? VerificationToken,
     string? NewPassword);

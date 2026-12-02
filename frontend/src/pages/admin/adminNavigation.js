@@ -3,7 +3,7 @@ export const ADMIN_NAV_GROUPS = [
     label: "Overview",
     items: [
       { to: "/admin/dashboard", label: "Dashboard", icon: "dashboard" },
-      { to: "/admin/notifications", label: "Notifications", icon: "bell", badge: true },
+      { to: "/admin/notifications", label: "Notifications", icon: "bell" },
     ],
   },
   {

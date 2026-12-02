@@ -39,7 +39,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddDbContext<LaundryGoDbContext>(options =>
     options.UseSqlServer(connectionString));
-builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<IPasswordHasher<User>, BcryptCompatiblePasswordHasher>();
 builder.Services.AddHttpClient();
 builder.Services.AddHttpClient("customer-assistant", client =>
 {
@@ -49,7 +49,9 @@ builder.Services.AddHttpClient("customer-alerts", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
 });
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
 builder.Services.AddScoped<IPasswordResetDelivery, PasswordResetDelivery>();
+builder.Services.AddScoped<IEmailReceiptService, GmailReceiptService>();
 builder.Services.AddScoped<ICustomerAlertService, CustomerAlertService>();
 builder.Services.AddRateLimiter(options =>
 {

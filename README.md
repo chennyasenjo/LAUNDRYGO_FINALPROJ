@@ -30,15 +30,13 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
    ```powershell
    cd backend/LaundryGo.Api
    dotnet user-secrets set "PasswordReset:CodePepper" "<random secret with at least 32 bytes>"
-   dotnet user-secrets set "Email:SmtpHost" "<smtp-host>"
-   dotnet user-secrets set "Email:SmtpPort" "587"
-   dotnet user-secrets set "Email:FromAddress" "<verified-sender-address>"
-   dotnet user-secrets set "Email:SmtpUsername" "<smtp-username>"
-   dotnet user-secrets set "Email:SmtpPassword" "<smtp-password-or-app-password>"
-   dotnet user-secrets set "Email:EnableSsl" "true"
+   dotnet user-secrets set "EmailSettings:SmtpServer" "smtp.gmail.com"
+   dotnet user-secrets set "EmailSettings:Port" "587"
+   dotnet user-secrets set "EmailSettings:SenderEmail" "<your verified Gmail address>"
+   dotnet user-secrets set "EmailSettings:AppPassword" "<your 16-character Google App Password>"
    ```
 
-   SMS can be configured with `Twilio:AccountSid`, `Twilio:AuthToken`, and `Twilio:FromNumber`. After configuring a provider and pepper, start the API and request a reset for a test account you control, confirm the message arrives, and complete the reset. The route returns a generic response for unknown accounts, enforces expiry/cooldown/attempt limits and API rate limiting, and returns 503 when delivery is not configured. Provider credentials are not currently present in this checkout's user-secrets store, so real delivery still needs setup and a test.
+   After configuring SMTP and the code pepper, start the API and request a reset for a registered Gmail account you control. Verify the emailed code first, then set the new password in the modal. The route enforces Gmail validation, expiry, resend cooldown, attempt limits, and API rate limiting; it returns 503 when delivery is not configured. Confirm real delivery and completion before a production/demo claim.
 
 4. To enable the customer assistant, create a Gemini API key in [Google AI Studio](https://aistudio.google.com/app/apikey), then configure it and a model available to your project as .NET user secrets:
 
@@ -89,7 +87,7 @@ The role guard is enforced in both the frontend routes and API endpoints. Owner 
 
 ## Current integration boundaries
 
-The customer ordering, staff order-processing, notifications, account authentication, owner account provisioning, pickup-token redemption, password reset, reports, Services & Prices editor, and Audit Log view use the API. Service photos remain cached in the current browser because the service API does not store image files; service names, descriptions, prices, turnaround times, and active state are persisted in SQL Server. Owner dashboards and shop settings still use local demonstration data. Password reset requires configured SMTP/Twilio credentials and a code pepper; these are not present in this checkout's user-secrets store. Public deployment URLs, instructor approval of the LaundryGo topic, and usability-study evidence must be supplied by the team; this repository does not claim those have been completed.
+The customer ordering, staff order-processing, notifications, account authentication, owner account provisioning, pickup-token redemption, password reset, reports, Services & Prices editor, and Audit Log view use the API. Service photos remain cached in the current browser because the service API does not store image files; service names, descriptions, prices, turnaround times, and active state are persisted in SQL Server. Owner dashboards and shop settings still use local demonstration data. Password reset uses email-only SMTP and requires credentials plus a code pepper configured through user-secrets or the deployment secret store. Public deployment URLs, instructor approval of the LaundryGo topic, and usability-study evidence must be supplied by the team; this repository does not claim those have been completed.
 
 ## Security notes
 

@@ -4,7 +4,6 @@ This document reflects the active EF Core model in `backend/LaundryGo.Api/Data/L
 
 ```mermaid
 erDiagram
-    Roles ||--o{ Users : assigns
     Users ||--o{ Orders : places
     Users ||--o{ Orders : records
     Services ||--o{ Orders : selected_for
@@ -25,19 +24,15 @@ erDiagram
     Users ||--o{ PickupTokens : issues
     Users ||--o| PasswordResetTokens : reset_code
 
-    Roles {
-        int RoleId PK
-        string Code UK
-        string Name
-    }
     Users {
         long UserId PK
-        int RoleId FK
+        int RoleId "1 customer, 2 staff, 3 owner"
         string Email UK
         string Phone UK
         string PasswordHash
         string FullName
         string Address
+        guid SecurityStamp
         bool IsActive
         datetime CreatedAt
         datetime UpdatedAt
@@ -77,7 +72,16 @@ erDiagram
         decimal PricePerKgSnapshot
         string CustomerNameSnapshot
         string CustomerPhoneSnapshot
+        string ServiceNameSnapshot
+        int BagsCount
+        string PreferredPaymentMethod
+        datetime RequestedAt
+        datetime EstimatedReadyAt
+        datetime ReleasedAt
+        string Notes
         datetime CreatedAt
+        datetime UpdatedAt
+        binary RowVersion
     }
     OrderAddOns {
         long OrderId PK
@@ -102,7 +106,10 @@ erDiagram
         string Method
         string Status
         string Reference
+        string SenderPhone
+        string SubmissionNote
         datetime ConfirmedAt
+        datetime CreatedAt
     }
     Notifications {
         long NotificationId PK
@@ -144,14 +151,17 @@ erDiagram
         int Attempts
         binary RowVersion
     }
+    ShopSettings {
+        short ShopSettingsId PK
+        string SettingsJson
+    }
 ```
 
 ## Tables
 
 | Table | Purpose and notable constraints |
 |---|---|
-| `Roles` | Seeded role catalog: customer, staff, owner. `Code` is unique. |
-| `Users` | Customer and shop accounts. Email and phone have filtered unique indexes; at least one must be present. Passwords are stored as hashes. |
+| `Users` | Customer and shop accounts. `RoleId` stores 1 (customer), 2 (staff), or 3 (owner), constrained by `CK_Users_RoleId`. Email and phone have filtered unique indexes; at least one must be present. New and successfully upgraded passwords use BCrypt hashes. |
 | `Services` | Service catalog with non-negative per-kilogram price and positive turnaround time. |
 | `AddOns` | Optional catalog items priced per load. |
 | `OrderStatuses` | Seeded lifecycle statuses. Code and display order are unique/orderable. |
@@ -163,5 +173,14 @@ erDiagram
 | `AuditLogs` | Actor/action/entity and before/after JSON for operational traceability. |
 | `PickupTokens` | Hashed token lookup plus protected token material, expiry/use/revocation timestamps. Unique filtered index allows one active token per order. |
 | `PasswordResetTokens` | At most one reset code per user. Stores a random salt and HMAC hash, delivery channel, expiry, last-send time, capped attempts, and row version; cascades when the account is deleted. |
+| `ShopSettings` | Shop and staff-permission configuration stored as a JSON document. It is a standalone configuration row with no relationship to other entities. |
 
-The schema contains more than the six related tables required by the brief and uses explicit PK/FK relationships, unique indexes, check constraints, and price/name snapshots. The team still needs to provide a reviewed normalization/3NF explanation and a tested backup-and-restore record.
+## Normalization rationale
+
+The schema stores the three fixed account roles as constrained numeric IDs on `Users`; this avoids maintaining a separate lookup table for a closed, fixed role set. Account data, service and add-on catalog data, lifecycle labels, payment, history, notification, pickup-token, and audit events remain in their own tables. `OrderAddOns` resolves the many-to-many relationship between orders and add-ons with a composite key.
+
+`Orders` intentionally stores customer-name/phone and service-name/price snapshots. These are the values agreed at booking time and must remain stable if a customer edits their profile or an owner changes a catalog price later. They are historical transaction facts, not copies used to represent the current customer or service. Explain this snapshot exception in the project defense.
+
+The active EF Core model contains **13 tables**. Twelve are related through primary and foreign keys; `ShopSettings` is a standalone configuration document. The SQL deployment script seeds service, add-on, and status catalogs. `backend/LaundryGo.Api/Migrations/SampleLaundryGoData.sql` adds disabled synthetic customers and linked demo orders for a disposable local/demo database. **Do not run the sample-data script against production.**
+
+`backend/LaundryGo.Api/Migrations/DeployLaundryGoSchema.sql` is the SQL Server deployment script. Apply it to a disposable database first, then verify the resulting schema against this ERD. The least-privilege grant script and backup/restore drill instructions are also in the repository; the backup/restore drill still needs to be executed and recorded on the target SQL Server.

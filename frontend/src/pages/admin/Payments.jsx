@@ -43,7 +43,7 @@ const TABS = [
 
 function avatarColor(name) {
   const colors = [
-    { bg: "#CFF0F7", fg: "#0E4F6B" },
+    { bg: "#E6F5F4", fg: "#0F766E" },
     { bg: "#E2E8F0", fg: "#334155" },
     { bg: "#D1FAE5", fg: "#065F46" },
     { bg: "#FEF0D0", fg: "#92400E" },
@@ -173,7 +173,8 @@ export default function Payments() {
         .filter((o) => o.status !== PENDING && o.status !== REJECTED)
         .map((o) => ({
           ...o,
-          isEstimate: !o.weight || o.weight === 0,
+          amount: o.payment.state === "paid" ? o.payment.amount : o.total,
+          isEstimate: o.payment.state !== "paid" && (!o.weight || o.weight === 0),
         })),
     [orders]
   );
@@ -302,6 +303,7 @@ export default function Payments() {
     <AdminPage
       title="Payments"
       subtitle="Review payments, confirm paid orders, and fix mistakes"
+      showNotifications={false}
       actions={
         <div className="pay-header-actions">
           <button type="button" className="pay-date-btn">
@@ -365,7 +367,7 @@ export default function Payments() {
         >
           <div
             className="pay-summary-icon"
-            style={{ background: "#CFF0F7", color: "#0E7490" }}
+            style={{ background: "#E6F5F4", color: "#0F766E" }}
           >
             <AnimatedIcon name="trending-up" size={20} />
           </div>
@@ -384,7 +386,7 @@ export default function Payments() {
         <div className="pay-summary-card">
           <div
             className="pay-summary-icon"
-            style={{ background: "#CFF0F7", color: "#0E7490" }}
+            style={{ background: "#E6F5F4", color: "#0F766E" }}
           >
             <AnimatedIcon name="wallet" size={20} />
           </div>
@@ -550,7 +552,7 @@ export default function Payments() {
                               }`}
                             >
                               {order.isEstimate ? "~" : ""}
-                              {peso(order.total)}
+                              {peso(order.amount)}
                             </span>
                             {order.isEstimate && (
                               <span className="pay-estimate-note">

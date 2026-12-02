@@ -7,6 +7,7 @@ import {
   loginCustomer,
   logoutCustomer,
   requestPasswordReset,
+  verifyPasswordResetCode,
 } from "../services/authService.js";
 import { loginAdmin } from "../services/adminService.js";
 import LaundryMark from "../components/shared/LaundryMark.jsx";
@@ -16,6 +17,7 @@ import LaundryMark from "../components/shared/LaundryMark.jsx";
    ========================================================= */
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const GMAIL_RE = /^[^\s@]+@gmail\.com$/i;
 const PHONE_RE = /^09\d{9}$/;
 
 function normalizeIdentifier(raw) {
@@ -67,12 +69,12 @@ export default function LoginPage({ onLogin }) {
   const [forgotStep, setForgotStep] = useState(null);
   const [resetForm, setResetForm] = useState({
     identifier: "",
-    channel: "email",
     code: "",
     password: "",
     confirm: "",
   });
   const [resetErrors, setResetErrors] = useState({});
+  const [verifiedResetToken, setVerifiedResetToken] = useState(null);
 
   const isStaff = role === "staff";
   const isOwner = role === "owner";
@@ -171,13 +173,13 @@ export default function LoginPage({ onLogin }) {
   function startPasswordReset() {
     setResetForm({
       identifier: form.identifier,
-      channel: "email",
       code: "",
       password: "",
       confirm: "",
     });
 
     setResetErrors({});
+    setVerifiedResetToken(null);
     setForgotStep("request");
     setNotice(null);
   }
@@ -194,12 +196,8 @@ export default function LoginPage({ onLogin }) {
     const id = normalizeIdentifier(resetForm.identifier);
     const errs = {};
 
-    if (!EMAIL_RE.test(id) && !PHONE_RE.test(id))
-      errs.identifier = "Enter a valid email or Philippine mobile number.";
-    else if (resetForm.channel === "email" && !EMAIL_RE.test(id))
-      errs.identifier = "Enter the email on your account.";
-    else if (resetForm.channel === "sms" && !PHONE_RE.test(id))
-      errs.identifier = "Enter the mobile number on your account.";
+    if (!EMAIL_RE.test(id) || !GMAIL_RE.test(id))
+      errs.identifier = "Enter a valid Gmail address ending in @gmail.com.";
 
     if (Object.keys(errs).length) {
       setResetErrors(errs);
@@ -209,11 +207,85 @@ export default function LoginPage({ onLogin }) {
     setLoading(true);
 
     try {
-      const result = await requestPasswordReset(id, resetForm.channel);
+      const result = await requestPasswordReset(id);
+      if (result?.sent !== true) {
+        setNotice({
+          type: "error",
+          text: result?.message || "The verification code was not confirmed as sent. Please try again.",
+        });
+        return;
+      }
+
+      setVerifiedResetToken(null);
       setForgotStep("verify");
       setNotice({ type: "success", text: result.message });
     } catch (err) {
+      if (err.fieldErrors?.identifier?.length) {
+        setResetErrors({ identifier: err.fieldErrors.identifier.join(" ") });
+      } else if (err.status === 404) {
+        setResetErrors({ identifier: err.message });
+      }
       setNotice({ type: "error", text: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function resendResetCode() {
+    setLoading(true);
+    setNotice(null);
+
+    try {
+      const result = await requestPasswordReset(
+        normalizeIdentifier(resetForm.identifier)
+      );
+      if (result?.sent !== true) {
+        setNotice({
+          type: "error",
+          text: result?.message || "The verification code was not confirmed as sent. Please try again.",
+        });
+        return;
+      }
+
+      setResetForm((current) => ({ ...current, code: "" }));
+      setVerifiedResetToken(null);
+      setResetErrors({});
+      setNotice({ type: "success", text: result.message });
+    } catch (err) {
+      setNotice({ type: "error", text: err.message || "Unable to resend the code." });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function verifyResetCode(e) {
+    e.preventDefault();
+
+    if (!/^\d{6}$/.test(resetForm.code)) {
+      setResetErrors({ code: "Enter the 6-digit verification code." });
+      return;
+    }
+
+    setLoading(true);
+    setNotice(null);
+
+    try {
+      const result = await verifyPasswordResetCode(
+        normalizeIdentifier(resetForm.identifier),
+        resetForm.code
+      );
+      if (!result?.verificationToken) {
+        setResetErrors({ code: "The code is invalid or expired. Request a new code and try again." });
+        return;
+      }
+
+      setVerifiedResetToken(result.verificationToken);
+      setResetErrors({});
+      setForgotStep("password");
+    } catch (err) {
+      setResetErrors({
+        code: err.message || "The code is invalid or expired. Request a new code and try again.",
+      });
     } finally {
       setLoading(false);
     }
@@ -223,9 +295,6 @@ export default function LoginPage({ onLogin }) {
     e.preventDefault();
 
     const errs = {};
-
-    if (!/^\d{6}$/.test(resetForm.code))
-      errs.code = "Enter the 6-digit code.";
 
     if (
       resetForm.password.length < 8 ||
@@ -250,11 +319,11 @@ export default function LoginPage({ onLogin }) {
     try {
       const result = await completePasswordReset(
         normalizeIdentifier(resetForm.identifier),
-        resetForm.channel,
-        resetForm.code,
+        verifiedResetToken,
         resetForm.password
       );
 
+      setVerifiedResetToken(null);
       setForgotStep(null);
 
       setForm((f) => ({
@@ -265,7 +334,16 @@ export default function LoginPage({ onLogin }) {
 
       setNotice({ type: "success", text: result.message });
     } catch (err) {
-      setNotice({ type: "error", text: err.message });
+      if (err.status === 400 && /invalid or expired/i.test(err.message)) {
+        setVerifiedResetToken(null);
+        setForgotStep("verify");
+        setResetErrors({ code: err.message });
+        setNotice(null);
+      } else if (err.fieldErrors?.newPassword?.length) {
+        setResetErrors({ password: err.fieldErrors.newPassword.join(" ") });
+      } else {
+        setNotice({ type: "error", text: err.message });
+      }
     } finally {
       setLoading(false);
     }
@@ -285,11 +363,11 @@ export default function LoginPage({ onLogin }) {
 
   const subtitleText =
     forgotStep === "request"
-      ? "Choose where to receive your verification code."
+      ? "Enter your registered email address to receive a verification code."
       : forgotStep === "verify"
-      ? `Enter the code sent by ${
-          resetForm.channel === "email" ? "email" : "SMS"
-        } and set a new password.`
+      ? "Enter the verification code sent to your email."
+      : forgotStep === "password"
+      ? "Your code is verified. Set a new password to finish."
       : isStaff
       ? "Sign in with your staff credentials."
       : isOwner
@@ -389,9 +467,9 @@ export default function LoginPage({ onLogin }) {
 
               <p className="lg-subtitle">{subtitleText}</p>
 
-              {forgotStep ? (
+              {forgotStep === "request" || forgotStep === "verify" ? (
                 <form
-                  onSubmit={forgotStep === "request" ? sendResetCode : doReset}
+                  onSubmit={forgotStep === "request" ? sendResetCode : verifyResetCode}
                   noValidate
                 >
                   <div className="lg-card">
@@ -402,49 +480,26 @@ export default function LoginPage({ onLogin }) {
                     )}
 
                     {forgotStep === "request" ? (
-                      <>
-                        <Field
-                          id="reset-id"
-                          icon={<MailIcon />}
-                          error={resetErrors.identifier}
-                          type="text"
-                          placeholder="Email or phone number"
-                          autoComplete="username"
-                          value={resetForm.identifier}
-                          onChange={setReset("identifier")}
-                        />
-
-                        <fieldset className="reset-channel">
-                          <legend>Send code by</legend>
-
-                          <label className="reset-option">
-                            <input
-                              type="radio"
-                              name="rc"
-                              value="email"
-                              checked={resetForm.channel === "email"}
-                              onChange={setReset("channel")}
-                            />
-                            Email
-                          </label>
-
-                          <label className="reset-option">
-                            <input
-                              type="radio"
-                              name="rc"
-                              value="sms"
-                              checked={resetForm.channel === "sms"}
-                              onChange={setReset("channel")}
-                            />
-                            SMS
-                          </label>
-                        </fieldset>
-                      </>
+                      <Field
+                        id="reset-id"
+                        icon={<MailIcon />}
+                        label="Account email"
+                        error={resetErrors.identifier}
+                        type="email"
+                        placeholder="Email address"
+                        autoComplete="email"
+                        value={resetForm.identifier}
+                        onChange={setReset("identifier")}
+                      />
                     ) : (
                       <>
+                        <p className="reset-code-copy">
+                          Enter the verification code sent to your email.
+                        </p>
                         <Field
                           id="reset-code"
                           icon={<LockIcon />}
+                          label="Verification code"
                           error={resetErrors.code}
                           type="text"
                           inputMode="numeric"
@@ -454,40 +509,41 @@ export default function LoginPage({ onLogin }) {
                           value={resetForm.code}
                           onChange={setReset("code")}
                         />
-
-                        <Field
-                          id="reset-pw"
-                          icon={<LockIcon />}
-                          error={resetErrors.password}
-                          type="password"
-                          autoComplete="new-password"
-                          placeholder="New password"
-                          maxLength={64}
-                          value={resetForm.password}
-                          onChange={setReset("password")}
-                        />
-
-                        <Field
-                          id="reset-confirm"
-                          icon={<LockIcon />}
-                          error={resetErrors.confirm}
-                          type="password"
-                          autoComplete="new-password"
-                          placeholder="Confirm new password"
-                          maxLength={64}
-                          value={resetForm.confirm}
-                          onChange={setReset("confirm")}
-                        />
+                        <div className="reset-actions">
+                          <button
+                            type="button"
+                            className="reset-link"
+                            onClick={resendResetCode}
+                            disabled={loading}
+                          >
+                            Resend code
+                          </button>
+                          <button
+                            type="button"
+                            className="reset-link"
+                            onClick={() => {
+                              setForgotStep("request");
+                              setResetForm((current) => ({ ...current, code: "" }));
+                              setResetErrors({});
+                              setNotice(null);
+                            }}
+                            disabled={loading}
+                          >
+                            Back to email
+                          </button>
+                        </div>
                       </>
                     )}
                   </div>
 
                   <button className="btn" type="submit" disabled={loading}>
                     {loading
-                      ? "Please wait…"
+                      ? forgotStep === "request"
+                        ? "Sending code…"
+                        : "Verifying code…"
                       : forgotStep === "request"
                       ? "Send code"
-                      : "Reset password"}
+                      : "Verify code"}
                   </button>
 
                   <p className="switch">
@@ -495,6 +551,7 @@ export default function LoginPage({ onLogin }) {
                       type="button"
                       className="link"
                       onClick={() => {
+                        setVerifiedResetToken(null);
                         setForgotStep(null);
                         setNotice(null);
                       }}
@@ -503,6 +560,10 @@ export default function LoginPage({ onLogin }) {
                     </button>
                   </p>
                 </form>
+              ) : forgotStep === "password" ? (
+                <div className="lg-card reset-verified-card">
+                  <p>Your verification code is confirmed. Choose a new password to continue.</p>
+                </div>
               ) : (
                 <form onSubmit={handleSubmit} noValidate>
                   <div className="lg-card">
@@ -727,6 +788,75 @@ export default function LoginPage({ onLogin }) {
 )}
 
                 </form>
+              )}
+
+              {forgotStep === "password" && (
+                <div className="reset-modal-backdrop" role="presentation">
+                  <section
+                    className="reset-modal"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="reset-modal-title"
+                  >
+                    <div className="reset-modal-heading">
+                      <span className="reset-modal-mark"><LockIcon /></span>
+                      <div>
+                        <p className="reset-modal-eyebrow">CODE VERIFIED</p>
+                        <h3 id="reset-modal-title">Set new password</h3>
+                      </div>
+                    </div>
+                    <p className="reset-modal-copy">
+                      Choose a secure password for your LaundryGo account.
+                    </p>
+                    <form onSubmit={doReset} noValidate>
+                      {notice && (
+                        <div className={"notice " + notice.type} role="alert">
+                          {notice.text}
+                        </div>
+                      )}
+                      <Field
+                        id="reset-pw"
+                        icon={<LockIcon />}
+                        label="New password"
+                        error={resetErrors.password}
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="New password"
+                        maxLength={64}
+                        value={resetForm.password}
+                        onChange={setReset("password")}
+                      />
+                      <Field
+                        id="reset-confirm"
+                        icon={<LockIcon />}
+                        label="Confirm new password"
+                        error={resetErrors.confirm}
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="Confirm new password"
+                        maxLength={64}
+                        value={resetForm.confirm}
+                        onChange={setReset("confirm")}
+                      />
+                      <button className="btn reset-modal-submit" type="submit" disabled={loading}>
+                        {loading ? "Resetting password…" : "Reset password"}
+                      </button>
+                      <button
+                        type="button"
+                        className="reset-link reset-modal-back"
+                        onClick={() => {
+                          setVerifiedResetToken(null);
+                          setForgotStep("verify");
+                          setResetErrors({});
+                          setNotice(null);
+                        }}
+                        disabled={loading}
+                      >
+                        Back to code verification
+                      </button>
+                    </form>
+                  </section>
+                </div>
               )}
             </>
           )}
@@ -1560,32 +1690,136 @@ const css = `
 
 /* PASSWORD RESET */
 
-.reset-channel {
-  display: flex;
-  gap: 18px;
-  margin-top: 17px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
+.reset-code-copy {
+  margin: 0 0 14px;
+  color: #607b96;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-.reset-channel legend {
-  padding: 0 5px;
-  color: #71839d;
+.reset-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.reset-link {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #147d8d;
+  font: inherit;
   font-size: 11px;
   font-weight: 700;
+  cursor: pointer;
 }
 
-.reset-option {
-  display: inline-flex;
+.reset-link:hover:not(:disabled) {
+  color: #095e6b;
+  text-decoration: underline;
+}
+
+.reset-link:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.reset-verified-card p {
+  margin: 0;
+  color: #456773;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.reset-modal-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(15, 42, 49, .56);
+  backdrop-filter: blur(7px);
+}
+
+.reset-modal {
+  width: min(100%, 460px);
+  padding: 28px;
+  border: 1px solid #d5eaec;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(13, 54, 62, .28);
+  animation: reset-modal-in .2s ease-out both;
+}
+
+.reset-modal-heading {
+  display: flex;
   align-items: center;
-  gap: 7px;
-  color: #71839d;
-  font-size: 12px;
+  gap: 13px;
 }
 
-.reset-option input {
-  accent-color: var(--teal-dark);
+.reset-modal-mark {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #e8f7f8;
+  color: #168a98;
+}
+
+.reset-modal-mark svg {
+  width: 21px;
+  height: 21px;
+}
+
+.reset-modal-eyebrow {
+  margin: 0 0 3px;
+  color: #168a98;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.reset-modal-heading h3 {
+  margin: 0;
+  color: #173c43;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.reset-modal-copy {
+  margin: 17px 0 19px;
+  color: #687f86;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.reset-modal .field + .field {
+  margin-top: 14px;
+}
+
+.lg-login .lg-right .reset-modal form > .reset-modal-submit {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 20px auto 0 !important;
+}
+
+.reset-modal-back {
+  display: block;
+  margin: 13px auto 0;
+}
+
+@keyframes reset-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* TABLET */
@@ -1618,6 +1852,22 @@ const css = `
 
   .lg-card {
     padding: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .reset-modal-backdrop {
+    padding: 14px;
+  }
+
+  .reset-modal {
+    padding: 22px 18px;
+    border-radius: 18px;
+  }
+
+  .reset-actions {
+    align-items: center;
+    gap: 8px;
   }
 }
 

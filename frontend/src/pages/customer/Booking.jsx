@@ -117,7 +117,7 @@ export default function Booking() {
       return {
         id: service.code,
         name: service.name,
-        photo: getServicePicture(service.name).photo,
+        photo: service.photoUrl || getServicePicture(service.name).photo,
         price: service.pricePerKg,
         eta: service.turnaroundHours ? `${service.turnaroundHours} hours` : "Turnaround varies",
         desc: service.description,

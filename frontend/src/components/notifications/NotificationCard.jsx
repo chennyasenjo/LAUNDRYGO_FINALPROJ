@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { CalendarCheck, PackageCheck, RefreshCw, Scale, Wallet } from "lucide-react";
 import { Icon as PictureIcon } from "../shared/PortalIcon";
 import AnimatedIcon from "../AnimatedIcon.jsx";
 

@@ -31,6 +31,7 @@ public static class StaffOrderEndpoints
             .WithTags("Staff Orders")
             .RequireAuthorization("Staff");
 
+        staff.MapGet("/customers", GetCustomersAsync);
         staff.MapGet("/orders", GetQueueAsync);
         staff.MapPost("/orders/walk-in", CreateWalkInOrderAsync);
         staff.MapGet("/orders/{orderCode}", GetOrderDetailsAsync);
@@ -39,8 +40,28 @@ public static class StaffOrderEndpoints
         staff.MapPost("/orders/{orderCode}/weight", RecordWeightAsync);
         staff.MapPost("/orders/{orderCode}/confirm-payment", ConfirmPaymentAsync);
         staff.MapPost("/orders/{orderCode}/advance", AdvanceOrderAsync);
+        staff.MapPost("/pickup/verify", VerifyPickupAsync);
         staff.MapPost("/pickup/redeem", RedeemPickupAsync);
         return endpoints;
+    }
+
+    private static async Task<IResult> GetCustomersAsync(
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var customers = await db.Users.AsNoTracking()
+            .Where(user => user.RoleId == RoleIds.Customer)
+            .OrderBy(user => user.FullName)
+            .Select(user => new
+            {
+                id = user.UserId,
+                name = user.FullName,
+                email = user.Email,
+                phone = user.Phone,
+            })
+            .ToListAsync(cancellationToken);
+
+        return Results.Ok(new { customers });
     }
 
     private static async Task<IResult> CreateWalkInOrderAsync(
@@ -98,7 +119,7 @@ public static class StaffOrderEndpoints
             UpdatedAt = now,
         };
         var staffIds = await db.Users.AsNoTracking()
-            .Where(user => user.IsActive && (user.Role.Code == "staff" || user.Role.Code == "owner"))
+            .Where(user => user.IsActive && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
             .Select(user => user.UserId).ToListAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.Orders.Add(order);
@@ -170,6 +191,7 @@ public static class StaffOrderEndpoints
             .Take(pageSize)
             .Select(order => new StaffOrderListItem(
                 order.OrderCode,
+                order.CustomerUserId,
                 order.CustomerNameSnapshot,
                 order.CustomerPhoneSnapshot,
                 order.ServiceNameSnapshot,
@@ -177,6 +199,9 @@ public static class StaffOrderEndpoints
                 order.EstimatedWeightKg,
                 order.ActualWeightKg,
                 order.PricePerKgSnapshot * order.EstimatedWeightKg + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+                order.ActualWeightKg.HasValue
+                    ? order.PricePerKgSnapshot * order.ActualWeightKg.Value + order.AddOns.Sum(addOn => addOn.PriceSnapshot)
+                    : (decimal?)null,
                 order.RequestedAt,
                 order.CreatedAt,
                 order.Payments.Any(payment => payment.Status == "confirmed"),
@@ -189,7 +214,8 @@ public static class StaffOrderEndpoints
                 order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.SenderPhone).FirstOrDefault(),
                 order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.SubmissionNote).FirstOrDefault(),
                 order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => (DateTimeOffset?)payment.CreatedAt).FirstOrDefault(),
-                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.ConfirmedAt).FirstOrDefault()))
+                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.ConfirmedAt).FirstOrDefault(),
+                order.ReleasedAt))
             .ToListAsync(cancellationToken);
 
         return Results.Ok(new StaffOrderPage(orders, page, pageSize, count));
@@ -314,8 +340,54 @@ public static class StaffOrderEndpoints
         ConfirmPaymentRequest request,
         ClaimsPrincipal principal,
         LaundryGoDbContext db,
+        IEmailReceiptService emailReceiptService,
         ICustomerAlertService customerAlertService,
         CancellationToken cancellationToken)
+    {
+        return await ConfirmPaymentCoreAsync(
+            orderCode,
+            request,
+            principal,
+            db,
+            emailReceiptService,
+            customerAlertService,
+            cancellationToken,
+            isSandbox: false);
+    }
+
+    internal static Task<IResult> CompleteSandboxGcashPaymentAsync(
+        string orderCode,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        IHostEnvironment environment,
+        IEmailReceiptService emailReceiptService,
+        ICustomerAlertService customerAlertService,
+        CancellationToken cancellationToken)
+    {
+        if (!environment.IsDevelopment())
+            return Task.FromResult<IResult>(Results.NotFound());
+
+        var reference = $"DEMO-{Convert.ToHexString(RandomNumberGenerator.GetBytes(6))}";
+        return ConfirmPaymentCoreAsync(
+            orderCode,
+            new ConfirmPaymentRequest("GCash", reference),
+            principal,
+            db,
+            emailReceiptService,
+            customerAlertService,
+            cancellationToken,
+            isSandbox: true);
+    }
+
+    private static async Task<IResult> ConfirmPaymentCoreAsync(
+        string orderCode,
+        ConfirmPaymentRequest request,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        IEmailReceiptService emailReceiptService,
+        ICustomerAlertService customerAlertService,
+        CancellationToken cancellationToken,
+        bool isSandbox)
     {
         var method = NormalizePaymentMethod(request.Method);
         if (method is null)
@@ -331,12 +403,16 @@ public static class StaffOrderEndpoints
 
         var order = await GetTrackedOrderAsync(db, orderCode, cancellationToken, includeAddOns: true, includePayments: true);
         if (order is null) return Results.NotFound(new { error = "Order not found." });
+        var actorId = GetActorId(principal);
+        if (isSandbox && order.CustomerUserId != actorId)
+            return Results.NotFound(new { error = "Order not found." });
+        if (isSandbox && order.PreferredPaymentMethod != "GCash")
+            return Results.Conflict(new { error = "This order is not set to pay by GCash." });
         if (order.Status.Code != "weighed" || order.ActualWeightKg is null)
             return Results.Conflict(new { error = "Record the final weight before confirming payment." });
         if (order.Payments.Any(payment => payment.Status == "confirmed"))
             return Results.Conflict(new { error = "Payment for this order is already confirmed." });
 
-        var actorId = GetActorId(principal);
         var now = DateTimeOffset.UtcNow;
         var finalTotal = FinalTotal(order, order.ActualWeightKg.Value);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -344,7 +420,10 @@ public static class StaffOrderEndpoints
             .Where(item => item.Method == "GCash" && item.Status == "pending")
             .OrderByDescending(item => item.CreatedAt)
             .FirstOrDefault();
-        if (method == "GCash" && payment is not null
+        if (isSandbox && payment is not null
+            && !(payment.SubmissionNote?.StartsWith("SANDBOX DEMO", StringComparison.OrdinalIgnoreCase) ?? false))
+            return Results.Conflict(new { error = "A GCash reference is already awaiting staff verification." });
+        if (!isSandbox && method == "GCash" && payment is not null
             && !string.Equals(payment.Reference, reference, StringComparison.OrdinalIgnoreCase))
             return Results.Conflict(new { error = "The submitted GCash reference does not match the customer's pending reference." });
 
@@ -359,11 +438,12 @@ public static class StaffOrderEndpoints
             payment = new Payment
             {
                 OrderId = order.OrderId,
-                ConfirmedByUserId = actorId,
+                ConfirmedByUserId = isSandbox ? null : actorId,
                 Amount = finalTotal,
                 Method = method,
                 Status = "confirmed",
                 Reference = reference,
+                SubmissionNote = isSandbox ? "SANDBOX DEMO — no real funds were transferred." : null,
                 ConfirmedAt = now,
                 CreatedAt = now,
             };
@@ -371,9 +451,11 @@ public static class StaffOrderEndpoints
         }
         else
         {
-            payment.ConfirmedByUserId = actorId;
+            payment.ConfirmedByUserId = isSandbox ? null : actorId;
             payment.Amount = finalTotal;
             payment.Status = "confirmed";
+            if (isSandbox)
+                payment.SubmissionNote = "SANDBOX DEMO — no real funds were transferred.";
             payment.ConfirmedAt = now;
         }
 
@@ -386,7 +468,18 @@ public static class StaffOrderEndpoints
             now,
             cancellationToken,
             payment);
-        AddAudit(db, actorId, order, "payment.confirmed", new { finalTotal, method, reference });
+        await ChangeStatusAsync(
+            db,
+            order,
+            "washing",
+            actorId,
+            isSandbox
+                ? "Sandbox GCash payment completed; order automatically advanced to washing."
+                : "Payment confirmed; order automatically advanced to washing.",
+            now.AddTicks(1),
+            cancellationToken);
+        AddAudit(db, actorId, order, "payment.confirmed", new { finalTotal, method, reference, isSandbox });
+        AddAudit(db, actorId, order, "order.status_advanced", new { status = "washing", isSandbox });
 
         try
         {
@@ -400,23 +493,30 @@ public static class StaffOrderEndpoints
 
         if (method == "GCash")
         {
-            var customerEmail = order.CustomerUserId is long customerId
-                ? await db.Users.AsNoTracking()
-                    .Where(user => user.UserId == customerId)
-                    .Select(user => user.Email)
-                    .SingleOrDefaultAsync(cancellationToken)
-                : null;
-            await customerAlertService.SendCustomerAlertAsync(
-                new CustomerAlertRequest(
-                    ["sms", "email"],
-                    order.CustomerPhoneSnapshot,
-                    customerEmail,
-                    new CustomerAlertOrder(order.OrderCode, order.CustomerNameSnapshot),
-                    new CustomerAlertPayment(payment.Method, payment.Amount, payment.Reference)),
-                cancellationToken);
+            await emailReceiptService.SendGcashReceiptAsync(order, payment, cancellationToken);
+            if (!isSandbox)
+            {
+                var customerEmail = order.CustomerUserId is long customerId
+                    ? await db.Users.AsNoTracking()
+                        .Where(user => user.UserId == customerId)
+                        .Select(user => user.Email)
+                        .SingleOrDefaultAsync(cancellationToken)
+                    : null;
+                await customerAlertService.SendCustomerAlertAsync(
+                    new CustomerAlertRequest(
+                        ["sms", "email"],
+                        order.CustomerPhoneSnapshot,
+                        customerEmail,
+                        new CustomerAlertOrder(order.OrderCode, order.CustomerNameSnapshot),
+                        new CustomerAlertPayment(payment.Method, payment.Amount, payment.Reference)),
+                    cancellationToken);
+            }
         }
 
-        return Results.Ok(ActionResponse(order, "Payment confirmed.", finalTotal));
+        return Results.Ok(ActionResponse(
+            order,
+            isSandbox ? "Sandbox payment completed; order advanced to washing." : "Payment confirmed; order advanced to washing.",
+            finalTotal));
     }
 
     private static async Task<IResult> AdvanceOrderAsync(
@@ -460,6 +560,52 @@ public static class StaffOrderEndpoints
             return Results.Conflict(new { error = "The order changed while you were processing it. Refresh and try again." });
 
         return Results.Ok(ActionResponse(order, qrIssued ? "Order is ready; a one-time pickup QR was issued." : "Order status advanced.", PickupQrIssued: qrIssued));
+    }
+
+    private static async Task<IResult> VerifyPickupAsync(
+        RedeemPickupRequest request,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Token) || request.Token.Length > 256)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["token"] = ["Enter a valid pickup QR token."] });
+
+        var tokenHash = HashToken(request.Token.Trim());
+        var token = await db.PickupTokens.AsNoTracking()
+            .Include(item => item.Order)
+                .ThenInclude(order => order.Status)
+            .Include(item => item.Order)
+                .ThenInclude(order => order.Payments)
+            .SingleOrDefaultAsync(item => item.TokenHash == tokenHash, cancellationToken);
+        if (token is null) return Results.NotFound(new { error = "Pickup QR is invalid." });
+        if (token.UsedAt is not null) return Results.Conflict(new { error = "This pickup QR has already been used." });
+        if (token.RevokedAt is not null) return Results.Conflict(new { error = "This pickup QR is no longer valid." });
+        if (token.ExpiresAt <= DateTimeOffset.UtcNow)
+            return Results.Json(new { error = "This pickup QR has expired." }, statusCode: StatusCodes.Status410Gone);
+
+        var order = token.Order;
+        if (order.Status.Code != "ready_for_pickup")
+            return Results.Conflict(new { error = "Order is not ready for pickup." });
+
+        var confirmedPayment = order.Payments
+            .Where(payment => payment.Status == "confirmed")
+            .OrderByDescending(payment => payment.CreatedAt)
+            .FirstOrDefault();
+        if (confirmedPayment is null)
+            return Results.Conflict(new { error = "Payment must be confirmed before release." });
+
+        return Results.Ok(new
+        {
+            orderCode = order.OrderCode,
+            customerName = order.CustomerNameSnapshot,
+            service = order.ServiceNameSnapshot,
+            estimatedWeightKg = order.EstimatedWeightKg,
+            actualWeightKg = order.ActualWeightKg,
+            finalTotal = confirmedPayment.Amount,
+            status = order.Status.Name,
+            isPaid = true,
+            expiresAt = token.ExpiresAt,
+        });
     }
 
     private static async Task<IResult> RedeemPickupAsync(
@@ -582,7 +728,7 @@ public static class StaffOrderEndpoints
             .Select(user => user.FullName)
             .SingleOrDefaultAsync(cancellationToken) ?? "LaundryGo staff";
         var staffAndOwnerIds = await db.Users.AsNoTracking()
-            .Where(user => user.IsActive && (user.Role.Code == "staff" || user.Role.Code == "owner"))
+            .Where(user => user.IsActive && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
             .Select(user => user.UserId)
             .ToListAsync(cancellationToken);
         var title = payment?.Method == "GCash" ? "GCash Payment Confirmed" : to.Code switch

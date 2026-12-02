@@ -276,6 +276,7 @@ export default function Reports() {
     <AdminPage
       title="Reports"
       subtitle="Income, orders and processing time."
+      showNotifications={false}
       actions={
         <div className="rp-export-wrap" ref={exportRef}>
           <button

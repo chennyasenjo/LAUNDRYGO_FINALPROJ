@@ -2,8 +2,8 @@ import { apiRequest } from "./api.js";
 
 export async function getCustomerCatalog() {
   const [services, addOns] = await Promise.all([
-    apiRequest("/api/services"),
-    apiRequest("/api/add-ons"),
+    apiRequest("/api/services", { cache: "no-store" }),
+    apiRequest("/api/add-ons", { cache: "no-store" }),
   ]);
   return { services, addOns };
 }
@@ -21,6 +21,14 @@ export async function submitCustomerGcashReference(orderCode, request) {
   const result = await apiRequest(`/api/orders/${encodeURIComponent(orderCode)}/payments/gcash-reference`, {
     method: "POST",
     body: JSON.stringify(request),
+  });
+  dispatchOrderUpdated(orderCode);
+  return result;
+}
+
+export async function completeSandboxGcashPayment(orderCode) {
+  const result = await apiRequest(`/api/orders/${encodeURIComponent(orderCode)}/payments/gcash-sandbox`, {
+    method: "POST",
   });
   dispatchOrderUpdated(orderCode);
   return result;

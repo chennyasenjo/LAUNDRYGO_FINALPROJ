@@ -134,12 +134,23 @@ export async function changeCustomerPassword({ currentPassword, newPassword, con
   });
 }
 
-export async function requestPasswordReset() {
-  throw new ApiError("Password reset is not available until an email or SMS delivery service is configured.", 503);
+export async function requestPasswordReset(identifier) {
+  return apiRequest("/api/auth/password-reset/request", {
+    method: "POST",
+    body: { identifier },
+  });
+}export async function verifyPasswordResetCode(identifier, code) {
+  return apiRequest("/api/auth/password-reset/verify", {
+    method: "POST",
+    body: { identifier, code },
+  });
 }
 
-export async function completePasswordReset() {
-  throw new ApiError("Password reset is not available until an email or SMS delivery service is configured.", 503);
+export async function completePasswordReset(identifier, verificationToken, newPassword) {
+  return apiRequest("/api/auth/password-reset/complete", {
+    method: "POST",
+    body: { identifier, verificationToken, newPassword },
+  });
 }
 
 export function readCustomersForStaff() {

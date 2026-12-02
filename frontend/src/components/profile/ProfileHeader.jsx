@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import { Icon as PictureIcon } from "../shared/PortalIcon";
 
 export default function ProfileHeader({ user, onEditClick }) {
