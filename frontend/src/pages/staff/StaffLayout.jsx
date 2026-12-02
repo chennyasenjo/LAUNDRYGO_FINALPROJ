@@ -376,7 +376,7 @@ export default function StaffLayout() {
 
   return (
     <DeviceFrame mode="business">
-    <div className="st">
+    <div className={`st${section === 'dashboard' ? ' st--dashboard' : ''}`}>
       <aside className="st-sidebar" aria-label="Staff navigation">
         <div className="st-brand"><LaundryMark size={32} className="st-brand-mark" /><span><b>LaundryGo</b><small>Staff Portal</small></span></div>
         <p className="st-nav-label">WORKSPACE</p>
@@ -397,6 +397,7 @@ export default function StaffLayout() {
         <div className="st-content">
           <StaffAreaHeader
             title={TITLES[section] || 'Dashboard'}
+            dashboard={section === 'dashboard'}
             subtitle={section === 'orders'
               ? `${orders.length} orders in total. Select an order to manage it.`
               : section === 'scan'
@@ -404,7 +405,9 @@ export default function StaffLayout() {
                 : SUBTITLES[section] || SUBTITLES.dashboard}
             unreadCount={unreadCount}
             onNotifications={showHeaderNotifications ? () => go('notifications') : undefined}
-            action={section === 'orders' ? 'New walk-in' : undefined}
+            quickScan={section === 'dashboard' ? () => go('scan') : undefined}
+            shopStatus={section === 'dashboard' ? 'Live updates' : undefined}
+            action={section === 'dashboard' ? 'New Order' : section === 'orders' ? 'New walk-in' : undefined}
             onAction={openWalkIn}
           />
 

@@ -26,8 +26,9 @@
   min-width: 0;
 }
 
-.notif-role-page .notif-layout {
+.ad .notif-role-page .notif-layout {
   grid-template-columns: minmax(0, 1fr);
+  margin-top: 12px;
 }
 
 .notif-role-controls {
@@ -185,6 +186,17 @@
   color: #fff;
 }
 
+.notif-role-page .notif-tab.active {
+  border-color: #0F766E;
+  background: #0F766E;
+  color: #fff;
+}
+
+.notif-role-page .notif-tab.active .notif-tab-badge {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
 /* Layout */
 .notif-layout {
   display: grid;
@@ -225,6 +237,12 @@
 .notif-table thead th:nth-child(1) { width: 68%; }
 .notif-table thead th:nth-child(2) { width: 20%; }
 .notif-table thead th:nth-child(3) { width: 12%; }
+
+.notif-role-page .notif-table thead th {
+  background: #fff;
+  color: #133434;
+  border-bottom: 3px solid #0F766E;
+}
 
 .notif-table tbody tr.notif-table-group {
   height: auto;

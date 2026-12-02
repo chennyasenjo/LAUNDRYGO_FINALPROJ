@@ -127,6 +127,7 @@ export default function UserManagement() {
     <AdminPage
       title="User Management"
       subtitle="Add staff, change roles and turn accounts on or off."
+      className="admin-users-page"
       showNotifications={false}
     >
       {/* ── Stat cards ──────────────────────────── */}

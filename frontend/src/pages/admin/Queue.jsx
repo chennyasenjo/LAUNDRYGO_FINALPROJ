@@ -38,7 +38,7 @@ const STATUS_ACCENT = {
   Drying:     "#0891B2",
   Folding:    "#0891B2",
   "Ready for Pickup": "#16797E",
-  Released:   "#10B981",
+  Released:   "#0F766E",
   Rejected:   "#EF4444",
 };
 
@@ -90,7 +90,7 @@ function waitingLabel(o) {
 /* ── Payment status pill config ──────────────────── */
 function PayPill({ state, label }) {
   const cfg = {
-    paid:    { bg: "#D1FAE5", color: "#065F46" },
+    paid:    { bg: "#E6F5F4", color: "#133434" },
     pending: { bg: "#FEF0D0", color: "#92400E" },
     unpaid:  { bg: "#FEE2E2", color: "#991B1B" },
   };
@@ -123,7 +123,7 @@ function ProgressBar({ status }) {
       {FLOW.map((s, i) => {
         /* Finished: every segment is teal */
         if (isFinished) {
-          return <span key={s} className="oq-progress-seg" style={{ background: "#0891B2" }} aria-hidden="true" />;
+          return <span key={s} className="oq-progress-seg" style={{ background: "#0F766E" }} aria-hidden="true" />;
         }
         const done    = idx >= 0 && i < idx;
         const current = i === idx;
@@ -133,11 +133,11 @@ function ProgressBar({ status }) {
             className="oq-progress-seg"
             style={{
               background: done
-                ? "#0891B2"
+                ? "#0F766E"
                 : current && isAmber
                   ? "#F59E0B"
                   : current
-                    ? "#0891B2"
+                    ? "#0F766E"
                     : "#E3EFF5",
             }}
             aria-hidden="true"

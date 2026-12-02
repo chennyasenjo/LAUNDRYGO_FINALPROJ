@@ -17,7 +17,7 @@
   height: 40px;
   padding: 0 16px;
   background: white;
-  border: 1px solid #D5EEF1;
+  border: 1px solid #99F6E4;
   border-radius: 8px;
   font-family: Inter, system-ui, sans-serif;
   font-size: 14px;
@@ -28,12 +28,12 @@
 }
 
 .pay-date-btn:hover {
-  border-color: #0891B2;
-  background: #F7FCFD;
+  border-color: #0F766E;
+  background: #E6F5F4;
 }
 
 .pay-date-btn:focus-visible {
-  outline: 2px solid #0891B2;
+  outline: 2px solid #0F766E;
   outline-offset: 2px;
 }
 
@@ -53,7 +53,7 @@
   align-items: center;
   gap: 16px;
   background: white;
-  border: 1px solid #D5EEF1;
+  border: 1px solid #99F6E4;
   border-radius: 12px;
   padding: 16px 20px;
   cursor: pointer;
@@ -63,13 +63,13 @@
 }
 
 .pay-summary-card:hover {
-  border-color: #0891B2;
-  box-shadow: 0 1px 3px rgba(14, 116, 144, 0.1);
+  border-color: #0F766E;
+  box-shadow: 0 1px 3px rgba(15, 118, 110, 0.1);
   transform: translateY(-1px);
 }
 
 .pay-summary-card:focus-visible {
-  outline: 2px solid #0891B2;
+  outline: 2px solid #0F766E;
   outline-offset: 2px;
 }
 
@@ -132,7 +132,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  background: #F0F9FA;
+  background: #E6F5F4;
   padding: 3px;
   border-radius: 8px;
   flex: 0 0 auto;
@@ -163,7 +163,7 @@
 
 .pay-tab.active {
   background: white;
-  color: #0891B2;
+  color: #0F766E;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
@@ -174,8 +174,8 @@
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  background: #E0F2FE;
-  color: #0E7490;
+  background: #E6F5F4;
+  color: #0F766E;
   border-radius: 10px;
   font-size: 12px;
   font-weight: 600;
@@ -183,8 +183,8 @@
 }
 
 .pay-tab.active .pay-tab-badge {
-  background: #CFF0F7;
-  color: #0891B2;
+  background: #E6F5F4;
+  color: #0F766E;
 }
 
 /* Search wrapper */
@@ -211,7 +211,7 @@
 }
 
 .pay-search-wrap:focus-within .pay-search-icon {
-  color: #0E7490;
+  color: #0F766E;
 }
 
 .pay-search-input {
@@ -219,7 +219,7 @@
   height: 40px;
   padding: 0 42px 0 14px; /* Right padding for icon */
   background: white;
-  border: 1px solid #D5EEF1;
+  border: 1px solid #99F6E4;
   border-radius: 8px;
   font-family: Inter, system-ui, sans-serif;
   font-size: 14px;
@@ -234,13 +234,13 @@
 }
 
 .pay-search-input:hover {
-  border-color: #0891B2;
+  border-color: #0F766E;
 }
 
 .pay-search-input:focus {
   outline: none;
-  border-color: #0891B2;
-  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.1);
+  border-color: #0F766E;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
 }
 
 .pay-method-select {
@@ -248,7 +248,7 @@
   padding: 0 36px 0 14px;
   background: white url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%237A929B" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>') no-repeat right 12px center;
   background-size: 16px;
-  border: 1px solid #D5EEF1;
+  border: 1px solid #99F6E4;
   border-radius: 8px;
   font-family: Inter, system-ui, sans-serif;
   font-size: 14px;
@@ -264,13 +264,13 @@
 }
 
 .pay-method-select:hover {
-  border-color: #0891B2;
+  border-color: #0F766E;
 }
 
 .pay-method-select:focus {
   outline: none;
-  border-color: #0891B2;
-  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.1);
+  border-color: #0F766E;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
 }
 
 /* ──────────────────────────────────────────────────────
@@ -283,6 +283,15 @@
   border-top: var(--tbl-frame-top);
   border-radius: 0;
   overflow: hidden;
+}
+
+.ad .pay-table-card {
+  --tbl-head-bg: #0F766E;
+  --tbl-head-fg: #fff;
+  --tbl-border: 1px solid #D5F5EF;
+  --tbl-hover-bg: #E6F5F4;
+  --tbl-frame: 1px solid #99F6E4;
+  --tbl-frame-top: 2px solid #0F766E;
   margin-bottom: 16px;
 }
 
@@ -342,13 +351,13 @@
 .pay-order-link {
   font-size: 14px;
   font-weight: 600;
-  color: #0891B2;
+  color: #0F766E;
   text-decoration: none;
   transition: color 0.15s ease;
 }
 
 .pay-order-link:hover {
-  color: #0E7490;
+  color: #0F766E;
   text-decoration: underline;
 }
 
@@ -395,8 +404,8 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  background: #F0F9FA;
-  color: #0E7490;
+  background: #E6F5F4;
+  color: #0F766E;
   border-radius: 6px;
   font-size: 13px;
   font-weight: 500;
@@ -469,23 +478,23 @@
 }
 
 .pay-action-btn.primary {
-  background: #0891B2;
+  background: #0F766E;
   color: white;
   border: none;
 }
 
 .pay-action-btn.primary:hover {
-  background: #0E7490;
+  background: #0C5F58;
 }
 
 .pay-action-btn.outline {
   background: white;
-  color: #0891B2;
-  border: 1px solid #0891B2;
+  color: #0F766E;
+  border: 1px solid #99F6E4;
 }
 
 .pay-action-btn.outline:hover {
-  background: #F0F9FA;
+  background: #E6F5F4;
 }
 
 .pay-action-btn.ghost {
@@ -495,12 +504,12 @@
 }
 
 .pay-action-btn.ghost:hover {
-  background: #F0F9FA;
+  background: #E6F5F4;
   color: #0F2A33;
 }
 
 .pay-action-btn:focus-visible {
-  outline: 2px solid #0891B2;
+  outline: 2px solid #0F766E;
   outline-offset: 2px;
 }
 
@@ -519,12 +528,12 @@
 }
 
 .pay-action-more:hover {
-  background: #F0F9FA;
+  background: #E6F5F4;
   color: #0F2A33;
 }
 
 .pay-action-more:focus-visible {
-  outline: 2px solid #0891B2;
+  outline: 2px solid #0F766E;
   outline-offset: 2px;
 }
 
@@ -559,7 +568,7 @@
   align-items: center;
   justify-content: center;
   background: white;
-  border: 1px solid #D5EEF1;
+  border: 1px solid #99F6E4;
   border-radius: 6px;
   font-family: Inter, system-ui, sans-serif;
   font-size: 14px;
@@ -571,14 +580,14 @@
 
 .pay-page-btn:hover:not(:disabled),
 .pay-page-num:hover {
-  border-color: #0891B2;
-  background: #F7FCFD;
-  color: #0891B2;
+  border-color: #0F766E;
+  background: #E6F5F4;
+  color: #0F766E;
 }
 
 .pay-page-num.active {
-  background: #0891B2;
-  border-color: #0891B2;
+  background: #0F766E;
+  border-color: #0F766E;
   color: white;
 }
 
@@ -589,7 +598,7 @@
 
 .pay-page-btn:focus-visible,
 .pay-page-num:focus-visible {
-  outline: 2px solid #0891B2;
+  outline: 2px solid #0F766E;
   outline-offset: 2px;
 }
 
@@ -604,7 +613,7 @@
   justify-content: center;
   padding: 80px 20px;
   background: white;
-  border: 1px solid #D5EEF1;
+  border: 1px solid #99F6E4;
   border-radius: 12px;
   text-align: center;
   font-family: Inter, system-ui, sans-serif;
@@ -727,7 +736,7 @@
     display: flex;
     flex-direction: column;
     background: white;
-    border: 1px solid #D5EEF1 !important;
+    border: 1px solid #99F6E4 !important;
     border-radius: 12px;
     padding: 16px;
   }
@@ -836,7 +845,7 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 2px solid #0891B2;
+  outline: 2px solid #0F766E;
   outline-offset: 2px;
 }
 
@@ -849,6 +858,6 @@ select:focus-visible {
   }
 
   .pay-tab.active {
-    border: 2px solid #0891B2;
+    border: 2px solid #0F766E;
   }
 }
