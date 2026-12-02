@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { layout } from '../../theme/tokens';
-import LaundryMark from './LaundryMark.jsx';
+
 
 /**
  * Logo Component
@@ -30,7 +30,7 @@ export default function Logo({ variant = 'teal', to = '/', className = '' }) {
       style={{ height: `${height}px` }}
       aria-label="LaundryGo"
     >
-      <LaundryMark size={height} color={color} />
+      <img className="laundrygo-logo-image" src="/images/laundrygo-logo-reference.jpg" alt="" aria-hidden="true" style={{ width: `${height}px`, height: `${height}px`, objectFit: "cover", borderRadius: 8, flex: "0 0 auto" }} />
       <span style={{ color, fontWeight: 700, fontSize: 15, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
         LaundryGo
       </span>

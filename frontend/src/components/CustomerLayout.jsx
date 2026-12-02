@@ -1,4 +1,4 @@
-import { createContext, useState } from "react";
+import { createContext, useEffect, useLayoutEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Sidebar } from "./shared";
 import Logo from "./shared/Logo.jsx";
@@ -96,6 +96,22 @@ export default function CustomerLayout({
   const liveUnreadCount = unreadCount ?? notificationFeed.unreadCount;
   const isDashboard = pathname === "/dashboard";
   const [logoutError, setLogoutError] = useState("");
+
+  useLayoutEffect(() => {
+    const previousRestoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    return () => { window.history.scrollRestoration = previousRestoration; };
+  }, []);
+
+  useLayoutEffect(() => {
+    const resetScroll = () => {
+      window.scrollTo(0, 0);
+      document.querySelector(".customer-portal--mobile-frame > main")?.scrollTo(0, 0);
+    };
+    resetScroll();
+    const frame = window.requestAnimationFrame(resetScroll);
+    return () => window.cancelAnimationFrame(frame);
+  }, [pathname]);
 
   const handleLogout = async () => {
     setLogoutError("");

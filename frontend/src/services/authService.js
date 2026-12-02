@@ -127,6 +127,13 @@ export async function logoutCustomer() {
   return { message: "Logged out." };
 }
 
+export async function changeCustomerPassword({ currentPassword, newPassword, confirmPassword }) {
+  return apiRequest("/api/auth/customer/change-password", {
+    method: "POST",
+    body: { currentPassword, newPassword, confirmPassword },
+  });
+}
+
 export async function requestPasswordReset() {
   throw new ApiError("Password reset is not available until an email or SMS delivery service is configured.", 503);
 }

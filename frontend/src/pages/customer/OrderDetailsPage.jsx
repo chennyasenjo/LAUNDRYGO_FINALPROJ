@@ -263,7 +263,8 @@ export default function OrderDetailsPage() {
           {order.status === "weighed" && order.paymentMethod === "GCash" && order.paymentStatus !== "paid" && (
             <GcashReferenceForm
               orderCode={order.id}
-              amount={Math.max(order.total - (storedOrder.payment?.amount || 0), 0)}
+              // A submitted GCash reference is still pending, so it does not reduce the amount due.
+              amount={order.total}
               settings={shopSettings}
               settingsError={shopSettingsError}
               payment={storedOrder.payment}

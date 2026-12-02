@@ -4534,11 +4534,13 @@ max-width: 393px;
   .customer-portal--mobile-frame .portal-profile--customer {
     padding-bottom: 20px !important;
   }
-
-  .customer-portal--mobile-frame .services-page__content,
   .customer-portal--mobile-frame .customer-orders-content,
   .customer-portal--mobile-frame .order-container {
     padding-bottom: 20px !important;
+  }
+
+  .customer-portal--mobile-frame .services-page__content {
+    padding-bottom: calc(190px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .customer-portal.customer-portal--mobile-frame:not(:has(.dashboard-page)) .customer-mobile-nav,
@@ -4562,5 +4564,51 @@ max-width: 393px;
 
   .customer-portal--mobile-frame .customer-mobile-nav > div {
     height: 58px !important;
+  }
+}
+
+/* Keep the QR dialog inside the visible area of the simulated phone. */
+@media (min-width: 600px) and (hover: hover) {
+  .customer-device-showcase--customer .customer-portal--mobile-frame .customer-qr-backdrop {
+    inset: 42px 0 76px !important;
+    z-index: 110 !important;
+    align-items: center !important;
+    padding: 10px !important;
+  }
+
+  .customer-device-showcase--customer .customer-portal--mobile-frame .customer-qr-dialog {
+    width: 100% !important;
+    max-height: 100% !important;
+    margin: 0 !important;
+    padding: 14px !important;
+    border-radius: 18px !important;
+  }
+
+  .customer-device-showcase--customer .customer-portal--mobile-frame .customer-qr-dialog__header {
+    margin-bottom: 12px !important;
+  }
+
+  .customer-device-showcase--customer .customer-portal--mobile-frame .customer-qr-image {
+    width: 190px !important;
+    min-height: 190px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .customer-device-showcase--customer .customer-portal--mobile-frame .customer-qr-image img {
+    width: 100% !important;
+    max-width: 170px !important;
+  }
+
+  .customer-device-showcase--customer .customer-portal--mobile-frame .customer-qr-details > div {
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+  }
+
+  .customer-device-showcase--customer .customer-portal--mobile-frame .customer-qr-note {
+    margin: 10px 0 !important;
+  }
+
+  .customer-device-screen:has(.customer-qr-backdrop) > .customer-device-statusbar {
+    z-index: 120 !important;
   }
 }

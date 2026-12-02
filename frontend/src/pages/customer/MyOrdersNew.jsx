@@ -115,6 +115,7 @@ export default function MyOrdersNew() {
       <CustomerPageHeader
         title="My orders"
         subtitle={`${activeOrders.length} active, ${completedOrders.length} completed`}
+        userName={customer?.name || "Customer"}
         showBookNow={false}
       />
       <main className="customer-orders-content mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">

@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout, { CustomerUnreadCountContext } from "../../components/CustomerLayout.jsx";
-import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
+
 import { FLOW, peso } from "../../services/adminService.js";
 import { getCustomerOrders } from "../../services/customerPortalData.js";
 import useCustomerSession from "../../hooks/useCustomerSession.js";
@@ -31,12 +31,12 @@ const STEP_CONFIG = [
 ];
 
 // Service icons mapping
-const SERVICE_ICONS = {
-  "wash-dry-fold": "fold",
-  "wash-dry-press": "press",
-  "heavy-laundry": "heavy",
-  "comforter-curtains": "blanket",
-};
+const PROMO_IMAGES = [
+  "/images/hero-laundromat.png",
+  "/images/service-wash-fold.jpg",
+  "/images/service-wash-press.jpg",
+  "/images/service-heavy-laundry.jpg",
+];
 
 function toPromo(promotion, coverUrl) {
   const discount = Number(promotion.discountPercent);
@@ -171,15 +171,13 @@ export default function DashboardPage() {
     ? [toPromo(shopSettings.activePromotion, shopSettings.coverUrl)]
     : [];
   const shopInfo = toShopInfo(shopSettings);
-  
-  const otherOrders = customerOrders
-    .filter(order => order.status !== "released")
-    .slice(0, 4);
 
   return (
     <CustomerLayout>
-      <div className="dashboard-page">
-        {/* Header */}
+      <div className="dashboard-page dashboard-page--topnav">
+        <div className="dashboard-top-region">
+          <div className="dashboard-top-inner">
+            {/* Header */}
         <DashboardHeader
           user={user}
           unreadCount={unreadCount}
@@ -193,8 +191,10 @@ export default function DashboardPage() {
           onPayment={() => navigate(focusOrder ? `/orders/${focusOrder.id}` : "/orders")}
           onNotifications={() => navigate("/alerts")}
         />
+          </div>
+        </div>
 
-        <div className="dashboard-container">
+<div className="dashboard-container">
           {/* Featured offer */}
           <PromoCarousel 
             promos={activePromos}
@@ -215,26 +215,10 @@ export default function DashboardPage() {
                 <button type="button" onClick={() => navigate("/book")}>Book laundry</button>
               </section>
             )}
-
             <ServicePhotoStrip
               services={services}
               onViewAll={() => navigate("/services")}
-            />
-
-            <ActiveOrdersCard
-              orders={otherOrders}
-              totalCount={customerOrders.filter(order => order.status !== "released").length}
-              onOrderClick={(id) => navigate(`/orders/${id}`)}
-              onViewAll={() => navigate("/orders")}
-            />
-
-            <ServicesRow
-              services={services}
-              loading={serviceCatalogLoading}
-              error={serviceCatalogError}
-              onViewAll={() => navigate("/services")}
-            />
-            <PreparationTips />
+            />            <PreparationTips />
             <PickupSteps shop={shopInfo} />
           </div>
         </div>
@@ -248,34 +232,40 @@ export default function DashboardPage() {
    ===================================================================== */
 function DashboardHeader({ user, unreadCount, onNotificationClick, onProfileClick }) {
   const nameParts = user.name.trim().split(/\s+/).filter(Boolean);
-  const firstName = nameParts[0] || "there";
+  const firstName = nameParts[0] ? nameParts[0].charAt(0).toUpperCase() + nameParts[0].slice(1) : "There";
   const initials = nameParts.slice(0, 2).map(part => part[0].toUpperCase()).join("") || "MS";
-  
+
   return (
-    <CustomerPageHeader
-      title={<>Good morning, <strong>{firstName}! 👋</strong></>}
-      subtitle={
-        <span className="customer-dashboard-address">
-          <PictureIcon name="map-pin" size={20} />
-          <span>{user.address || "Cebu City, Cebu"}</span>
-        </span>
-      }
-      showBookNow={false}
-      actions={
-        <div className="customer-dashboard-header-actions">
+    <header className="dashboard-home-header">
+      <div className="dashboard-home-header__top">
+        <div className="dashboard-home-brand">
+          <img className="dashboard-home-brand__mark laundrygo-logo-image" src="/images/laundrygo-logo-reference.jpg" alt="" aria-hidden="true" />
+          <div className="dashboard-home-brand__copy">
+            <strong>LaundryGo</strong>
+            <span>Fresh Clothes. Easy Tracking.</span>
+          </div>
+        </div>
+        <div className="dashboard-home-header__actions">
           <button type="button" className="customer-header-icon" onClick={onNotificationClick} aria-label="Notifications">
-            <PictureIcon name="bell" size={28} />
+            <PictureIcon name="bell" size={20} />
             {unreadCount > 0 && <span className="customer-header-unread" />}
           </button>
           <button type="button" className="customer-header-avatar" onClick={onProfileClick} aria-label="Open profile">
             {initials}
           </button>
         </div>
-      }
-    />
+      </div>
+      <div className="dashboard-home-greeting">
+        <p>Good morning,</p>
+        <h1>{firstName}! <span aria-hidden="true">👋</span></h1>
+        <div className="dashboard-home-location">
+          <PictureIcon name="map-pin" size={13} />
+          <span>{user.address || "Cebu City, Cebu"}</span>
+        </div>
+      </div>
+    </header>
   );
 }
-
 function QuickActions({ onBook, onOrders, onPayment, onNotifications }) {
   const actions = [
     { label: "Book Now", icon: "plus", tone: "teal", onClick: onBook },
@@ -310,9 +300,14 @@ function PromoCarousel({ promos, onBook }) {
   const prefersReducedMotion = typeof window !== "undefined"
     && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   
-  const activePromos = promos;
-  const hasPromos = activePromos.length > 0;
-  const displayPromos = hasPromos ? activePromos : [];
+  const displayPromos = promos.flatMap((promo) => {
+    const coverImages = [...new Set([promo.coverImage, ...PROMO_IMAGES].filter(Boolean))].slice(0, 4);
+    return coverImages.map((coverImage, index) => ({
+      ...promo,
+      coverImage,
+      slideId: promo.id + "-" + (index + 1),
+    }));
+  });
   const hasMultiple = displayPromos.length > 1;
   const activeIndex = displayPromos.length ? currentIndex % displayPromos.length : 0;
   
@@ -391,11 +386,11 @@ function PromoCarousel({ promos, onBook }) {
       >
         {displayPromos.map((promo, index) => (
           <div
-            key={promo.id}
+            key={promo.slideId}
             className={`promo-banner-slide ${index === activeIndex ? "active" : ""}`}
             aria-label={`${index + 1} of ${displayPromos.length}`}
           >
-            {imageErrors[promo.id] || !promo.coverImage ? (
+            {imageErrors[promo.slideId] || !promo.coverImage ? (
               <div className="promo-banner-fallback" style={{ background: promo.accent }}>
                 <PictureIcon name="crown" size={64} />
               </div>
@@ -404,7 +399,7 @@ function PromoCarousel({ promos, onBook }) {
                 src={promo.coverImage}
                 alt=""
                 className="promo-banner-image"
-                onError={() => handleImageError(promo.id)}
+                onError={() => handleImageError(promo.slideId)}
                 loading="lazy"
               />
             )}
@@ -626,24 +621,25 @@ function ServicePhotoStrip({ services, onViewAll }) {
 
       {services.length > 0 ? (
         <div className="service-photo-grid">
-          {services.slice(0, 2).map(service => {
-            const picture = getServicePicture(service.name);
-            const image = service.photo || picture.photo;
-
-            return (
-              <button
-                className="service-photo-card"
-                key={service.id}
-                type="button"
-                onClick={onViewAll}
-                aria-label={`View ${service.name} services`}
-              >
-                {image && <img src={image} alt="" loading="lazy" />}
-                <span className="service-photo-shade" aria-hidden="true" />
-                <span className="service-photo-label">{service.name}</span>
-              </button>
-            );
-          })}
+          <button
+            className="service-photo-card service-photo-composite"
+            type="button"
+            onClick={onViewAll}
+            aria-label={`View ${services.slice(0, 2).map((service) => service.name).join(" and ")} services`}
+          >
+            {services.slice(0, 2).map((service) => {
+              const picture = getServicePicture(service.name);
+              // Use bundled full-resolution artwork; catalog photos may be low-resolution thumbnails.
+              const image = picture.photo || service.photo;
+              return (
+                <span className="service-photo-panel" key={service.id}>
+                  {image && <img src={image} alt="" loading="lazy" onError={(event) => event.currentTarget.remove()} />}
+                  <span className="service-photo-shade" aria-hidden="true" />
+                  <span className="service-photo-label">{service.name}</span>
+                </span>
+              );
+            })}
+          </button>
         </div>
       ) : (
         <p className="service-photo-empty">No active services are available right now.</p>
@@ -652,9 +648,6 @@ function ServicePhotoStrip({ services, onViewAll }) {
   );
 }
 
-/* =====================================================================
-   SERVICES ROW
-   ===================================================================== */
 function ServicesRow({ services, loading, error, onViewAll }) {
   return (
     <section className="services-section">
@@ -676,19 +669,20 @@ function ServicesRow({ services, loading, error, onViewAll }) {
       {loading && services.length === 0 && (
         <p className="services-data-loading" role="status">Loading available services…</p>
       )}
-      
+
       <div className="services-grid">
         {services.map((service) => {
           const picture = getServicePicture(service.name);
           const image = service.photo || picture.photo;
           const turnaround = service.est
-            ? (/^est\.?/i.test(service.est) || /confirm/i.test(service.est) ? service.est : `Est. ${service.est}`)
+            ? (/^est\.?/i.test(service.est) || /confirm/i.test(service.est) ? service.est : "Est. " + service.est)
             : "Turnaround varies";
+
           return (
             <article key={service.id} className="service-card">
               <div className="service-image-wrap">
                 <div className="service-image-fallback" aria-hidden="true">
-                  <PictureIcon name={picture.icon || SERVICE_ICONS[service.id] || "fold"} size={40} />
+                  <PictureIcon name={picture.icon || "fold"} size={40} />
                 </div>
                 {image && (
                   <img
@@ -700,12 +694,11 @@ function ServicesRow({ services, loading, error, onViewAll }) {
                   />
                 )}
               </div>
-              
+
               <div className="service-content">
                 <div className="service-card-heading">
                   <h3 className="service-name">
-                    {service.name}{" "}
-                    <PictureIcon name={picture.icon || SERVICE_ICONS[service.id] || "fold"} size={14} />
+                    {service.name} <PictureIcon name={picture.icon || "fold"} size={14} />
                   </h3>
                   <span className="service-price-chip">{peso(service.pricePerKg)}/kg</span>
                 </div>
@@ -715,11 +708,13 @@ function ServicesRow({ services, loading, error, onViewAll }) {
             </article>
           );
         })}
+        {!loading && services.length === 0 && (
+          <p className="service-photo-empty">No active services are available right now.</p>
+        )}
       </div>
     </section>
   );
 }
-
 const PREPARATION_TIPS = [
   { icon: "shirt", tone: "blue", title: "Sort by Color", text: "Separate lights, darks, and whites." },
   { icon: "search", tone: "orange", title: "Check Pockets", text: "Empty pockets before drop-off." },

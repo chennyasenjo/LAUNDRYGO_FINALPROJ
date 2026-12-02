@@ -23,6 +23,8 @@ public static partial class AuthEndpoints
     private const int MaxResetAttempts = 5;
     private const string ResetCodeMessage = "If the account and selected contact method match, a verification code will be sent.";
 
+    private sealed record ChangeCustomerPasswordRequest(string? CurrentPassword, string? NewPassword, string? ConfirmPassword);
+
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var auth = endpoints.MapGroup("/api/auth").WithTags("Authentication");
@@ -42,7 +44,52 @@ public static partial class AuthEndpoints
             .RequireAuthorization(policy => policy.RequireRole("customer"));
         auth.MapPatch("/customer/profile", UpdateCustomerProfileAsync)
             .RequireAuthorization(policy => policy.RequireRole("customer"));
+        auth.MapPost("/customer/change-password", ChangeCustomerPasswordAsync)
+            .RequireAuthorization(policy => policy.RequireRole("customer"));
         return endpoints;
+    }
+
+    private static async Task<IResult> ChangeCustomerPasswordAsync(
+        ChangeCustomerPasswordRequest request,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        IPasswordHasher<User> passwordHasher,
+        CancellationToken cancellationToken)
+    {
+        if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Results.Unauthorized();
+
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrEmpty(request.CurrentPassword))
+            errors["currentPassword"] = ["Enter your current password."];
+        if (!PasswordMeetsRequirements(request.NewPassword))
+            errors["newPassword"] = ["Use 8–128 characters with an uppercase letter, lowercase letter, and number."];
+        if (request.NewPassword != request.ConfirmPassword)
+            errors["confirmPassword"] = ["The new passwords do not match."];
+        if (errors.Count > 0)
+            return Results.ValidationProblem(errors);
+
+        var user = await db.Users.Include(item => item.Role)
+            .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive && item.Role.Code == "customer", cancellationToken);
+        if (user is null) return Results.Unauthorized();
+        if (VerifyPassword(user, passwordHasher, request.CurrentPassword!) == PasswordVerificationResult.Failed)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["currentPassword"] = ["Your current password is incorrect."] });
+        if (request.CurrentPassword == request.NewPassword)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["newPassword"] = ["Choose a password different from your current one."] });
+
+        user.PasswordHash = passwordHasher.HashPassword(user, request.NewPassword!);
+        user.SecurityStamp = Guid.NewGuid();
+        user.UpdatedAt = DateTimeOffset.UtcNow;
+        db.AuditLogs.Add(new AuditLog
+        {
+            ActorUserId = user.UserId,
+            ActionCode = "auth.customer_password_changed",
+            EntityType = "User",
+            EntityId = user.UserId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            CreatedAt = user.UpdatedAt,
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.Ok(new { message = "Password updated successfully." });
     }
 
     private static async Task<IResult> RequestPasswordResetAsync(

@@ -9,8 +9,10 @@
   border-bottom-right-radius: 26px;
   border-bottom-left-radius: 26px;
   overflow: hidden;
-  background: linear-gradient(115deg, #1bb0b8 0%, #14969f 56%, #0e7c87 100%);
-  color: #fff;
+  background:
+    radial-gradient(circle at 88% 4%, rgba(255, 255, 255, .18), transparent 13rem),
+    linear-gradient(130deg, #159ead 0%, #2eb5c0 62%, #63ced2 100%);
+  color: #16383a;
   box-shadow: none;
 }
 
@@ -21,7 +23,19 @@
   width: 220px;
   height: 220px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, .09);
+  background: rgba(255, 255, 255, .1);
+  content: "";
+  pointer-events: none;
+}
+
+.customer-page-header::after {
+  position: absolute;
+  top: 34px;
+  right: 68px;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .08);
   content: "";
   pointer-events: none;
 }
@@ -72,7 +86,7 @@
 }
 
 .customer-page-header__tagline {
-  color: rgba(255, 255, 255, .84);
+  color: rgba(22, 56, 58, .72);
   font-size: 9px;
   line-height: 1.2;
 }
@@ -84,6 +98,7 @@
 }
 
 .customer-page-header__icon,
+.customer-page-header__back,
 .customer-page-header__avatar,
 .customer-dashboard-header-actions .customer-header-icon,
 .customer-dashboard-header-actions .customer-header-avatar {
@@ -102,6 +117,7 @@
 }
 
 .customer-page-header__icon svg,
+.customer-page-header__back svg,
 .customer-dashboard-header-actions .customer-header-icon svg {
   width: 18px;
   height: 18px;
@@ -112,6 +128,13 @@
   width: 34px;
   height: 34px;
   flex-basis: 34px;
+}
+
+.customer-page-header__back {
+  width: 36px;
+  height: 36px;
+  flex-basis: 36px;
+  background: rgba(255, 255, 255, .2);
 }
 
 .customer-page-header__icon {
@@ -133,7 +156,7 @@
 .customer-dashboard-header-actions .customer-header-avatar {
   border-color: #fff;
   background: #fff;
-  color: #14868d;
+  color: #16383a;
   font-size: 12px;
   font-weight: 700;
 }
@@ -148,7 +171,7 @@
 
 .customer-page-header h1 {
   margin: 0;
-  color: #fff;
+  color: #20343b;
   font-size: 21px;
   font-weight: 700;
   line-height: 1.25;
@@ -157,7 +180,7 @@
 
 .customer-page-header p {
   margin: 4px 0 0;
-  color: rgba(255, 255, 255, 0.84);
+  color: #49696d;
   font-size: 12px;
   line-height: 1.4;
 }

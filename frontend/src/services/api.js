@@ -52,7 +52,11 @@ export async function apiRequest(path, options = {}) {
   if (!response.ok) {
     const fieldErrors = payload?.errors || {};
     const validationMessage = Object.values(fieldErrors).flat().join(" ");
-    const message = validationMessage || payload?.error || payload?.detail || payload?.title || `Request failed (${response.status}).`;
+    const serverMessage = validationMessage || payload?.error || payload?.detail || payload?.title || `Request failed (${response.status}).`;
+    const containsServerDiagnostics = /SqlException|Invalid column name|stack trace|(?:^|\n)\s*at (?:System|Microsoft)\.|EntityFrameworkCore|0x[0-9a-f]{8}/i.test(String(serverMessage));
+    const message = response.status >= 500 || containsServerDiagnostics
+      ? "We couldn't load this information right now. Please try again in a moment."
+      : serverMessage;
     throw new ApiError(message, response.status, fieldErrors);
   }
 
