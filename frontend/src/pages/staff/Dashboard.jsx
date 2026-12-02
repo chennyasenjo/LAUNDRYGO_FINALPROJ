@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Area,
   Bar,
   BarChart,
   CartesianGrid,
@@ -89,7 +90,7 @@ function OrdersTooltip({ active, payload, label }) {
   );
 }
 
-export default function Dashboard({ orders = [], go, setSelected, openWalkIn }) {
+export default function Dashboard({ orders = [], setSelected }) {
   const [range, setRange] = useState('7days');
   const todayStart = startOfDay(new Date());
   const todayEnd = new Date(todayStart);
@@ -103,9 +104,10 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn }) 
   const awaitingPayment = orders.filter(order =>
     order.status === 'Weighed' && order.payment?.state !== 'paid',
   ).length;
-  const attention = orders.filter(order =>
-    ['Pending Approval', 'Ready for Pickup'].includes(order.status),
-  ).slice(0, 5);
+  const paymentDue = orders
+    .filter(order => order.status === 'Weighed' && order.payment?.state !== 'paid')
+    .reduce((total, order) => total + Number(order.total || 0), 0);
+  const [queueFilter, setQueueFilter] = useState('today');
 
   const period = useMemo(() => {
     const now = new Date();
@@ -181,17 +183,66 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn }) 
     return { data, series, hourBuckets, hasOrders: filtered.length > 0 };
   }, [orders, range]);
 
+  const peakHour = period.hourBuckets.reduce(
+    (peak, bucket) => bucket.count > peak.count ? bucket : peak,
+    period.hourBuckets[0],
+  );
+  const queueOrders = (queueFilter === 'today'
+    ? todayOrders
+    : queueFilter === 'payment'
+      ? orders.filter(order => order.status === 'Weighed' && order.payment?.state !== 'paid')
+      : orders.filter(order => order.status === 'Ready for Pickup' && order.payment?.state === 'paid'))
+    .slice()
+    .sort((a, b) => (parseDate(b.createdAt)?.getTime() || 0) - (parseDate(a.createdAt)?.getTime() || 0));
+
   const metrics = [
-    { label: 'Orders Today', value: todayOrders.length, helper: 'Bookings created today', icon: 'package', color: 'teal' },
-    { label: 'In Progress', value: inProgress, helper: 'Orders moving through service', icon: 'clock', color: 'blue' },
-    { label: 'Ready for Pickup', value: ready, helper: 'Awaiting customer collection', icon: 'check', color: 'green' },
-    { label: 'Awaiting Payment', value: awaitingPayment, helper: 'Weighed orders to confirm', icon: 'cash', color: 'gold' },
+    {
+      label: 'Orders Today',
+      value: todayOrders.length,
+      badge: todayOrders.length ? `${todayOrders.length} today` : 'No orders',
+      helper: 'Bookings created today',
+      icon: 'package',
+      color: 'teal',
+      badgeTone: 'blue',
+    },
+    {
+      label: 'In Progress',
+      value: inProgress,
+      badge: inProgress ? `${inProgress} active` : 'All clear',
+      helper: 'Orders moving through service',
+      icon: 'clock',
+      color: 'blue',
+      badgeTone: inProgress ? 'blue' : 'muted',
+    },
+    {
+      label: 'Ready for Pickup',
+      value: ready,
+      badge: ready ? `${ready} to collect` : 'Racks clear',
+      helper: 'Awaiting customer collection',
+      icon: 'check',
+      color: 'green',
+      badgeTone: 'green',
+    },
+    {
+      label: 'Awaiting Payment',
+      value: awaitingPayment,
+      badge: paymentDue ? `₱${paymentDue.toFixed(2)} due` : 'All settled',
+      helper: 'Weighed orders to confirm',
+      icon: 'cash',
+      color: 'gold',
+      badgeTone: paymentDue ? 'gold' : 'muted',
+    },
   ];
 
   return (
     <section className="st-page st-dashboard">
       <div className="st-dashboard-toolbar">
-        <span className="st-dashboard-caption">Orders and service activity</span>
+        <span
+          className="st-dashboard-caption"
+          data-range={range === 'today' ? "today's live activity" : range === '7days' ? 'last 7 days' : 'last 30 days'}
+        >
+          Orders and service activity
+        </span>
         <div className="st-dashboard-ranges" role="group" aria-label="Chart date range">
           {RANGES.map(item => (
             <button
@@ -210,11 +261,19 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn }) 
       <div className="st-metrics">
         {metrics.map(metric => (
           <article className={`st-card st-metric st-metric--${metric.color}`} key={metric.label}>
-            <span>{metric.label}</span>
-            <Icon name={metric.icon} size={42} className="st-metric-icon" />
-            <strong><AnimatedCount value={metric.value} /></strong>
-            <small>{metric.helper}</small>
-            <i className="st-metric-accent" aria-hidden="true" />
+            <div className="st-metric-top">
+              <div className="st-metric-copy">
+                <span>{metric.label}</span>
+                <div className="st-metric-value-row">
+                  <strong><AnimatedCount value={metric.value} /></strong>
+                  <small className={`st-metric-badge st-metric-badge--${metric.badgeTone}`}>{metric.badge}</small>
+                </div>
+              </div>
+              <span className={`st-metric-icon st-metric-icon--${metric.color}`} aria-hidden="true">
+                <Icon name={metric.icon} size={18} />
+              </span>
+            </div>
+            <small className="st-metric-helper">{metric.helper}</small>
           </article>
         ))}
       </div>
@@ -241,6 +300,18 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn }) 
                   <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#718696', fontSize: 11 }} />
                   <Tooltip content={<OrdersTooltip />} />
                   {period.series.map(item => (
+                    <Area
+                      key={`${item.key}-area`}
+                      type="monotone"
+                      dataKey={item.key}
+                      stroke="none"
+                      fill={item.color}
+                      fillOpacity={0.1}
+                      isAnimationActive={false}
+                      tooltipType="none"
+                    />
+                  ))}
+                  {period.series.map(item => (
                     <Line
                       key={item.key}
                       type="monotone"
@@ -261,6 +332,9 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn }) 
         <section className="st-card st-chart-card">
           <div className="st-chart-heading">
             <div><h2>Orders by Hour</h2><p>Order creation time in this range</p></div>
+            {peakHour.count > 0 && (
+              <span className="st-peak-hour">Peak: {peakHour.label} ({peakHour.count})</span>
+            )}
           </div>
           <div className="st-chart-body">
             {period.hasOrders ? (
@@ -270,7 +344,14 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn }) 
                   <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#718696', fontSize: 10 }} interval={2} />
                   <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#718696', fontSize: 11 }} />
                   <Tooltip content={<OrdersTooltip />} />
-                  <Bar dataKey="count" name="Orders" fill="#1598a6" radius={[4, 4, 0, 0]} maxBarSize={24} />
+                  <Bar
+                    dataKey="count"
+                    name="Orders"
+                    fill="#0d9488"
+                    background={{ fill: '#f1f5f9', radius: [4, 4, 0, 0] }}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={24}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             ) : <p className="st-chart-empty">Hourly activity will appear here as shared bookings come in.</p>}
@@ -278,36 +359,79 @@ export default function Dashboard({ orders = [], go, setSelected, openWalkIn }) 
         </section>
       </div>
 
-      <section className="st-card st-quick-actions" aria-label="Quick actions">
-        <div className="st-section-heading"><h2>Quick actions</h2></div>
-        <div className="st-action-grid">
-          <button type="button" className="st-action-card" onClick={openWalkIn}>
-            <Icon name="plus" size={19} /><span><b>New walk-in</b><small>Create a counter order</small></span>
-          </button>
-          <button type="button" className="st-action-card" onClick={() => go('scan')}>
-            <Icon name="scan" size={19} /><span><b>Scan pickup</b><small>Verify a customer QR code</small></span>
-          </button>
-          <button type="button" className="st-action-card" onClick={() => go('orders')}>
-            <Icon name="orders" size={19} /><span><b>View orders</b><small>Search the shared order queue</small></span>
-          </button>
-        </div>
-      </section>
-
-      <section className="st-card st-attention">
-        <div className="st-section-heading">
-          <div><h2>Needs attention</h2><p className="st-muted">Pending bookings and orders ready for pickup</p></div>
-          <button type="button" className="st-link-button" onClick={() => go('orders')}>View all</button>
-        </div>
-        {attention.length ? (
-          <div className="st-attention-list">
-            {attention.map(order => (
-              <button type="button" className="st-attention-row" key={order.id} onClick={() => setSelected(order)}>
-                <span><b>#{order.id}</b><small>{order.customer} · {order.service}</small></span>
-                <span className={`st-status st-status--${order.status.toLowerCase().replaceAll(' ', '-')}`}>{order.status}</span>
+      <section className="st-card st-recent-orders">
+        <div className="st-recent-orders-heading">
+          <div className="st-recent-orders-title">
+            <h2>Recent &amp; Actionable Orders</h2>
+            <span>{queueOrders.length} {queueOrders.length === 1 ? 'order' : 'orders'}</span>
+          </div>
+          <div className="st-recent-orders-filters" role="tablist" aria-label="Filter dashboard orders">
+            {[
+              { key: 'today', label: 'All Today' },
+              { key: 'payment', label: 'Weighed / Payment' },
+              { key: 'pickup', label: 'Pickup Queue' },
+            ].map(filter => (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={queueFilter === filter.key}
+                className={queueFilter === filter.key ? 'is-selected' : ''}
+                key={filter.key}
+                onClick={() => setQueueFilter(filter.key)}
+              >
+                {filter.label}
               </button>
             ))}
           </div>
-        ) : <p className="st-empty-message">No orders need attention right now.</p>}
+        </div>
+
+        {queueOrders.length ? (
+          <div className="st-recent-orders-table-wrap">
+            <table className="st-recent-orders-table">
+              <thead>
+                <tr>
+                  <th scope="col">Order ID</th>
+                  <th scope="col">Customer</th>
+                  <th scope="col">Service</th>
+                  <th scope="col">Weight</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="st-recent-orders-action-heading">Quick Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {queueOrders.slice(0, 6).map(order => {
+                  const weight = order.weight ?? order.estWeight;
+                  const needsPayment = order.status === 'Weighed' && order.payment?.state !== 'paid';
+                  const statusClass = String(order.status || 'unknown').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                  return (
+                    <tr key={order.id}>
+                      <td className="st-recent-orders-id">#{order.id}</td>
+                      <td>{order.customer || '—'}</td>
+                      <td className="st-recent-orders-service">{order.service || '—'}</td>
+                      <td>{weight == null ? '—' : `${Number(weight).toFixed(1)} kg`}</td>
+                      <td className="st-recent-orders-amount">₱{Number(order.total || 0).toFixed(2)}</td>
+                      <td><span className={`st-recent-orders-status st-recent-orders-status--${statusClass}`}>{order.status}</span></td>
+                      <td className="st-recent-orders-action">
+                        <button type="button" onClick={() => setSelected(order)}>
+                          {needsPayment ? 'Confirm Payment' : 'Manage'}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="st-recent-orders-empty">
+            {queueFilter === 'payment'
+              ? 'No weighed orders are awaiting payment.'
+              : queueFilter === 'pickup'
+                ? 'No paid orders are waiting for pickup.'
+                : 'No orders were created today.'}
+          </p>
+        )}
       </section>
     </section>
   );

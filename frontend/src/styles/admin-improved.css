@@ -709,7 +709,7 @@
 .ad-page--dashboard .ad-head {
   padding: 20px 22px;
   background: #fff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #99f6e4;
   border-radius: 20px;
   box-shadow: 0 8px 26px rgba(15, 23, 42, 0.05);
 }
@@ -744,8 +744,8 @@
 }
 
 .ad-page--dashboard .ad-quick-btn.primary:hover {
-  background: #115e59;
-  border-color: #115e59;
+  background: #0c5f58;
+  border-color: #0c5f58;
 }
 
 .ad-page--dashboard .ad-dash-grid {
@@ -757,7 +757,7 @@
   min-height: 132px;
   padding: 18px;
   background: #fff !important;
-  border: 1px solid #e2e8f0 !important;
+  border: 1px solid #99f6e4 !important;
   border-radius: 18px;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
   transition: transform 180ms ease, box-shadow 180ms ease;
@@ -796,7 +796,7 @@
 .ad-page--dashboard .ad-stat-card--hero {
   color: #0f172a;
   background: #fff !important;
-  border: 1px solid #e2e8f0 !important;
+  border: 1px solid #99f6e4 !important;
 }
 
 .ad-page--dashboard .ad-stat-card--hero .ad-stat-card__icon {
@@ -820,7 +820,7 @@
 .ad-page--dashboard .ad-mid-row > .ad-card,
 .ad-page--dashboard > .ad-card {
   background: #fff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #99f6e4;
   border-radius: 20px !important;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05) !important;
 }
@@ -938,7 +938,7 @@
 .rp-date-popover-portal {
   background: white;
   border-radius: 12px;
-  border: 1px solid #D5EEF1;
+  border: 1px solid #99F6E4;
   box-shadow: 0 12px 32px rgba(15, 42, 51, 0.15);
   padding: 16px;
   min-width: 320px;
@@ -1061,14 +1061,14 @@
   align-items: center;
   gap: 4px;
   font-size: 14px;
-  color: #0891B2;
+  color: #0F766E;
   text-decoration: none;
   font-weight: 400;
   transition: color 0.2s ease;
 }
 
 .ad-dash-recent-link:hover {
-  color: #178CA0;
+  color: #0C5F58;
 }
 
 .ad-dash-recent-link svg {
@@ -1100,7 +1100,7 @@
 }
 
 .ad-dash-recent-row:hover {
-  background: #F7FCFD;
+  background: #E6F5F4;
   border-radius: 8px;
 }
 
@@ -1121,7 +1121,7 @@
 .ad-dash-recent-order-id {
   font-size: 14px;
   font-weight: 600;
-  color: #0891B2;
+  color: #0F766E;
   white-space: nowrap;
 }
 
@@ -1245,7 +1245,7 @@
 }
 
 .ad-dash-recent-row:hover .ad-dash-recent-chevron {
-  color: #0891B2;
+  color: #0F766E;
 }
 
 /* Mobile: two-line layout */

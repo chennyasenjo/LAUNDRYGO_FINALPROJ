@@ -121,8 +121,8 @@
   min-height: 40px;
   padding: 8px 16px;
   color: #fff !important;
-  background: #16797e !important;
-  border: 1px solid #16797e !important;
+  background: #0F766E !important;
+  border: 1px solid #0F766E !important;
   border-radius: 8px !important;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
   font-size: 14px;
@@ -132,8 +132,8 @@
 
 .ad .ad-page-header__page-actions .ad-btn:hover {
   color: #fff !important;
-  background: #13666b !important;
-  border-color: #13666b !important;
+  background: #0C5F58 !important;
+  border-color: #0C5F58 !important;
 }
 
 .ad .ad-page-header__page-actions .ad-actions {
@@ -348,7 +348,7 @@
 .ad-order-modal-eyebrow {
   display: block;
   margin-bottom: 4px;
-  color: #16797e;
+  color: #0F766E;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.15px;
@@ -411,7 +411,7 @@
 }
 
 .ad-order-modal-close:focus-visible {
-  outline: 3px solid #16797e;
+  outline: 3px solid #0F766E;
   outline-offset: 2px;
 }
 
@@ -450,7 +450,7 @@
 }
 
 .ad-order-modal-content .ad-step.done:not(:last-child)::before {
-  background: #16797e;
+  background: #0F766E;
 }
 
 .ad-order-modal-content .ad-step-label {
@@ -458,8 +458,8 @@
 }
 
 .ad-order-modal-content .ad-step.done .ad-step-dot {
-  border-color: #16797e;
-  background: #16797e;
+  border-color: #0F766E;
+  background: #0F766E;
 }
 
 .ad-order-modal-content .ad-step.done .ad-step-label {
@@ -467,9 +467,9 @@
 }
 
 .ad-order-modal-content .ad-step.current .ad-step-dot {
-  border-color: #16797e;
-  background: #16797e;
-  box-shadow: 0 0 0 3px rgba(22, 121, 126, 0.16);
+  border-color: #0F766E;
+  background: #0F766E;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
 }
 
 .ad-order-modal-content .ad-step.current .ad-step-dot::after {
@@ -582,7 +582,7 @@
   padding: 7px 12px;
   border: 0;
   border-radius: 10px;
-  background: #16797e;
+  background: #0F766E;
   color: #fff;
   font-size: 12px;
   font-weight: 700;
@@ -591,12 +591,12 @@
 }
 
 .ad-order-modal-content .payment-reference-copy:hover {
-  background: #13666b;
+  background: #0C5F58;
   transform: translateY(-1px);
 }
 
 .ad-order-modal-content .payment-reference-copy:focus-visible {
-  outline: 3px solid rgba(22, 121, 126, 0.3);
+  outline: 3px solid rgba(15, 118, 110, 0.3);
   outline-offset: 2px;
 }
 
@@ -630,7 +630,7 @@
 }
 
 .ad-order-modal-content .payment-reference-feedback {
-  color: #13666b;
+  color: #0C5F58;
   font-size: 11px;
   font-weight: 650;
 }
@@ -789,7 +789,7 @@
   padding: 7px 12px;
   border: 0;
   border-radius: 10px;
-  background: #16797e;
+  background: #0F766E;
   color: #fff;
   font-size: 12px;
   font-weight: 700;
@@ -797,17 +797,17 @@
 }
 
 :is(.ad-order-modal-content, .st-order-dialog) .lg-order-pickup-copy:hover {
-  background: #13666b;
+  background: #0C5F58;
 }
 
 :is(.ad-order-modal-content, .st-order-dialog) .lg-order-pickup-copy:focus-visible {
-  outline: 3px solid rgba(22, 121, 126, 0.3);
+  outline: 3px solid rgba(15, 118, 110, 0.3);
   outline-offset: 2px;
 }
 
 :is(.ad-order-modal-content, .st-order-dialog) .lg-order-pickup-feedback {
   margin: 6px 0 0;
-  color: #13666b;
+  color: #0C5F58;
   font-size: 11px;
   font-weight: 650;
 }
@@ -822,7 +822,7 @@
 
 .ad-order-modal-content .ad-card.ad-order-summary-card {
   padding: 20px;
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  border: 1px solid #99F6E4;
   border-radius: 16px;
   background: rgba(248, 250, 252, 0.8);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
@@ -847,7 +847,7 @@
 
 .ad-order-modal-content .ad-kv dt .ad-icon {
   flex: 0 0 auto;
-  color: #16797e;
+  color: #0F766E;
 }
 
 .ad-order-modal-content .ad-order-addon-row {
@@ -914,8 +914,8 @@
 }
 
 .ad-order-modal-content .ad-field-suffix-wrap input#weight:focus {
-  border-color: #16797e;
-  box-shadow: 0 0 0 2px rgba(22, 121, 126, 0.15);
+  border-color: #0F766E;
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.16);
 }
 
 .ad-order-modal-content .ad-field-suffix {
@@ -954,14 +954,14 @@
   min-height: 44px;
   padding: 10px 16px;
   border-radius: 12px;
-  background: #16797e;
+  background: #0F766E;
   color: #fff;
   font-weight: 700;
 }
 
 .ad-order-modal-content .ad-order-actions .ad-btn.primary:hover,
 .ad-order-modal-content .ad-order-actions form .ad-btn.ghost[type="submit"]:hover {
-  background: #13666b;
+  background: #0C5F58;
 }
 
 .ad .ad-order-page-layout > .ad-order-summary {

@@ -307,7 +307,7 @@ export function ServiceThumb({ name = "", className = "" }) {
 
 /* Logo SVG */
 function LogoMark({ size = 28 }) {
-  return <LaundryMark size={size} color="#0E7490" />;
+  return <LaundryMark size={size} color="#0F766E" />;
 }
 
 function SidebarNav() {
@@ -333,9 +333,9 @@ function SidebarNav() {
     logoSub:   "#9bbdc4",
     label:     "#9dbbc1",
     itemFg:    "#c2d5d8",
-    activeBg:  "rgba(8,145,178,0.28)",
+    activeBg:  "rgba(15,118,110,0.28)",
     activeFg:  "#ffffff",
-    activeBar: "#42c3d4",
+    activeBar: "#99F6E4",
     hoverBg:   "rgba(255,255,255,0.09)",
     hoverFg:   "#ffffff",
     footerTop: "#16464F",

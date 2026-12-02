@@ -6,18 +6,46 @@ export default function StaffAreaHeader({
   subtitle,
   action,
   onAction,
+  quickScan,
   onNotifications,
-  unreadCount = 0
+  unreadCount = 0,
+  shopStatus,
+  dashboard = false,
 }) {
   return (
-    <header className="st-portal-header">
+    <header className={`st-portal-header${dashboard ? ' st-portal-header--dashboard' : ''}`}>
       <div className="st-portal-header__copy">
-        <p className="st-portal-header__eyebrow">STAFF WORKSPACE</p>
+        <div className="st-portal-header__eyebrow-row">
+          <p className="st-portal-header__eyebrow">STAFF WORKSPACE</p>
+          {shopStatus && <span className="st-portal-header__status"><i aria-hidden="true" />{shopStatus}</span>}
+        </div>
         <h1 className="st-portal-header__title">{title}</h1>
         {subtitle && <p className="st-portal-header__subtitle">{subtitle}</p>}
       </div>
 
       <div className="st-portal-header__actions">
+        {quickScan && (
+          <button
+            type="button"
+            className="st-portal-header__button st-portal-header__button--scan"
+            onClick={quickScan}
+          >
+            <Icon name="scan" size={16} />
+            <span>Quick Scan</span>
+          </button>
+        )}
+
+        {action && (
+          <button
+            type="button"
+            className="st-portal-header__button st-portal-header__button--primary"
+            onClick={onAction}
+          >
+            <Icon name="plus" size={18} />
+            <span>{action}</span>
+          </button>
+        )}
+
         {onNotifications && (
           <button
             type="button"
@@ -32,17 +60,6 @@ export default function StaffAreaHeader({
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
-          </button>
-        )}
-
-        {action && (
-          <button
-            type="button"
-            className="st-portal-header__button st-portal-header__button--primary"
-            onClick={onAction}
-          >
-            <Icon name="plus" size={18} />
-            <span>{action}</span>
           </button>
         )}
       </div>
