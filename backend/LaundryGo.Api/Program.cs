@@ -135,6 +135,13 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<LaundryGoDbContext>();
+    await db.Database.MigrateAsync();
+}
+
+if (app.Environment.IsDevelopment())
+{
     app.UseSwagger(options => options.SerializeAsV2 = true);
     app.UseSwaggerUI();
 }

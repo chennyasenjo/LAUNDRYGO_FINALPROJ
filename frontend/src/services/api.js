@@ -18,6 +18,10 @@ export class ApiError extends Error {
   }
 }
 
+function isDeveloperExceptionPage(text) {
+  return /DeveloperExceptionPage|Microsoft\.AspNetCore\.Diagnostics|^\s*at\s+[\w.]+/im.test(text);
+}
+
 export async function apiRequest(path, options = {}) {
   const headers = new Headers(options.headers || {});
   const hasBody = options.body !== undefined && options.body !== null;
@@ -45,14 +49,21 @@ export async function apiRequest(path, options = {}) {
     try {
       payload = JSON.parse(text);
     } catch {
-      payload = { error: text };
+      payload = null;
     }
   }
 
   if (!response.ok) {
     const fieldErrors = payload?.errors || {};
     const validationMessage = Object.values(fieldErrors).flat().join(" ");
-    const message = validationMessage || payload?.error || payload?.detail || payload?.title || `Request failed (${response.status}).`;
+    const isServerError = response.status >= 500;
+    const isDeveloperError = isDeveloperExceptionPage(text);
+    const responseMessage = payload?.error || payload?.detail || payload?.title || (!payload ? text.trim() : "");
+    const message = isServerError
+      ? `Server error (${response.status}): The request could not be completed. Please try again.`
+      : isDeveloperError
+        ? `Request failed (${response.status}). Please try again.`
+        : validationMessage || responseMessage || `Request failed (${response.status}).`;
     throw new ApiError(message, response.status, fieldErrors);
   }
 

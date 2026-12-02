@@ -5,7 +5,14 @@ import { peso } from '../../services/adminService.js';
 const NAME_RE = /^\p{L}+(?:\s+\p{L}+)*$/u;
 const PHONE_RE = /^09\d{9}$/;
 
-export default function WalkInBooking({ onClose, onCreate, initialCustomer, services = [] }) {
+export default function WalkInBooking({
+  onClose,
+  onCreate,
+  initialCustomer,
+  services = [],
+  servicesLoading = false,
+  servicesError = '',
+}) {
   const activeServices = services.filter(service => service.active);
   const [form, setForm] = useState({
     name: initialCustomer?.name || '',
@@ -17,6 +24,7 @@ export default function WalkInBooking({ onClose, onCreate, initialCustomer, serv
   });
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
   const selectedServiceId = activeServices.some(item => item.id === form.serviceId)
     ? form.serviceId
     : activeServices[0]?.id || '';
@@ -31,27 +39,30 @@ export default function WalkInBooking({ onClose, onCreate, initialCustomer, serv
   const change = key => event => setForm(current => ({ ...current, [key]: event.target.value }));
   const errorFor = key => (touched[key] || submitted) ? errors[key] : '';
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     setSubmitted(true);
-    if (Object.values(errors).some(Boolean)) return;
-    const result = onCreate({
+    if (saving || Object.values(errors).some(Boolean)) return;
+    setSaving(true);
+    const result = await onCreate({
       name: form.name.trim(),
       phone: form.phone.trim(),
-      serviceId: selectedServiceId,
-      service: service.name,
+      serviceCode: service.code,
       weight: Number(form.weight),
       paymentMethod: form.paymentMethod,
       notes: form.notes.trim(),
     });
     if (result?.ok) onClose();
+    setSaving(false);
   }
 
   return (
-    <div className="st-dialog-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+    <div className="st-dialog-backdrop" onMouseDown={event => event.target === event.currentTarget && !saving && onClose()}>
       <section className="st-dialog" role="dialog" aria-modal="true" aria-labelledby="st-walkin-title">
-        <header className="st-dialog-heading"><div><p className="st-eyebrow">COUNTER ORDER</p><h2 id="st-walkin-title">New walk-in</h2></div><button type="button" className="st-icon-button" onClick={onClose} aria-label="Close"><PictureIcon name="x" size={18} /></button></header>
+        <header className="st-dialog-heading"><div><p className="st-eyebrow">COUNTER ORDER</p><h2 id="st-walkin-title">New walk-in</h2></div><button type="button" className="st-icon-button" onClick={onClose} disabled={saving} aria-label="Close"><PictureIcon name="x" size={18} /></button></header>
         <form className="st-form-grid" onSubmit={submit} noValidate>
+          {servicesLoading && <p className="st-field--wide" role="status">Loading active services…</p>}
+          {servicesError && <p className="st-inline-error st-field--wide" role="alert">{servicesError}</p>}
           <label className="st-field">Customer name
             <input autoComplete="name" value={form.name} onChange={change('name')} onBlur={() => setTouched(state => ({ ...state, name: true }))} />
             {errorFor('name') && <small className="st-error">{errorFor('name')}</small>}
@@ -61,24 +72,14 @@ export default function WalkInBooking({ onClose, onCreate, initialCustomer, serv
             {errorFor('phone') && <small className="st-error">{errorFor('phone')}</small>}
           </label>
           <label className="st-field">Service
-            <select value={selectedServiceId} onChange={change('serviceId')} onBlur={() => setTouched(state => ({ ...state, serviceId: true }))}>
-              <option value="">Choose service</option>{activeServices.map(item => <option value={item.id} key={item.id}>{item.name} · {peso(item.pricePerKg)}/kg</option>)}
+            <select value={selectedServiceId} disabled={servicesLoading || Boolean(servicesError)} onChange={change('serviceId')} onBlur={() => setTouched(state => ({ ...state, serviceId: true }))}>
+              <option value="">Choose service</option>{activeServices.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
             </select>
             {errorFor('serviceId') && <small className="st-error">{errorFor('serviceId')}</small>}
           </label>
-          {service && (
-            <div className="st-walkin-service-preview st-field--wide">
-              <span className="st-walkin-service-photo" aria-hidden="true">
-                <PictureIcon name="shirt" size={22} />
-              </span>
-              <span className="st-walkin-service-info">
-                <strong>{service.name}</strong>
-                <span>{service.description}</span>
-                <small>{service.est || 'Turnaround varies'}</small>
-              </span>
-              <b className="st-walkin-service-price">{peso(service.pricePerKg)}<small>/kg</small></b>
-            </div>
-          )}
+          <label className="st-field">Price / Rate
+            <input readOnly value={service ? `${peso(service.pricePerKg)} / kg` : ''} />
+          </label>
           <label className="st-field">Weight (kg)
             <input type="number" min="0.5" max="50" step="0.1" inputMode="decimal" value={form.weight} onChange={change('weight')} onBlur={() => setTouched(state => ({ ...state, weight: true }))} />
             {errorFor('weight') && <small className="st-error">{errorFor('weight')}</small>}
@@ -90,7 +91,7 @@ export default function WalkInBooking({ onClose, onCreate, initialCustomer, serv
             <textarea maxLength={200} rows={3} value={form.notes} onChange={change('notes')} />
           </label>
           <div className="st-form-total st-field--wide"><span>Estimated total</span><b>₱{total.toFixed(2)}</b><small>Final total is recalculated after weighing.</small></div>
-          <div className="st-button-row st-field--wide"><button type="button" className="st-button" onClick={onClose}>Cancel</button><button type="submit" className="st-button st-button--primary">Create order</button></div>
+          <div className="st-button-row st-field--wide"><button type="button" className="st-button" onClick={onClose} disabled={saving}>Cancel</button><button type="submit" className="st-button st-button--primary" disabled={saving || !service}>{saving ? 'Creating…' : 'Create order'}</button></div>
         </form>
       </section>
     </div>

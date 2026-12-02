@@ -94,22 +94,27 @@ public static class StaffOrderEndpoints
         var service = await db.Services.AsNoTracking().SingleOrDefaultAsync(item => item.Code == serviceCode && item.IsActive, cancellationToken);
         if (service is null)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["serviceCode"] = ["Choose an available laundry service."] });
-        var pending = await db.OrderStatuses.SingleOrDefaultAsync(item => item.Code == "pending_approval", cancellationToken);
-        if (pending is null) return Results.Problem("Order statuses are not configured.", statusCode: StatusCodes.Status500InternalServerError);
+        var received = await db.OrderStatuses.SingleOrDefaultAsync(item => item.Code == "received", cancellationToken);
+        if (received is null) return Results.Problem("Order statuses are not configured.", statusCode: StatusCodes.Status500InternalServerError);
 
         var now = DateTimeOffset.UtcNow;
+        var estimatedTotal = decimal.Round(
+            service.PricePerKg * request.EstimatedWeightKg,
+            2,
+            MidpointRounding.AwayFromZero);
         var order = new Order
         {
             OrderCode = $"LG-{now:yyyyMMdd}-{Guid.NewGuid():N}"[..28].ToUpperInvariant(),
             CustomerUserId = null,
             CreatedByUserId = actorId,
-            OrderStatusId = pending.OrderStatusId,
+            OrderStatusId = received.OrderStatusId,
             ServiceId = service.ServiceId,
             CustomerNameSnapshot = name!,
             CustomerPhoneSnapshot = phone ?? string.Empty,
             ServiceNameSnapshot = service.Name,
             PricePerKgSnapshot = service.PricePerKg,
             EstimatedWeightKg = request.EstimatedWeightKg,
+            EstimatedTotal = estimatedTotal,
             PreferredPaymentMethod = method!,
             Source = "walk_in",
             RequestedAt = now,
@@ -126,7 +131,7 @@ public static class StaffOrderEndpoints
         await db.SaveChangesAsync(cancellationToken);
         db.OrderStatusHistories.Add(new OrderStatusHistory
         {
-            OrderId = order.OrderId, FromStatusId = null, ToStatusId = pending.OrderStatusId,
+            OrderId = order.OrderId, FromStatusId = null, ToStatusId = received.OrderStatusId,
             ChangedByUserId = actorId, Reason = "Walk-in booking recorded by staff.", ChangedAt = now,
         });
         db.AuditLogs.Add(new AuditLog
@@ -149,8 +154,8 @@ public static class StaffOrderEndpoints
             order.OrderCode,
             customerName = order.CustomerNameSnapshot,
             service = service.Name,
-            status = pending.Name,
-            estimatedTotal = decimal.Round(service.PricePerKg * order.EstimatedWeightKg, 2),
+            status = received.Name,
+            estimatedTotal = order.EstimatedTotal,
             createdAt = now,
         });
     }
@@ -194,11 +199,12 @@ public static class StaffOrderEndpoints
                 order.CustomerUserId,
                 order.CustomerNameSnapshot,
                 order.CustomerPhoneSnapshot,
+                order.Source,
                 order.ServiceNameSnapshot,
                 order.Status.Name,
                 order.EstimatedWeightKg,
                 order.ActualWeightKg,
-                order.PricePerKgSnapshot * order.EstimatedWeightKg + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+                order.EstimatedTotal,
                 order.ActualWeightKg.HasValue
                     ? order.PricePerKgSnapshot * order.ActualWeightKg.Value + order.AddOns.Sum(addOn => addOn.PriceSnapshot)
                     : (decimal?)null,
@@ -789,10 +795,7 @@ public static class StaffOrderEndpoints
 
     private static StaffOrderDetail ToDetail(Order order)
     {
-        var estimated = decimal.Round(
-            order.PricePerKgSnapshot * order.EstimatedWeightKg + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
-            2,
-            MidpointRounding.AwayFromZero);
+        var estimated = order.EstimatedTotal;
         decimal? final = order.ActualWeightKg is decimal weight ? FinalTotal(order, weight) : null;
         return new StaffOrderDetail(
             order.OrderCode,

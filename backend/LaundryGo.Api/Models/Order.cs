@@ -15,6 +15,7 @@ public sealed class Order
     public required string ServiceNameSnapshot { get; set; }
     public decimal PricePerKgSnapshot { get; set; }
     public decimal EstimatedWeightKg { get; set; }
+    public decimal EstimatedTotal { get; set; }
     public decimal? ActualWeightKg { get; set; }
     public int? BagsCount { get; set; }
     public required string PreferredPaymentMethod { get; set; }

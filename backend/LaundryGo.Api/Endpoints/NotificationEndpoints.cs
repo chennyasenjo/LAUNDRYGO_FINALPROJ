@@ -71,11 +71,13 @@ public static class NotificationEndpoints
             var weight = order?.ActualWeightKg;
             decimal? total = order is null
                 ? null
-                : decimal.Round(
-                    order.PricePerKgSnapshot * (weight ?? order.EstimatedWeightKg)
-                        + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
-                    2,
-                    MidpointRounding.AwayFromZero);
+                : weight is decimal actualWeight
+                    ? decimal.Round(
+                        order.PricePerKgSnapshot * actualWeight
+                            + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+                        2,
+                        MidpointRounding.AwayFromZero)
+                    : order.EstimatedTotal;
 
             return new NotificationResponse(
                 notification.NotificationId,
