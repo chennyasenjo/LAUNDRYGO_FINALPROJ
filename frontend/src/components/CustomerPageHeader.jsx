@@ -8,6 +8,7 @@ export default function CustomerPageHeader({
   subtitle,
   actions = null,
   showBookNow = true,
+  showBackButton = false,
   userName = "",
   unreadCount = 0,
 }) {
@@ -16,15 +17,25 @@ export default function CustomerPageHeader({
     .split(/\s+/)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
-    .join("") || "JA";
+    .join("") || "?";
 
   return (
     <header className="customer-page-header">
       <div className="customer-page-header__inner">
         <div className="customer-page-header__top-row">
+          {showBackButton && (
+            <button
+              type="button"
+              className="customer-page-header__back"
+              onClick={() => navigate("/profile")}
+              aria-label="Back to profile"
+            >
+              <PortalIcon name="chevron-left" size={20} />
+            </button>
+          )}
           <div className="customer-page-header__brand">
             <Logo
-              variant="light"
+              variant="teal"
               to="/dashboard"
               className="customer-page-header__logo"
             />

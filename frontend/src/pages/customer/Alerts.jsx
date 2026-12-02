@@ -4,6 +4,7 @@ import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
 import useNotificationFeed from "../../hooks/useNotificationFeed.js";
+import useCustomerSession from "../../hooks/useCustomerSession.js";
 import "../../styles/notifications.css";
 
 // Group notifications by time period
@@ -90,6 +91,7 @@ function notificationListTime(value) {
 export default function Alerts() {
   const navigate = useNavigate();
   const notificationFeed = useNotificationFeed();
+  const { customer } = useCustomerSession();
   const [activeFilter, setActiveFilter] = useState("all");
   const [selectedId, setSelectedId] = useState(null);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
@@ -178,6 +180,8 @@ export default function Alerts() {
           title="Notifications"
           subtitle={`${unreadCount} unread`}
           unreadCount={unreadCount}
+          userName={customer?.name || ""}
+          showBackButton
           showBookNow={false}
         />
       <section className="notif-customer-page">

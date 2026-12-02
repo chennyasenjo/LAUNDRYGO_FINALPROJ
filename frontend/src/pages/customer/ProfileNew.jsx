@@ -15,7 +15,7 @@ import {
   getStatusColors,
 } from "../../services/customerPortalData.js";
 import { peso } from "../../services/adminService.js";
-import { updateCurrentCustomerProfile } from "../../services/authService.js";
+import { changeCustomerPassword, updateCurrentCustomerProfile } from "../../services/authService.js";
 
 const MORE_ITEMS = [
   { id: "help", title: "Help & support", icon: "alert-circle" },
@@ -111,6 +111,10 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [profileSnapshot, setProfileSnapshot] = useState(null);
   const [focusAddressOnOpen, setFocusAddressOnOpen] = useState(false);
+  const [securityOpen, setSecurityOpen] = useState(false);
+  const [securityValues, setSecurityValues] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
+  const [securitySaving, setSecuritySaving] = useState(false);
+  const [securityError, setSecurityError] = useState("");
 
   const isDirty = JSON.stringify(formData) !== JSON.stringify(savedForm);
   const errors = useMemo(() => {
@@ -256,8 +260,28 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
       navigate("/payment-history");
     } else if (id === "notifications") {
       navigate("/alerts");
+    } else if (id === "security") {
+      setSecurityValues({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setSecurityError("");
+      setSecurityOpen(true);
     } else {
-      setToast(id === "security" ? "Account security settings are not available yet." : "Help information is not available yet.");
+      setToast("Help information is not available yet.");
+    }
+  }
+
+  async function saveNewPassword(event) {
+    event.preventDefault();
+    setSecurityError("");
+    setSecuritySaving(true);
+    try {
+      const result = await changeCustomerPassword(securityValues);
+      setSecurityOpen(false);
+      setSecurityValues({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setToast(result?.message || "Password updated successfully.");
+    } catch (error) {
+      setSecurityError(error.message || "Could not update your password.");
+    } finally {
+      setSecuritySaving(false);
     }
   }
 
@@ -391,87 +415,6 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
                   </div>
                 </div>
 
-                <div className="profile-section profile-payment-history" id="profile-payment-history">
-                  <div className="profile-payment-history__heading">
-                    <SectionTitle>Payment history</SectionTitle>
-                    <span>
-                      {ordersLoading ? "Loading…" : ordersError ? "Unavailable" : `${orders.length} transactions`}
-                    </span>
-                  </div>
-                  {ordersLoading ? (
-                    <p className="profile-page-state" role="status">Loading transactions…</p>
-                  ) : ordersError ? (
-                    <p className="profile-page-state profile-page-state--error" role="alert">Payment history could not be loaded.</p>
-                  ) : recentOrders.length ? (
-                    <div className="profile-payment-preview">
-                      {recentOrders.slice(0, 2).map((order) => {
-                        const isPaid = order.payment?.state === "paid";
-                        const weight = order.weight || order.estWeight;
-                        const amount = order.payment?.amount ?? order.total ?? 0;
-                        return (
-                          <article className="profile-payment-preview__item" key={order.id}>
-                            <div className="profile-payment-preview__top">
-                              <strong>#{order.id}</strong>
-                              <strong>{peso(amount)}</strong>
-                            </div>
-                            <div className="profile-payment-preview__details">
-                              <span>{profileTransactionDate(order.createdAt)}{weight ? ` · ${weight} kg` : ""} · {order.service}</span>
-                              <span className={`profile-payment-status${isPaid ? " is-paid" : " is-unpaid"}`}>
-                                {isPaid ? "✓ Paid" : "Unpaid"}
-                              </span>
-                            </div>
-                          </article>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="profile-page-state">Your payment transactions will appear here.</p>
-                  )}
-                  <button type="button" className="profile-payment-view-all" onClick={() => navigate("/payment-history")}>
-                    View all transactions
-                  </button>
-                </div>
-
-                <div className="profile-section profile-recent-orders">
-                  <SectionTitle>Recent orders</SectionTitle>
-                  {ordersLoading ? (
-                    <p className="profile-page-state" role="status">Loading your orders…</p>
-                  ) : ordersError ? (
-                    <p className="profile-page-state profile-page-state--error" role="alert">{ordersError}</p>
-                  ) : recentOrders.length ? (
-                    <div className="profile-order-list">
-                      {recentOrders.map((order) => {
-                        const statusColors = getStatusColors(order.status);
-                        return (
-                          <article className="profile-order-row" key={order.id}>
-                            <div className="profile-order-main">
-                              <strong>#{order.id}</strong>
-                              <span>{order.service}</span>
-                              <span
-                                className="profile-order-status"
-                                style={{ backgroundColor: statusColors.bg, color: statusColors.text }}
-                              >
-                                {order.status}
-                              </span>
-                            </div>
-                            <div className="profile-order-action">
-                              <strong>{peso(order.total)}</strong>
-                              <button type="button" onClick={() => navigate("/book", { state: { serviceId: order.serviceId } })}>
-                                Book again
-                              </button>
-                            </div>
-                          </article>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="profile-empty-orders">
-                      <p>Your recent orders will appear here after you book.</p>
-                      <button type="button" onClick={() => navigate("/book")}>Book laundry</button>
-                    </div>
-                  )}
-                </div>
-
                 {isDirty && (
                   <div className="profile-save-bar">
                     <span>Unsaved changes</span>
@@ -520,9 +463,12 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
             aria-labelledby="profile-edit-title"
           >
             <header className="profile-edit-dialog__header">
+              <button type="button" className="profile-edit-dialog__back" aria-label="Back to profile" onClick={closeProfileEditor}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+              </button>
               <div>
-                <h2 id="profile-edit-title">Edit profile</h2>
-                <p>Update your contact details and location.</p>
+                <h2 id="profile-edit-title">{focusAddressOnOpen ? "Saved Addresses" : "Edit profile"}</h2>
+                <p>{focusAddressOnOpen ? "Manage your saved delivery and contact location." : "Update your contact details and location."}</p>
               </div>
               <button type="button" aria-label="Close profile editor" onClick={closeProfileEditor}>×</button>
             </header>
@@ -575,6 +521,33 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
               </button>
             </footer>
           </section>
+        </div>
+      )}
+      {securityOpen && (
+        <div className="profile-edit-overlay" onMouseDown={(event) => event.target === event.currentTarget && !securitySaving && setSecurityOpen(false)}>
+          <form className="profile-edit-dialog profile-security-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-security-title" onSubmit={saveNewPassword}>
+            <header className="profile-edit-dialog__header">
+              <button type="button" className="profile-edit-dialog__back" aria-label="Back to profile" onClick={() => setSecurityOpen(false)} disabled={securitySaving}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+              </button>
+              <div><h2 id="profile-security-title">Account Security</h2><p>Update your password to keep your account safe.</p></div>
+              <button type="button" aria-label="Close account security" onClick={() => setSecurityOpen(false)} disabled={securitySaving}>×</button>
+            </header>
+            <div className="profile-edit-dialog__fields">
+              {[ ["currentPassword", "Current password", "current-password"], ["newPassword", "New password", "new-password"], ["confirmPassword", "Confirm new password", "new-password"] ].map(([key, label, autocomplete]) => (
+                <div className="portal-profile__field" key={key}>
+                  <label htmlFor={`security-${key}`}>{label}</label>
+                  <input id={`security-${key}`} type="password" autoComplete={autocomplete} required value={securityValues[key]} onChange={(event) => setSecurityValues((previous) => ({ ...previous, [key]: event.target.value }))} />
+                </div>
+              ))}
+              <p className="profile-security-hint">Use 8–128 characters, including uppercase, lowercase, and a number.</p>
+              {securityError && <p className="profile-security-error" role="alert">{securityError}</p>}
+            </div>
+            <footer className="profile-edit-dialog__actions">
+              <button type="button" className="profile-edit-dialog__cancel" onClick={() => setSecurityOpen(false)} disabled={securitySaving}>Cancel</button>
+              <button type="submit" className="profile-edit-dialog__save" disabled={securitySaving}>{securitySaving ? "Updating…" : "Update password"}</button>
+            </footer>
+          </form>
         </div>
       )}
       {toast && <div className="profile-toast" role="status">{toast}</div>}

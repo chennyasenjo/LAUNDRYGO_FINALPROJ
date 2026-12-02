@@ -22,6 +22,29 @@ const QUICK_PROMPTS = [
   "How do I book a laundry order?",
 ];
 
+function getLocalHelpReply(question) {
+  const text = question.toLowerCase();
+  if (text.includes("pickup") || text.includes("pick up") || text.includes("qr") || text.includes("token")) {
+    return "When your order is marked Ready for Pickup, open it from Orders and show the pickup QR code or token to staff. Staff verifies it before releasing your laundry.";
+  }
+  if (text.includes("track") || text.includes("my order") || text.includes("order status") || text.includes("where is")) {
+    return "Open the Orders tab to see your order status and latest updates. I can’t access private order details in this chat.";
+  }
+  if (text.includes("gcash") || text.includes("payment") || text.includes("pay")) {
+    return "The shop must configure its GCash number and account name before GCash can be selected. After staff weighs your order, submit the transfer reference from its order details. Cash on pickup is also available.";
+  }
+  if (text.includes("book") || text.includes("booking") || text.includes("drop off") || text.includes("drop-off")) {
+    return "Tap Book Now, choose a service, drop-off time, estimated weight, and payment preference, then review and submit. Staff confirms the final price after weighing.";
+  }
+  if (text.includes("service") || text.includes("price") || text.includes("how much") || text.includes("cost") || text.includes("rate")) {
+    return "Open the Services tab to see the shop’s current services, prices, and estimated turnaround times.";
+  }
+  if (text.includes("hello") || text.includes("hi ") || text === "hi" || text.includes("help")) {
+    return "I can help with services, booking, payment, order tracking, and pickup QR steps. What would you like to know?";
+  }
+  return "I can help with services, booking, payment, order tracking, and pickup QR steps. For account-specific help, contact the shop directly.";
+}
+
 export default function CustomerAssistant() {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
@@ -35,6 +58,10 @@ export default function CustomerAssistant() {
   );
   const endRef = useRef(null);
   const inputRef = useRef(null);
+  const launcherDragRef = useRef(null);
+  const suppressLauncherClickRef = useRef(false);
+  const [launcherPosition, setLauncherPosition] = useState(null);
+  const [launcherDragging, setLauncherDragging] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -60,11 +87,64 @@ export default function CustomerAssistant() {
       });
       setMessages((current) => [...current, { role: "assistant", content: response.reply }]);
     } catch (requestError) {
-      setError(requestError.status === 401 || requestError.status === 403
-        ? "Please sign in again with your customer account to use the assistant."
-        : requestError.message || "The assistant could not respond. Please try again.");
+      if (requestError.status === 503 || requestError.status === 0) {
+        setMessages((current) => [...current, { role: "assistant", content: getLocalHelpReply(content) }]);
+      } else {
+        setError(requestError.status === 401 || requestError.status === 403
+          ? "Please sign in again with your customer account to use the assistant."
+          : requestError.message || "The assistant could not respond. Please try again.");
+      }
     } finally {
       setSending(false);
+    }
+  }
+
+  function handleLauncherPointerDown(event) {
+    if (event.button !== undefined && event.button !== 0) return;
+    const bounds = event.currentTarget.parentElement?.getBoundingClientRect();
+    const launcher = event.currentTarget.getBoundingClientRect();
+    if (!bounds) return;
+
+    launcherDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      left: launcher.left - bounds.left,
+      top: launcher.top - bounds.top,
+      width: launcher.width,
+      height: launcher.height,
+      boundsWidth: bounds.width,
+      boundsHeight: bounds.height,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  }
+
+  function handleLauncherPointerMove(event) {
+    const drag = launcherDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(deltaX, deltaY) < 5) return;
+
+    drag.moved = true;
+    setLauncherDragging(true);
+    event.preventDefault();
+    setLauncherPosition({
+      x: Math.max(0, Math.min(drag.boundsWidth - drag.width, drag.left + deltaX)),
+      y: Math.max(0, Math.min(drag.boundsHeight - drag.height, drag.top + deltaY)),
+    });
+  }
+
+  function handleLauncherPointerUp(event) {
+    const drag = launcherDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    launcherDragRef.current = null;
+    setLauncherDragging(false);
+    if (drag.moved) {
+      suppressLauncherClickRef.current = true;
+      window.setTimeout(() => { suppressLauncherClickRef.current = false; }, 200);
     }
   }
 
@@ -73,7 +153,9 @@ export default function CustomerAssistant() {
   return createPortal(
     <div className="lg-customer-assistant">
       {open && (
-        <section className="lg-assistant-panel" aria-label="WashMate customer assistant">
+        <>
+        <button className="lg-assistant-backdrop" type="button" onClick={() => setOpen(false)} aria-label="Close WashMate" />
+        <section className="lg-assistant-panel" role="dialog" aria-modal="true" aria-label="WashMate customer assistant">
           <header className="lg-assistant-header">
             <div className="lg-assistant-heading-icon"><Bot size={20} aria-hidden="true" /></div>
             <div className="lg-assistant-heading-copy">
@@ -132,12 +214,24 @@ export default function CustomerAssistant() {
           </form>
           <p className="lg-assistant-privacy">Messages are sent to Google Gemini to generate replies. Don’t share passwords, payment details, or private order information.</p>
         </section>
+        </>
       )}
 
       <button
-        className={`lg-assistant-launcher${open ? " is-open" : ""}`}
+        className={`lg-assistant-launcher${open ? " is-open" : ""}${launcherDragging ? " is-dragging" : ""}`}
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onPointerDown={handleLauncherPointerDown}
+        onPointerMove={handleLauncherPointerMove}
+        onPointerUp={handleLauncherPointerUp}
+        onPointerCancel={handleLauncherPointerUp}
+        onClick={() => {
+          if (suppressLauncherClickRef.current) {
+            suppressLauncherClickRef.current = false;
+            return;
+          }
+          setOpen((value) => !value);
+        }}
+        style={launcherPosition ? { left: `${launcherPosition.x}px`, top: `${launcherPosition.y}px`, right: "auto", bottom: "auto" } : undefined}
         aria-label={open ? "Close WashMate" : "Open WashMate"}
         aria-expanded={open}
       >

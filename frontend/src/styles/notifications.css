@@ -1004,6 +1004,58 @@
   }
 }
 
+/* Keep customer notification filters the same size and shape as Orders tabs in the mobile frame. */
+.customer-portal--mobile-frame .notif-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 6px;
+  overflow: hidden;
+  border: 1px solid #d9edf0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(18, 68, 78, .06);
+}
+
+.customer-portal--mobile-frame .notif-tab {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 6px;
+  border: 1px solid #d7eaed;
+  border-radius: 999px;
+  background: #f5fbfc;
+  color: #52717e;
+  box-shadow: none;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.customer-portal--mobile-frame .notif-tab.active {
+  border-color: #b7e5e9;
+  background: #dff5f7;
+  color: #108a99;
+}
+
+.customer-portal--mobile-frame .notif-tab-badge,
+.customer-portal--mobile-frame .notif-tab.active .notif-tab-badge {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #e6f5f4;
+  color: #117d8d;
+  font-size: 10px;
+  line-height: 1;
+}
+
 @media (max-width: 640px) {
   .notif-table {
     width: 100%;

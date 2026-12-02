@@ -37,6 +37,7 @@ import Reports            from "./pages/admin/Reports.jsx";
 import ShopSettings       from "./pages/admin/ShopSettings.jsx";
 import AdminProfile       from "./pages/admin/AdminProfile.jsx";
 import "./styles/business-ui.css";
+import "./components/CustomerFigma.css";
 
 function StaffRoute() {
   const account = currentAccount();

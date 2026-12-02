@@ -2248,6 +2248,20 @@
   opacity: .7;
 }
 
+.profile-security-hint {
+  margin: -4px 0 0;
+  color: #71858a;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.profile-security-error {
+  margin: 0;
+  color: #b42318;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
 @media (max-width: 600px) {
   .profile-edit-overlay {
     align-items: flex-end;

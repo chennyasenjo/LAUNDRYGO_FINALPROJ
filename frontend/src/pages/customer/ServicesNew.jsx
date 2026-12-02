@@ -8,6 +8,7 @@ import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
 import { peso } from "../../services/adminService.js";
 import { resolveApiUrl } from "../../services/api.js";
 import useCustomerCatalog from "../../hooks/useCustomerCatalog.js";
+import useCustomerSession from "../../hooks/useCustomerSession.js";
 import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
 import "./ServicesNew.css";
 
@@ -113,6 +114,7 @@ export default function ServicesNew() {
     loading: catalogLoading,
     error: catalogError,
   } = useCustomerCatalog();
+  const { customer } = useCustomerSession();
   const { settings: shopSettings } = usePublicShopSettings();
   const minimumWeight = Number(shopSettings?.bookingRules?.minimumOrderKg || 0.5);
   const services = useMemo(() => serviceRecords.map(service => {
@@ -147,6 +149,8 @@ export default function ServicesNew() {
             "Clear pricing for every kind of laundry",
             shopSettings?.address || shopSettings?.location,
           ].filter(Boolean).join(" · ")}
+          userName={customer?.name || ""}
+          showBookNow={false}
         />
 
         <main className="services-page__content">

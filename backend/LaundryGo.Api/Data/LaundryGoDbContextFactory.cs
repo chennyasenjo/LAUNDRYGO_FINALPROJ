@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.Extensions.Configuration;
 
 namespace LaundryGo.Api.Data;
 
@@ -7,8 +8,18 @@ public sealed class LaundryGoDbContextFactory : IDesignTimeDbContextFactory<Laun
 {
     public LaundryGoDbContext CreateDbContext(string[] args)
     {
-        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__LaundryGo")
-            ?? "Server=(localdb)\\MSSQLLocalDB;Database=LaundryGoDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True";
+        var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+            ?? "Development";
+
+        var configuration = new ConfigurationBuilder()
+            .SetBasePath(Directory.GetCurrentDirectory())
+            .AddJsonFile("appsettings.json", optional: false)
+            .AddJsonFile($"appsettings.{environment}.json", optional: true)
+            .AddEnvironmentVariables()
+            .Build();
+
+        var connectionString = configuration.GetConnectionString("LaundryGo")
+            ?? throw new InvalidOperationException("Connection string 'LaundryGo' was not found.");
 
         var options = new DbContextOptionsBuilder<LaundryGoDbContext>()
             .UseSqlServer(connectionString)

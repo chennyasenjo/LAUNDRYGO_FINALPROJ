@@ -17,7 +17,6 @@ export default function CustomerDashboard() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [qrOrder, setQrOrder] = useState(null);
   const [toast, setToast] = useState("");
-  const [imageFailed, setImageFailed] = useState(false);
 
   const touchX = useRef(null);
 
@@ -357,6 +356,7 @@ export default function CustomerDashboard() {
             <section aria-label="Promotions">
               <div
                 className="promo"
+                key={slide}
                 onTouchStart={onTouchStart}
                 onTouchEnd={onTouchEnd}
               >
@@ -381,16 +381,7 @@ export default function CustomerDashboard() {
                 </div>
 
                 <div className="promo-photo">
-                  {!imageFailed ? (
-                    <img
-                      src="/images/promo.jpg"
-                      alt="LaundryGo promotion"
-                      onError={() => setImageFailed(true)}
-                    />
-                  ) : (
-                    <span className="promo-emoji"><PictureIcon name="wash-machine" size={42} /></span>
-                  )}
-
+                  <img src={promo.image} alt={promo.title + " laundry promotion"} />
                   <div className="promo-photo-overlay" />
                 </div>
 
@@ -579,59 +570,6 @@ export default function CustomerDashboard() {
             </button>
           </section>
         </div>
-
-        {/* SERVICES */}
-        <section className="block">
-          <div className="block-head">
-            <div>
-              <span className="section-kicker">OUR SERVICES</span>
-              <h2>Services &amp; Pricing</h2>
-            </div>
-
-            <button
-              type="button"
-              className="see-all"
-              onClick={() => open("/services", "Services")}
-            >
-              View All <ArrowIcon />
-            </button>
-          </div>
-
-          <p className="label">What We Offer</p>
-
-          <div className="info">
-            <span className="info-icon"><InfoIcon /></span>
-            <div>
-              <strong>Browse our laundry services</strong>
-              <p>
-                These are our available services. To place an order, use Book
-                Now above.
-              </p>
-            </div>
-          </div>
-
-          <div className="services">
-            {SERVICES.map((s) => (
-              <article className="service-card card" key={s.name}>
-                <div className="service-card-icon"><PictureIcon name={s.icon} size={24} /></div>
-
-                <div className="service-card-content">
-                  <div className="service-top">
-                    <h3>{s.name}</h3>
-                    <strong>{s.price}</strong>
-                  </div>
-
-                  <p className="service-desc">{s.desc}</p>
-
-                  <span className="est">
-                    <ClockIcon /> {s.est}
-                  </span>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
         {/* TIPS */}
         <section className="block">
           <div className="block-head">
@@ -897,24 +835,28 @@ const PROMOS = [
     text: "Get 10% OFF on Wash-Dry-Fold services.",
     big: "10% OFF",
     dates: "Sep 1, 2026 – Sep 7, 2026",
+    image: "/images/service-wash-fold.jpg",
   },
   {
     title: "FREE DELIVERY DAY",
     text: "Enjoy FREE delivery for orders above ₱500.",
     big: "FREE Delivery",
     dates: "Sep 4, 2026 – Sep 4, 2026",
+    image: "/images/service-wash-press.jpg",
   },
   {
     title: "WEEKEND SPECIAL",
     text: "Wash, Dry & Press for only ₱35/kg this weekend.",
     big: "₱35/kg",
     dates: "Sep 4, 2026 – Sep 6, 2026",
+    image: "/images/service-heavy-laundry.jpg",
   },
   {
     title: "LOYALTY REWARD",
     text: "Complete 10 orders and get a FREE 1 kg wash.",
     big: "FREE 1 kg Wash",
     dates: "Sep 1, 2026 – No expiry",
+    image: "/images/hero-laundromat.png",
   },
 ];
 
@@ -975,30 +917,7 @@ const ORDERS = [
     ready: true,
   },
 ];
-
-const SERVICES = [
-  {
-    icon: "sparkles",
-    name: "Wash, Dry & Fold",
-    price: "₱30/kg",
-    desc: "Everyday clothes washed, dried, and neatly folded.",
-    est: "Est. 24 hours",
-  },
-  {
-    icon: "shirt",
-    name: "Wash, Dry & Press",
-    price: "₱50/kg",
-    desc: "Clothes washed, dried, and pressed for a ready-to-wear finish.",
-    est: "Est. 24–48 hours",
-  },
-  {
-    icon: "waves",
-    name: "Heavy Laundry",
-    price: "₱40/kg",
-    desc: "For bedsheets, towels, tablecloths, and other heavier household laundry.",
-    est: "Est. 24–48 hours",
-  },
-];
+
 
 const TIPS = [
   {
@@ -1829,6 +1748,11 @@ const css = `
   border-radius: 20px;
   background: #078da3;
   box-shadow: 0 10px 25px rgba(11,142,162,.16);
+  animation: promo-slide-in .36s ease-out both;
+}
+@keyframes promo-slide-in {
+  from { opacity: .72; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 .lg-dash .promo-text {

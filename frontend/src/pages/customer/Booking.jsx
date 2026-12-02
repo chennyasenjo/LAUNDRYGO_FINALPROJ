@@ -79,10 +79,10 @@ const currentShopMinutes = () => {
 };
 const weekdayForKey = (key) => new Date(`${key}T12:00:00${SHOP_UTC_OFFSET}`).getDay();
 
-/* Next 15 days, starting today */
+/* Keep the existing 15-day booking window, anchored to the shop's Manila date. */
 const buildDays = () =>
   Array.from({ length: 15 }, (_, i) => {
-    const d = new Date();
+    const d = getDateFromKey(shopDateKey());
     d.setDate(d.getDate() + i);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     return {
@@ -106,7 +106,7 @@ export default function Booking() {
   const allowedPaymentIds = useMemo(() => {
     return new Set(getAvailablePaymentMethods(shopSettings).map((method) => method.id.toLowerCase()));
   }, [shopSettings]);
-  const visiblePayments = PAYMENTS.filter((option) => allowedPaymentIds.has(option.id));
+  const visiblePayments = PAYMENTS;
   const addons = useMemo(() => catalogAddOns.map((item) => ({
     id: item.code,
     name: item.name,
@@ -134,10 +134,8 @@ export default function Booking() {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
-  const [dateWindowStart, setDateWindowStart] = useState(0);
   const [focusedDate, setFocusedDate] = useState("");
   const dayButtonRefs = useRef({});
-  const dateStripButtonRefs = useRef({});
   const submissionInFlight = useRef(false);
   const [form, setForm] = useState(() => ({
     serviceId: state?.serviceId || "",
@@ -176,7 +174,7 @@ export default function Booking() {
 
   useEffect(() => {
     if (focusedDate) {
-      (dateStripButtonRefs.current[focusedDate] || dayButtonRefs.current[focusedDate])?.focus();
+      dayButtonRefs.current[focusedDate]?.focus();
     }
   }, [calendarMonth, focusedDate]);
 
@@ -185,17 +183,17 @@ export default function Booking() {
   const weightValue = Number(form.weight);
   const weightValid = Number.isFinite(weightValue) && weightValue >= minimumWeight && weightValue <= maximumWeight;
   const dateObj = days.find((d) => d.key === form.date);
-  const timeSlots = TIME_SLOTS.filter((slot) => {
-    if (!form.date || !shopSettings) return false;
+  const timeSlots = TIME_SLOTS.map((slot) => {
+    if (!form.date || !shopSettings?.acceptingBookings) return { value: slot, available: false };
     const dayName = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekdayForKey(form.date)];
     const schedule = shopSettings.schedule?.find((item) => item.day === dayName);
-    if (!schedule || schedule.isClosed || shopSettings.closures?.some((closure) => closure.date === form.date)) return false;
+    if (!schedule || schedule.isClosed || shopSettings.closures?.some((closure) => closure.date === form.date)) return { value: slot, available: false };
     const slotMinutes = timeToMinutes(slot);
-    if (slotMinutes < timeToMinutes(schedule.opensAt) || slotMinutes >= timeToMinutes(schedule.closesAt)) return false;
+    if (slotMinutes < timeToMinutes(schedule.opensAt) || slotMinutes >= timeToMinutes(schedule.closesAt)) return { value: slot, available: false };
     if (form.date === shopDateKey()
       && shopSettings.bookingRules?.sameDayCutoff
-      && timeToMinutes(shopSettings.bookingRules.sameDayCutoff) <= currentShopMinutes()) return false;
-    return true;
+      && timeToMinutes(shopSettings.bookingRules.sameDayCutoff) <= currentShopMinutes()) return { value: slot, available: false };
+    return { value: slot, available: true };
   });
   const availableDateKeys = useMemo(() => new Set(days
     .filter((day) => {
@@ -206,9 +204,6 @@ export default function Booking() {
   && !shopSettings.closures?.some((closure) => closure.date === day.key));
     })
     .map((day) => day.key)), [days, shopSettings]);
-  const availableBookingDays = days.filter((day) => availableDateKeys.has(day.key));
-  const visibleBookingDays = availableBookingDays.slice(dateWindowStart, dateWindowStart + 7);
-  const maxDateWindowStart = Math.max(0, availableBookingDays.length - 7);
   const firstAvailableDate = getDateFromKey(days[0].key);
   const lastAvailableDate = getDateFromKey(days[days.length - 1].key);
   const todayKey = shopDateKey();
@@ -486,66 +481,6 @@ export default function Booking() {
                 <p className="bk-lead">LaundryGo is drop-off only. Select your preferred date and time.</p>
                 <div className="bk-schedule-layout">
                   <SurfaceCard className="bk-calendar-card">
-                  <div className="bk-date-strip-heading">
-                    <h3>Select Date</h3>
-                    {availableBookingDays.length > 7 && (
-                      <div className="bk-date-strip-nav">
-                        <button
-                          type="button"
-                          aria-label="Show earlier dates"
-                          disabled={dateWindowStart === 0}
-                          onClick={() => setDateWindowStart((start) => Math.max(0, start - 7))}
-                        >
-                          <PictureIcon name="chevron-left" size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Show later dates"
-                          disabled={dateWindowStart >= maxDateWindowStart}
-                          onClick={() => setDateWindowStart((start) => Math.min(maxDateWindowStart, start + 7))}
-                        >
-                          <PictureIcon name="chevron-right" size={16} />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  <div className="bk-date-strip" role="radiogroup" aria-label="Select a drop-off date">
-                    {visibleBookingDays.length === 0 ? (
-                      <p className="bk-date-empty">
-                        {shopSettings ? "No available drop-off dates." : "Loading available dates..."}
-                      </p>
-                    ) : visibleBookingDays.map((day) => {
-                      const selected = form.date === day.key;
-                      const fullDate = getDateFromKey(day.key).toLocaleDateString("en-US", {
-                        weekday: "long",
-                        month: "long",
-                        day: "numeric",
-                        year: "numeric",
-                      });
-                      return (
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          aria-label={fullDate}
-                          key={day.key}
-                          className={`bk-date-option${selected ? " selected" : ""}`}
-                          ref={(element) => {
-                            if (element) dateStripButtonRefs.current[day.key] = element;
-                            else delete dateStripButtonRefs.current[day.key];
-                          }}
-                          onClick={() => {
-                            update("date", day.key);
-                            update("time", "");
-                            setFocusedDate(day.key);
-                          }}
-                        >
-                          <span>{day.wd}</span>
-                          <strong>{day.day}</strong>
-                        </button>
-                      );
-                    })}
-                  </div>
                   <div className="bk-calendar-header">
                     <h3>
                       {calendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
@@ -576,7 +511,7 @@ export default function Booking() {
                     </div>
                   </div>
 
-                  <div className="bk-calendar-grid" role="grid" aria-label="Choose a drop-off date">
+                  <div className="bk-calendar-grid" key={`${calendarMonth.getFullYear()}-${calendarMonth.getMonth()}`} role="grid" aria-label="Choose a drop-off date">
                     <div className="bk-calendar-weekdays" role="row">
                       {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((weekday) => (
                         <span role="columnheader" key={weekday}>{weekday}</span>
@@ -609,7 +544,7 @@ export default function Booking() {
                                 className={`bk-calendar-day${today ? " today" : ""}${selected ? " selected" : ""}${!available ? " unavailable" : ""}`}
                                 aria-label={calendarDateLabel}
                                 aria-pressed={selected}
-                                aria-disabled={!available}
+                                disabled={!available}
                                 tabIndex={day.key === focusKey ? 0 : -1}
                                 ref={(element) => { dayButtonRefs.current[day.key] = element; }}
                                 onClick={() => {
@@ -631,25 +566,25 @@ export default function Booking() {
 
                   <p className="bk-calendar-selection" aria-live="polite">
                     <PictureIcon name="calendar" size={16} />
-                    {selectedDateLabel ? `Selected: ${selectedDateLabel}` : "Select a date to see available times."}
+                    {selectedDateLabel ? `Selected: ${selectedDateLabel}${form.time ? ` at ${form.time}` : ""}` : "Select a date to see drop-off times."}
                   </p>
                   </SurfaceCard>
 
                   <div className="bk-time-panel bk-surface">
                     <h3 className="bk-label">Select Time Slot</h3>
                     <div className="bk-times" role="radiogroup" aria-label="Available times">
-                      {timeSlots.map((t) => (
+                      {timeSlots.map(({ value, available }) => (
                         <button
                           type="button"
                           role="radio"
-                          aria-checked={form.time === t}
-                          key={t}
-                          className={`bk-time${form.time === t ? " selected" : ""}`}
-                          disabled={!form.date}
-                          onClick={() => update("time", t)}
+                          aria-checked={form.time === value}
+                          key={value}
+                          className={`bk-time${form.time === value ? " selected" : ""}${!available ? " unavailable" : ""}`}
+                          disabled={!available}
+                          onClick={() => update("time", value)}
                         >
                           <PictureIcon name="clock" size={15} />
-                          {t}
+                          {value}
                         </button>
                       ))}
                     </div>
@@ -785,22 +720,42 @@ export default function Booking() {
               <div className="bk-pay-list" role="radiogroup" aria-label="Payment method">
                 {visiblePayments.map((p) => {
                   const on = selectedPaymentId === p.id;
+                  const available = allowedPaymentIds.has(p.id);
                   const paymentIcon = paymentIcons[p.id];
                   return (
-                    <button type="button" role="radio" aria-checked={on} key={p.id} className={`bk-pay bk-pay--${p.id}${on ? " selected" : ""}`} onClick={() => update("payment", p.id)}>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      aria-disabled={!available}
+                      key={p.id}
+                      className={`bk-pay bk-pay--${p.id}${on ? " selected" : ""}${available ? "" : " unavailable"}`}
+                      onClick={() => {
+                        if (available) {
+                          setBookingError("");
+                          update("payment", p.id);
+                        } else if (p.id === "gcash") {
+                          setBookingError("GCash needs the shop's GCash number and account name. Ask the shop owner to add them in Admin → Shop Settings.");
+                        }
+                      }}
+                    >
                       <span className="bk-pay-icon" aria-hidden="true"><PictureIcon name={paymentIcon} size={24} /></span>
                       <span className="bk-pay-body">
                         <span className="bk-pay-title">{p.title.replace(/\.$/, "")}</span>
-                        <span className="bk-pay-desc">{p.desc}</span>
+                        <span className="bk-pay-desc">
+                          {p.id === "gcash" && !available
+                            ? "Unavailable until the shop adds its GCash number and account name."
+                            : p.desc}
+                        </span>
                       </span>
                       <span className="bk-radio">{on && <span className="bk-radio-dot" />}</span>
                     </button>
                   );
                 })}
               </div>
-              {visiblePayments.length === 1 && (
+              {!allowedPaymentIds.has("gcash") && (
                 <p className="bk-hint center">
-                  Only {visiblePayments[0].label} is configured for this shop. Other payment methods will appear after the shop adds their payment details.
+                  GCash is listed but needs the shop's GCash number and account name before it can be used.
                 </p>
               )}
               <div className="bk-payment-actions">
@@ -4092,14 +4047,6 @@ const css = `
   background: #fff;
   box-shadow: 0 3px 10px rgba(30, 41, 59, .06);
 }
-.bk-app .bk-date-strip-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 11px;
-}
-.bk-app .bk-date-strip-heading h3,
 .bk-app .bk-time-panel .bk-label {
   margin: 0;
   color: #17314b;
@@ -4107,60 +4054,25 @@ const css = `
   font-weight: 750;
   text-transform: uppercase;
 }
-.bk-app .bk-date-strip-nav { display: flex; gap: 6px; }
-.bk-app .bk-date-strip-nav button {
-  display: grid;
-  width: 27px;
-  height: 27px;
-  place-items: center;
-  border: 1px solid #e5ecee;
-  border-radius: 50%;
-  background: #fff;
-  color: #168d98;
-}
-.bk-app .bk-date-strip-nav button:disabled { color: #c4cdd1; }
-.bk-app .bk-date-strip {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 5px;
-}
-.bk-app .bk-date-option {
-  display: flex;
-  min-width: 0;
-  min-height: 59px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 4px 2px;
-  border: 1px solid #e8eef0;
-  border-radius: 11px;
-  background: #fff;
-  color: #738494;
-  font-size: 9px;
-}
-.bk-app .bk-date-option strong { color: #21394f; font-size: 14px; }
-.bk-app .bk-date-option.selected {
-  border-color: #23a8b7;
-  background: #e8f9fa;
-  color: #168d98;
-}
-.bk-app .bk-date-option.selected strong { color: #168d98; }
-.bk-app .bk-date-empty {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding: 8px 2px;
-  color: #6d7f8e;
-  font-size: 10px;
-}
-.bk-app .bk-date-option:focus-visible,
-.bk-app .bk-date-strip-nav button:focus-visible { outline: 2px solid #168d98; outline-offset: 2px; }
 .bk-app .bk-calendar-header,
 .bk-app .bk-calendar-grid,
-.bk-app .bk-calendar-selection { display: none !important; }
+.bk-app .bk-calendar-selection { display: flex !important; }
+.bk-app .bk-calendar-header { align-items: center; margin-bottom: 12px; }
+.bk-app .bk-calendar-header h3 { color: #17314b; font-size: 17px; font-weight: 800; }
+.bk-app .bk-calendar-grid { flex-direction: column; gap: 5px; }
+.bk-app .bk-calendar-weekdays,
+.bk-app .bk-calendar-week { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.bk-app .bk-calendar-weekdays > span { min-width: 0; color: #718696; font-size: 11px; font-weight: 700; }
+.bk-app .bk-calendar-cell,
+.bk-app .bk-calendar-empty { width: 100%; height: auto; aspect-ratio: 1; }
+.bk-app .bk-calendar-day { width: 100%; height: 100%; min-width: 0; min-height: 36px; border-radius: 12px; font-size: 13px; }
+.bk-app .bk-calendar-day.selected { border: 0; background: linear-gradient(135deg, #25b7c4, #168cae); color: #fff; }
+.bk-app .bk-calendar-selection { align-items: center; margin-top: 12px; color: #718696; font-size: 12px; }
+.bk-app .bk-calendar-grid { animation: bkCalendarSlide .18s ease-out; }
+@keyframes bkCalendarSlide { from { opacity: .45; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 .bk-app .bk-time-panel { padding: 13px; }
 .bk-app .bk-time-panel .bk-label { margin-bottom: 10px; }
-.bk-app .bk-time-panel .bk-times { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.bk-app .bk-time-panel .bk-times { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .bk-app .bk-time-panel .bk-time {
   min-height: 43px;
   justify-content: flex-start;
@@ -4171,7 +4083,7 @@ const css = `
   color: #3a5265;
   font-size: 11px;
 }
-.bk-app .bk-time-panel .bk-time.selected { border-color: #22a8b7; background: #e8f9fa; color: #168d98; }
+.bk-app .bk-time-panel .bk-time.selected { border-color: #22a8b7; background: linear-gradient(135deg, #25b7c4, #168cae); color: #fff; }
 .bk-app .bk-time-panel .bk-time:disabled { background: #f7f9fa; color: #a7b2ba; }
 .bk-app .bk-schedule-actions { margin-top: 2px; }
 
@@ -4215,6 +4127,45 @@ const css = `
 .bk-app .bk-pay-desc { color: #728390; font-size: 9px; line-height: 1.35; }
 .bk-app .bk-pay > .bk-radio { width: 19px; height: 19px; flex-basis: 19px; align-self: center; margin: 0; }
 .bk-app .bk-payment-actions { margin-top: 2px; }
+
+.bk-app .bk-pay:disabled { opacity: .68; cursor: not-allowed; box-shadow: none; }
+.bk-app .bk-pay.unavailable { opacity: .72; cursor: help; }
+.bk-app .bk-pay.unavailable:hover { box-shadow: none; transform: none; }
+
+/* Keep the calendar and available time slots centered in the mobile booking pane. */
+.bk-app .bk-schedule-content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 393px;
+  padding-inline: 0 !important;
+  margin-inline: auto;
+  box-sizing: border-box;
+  align-items: stretch;
+}
+.bk-app .bk-schedule-content > .bk-heading,
+.bk-app .bk-schedule-content > .bk-lead {
+  width: 100%;
+  text-align: center;
+}
+.bk-app .bk-schedule-layout {
+  display: grid;
+  width: 100%;
+  max-width: 393px;
+  margin-inline: auto;
+  justify-items: center;
+}
+.bk-app .bk-schedule-layout > .bk-calendar-card,
+.bk-app .bk-schedule-layout > .bk-time-panel {
+  width: 100%;
+  justify-self: center;
+}
+.bk-app .bk-calendar-grid,
+.bk-app .bk-calendar-weekdays,
+.bk-app .bk-calendar-week,
+.bk-app .bk-time-panel .bk-times {
+  width: 100%;
+}
 
 @media (max-width: 360px) {
   .bk-app .bk-content { padding-right: 12px; padding-left: 12px; }

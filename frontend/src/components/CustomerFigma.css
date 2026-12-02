@@ -1,0 +1,1090 @@
+/* Customer Figma reference: shared app shell across Home, Orders, Services, Alerts and Profile. */
+.customer-portal--mobile-frame {
+  --customer-teal: #23b4c5;
+  --customer-teal-dark: #168895;
+  --customer-page-background: #f5f8fa;
+  --mobile-page: #f5f8fa;
+  --mobile-border: #e4edf0;
+  --mobile-text: #102b50;
+  --mobile-muted: #8096b0;
+  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  color: #102b50;
+  background: #f5f8fa !important;
+}
+
+.customer-portal--mobile-frame .laundrygo-logo-image {
+  display: block;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  object-fit: cover;
+  object-position: center;
+  border: 1px solid rgba(16, 84, 130, .12);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.customer-portal--mobile-frame .customer-page-header {
+  max-width: none;
+  border-radius: 0 0 24px 24px;
+  background: linear-gradient(125deg, #1699a8 0%, #25b6c2 100%);
+  box-shadow: 0 8px 22px rgba(25, 149, 163, .12);
+}
+.customer-portal--mobile-frame .customer-page-header__inner { padding: 20px 20px 22px; gap: 16px; }
+.customer-portal--mobile-frame .customer-page-header__logo { gap: 7px; height: 32px !important; }
+.customer-portal--mobile-frame .customer-page-header__logo .laundrygo-logo-image { width: 30px; height: 30px; }
+.customer-portal--mobile-frame .customer-page-header__logo span { font-size: 15px !important; }
+.customer-portal--mobile-frame .customer-page-header__tagline { font-size: 9px; letter-spacing: .01em; }
+.customer-portal--mobile-frame .customer-page-header h1 { font-size: 21px; font-weight: 800; letter-spacing: -.025em; }
+.customer-portal--mobile-frame .customer-page-header p { font-size: 12px; }
+.customer-portal--mobile-frame .customer-page-header__action { min-height: 40px; border: 0; border-radius: 999px; background: #fff; color: #128b9a; }
+
+.customer-portal--mobile-frame .customer-mobile-nav {
+  border-top: 1px solid #e8eef2 !important;
+  background: rgba(255,255,255,.98) !important;
+  box-shadow: 0 -6px 24px rgba(23, 55, 86, .07) !important;
+}
+.customer-portal--mobile-frame .customer-mobile-nav__item { min-width: 58px; color: #8b9db5 !important; }
+.customer-portal--mobile-frame .customer-mobile-nav__item.is-active { color: #22b4c4 !important; }
+.customer-portal--mobile-frame .customer-mobile-nav__item svg { width: 22px; height: 22px; stroke-width: 1.8; }
+.customer-portal--mobile-frame .customer-mobile-nav__item span { font-size: 10px !important; font-weight: 500 !important; }
+
+.customer-portal--mobile-frame .dashboard-page,
+.customer-portal--mobile-frame .services-page,
+.customer-portal--mobile-frame .notif-customer-page,
+.customer-portal--mobile-frame .portal-profile--customer,
+.customer-portal--mobile-frame .customer-orders-content { background: #f5f8fa; }
+.customer-portal--mobile-frame .services-page__content,
+.customer-portal--mobile-frame .customer-orders-content { max-width: 760px; margin-inline: auto; }
+.customer-portal--mobile-frame .services-page .service-card,
+.customer-portal--mobile-frame .customer-order-card,
+.customer-portal--mobile-frame .notif-mobile-card,
+.customer-portal--mobile-frame .portal-profile__surface,
+.customer-portal--mobile-frame .portal-profile__card,
+.customer-portal--mobile-frame .profile-shortcut {
+  border-color: #e4edf0 !important;
+  border-radius: 20px !important;
+  background: #fff !important;
+  box-shadow: 0 5px 16px rgba(18, 48, 74, .045) !important;
+}
+.customer-portal--mobile-frame .services-page .service-card__price,
+.customer-portal--mobile-frame .profile-loyalty-count,
+.customer-portal--mobile-frame .profile-section-title { color: #21aebd; }
+.customer-portal--mobile-frame .services-page .services-pricing-note { border-radius: 16px; background: #e0f6f8; }
+.customer-portal--mobile-frame .customer-orders-tab { border-radius: 999px; }
+.customer-portal--mobile-frame .customer-order-card { overflow: hidden; }
+.customer-portal--mobile-frame .customer-order-card__status { border-radius: 999px; }
+.customer-portal--mobile-frame .notif-mobile-card { margin-bottom: 10px; }
+.customer-portal--mobile-frame .portal-profile__container { max-width: 760px; }
+.customer-portal--mobile-frame .portal-profile__surface { overflow: hidden; }
+.customer-portal--mobile-frame .portal-profile__cover { background: linear-gradient(120deg, #159eaa, #2ab9c6) !important; }
+.customer-portal--mobile-frame .profile-shortcut { min-height: 64px; }
+
+@media (min-width: 600px) {
+  .customer-portal--mobile-frame .customer-page-header { border-radius: 42px 42px 22px 22px; }
+  .customer-portal--mobile-frame .customer-mobile-nav { border-radius: 0 0 44px 44px !important; }
+}
+
+/* Mobile viewport repairs: prevent flex/grid children from shrinking into clipped text. */
+.customer-portal--mobile-frame > main { min-width: 0; max-width: 100%; overflow-x: hidden !important; }
+.customer-portal--mobile-frame .services-page { width: 100%; min-width: 0; overflow-x: hidden; }
+.customer-portal--mobile-frame .services-page__content {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  padding: 14px 14px calc(164px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.customer-portal--mobile-frame .services-page .services-grid { width: 100%; min-width: 0; }
+.customer-portal--mobile-frame .services-page .service-card {
+  display: grid !important;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 184px !important;
+  height: 184px !important;
+  overflow: hidden !important;
+}
+.customer-portal--mobile-frame .services-page .service-card__media {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  border-radius: 18px 0 0 18px !important;
+}
+.customer-portal--mobile-frame .services-page .service-card__image,
+.customer-portal--mobile-frame .services-page .service-card__image-fallback {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  object-fit: cover !important;
+}
+.customer-portal--mobile-frame .services-page .service-card__body {
+  display: grid !important;
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-rows: auto auto auto minmax(40px, 1fr) !important;
+  align-content: stretch !important;
+  align-items: stretch !important;
+  gap: 5px 6px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  overflow: visible !important;
+  padding: 10px clamp(6px, 2vw, 12px) !important;
+  box-sizing: border-box !important;
+}
+.customer-portal--mobile-frame .services-page .service-card__heading { display: contents !important; }
+.customer-portal--mobile-frame .services-page .service-card__heading h2 {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  color: #12304a !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  overflow-wrap: break-word !important;
+  white-space: normal !important;
+}
+.customer-portal--mobile-frame .services-page .service-card__heading p {
+  display: block !important;
+  grid-column: 1 !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  color: #66808d !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  white-space: normal !important;
+  overflow-wrap: break-word !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+}
+.customer-portal--mobile-frame .services-page .service-card__price-row {
+  display: contents !important;
+}
+.customer-portal--mobile-frame .services-page .service-card__price-row > div {
+  display: contents !important;
+}
+.customer-portal--mobile-frame .services-page .service-card__price {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  justify-self: end !important;
+  align-self: start !important;
+  margin: 0 !important;
+  color: #12889a !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+  font-size: 15px !important;
+}
+.customer-portal--mobile-frame .services-page .service-card__minimum,
+.customer-portal--mobile-frame .services-page .service-card__included { display: none !important; }
+.customer-portal--mobile-frame .services-page .service-card__turnaround {
+  display: inline-flex !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 3 !important;
+  justify-self: start !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  gap: 5px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: #647f8c !important;
+  font-size: 10px !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+}
+.customer-portal--mobile-frame .services-page .service-card__turnaround svg {
+  width: 15px !important;
+  height: 15px !important;
+  flex: 0 0 15px !important;
+}
+.customer-portal--mobile-frame .services-page .service-card__book {
+  display: flex !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 4 !important;
+  align-self: end !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 40px !important;
+  height: 40px !important;
+  margin: 0 !important;
+  padding: 3px 4px !important;
+  border-radius: 10px !important;
+  white-space: normal !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  gap: 4px !important;
+}
+.customer-portal--mobile-frame .services-page .service-card__book span {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+  text-align: left !important;
+  line-height: 1.15 !important;
+  white-space: normal !important;
+  overflow-wrap: normal !important;
+}
+.customer-portal--mobile-frame .services-page .service-card__book svg {
+  width: 17px !important;
+  height: 17px !important;
+  flex: 0 0 17px !important;
+}
+.customer-portal--mobile-frame .services-page__book-cta { display: none !important; }
+
+/* Keep the equal image/text split and readable labels on the narrowest phones. */
+@media (max-width: 360px) {
+  .customer-portal--mobile-frame .services-page .service-card {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) !important;
+    min-height: 184px !important;
+    height: 184px !important;
+  }
+  .customer-portal--mobile-frame .services-page .service-card__body {
+    padding-right: 6px !important;
+    padding-left: 6px !important;
+  }
+  .customer-portal--mobile-frame .services-page .service-card__price {
+    font-size: 15px !important;
+  }
+  .customer-portal--mobile-frame .services-page .service-card__book {
+    padding-right: 2px !important;
+    padding-left: 2px !important;
+    font-size: 11px !important;
+  }
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container {
+  width: calc(100% - 32px) !important;
+  max-width: 430px !important;
+  min-width: 0 !important;
+  padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .service-card {
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 112px !important;
+  height: auto !important;
+  overflow: hidden !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .service-image-wrap {
+  flex: 0 0 92px !important;
+  width: 92px !important;
+  min-width: 92px !important;
+  min-height: 112px !important;
+  height: auto !important;
+  overflow: hidden !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .service-image {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 112px !important;
+  object-fit: cover !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .service-content {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  padding: 10px 11px !important;
+  overflow: hidden !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .service-card-heading {
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .service-name {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow-wrap: anywhere !important;
+  font-size: 12px !important;
+  line-height: 1.25 !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .service-price-chip {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  font-size: 13px !important;
+}
+.customer-portal--mobile-frame .dashboard-page .service-description {
+  display: -webkit-box !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+}
+.customer-portal--mobile-frame .dashboard-page .service-turnaround { white-space: nowrap !important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header { padding-top: 48px !important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .customer-quick-actions {
+  min-height: 70px !important;
+  padding: 5px !important;
+  margin-top: 8px !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .quick-action { min-height: 58px !important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav { padding-bottom: 0 !important; }
+
+@media (min-width: 768px) {
+  .customer-device-showcase--customer .customer-page-header__inner {
+    padding-top: 52px !important;
+  }
+}
+
+/* Anchor the floating Ask Us control to the visible mobile viewport, not the full page height. */
+@media (max-width: 767px) {
+  .customer-portal--mobile-frame .customer-assistant-mount,
+  .customer-portal--mobile-frame .lg-customer-assistant {
+    position: fixed !important;
+    inset: 0 !important;
+  }
+}
+
+/* Keep the simulated phone shell at the screen height so its main pane scrolls inside it. */
+@media (min-width: 768px) {
+  .customer-device-showcase--customer .customer-device-viewport > .customer-portal--mobile-frame {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+  }
+  .customer-device-showcase--customer .customer-portal--mobile-frame > main {
+    min-height: 0 !important;
+    max-height: 100% !important;
+  }
+}
+
+.customer-portal--mobile-frame { overflow-anchor: none !important; }
+.customer-portal--mobile-frame > main { overflow-anchor: none !important; }
+
+
+/* Customer dashboard polish: compact four-up offer grid and consistent mobile sizing. */
+.customer-portal--mobile-frame {
+  --customer-ink: #20272c;
+  --customer-paper: #ffffff;
+  --customer-accent: #159eaa;
+  color: var(--customer-ink) !important;
+  background: #f7fafb !important;
+  font-size: 14px !important;
+  line-height: 1.45 !important;
+}
+.customer-portal--mobile-frame > main,
+.customer-portal--mobile-frame .dashboard-page,
+.customer-portal--mobile-frame .services-page,
+.customer-portal--mobile-frame .orders-page,
+.customer-portal--mobile-frame .profile-page,
+.customer-portal--mobile-frame .alerts-page {
+  background-color: #f7fafb !important;
+  color: var(--customer-ink) !important;
+}
+.customer-portal--mobile-frame :is(input, button, textarea, select) { font: inherit; }
+.customer-portal--mobile-frame .customer-page-header,
+.customer-portal--mobile-frame .customer-page-header :is(h1, p, span, strong),
+.customer-portal--mobile-frame .dashboard-home-header,
+.customer-portal--mobile-frame .dashboard-home-header :is(h1, p, span, strong) {
+  color: #fff !important;
+}
+.customer-portal--mobile-frame .customer-page-header h1 { font-size: 22px !important; }
+.customer-portal--mobile-frame .customer-page-header p,
+.customer-portal--mobile-frame .dashboard-home-greeting p,
+.customer-portal--mobile-frame .dashboard-home-location { font-size: 14px !important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header {
+  color: #fff !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section {
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 16px !important;
+  margin-inline: 0 !important;
+  box-sizing: border-box !important;
+  border-radius: 18px !important;
+  background: #fff !important;
+  color: var(--customer-ink) !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .services-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  align-items: stretch !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-card {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  border: 1px solid #e5ecee !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  box-shadow: 0 2px 8px rgba(21, 44, 50, .06) !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-image-wrap {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 86px !important;
+  min-height: 86px !important;
+  flex: 0 0 86px !important;
+  overflow: hidden !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-image {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  object-fit: cover !important;
+  object-position: center !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-content {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  padding: 9px !important;
+  gap: 4px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-card-heading {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-name,
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-price-chip {
+  min-width: 0 !important;
+  font-size: 14px !important;
+  line-height: 1.3 !important;
+  overflow-wrap: anywhere !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-price-chip {
+  color: var(--customer-accent) !important;
+  font-weight: 800 !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-description {
+  display: -webkit-box !important;
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+  color: #4d5960 !important;
+  white-space: normal !important;
+  overflow: hidden !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-turnaround {
+  font-size: 12px !important;
+  color: #58666d !important;
+}
+.customer-portal--mobile-frame .customer-qr-image {
+  display: grid !important;
+  place-items: center !important;
+  width: min(100%, 260px) !important;
+  aspect-ratio: 1 / 1 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 14px auto !important;
+  padding: 10px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+.customer-portal--mobile-frame .customer-qr-image img,
+.customer-portal--mobile-frame .customer-qr-image canvas {
+  display: block !important;
+  width: min(100%, 220px) !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 100% !important;
+  aspect-ratio: 1 / 1 !important;
+  object-fit: contain !important;
+}
+.customer-portal--mobile-frame .customer-qr-dialog { max-width: min(400px, calc(100vw - 28px)) !important; }
+@media (max-width: 360px) {
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section { padding: 12px !important; }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .services-grid { gap: 8px !important; }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-content { padding: 8px !important; }
+}
+
+/* Follow-up mobile corrections from the customer screenshots. */
+@media (max-width: 767px) {
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container {
+    width: 100% !important; max-width: none !important; margin: 0 !important;
+    padding: 0 12px calc(150px + env(safe-area-inset-bottom, 0px)) !important; box-sizing: border-box !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-content-grid {
+    width: 100% !important; max-width: none !important; min-width: 0 !important; margin: 0 !important; gap: 14px !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section {
+    width: 100% !important; max-width: none !important; min-width: 0 !important; margin: 0 !important; padding: 12px !important; box-sizing: border-box !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .services-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-card {
+    min-width: 0 !important; height: auto !important; min-height: 0 !important; overflow: hidden !important; align-self: stretch !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-image-wrap {
+    width: 100% !important; height: 88px !important; min-height: 88px !important; flex: 0 0 88px !important; padding: 0 !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-content {
+    display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 5px !important;
+    min-width: 0 !important; padding: 9px !important; overflow: visible !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-card-heading {
+    display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: flex-start !important;
+    gap: 2px !important; width: 100% !important; min-width: 0 !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-name {
+    display: -webkit-box !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important;
+    white-space: normal !important; overflow: hidden !important; overflow-wrap: anywhere !important; word-break: normal !important;
+    -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; font-size: 14px !important; line-height: 1.25 !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-price-chip {
+    white-space: nowrap !important; font-size: 14px !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-description {
+    display: -webkit-box !important; width: 100% !important; min-width: 0 !important; white-space: normal !important;
+    overflow: hidden !important; overflow-wrap: anywhere !important; -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 3 !important; font-size: 14px !important; line-height: 1.35 !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-turnaround {
+    white-space: normal !important; overflow-wrap: anywhere !important; font-size: 14px !important;
+  }
+  .customer-portal--mobile-frame .profile-payment-history,
+  .customer-portal--mobile-frame .profile-recent-orders { display: none !important; }
+  .customer-portal--mobile-frame .customer-qr-backdrop {
+    position: fixed !important; inset: 0 !important; z-index: 1000 !important; display: grid !important;
+    align-items: start !important; justify-items: center !important; overflow-y: auto !important;
+    padding: max(16px, env(safe-area-inset-top, 0px)) 12px max(16px, env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing: border-box !important;
+  }
+  .customer-portal--mobile-frame .customer-qr-dialog {
+    width: 100% !important; max-width: 400px !important;
+    max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+    margin: auto 0 !important; padding: 16px !important; box-sizing: border-box !important; overflow-y: auto !important;
+  }
+  .customer-portal--mobile-frame .customer-qr-dialog__header { gap: 10px !important; margin-bottom: 12px !important; }
+  .customer-portal--mobile-frame .customer-qr-dialog__header h2 { font-size: 18px !important; }
+  .customer-portal--mobile-frame .customer-qr-dialog__header p {
+    max-width: 100% !important; overflow-wrap: anywhere !important; font-size: 14px !important;
+  }
+  .customer-portal--mobile-frame .customer-qr-image {
+    width: min(100%, 220px) !important; min-height: 0 !important; aspect-ratio: 1 / 1 !important; margin: 10px auto 14px !important;
+  }
+  .customer-portal--mobile-frame .customer-qr-image img {
+    width: min(100%, 190px) !important; height: auto !important; aspect-ratio: 1 / 1 !important; object-fit: contain !important;
+  }
+}
+
+/* Final compact card, promo image and service grid refinements for the phone frame. */
+@media (max-width: 767px) {
+  .customer-portal--mobile-frame .services-page .service-card__book {
+    min-height: 42px !important;
+    height: 42px !important;
+    margin-top: 6px !important;
+    padding: 0 14px !important;
+    border-radius: 11px !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+  }
+  .customer-portal--mobile-frame .services-page .service-card__book svg { width: 18px !important; height: 18px !important; }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner {
+    width: 100% !important;
+    max-width: none !important;
+    height: 170px !important;
+    min-height: 170px !important;
+    overflow: hidden !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-image {
+    left: 45% !important;
+    width: 55% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    background: transparent !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-fallback {
+    left: 45% !important;
+    width: 55% !important;
+    height: 100% !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-content { width: 58% !important; }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .order-card-slim {
+    min-width: 0 !important;
+    padding: 12px !important;
+    border-radius: 18px !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-heading {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-copy { min-width: 0 !important; flex: 1 1 auto !important; }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-copy h2 {
+    max-width: 100% !important;
+    font-size: 14px !important;
+    line-height: 1.28 !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-copy p { font-size: 14px !important; line-height: 1.25 !important; }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-copy small,
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-total > small { font-size: 11px !important; }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-total { flex: 0 0 auto !important; gap: 2px !important; }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-total > strong { font-size: 20px !important; }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-status-chip { font-size: 10px !important; }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-stepper {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 7px 3px !important;
+    margin-top: 8px !important;
+    padding: 3px 0 0 !important;
+    overflow: visible !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-step {
+    display: grid !important;
+    min-width: 0 !important;
+    gap: 3px !important;
+    font-size: 9px !important;
+    line-height: 1.1 !important;
+    overflow-wrap: anywhere !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-step-circle {
+    width: 22px !important;
+    height: 22px !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-footer {
+    gap: 8px !important;
+    margin-top: 9px !important;
+    padding: 9px !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-footer > div { min-width: 0 !important; }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-footer > div strong { font-size: 12px !important; }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-footer > div small { font-size: 10px !important; }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-footer button {
+    flex: 0 0 auto !important;
+    min-height: 40px !important;
+    padding: 0 12px !important;
+    font-size: 11px !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section {
+    padding: 12px !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .services-grid {
+    gap: 10px !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-card {
+    min-height: 0 !important;
+    align-self: stretch !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-content {
+    min-height: 0 !important;
+    padding: 10px !important;
+    gap: 6px !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-name {
+    font-size: 14px !important;
+    line-height: 1.3 !important;
+    -webkit-line-clamp: 2 !important;
+  }
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-description {
+    -webkit-line-clamp: 2 !important;
+    line-height: 1.35 !important;
+  }
+}
+
+/* Phone-frame overrides: these do not depend on the outer browser window width. */
+.customer-portal--mobile-frame .services-page .service-card__book { min-height:42px!important; height:42px!important; margin-top:6px!important; padding:0 10px!important; border-radius:11px!important; font-size:12px!important; font-weight:700!important; justify-content:space-between!important; }
+.customer-portal--mobile-frame .services-page .service-card__book svg { width:18px!important; height:18px!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container { width:100%!important; max-width:none!important; margin:0!important; padding:0 12px calc(150px + env(safe-area-inset-bottom,0px))!important; box-sizing:border-box!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-content-grid { width:100%!important; max-width:none!important; min-width:0!important; margin:0!important; gap:14px!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner { width:100%!important; max-width:none!important; height:170px!important; min-height:170px!important; overflow:hidden!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-image,.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-fallback { left:45%!important; width:55%!important; height:100%!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-image { object-fit:cover!important; object-position:center!important; background:transparent!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-content { width:58%!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .order-card-slim { min-width:0!important; padding:12px!important; border-radius:18px!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-heading { display:flex!important; align-items:flex-start!important; justify-content:space-between!important; gap:8px!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-copy { min-width:0!important; flex:1 1 auto!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-copy h2 { max-width:100%!important; font-size:14px!important; line-height:1.28!important; overflow-wrap:anywhere!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-copy p { font-size:14px!important; line-height:1.25!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-copy small,.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-total>small { font-size:11px!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-total { flex:0 0 auto!important; gap:2px!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-total>strong { font-size:20px!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-status-chip { font-size:10px!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-stepper { display:grid!important; grid-template-columns:repeat(4,minmax(0,1fr))!important; gap:7px 3px!important; margin-top:8px!important; padding:3px 0 0!important; overflow:visible!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-step { display:grid!important; min-width:0!important; gap:3px!important; font-size:9px!important; line-height:1.1!important; overflow-wrap:anywhere!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-step-circle { width:22px!important; height:22px!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-footer { gap:8px!important; margin-top:9px!important; padding:9px!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-footer>div { min-width:0!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-footer>div strong { font-size:12px!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-footer>div small { font-size:10px!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .focus-order-footer button { flex:0 0 auto!important; min-height:40px!important; padding:0 12px!important; font-size:11px!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section { width:100%!important; max-width:none!important; min-width:0!important; margin:0!important; padding:12px!important; box-sizing:border-box!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .services-grid { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:10px!important; width:100%!important; min-width:0!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-card { display:flex!important; flex-direction:column!important; width:100%!important; min-width:0!important; min-height:0!important; height:auto!important; align-self:stretch!important; overflow:hidden!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-image-wrap { width:100%!important; height:88px!important; min-height:88px!important; flex:0 0 88px!important; padding:0!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-content { display:flex!important; flex-direction:column!important; align-items:stretch!important; gap:6px!important; width:100%!important; min-width:0!important; min-height:0!important; height:auto!important; padding:10px!important; overflow:visible!important; box-sizing:border-box!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-card-heading { display:flex!important; flex-direction:column!important; align-items:flex-start!important; justify-content:flex-start!important; gap:2px!important; width:100%!important; min-width:0!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-name { display:-webkit-box!important; width:100%!important; max-width:100%!important; min-width:0!important; white-space:normal!important; overflow:hidden!important; overflow-wrap:anywhere!important; -webkit-box-orient:vertical!important; -webkit-line-clamp:2!important; font-size:14px!important; line-height:1.3!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-price-chip { white-space:nowrap!important; font-size:14px!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-description { display:-webkit-box!important; width:100%!important; min-width:0!important; white-space:normal!important; overflow:hidden!important; overflow-wrap:anywhere!important; -webkit-box-orient:vertical!important; -webkit-line-clamp:2!important; font-size:14px!important; line-height:1.35!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-turnaround { white-space:normal!important; overflow-wrap:anywhere!important; font-size:14px!important; }
+
+/* Prevent the Services title/subtitle from colliding with the Book now action. */
+.customer-portal--mobile-frame:has(.services-page) > main > .customer-page-header {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+.customer-portal--mobile-frame:has(.services-page) > main > .customer-page-header .customer-page-header__inner {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 18px !important;
+  box-sizing: border-box !important;
+}
+.customer-portal--mobile-frame:has(.services-page) > main > .customer-page-header .customer-page-header__heading-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: start !important;
+  column-gap: 10px !important;
+  row-gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+.customer-portal--mobile-frame:has(.services-page) > main > .customer-page-header .customer-page-header__copy {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+.customer-portal--mobile-frame:has(.services-page) > main > .customer-page-header .customer-page-header__copy h1 {
+  margin: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: normal !important;
+  line-height: 1.2 !important;
+}
+.customer-portal--mobile-frame:has(.services-page) > main > .customer-page-header .customer-page-header__copy p {
+  display: block !important;
+  max-width: 100% !important;
+  margin: 4px 0 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  line-height: 1.35 !important;
+}
+.customer-portal--mobile-frame:has(.services-page) > main > .customer-page-header .customer-page-header__action {
+  grid-column: 2 !important;
+  grid-row: 1 / span 2 !important;
+  align-self: center !important;
+  justify-self: end !important;
+  width: auto !important;
+  min-width: 96px !important;
+  max-width: 112px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+  font-size: 14px !important;
+}
+
+/* Reserve the top status/notch area because this header hides its brand row. */
+.customer-portal--mobile-frame:has(.services-page) > main > .customer-page-header .customer-page-header__inner {
+  padding-top: calc(58px + env(safe-area-inset-top, 0px)) !important;
+}
+
+/* Let Home offers size to their complete copy and leave room below overlays. */
+.customer-portal--mobile-frame > main {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container {
+  padding-bottom: calc(210px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .services-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-auto-rows: 1fr !important;
+  align-items: stretch !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-card {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-image-wrap {
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 16 / 9 !important;
+  flex-basis: auto !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-name {
+  display: block !important;
+  max-height: none !important;
+  overflow: visible !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  -webkit-line-clamp: unset !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-description {
+  display: block !important;
+  max-height: none !important;
+  overflow: visible !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  text-overflow: clip !important;
+  -webkit-line-clamp: unset !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-turnaround {
+  display: flex !important;
+  align-items: flex-start !important;
+  white-space: normal !important;
+  line-height: 1.3 !important;
+  overflow-wrap: anywhere !important;
+}
+.customer-portal--mobile-frame .services-page__content {
+  padding-bottom: calc(190px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* Keep two-column Home offer rows natural-height; let siblings stretch to the row. */
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .services-grid {
+  grid-auto-rows: auto !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-card {
+  height: auto !important;
+  align-self: stretch !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-content {
+  flex: 0 0 auto !important;
+  justify-content: flex-start !important;
+  height: auto !important;
+}
+
+/* Shared button styling scoped to customer pages. */
+.customer-portal :is(.service-card__book, .bk-next, .focus-order-footer button, .customer-order-empty button, .profile-save, .profile-edit-dialog__save, .notif-action-btn.primary, .dialog-btn-primary, .download-btn, .contact-btn) {
+  min-height: 46px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #fff;
+  background: linear-gradient(115deg, #27b7c4 0%, #168cae 100%);
+  box-shadow: 0 5px 13px rgba(22, 140, 174, .2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .18s ease, box-shadow .18s ease, transform .12s ease;
+}
+.customer-portal :is(.service-card__book, .bk-next, .focus-order-footer button, .customer-order-empty button, .profile-save, .profile-edit-dialog__save, .notif-action-btn.primary, .dialog-btn-primary, .download-btn, .contact-btn):hover:not(:disabled) {
+  background: linear-gradient(115deg, #1daab9 0%, #117d9e 100%);
+  box-shadow: 0 7px 16px rgba(22, 140, 174, .28);
+  transform: translateY(-1px);
+}
+.customer-portal :is(.service-card__book, .bk-next, .focus-order-footer button, .customer-order-empty button, .profile-save, .profile-edit-dialog__save, .notif-action-btn.primary, .dialog-btn-primary, .download-btn, .contact-btn):active:not(:disabled) { transform: scale(.98); }
+.customer-portal :is(.bk-next, .profile-save, .profile-edit-dialog__save, .customer-order-empty button) { width: 100%; }
+.customer-portal :is(.services-see-all, .active-orders-see-all, .profile-payment-view-all, .notif-action-btn.secondary, .dialog-btn-secondary, .report-link, .profile-discard, .customer-qr-done) {
+  min-height: 42px;
+  border: 1px solid #9bdde4;
+  border-radius: 15px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #117f91;
+  background: #e5f8fa;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background .18s ease, border-color .18s ease, transform .12s ease;
+}
+.customer-portal :is(.services-see-all, .active-orders-see-all, .profile-payment-view-all, .notif-action-btn.secondary, .dialog-btn-secondary, .report-link, .profile-discard, .customer-qr-done):hover:not(:disabled) { background: #d4f1f4; border-color: #62c8d3; }
+.customer-portal :is(button:disabled) { cursor: not-allowed; opacity: .62; }
+.customer-portal--mobile-frame :is(.service-card__book, .bk-next, .focus-order-footer button, .profile-save, .profile-edit-dialog__save, .notif-action-btn, .dialog-btn-primary, .dialog-btn-secondary) { min-height: 46px; }
+
+/* Enforce one rounded-rectangle shape across every customer button, including inline page styles. */
+.customer-portal button {
+  border-radius: 16px !important;
+  transition: background .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease, transform .12s ease !important;
+}
+.customer-portal :is(.customer-page-header__action, .service-card__book, .bk-next, .focus-order-footer button, .customer-orders-empty button, .customer-order-empty button, .profile-save, .profile-edit-dialog__save, .notif-action-btn.primary, .dialog-btn-primary, .download-btn, .contact-btn, button[type="submit"]) {
+  min-height: 46px !important;
+  padding: 0 16px !important;
+  border: 1px solid transparent !important;
+  border-radius: 16px !important;
+  color: #fff !important;
+  background: linear-gradient(115deg, #27b7c4 0%, #168cae 100%) !important;
+  box-shadow: 0 5px 13px rgba(22, 140, 174, .2) !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+}
+.customer-portal :is(.customer-page-header__action, .service-card__book, .bk-next, .focus-order-footer button, .customer-orders-empty button, .customer-order-empty button, .profile-save, .profile-edit-dialog__save, .notif-action-btn.primary, .dialog-btn-primary, .download-btn, .contact-btn, button[type="submit"]):hover:not(:disabled) {
+  background: linear-gradient(115deg, #1daab9 0%, #117d9e 100%) !important;
+  box-shadow: 0 7px 16px rgba(22, 140, 174, .28) !important;
+  transform: translateY(-1px);
+}
+.customer-portal :is(.services-see-all, .active-orders-see-all, .profile-payment-view-all, .notif-action-btn.secondary, .dialog-btn-secondary, .report-link, .profile-discard, .customer-qr-done, .bk-back, .bk-counter button, .bk-calendar-nav button) {
+  border: 1px solid #9bdde4 !important;
+  border-radius: 16px !important;
+  color: #117f91 !important;
+  background: #e5f8fa !important;
+}
+.customer-portal :is(.pf-logout, .profile-logout, .logout-button, .lg-sb-logout, .notif-action-btn.danger) {
+  border: 1px solid transparent !important;
+  border-radius: 16px !important;
+  color: #fff !important;
+  background: linear-gradient(115deg, #e75e68, #ca3948) !important;
+}
+.customer-portal :is(button:disabled, .lg-btn-pickup) {
+  border-color: #d8e5e8 !important;
+  border-radius: 16px !important;
+  color: #617b86 !important;
+  background: #e8f1f3 !important;
+  box-shadow: none !important;
+  opacity: .68;
+}
+
+/* Keep the Services page header compact and remove the duplicate booking CTA. */
+.customer-portal--mobile-frame:has(.services-page) > main > .customer-page-header .customer-page-header__heading-row {
+  display: block !important;
+}
+
+.customer-portal--mobile-frame:has(.services-page) > main > .customer-page-header .customer-page-header__copy h1 {
+  font-size: 20px !important;
+  line-height: 1.2 !important;
+}
+
+.customer-portal--mobile-frame:has(.services-page) > main > .customer-page-header .customer-page-header__copy p {
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+}
+
+/* Alerts uses the same dark page title color as the Home greeting. */
+.customer-portal--mobile-frame:has(.notif-customer-page) > main > .customer-page-header .customer-page-header__copy :is(h1, p) {
+  color: #0b2d4a !important;
+}
+
+/* Customer page titles follow the dark, bold heading used on Home. */
+.customer-portal .customer-page-header__copy h1 {
+  color: #0b2d4a !important;
+  font-weight: 800 !important;
+}
+
+.customer-portal .customer-page-header__copy p {
+  color: #16485d !important;
+  font-weight: 600 !important;
+}
+
+/* Make each Profile total a distinct tile, like the Home quick actions. */
+.customer-portal--mobile-frame .portal-profile--customer .portal-profile__stats {
+  gap: 8px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .portal-profile__stat {
+  min-height: 64px !important;
+  padding: 8px 5px !important;
+  border: 1px solid #d9edf0 !important;
+  border-radius: 16px !important;
+  background: #f5fbfc !important;
+  box-shadow: 0 3px 10px rgba(18, 68, 78, .06) !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .portal-profile__stat span {
+  color: #627d91 !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+}
+
+/* Match Alerts filters to the height and proportions of the Orders filters. */
+.customer-portal--mobile-frame .notif-customer-page .notif-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  width: 100% !important;
+  margin: 0 0 14px !important;
+  padding: 6px !important;
+  overflow: hidden !important;
+  border: 1px solid #d9edf0 !important;
+  border-radius: 16px !important;
+  background: #fff !important;
+  box-shadow: 0 4px 12px rgba(18, 68, 78, .06) !important;
+}
+
+.customer-portal--mobile-frame .notif-customer-page .notif-tab {
+  display: inline-flex !important;
+  min-width: 0 !important;
+  min-height: 38px !important;
+  flex: initial !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 0 5px !important;
+  border: 1px solid #d7eaed !important;
+  border-radius: 999px !important;
+  background: #f5fbfc !important;
+  color: #52717e !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+}
+
+.customer-portal--mobile-frame .notif-customer-page .notif-tab.active {
+  border-color: #b7e5e9 !important;
+  background: #dff5f7 !important;
+  color: #108a99 !important;
+}
+
+.customer-portal--mobile-frame .notif-customer-page .notif-tab-badge,
+.customer-portal--mobile-frame .notif-customer-page .notif-tab.active .notif-tab-badge {
+  min-width: 17px !important;
+  height: 17px !important;
+  padding: 0 4px !important;
+  border-radius: 999px !important;
+  background: #e6f5f4 !important;
+  color: #117d8d !important;
+  font-size: 10px !important;
+  line-height: 1 !important;
+}
