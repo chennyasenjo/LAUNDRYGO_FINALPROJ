@@ -219,6 +219,7 @@ export default function ShopSettings() {
     <AdminPage
       title="Shop Settings"
       subtitle="Business information, opening hours and how customers pay."
+      showNotifications={false}
     >
       <form
         id="settings-form"

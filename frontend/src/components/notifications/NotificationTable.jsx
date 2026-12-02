@@ -18,6 +18,7 @@ export default function NotificationTable({
   groups,
   selectedId,
   onSelect,
+  onDoubleClick,
   getSummary,
   onDismiss,
 }) {
@@ -39,14 +40,13 @@ export default function NotificationTable({
           <tr>
             <th scope="col">Notification</th>
             <th scope="col">Order</th>
-            <th scope="col">Status</th>
             <th scope="col" className="text-right">Time</th>
           </tr>
         </thead>
         {groups.map(([group, items]) => items.length > 0 && (
           <tbody key={group}>
             <tr className="notif-table-group">
-              <th scope="rowgroup" colSpan="4">{group}</th>
+              <th scope="rowgroup" colSpan="3">{group}</th>
             </tr>
             {items.map(item => {
               const isRead = item.isRead ?? item.read;
@@ -59,7 +59,8 @@ export default function NotificationTable({
               return (
                 <tr
                   key={item.id}
-                  className={`notif-table-row${item.id === selectedId ? " selected" : ""}${needsAction ? " urgent" : ""}`}
+                  className={`notif-table-row${item.id === selectedId ? " selected" : ""}${!isRead ? " unread" : ""}${needsAction ? " urgent" : ""}`}
+                  onDoubleClick={() => onDoubleClick?.(item)}
                 >
                   <td>
                     <div className={`notif-row-cell${onDismiss ? " with-dismiss" : ""}`}>
@@ -67,6 +68,9 @@ export default function NotificationTable({
                         type="button"
                         className="notif-row-select"
                         onClick={() => onSelect(item)}
+                        onKeyDown={event => {
+                          if (event.key === "Enter" || event.key === " ") onDoubleClick?.(item);
+                        }}
                         aria-pressed={item.id === selectedId}
                       >
                         <span className="notif-card-icon" style={{ background: tone.background, color: tone.color }}>
@@ -80,10 +84,9 @@ export default function NotificationTable({
                           <span className="notif-card-subtitle">{getSummary(item)}</span>
                           <span className="notif-mobile-meta">
                             <span>{item.orderId ? `#${item.orderId}` : "No linked order"}</span>
-                            <span>{isRead ? "Read" : "Unread"}</span>
-                            {needsAction && <span>Needs action</span>}
                             <span>{dateTime ? <time dateTime={dateTime}>{dateTimeLabel(item)}</time> : ""}</span>
                           </span>
+                          {needsAction && <span className="notif-row-action">Needs action</span>}
                         </span>
                       </button>
                       {onDismiss && (
@@ -99,14 +102,6 @@ export default function NotificationTable({
                     </div>
                   </td>
                   <td className="notif-order-cell">{item.orderId ? `#${item.orderId}` : "—"}</td>
-                  <td>
-                    <div className="notif-status-stack">
-                      <span className={`notif-row-status ${isRead ? "read" : "unread"}`}>
-                        {isRead ? "Read" : "Unread"}
-                      </span>
-                      {needsAction && <span className="notif-row-action">Needs action</span>}
-                    </div>
-                  </td>
                   <td className="text-right">
                     <time className="notif-table-time" dateTime={dateTime || undefined}>
                       {dateTimeLabel(item)}

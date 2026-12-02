@@ -11,6 +11,8 @@ namespace LaundryGo.Api.Endpoints;
 
 public static class OwnerDataEndpoints
 {
+    private const int MaxServicePhotoBytes = 5 * 1024 * 1024;
+
     public static IEndpointRouteBuilder MapOwnerDataEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var owner = endpoints.MapGroup("/api/owner")
@@ -183,9 +185,29 @@ public static class OwnerDataEndpoints
 
     private static async Task<IResult> GetServicesAsync(LaundryGoDbContext db, CancellationToken cancellationToken)
     {
-        var items = await db.Services.AsNoTracking().OrderBy(item => item.Name)
-            .Select(item => new ServiceItem(item.ServiceId, item.Code, item.Name, item.Description, item.PricePerKg, item.TurnaroundHours, item.IsActive))
+        var records = await db.Services.AsNoTracking().OrderBy(item => item.Name)
+            .Select(item => new
+            {
+                item.ServiceId,
+                item.Code,
+                item.Name,
+                item.Description,
+                item.PricePerKg,
+                item.TurnaroundHours,
+                item.IsActive,
+                HasPhoto = item.PhotoData != null,
+                item.PhotoVersion,
+            })
             .ToListAsync(cancellationToken);
+        var items = records.Select(item => new ServiceItem(
+            item.ServiceId,
+            item.Code,
+            item.Name,
+            item.Description,
+            item.PricePerKg,
+            item.TurnaroundHours,
+            item.IsActive,
+            item.HasPhoto ? ServicePhotoUrl(item.ServiceId, item.PhotoVersion) : null));
         return Results.Ok(items);
     }
 
@@ -196,6 +218,9 @@ public static class OwnerDataEndpoints
         CancellationToken cancellationToken)
     {
         var errors = ValidateService(request);
+        var photoError = DecodeServicePhoto(request.PhotoDataUrl, out var photoData, out var photoContentType);
+        if (photoError is not null) errors["photo"] = [photoError];
+        if (request.RemovePhoto) errors["photo"] = ["A new service cannot remove a photo that has not been added."];
         if (errors.Count != 0) return Results.ValidationProblem(errors);
         var name = request.Name!.Trim();
         if (await db.Services.AnyAsync(item => item.Name == name, cancellationToken))
@@ -214,6 +239,9 @@ public static class OwnerDataEndpoints
             PricePerKg = request.PricePerKg!.Value,
             TurnaroundHours = request.TurnaroundHours!.Value,
             IsActive = true,
+            PhotoData = photoData,
+            PhotoContentType = photoContentType,
+            PhotoVersion = photoData is null ? null : Guid.NewGuid(),
             CreatedAt = now,
             UpdatedAt = now,
         };
@@ -231,6 +259,10 @@ public static class OwnerDataEndpoints
         CancellationToken cancellationToken)
     {
         var errors = ValidateService(request);
+        var photoError = DecodeServicePhoto(request.PhotoDataUrl, out var photoData, out var photoContentType);
+        if (photoError is not null) errors["photo"] = [photoError];
+        if (request.RemovePhoto && request.PhotoDataUrl is not null)
+            errors["photo"] = ["Choose a photo or remove the current photo, not both."];
         if (errors.Count != 0) return Results.ValidationProblem(errors);
         var service = await db.Services.SingleOrDefaultAsync(item => item.ServiceId == serviceId, cancellationToken);
         if (service is null) return Results.NotFound(new { error = "Service not found." });
@@ -238,11 +270,23 @@ public static class OwnerDataEndpoints
         if (await db.Services.AnyAsync(item => item.ServiceId != serviceId && item.Name == name, cancellationToken))
             return Results.Conflict(new { error = "A service with that name already exists." });
 
-        var before = new { service.Name, service.Description, service.PricePerKg, service.TurnaroundHours, service.IsActive };
+        var before = new { service.Name, service.Description, service.PricePerKg, service.TurnaroundHours, service.IsActive, HasPhoto = service.PhotoData is not null };
         service.Name = name;
         service.Description = NormalizeDescription(request.Description);
         service.PricePerKg = request.PricePerKg!.Value;
         service.TurnaroundHours = request.TurnaroundHours!.Value;
+        if (request.RemovePhoto)
+        {
+            service.PhotoData = null;
+            service.PhotoContentType = null;
+            service.PhotoVersion = null;
+        }
+        else if (photoData is not null)
+        {
+            service.PhotoData = photoData;
+            service.PhotoContentType = photoContentType;
+            service.PhotoVersion = Guid.NewGuid();
+        }
         service.UpdatedAt = DateTimeOffset.UtcNow;
         AddServiceAudit(db, principal, service, "service.updated", JsonSerializer.Serialize(before), service.UpdatedAt);
         await db.SaveChangesAsync(cancellationToken);
@@ -303,6 +347,67 @@ public static class OwnerDataEndpoints
         return errors;
     }
 
+    private static string? DecodeServicePhoto(string? dataUrl, out byte[]? photoData, out string? contentType)
+    {
+        photoData = null;
+        contentType = null;
+        if (string.IsNullOrEmpty(dataUrl)) return null;
+
+        var separator = dataUrl.IndexOf(',');
+        if (separator < 0) return "Upload a PNG, JPG, or WebP image smaller than 5 MB.";
+        var header = dataUrl[..separator];
+        contentType = header switch
+        {
+            "data:image/jpeg;base64" => "image/jpeg",
+            "data:image/png;base64" => "image/png",
+            "data:image/webp;base64" => "image/webp",
+            _ => null,
+        };
+        if (contentType is null) return "Upload a PNG, JPG, or WebP image smaller than 5 MB.";
+        var maxEncodedLength = ((MaxServicePhotoBytes + 2) / 3) * 4;
+        if (dataUrl.Length - separator - 1 > maxEncodedLength)
+            return "Image must be 5 MB or less.";
+
+        try
+        {
+            photoData = Convert.FromBase64String(dataUrl[(separator + 1)..]);
+        }
+        catch (FormatException)
+        {
+            return "The selected photo could not be read. Please choose it again.";
+        }
+
+        if (photoData.Length == 0 || photoData.Length > MaxServicePhotoBytes)
+        {
+            photoData = null;
+            contentType = null;
+            return "Choose an image from 1 byte to 5 MB.";
+        }
+        if (!MatchesImageType(photoData, contentType))
+        {
+            photoData = null;
+            contentType = null;
+            return "The selected file is not a valid PNG, JPG, or WebP image.";
+        }
+        return null;
+    }
+
+    private static bool MatchesImageType(byte[] photoData, string contentType) =>
+        contentType switch
+        {
+            "image/jpeg" => photoData.Length >= 3 && photoData[0] == 0xff && photoData[1] == 0xd8 && photoData[2] == 0xff,
+            "image/png" => photoData.Length >= 8
+                && photoData[0] == 0x89 && photoData[1] == 0x50 && photoData[2] == 0x4e && photoData[3] == 0x47
+                && photoData[4] == 0x0d && photoData[5] == 0x0a && photoData[6] == 0x1a && photoData[7] == 0x0a,
+            "image/webp" => photoData.Length >= 12
+                && photoData[0] == 'R' && photoData[1] == 'I' && photoData[2] == 'F' && photoData[3] == 'F'
+                && photoData[8] == 'W' && photoData[9] == 'E' && photoData[10] == 'B' && photoData[11] == 'P',
+            _ => false,
+        };
+
+    private static string ServicePhotoUrl(int serviceId, Guid? photoVersion) =>
+        $"/api/services/{serviceId}/photo?v={photoVersion?.ToString("N") ?? "legacy"}";
+
     private static string? NormalizeDescription(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static string MakeCode(string name)
@@ -325,7 +430,8 @@ public static class OwnerDataEndpoints
     }
 
     private static ServiceItem ToItem(Service item) =>
-        new(item.ServiceId, item.Code, item.Name, item.Description, item.PricePerKg, item.TurnaroundHours, item.IsActive);
+        new(item.ServiceId, item.Code, item.Name, item.Description, item.PricePerKg, item.TurnaroundHours, item.IsActive,
+            item.PhotoData is null ? null : ServicePhotoUrl(item.ServiceId, item.PhotoVersion));
 
     private static void AddServiceAudit(LaundryGoDbContext db, ClaimsPrincipal principal, Service service, string action, string? before, DateTimeOffset now)
     {
@@ -343,7 +449,13 @@ public static class OwnerDataEndpoints
         });
     }
 
-    private sealed record ServiceWriteRequest(string? Name, string? Description, decimal? PricePerKg, int? TurnaroundHours);
+    private sealed record ServiceWriteRequest(
+        string? Name,
+        string? Description,
+        decimal? PricePerKg,
+        int? TurnaroundHours,
+        string? PhotoDataUrl = null,
+        bool RemovePhoto = false);
     private sealed record ServiceActiveRequest(bool IsActive);
-    private sealed record ServiceItem(int Id, string Code, string Name, string? Description, decimal PricePerKg, int TurnaroundHours, bool IsActive);
+    private sealed record ServiceItem(int Id, string Code, string Name, string? Description, decimal PricePerKg, int TurnaroundHours, bool IsActive, string? PhotoUrl);
 }

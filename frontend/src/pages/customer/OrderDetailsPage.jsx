@@ -304,7 +304,11 @@ function StatusCard({ icon, title, message, estimatedReady, currentStep, steps, 
         )}
       </div>
 
-      <OrderStepper currentStep={currentStep} steps={steps} />
+      <OrderStepper
+        currentStep={currentStep}
+        steps={steps}
+        isComplete={status === "released"}
+      />
       <div className="status-current-milestone">
         <span>CURRENT</span>
         <strong>
@@ -322,14 +326,14 @@ function StatusCard({ icon, title, message, estimatedReady, currentStep, steps, 
 /* =====================================================================
    ORDER STEPPER
    ===================================================================== */
-function OrderStepper({ currentStep, steps }) {
+function OrderStepper({ currentStep, steps, isComplete }) {
   return (
     <div className="stepper-wrapper">
       <p className="stepper-label">Step {currentStep + 1} of {steps.length}</p>
       <div className="stepper">
         {steps.map((step, index) => {
-          const isDone = index < currentStep;
-          const isCurrent = index === currentStep;
+          const isDone = index < currentStep || (isComplete && index === currentStep);
+          const isCurrent = !isComplete && index === currentStep;
 
           return (
             <div key={step.key} className="stepper-item">

@@ -1,6 +1,6 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
-function resolveApiUrl(path) {
+export function resolveApiUrl(path) {
   if (/^https?:\/\//i.test(path)) return path;
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const apiPath = normalizedPath === "/api" || normalizedPath.startsWith("/api/")

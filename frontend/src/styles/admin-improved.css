@@ -1382,8 +1382,8 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 72px;
-  grid-template-columns: 40px minmax(135px, 1fr) minmax(180px, 1.25fr) minmax(180px, 1.25fr) minmax(175px, auto) minmax(100px, auto) 32px;
-  column-gap: 20px;
+  grid-template-columns: 40px minmax(0, 1.2fr) minmax(0, 1fr) minmax(135px, auto) minmax(80px, auto) 32px;
+  column-gap: 16px;
   padding: 16px 20px;
   border-radius: 10px;
   transition: all 200ms ease;
@@ -1402,7 +1402,9 @@
 }
 
 .ad-page--dashboard .ad-dash-recent-customer {
-  display: contents;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .ad-page--dashboard .ad-dash-recent-order-id,
@@ -1412,6 +1414,9 @@
 
 .ad-page--dashboard .ad-dash-recent-order-id {
   font-weight: 700;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ad-page--dashboard .ad-dash-recent-name {
@@ -1420,6 +1425,8 @@
 
 .ad-page--dashboard .ad-dash-recent-time {
   font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ad-page--dashboard .ad-dash-recent-status {
@@ -1511,6 +1518,58 @@
     grid-column: 3;
     grid-row: 2;
     font-size: 13px;
+  }
+
+  .ad-page--dashboard .ad-dash-recent-chevron {
+    display: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  .ad-page--dashboard .ad-dash-recent-row {
+    min-height: 0;
+    grid-template-columns: 32px minmax(0, 1fr);
+    grid-template-rows: repeat(4, auto);
+    column-gap: 8px;
+    row-gap: 4px;
+    padding: 12px 8px;
+  }
+
+  .ad-page--dashboard .ad-dash-recent-avatar {
+    width: 32px;
+    height: 32px;
+    grid-column: 1;
+    grid-row: 1 / span 4;
+  }
+
+  .ad-page--dashboard .ad-dash-recent-order-id {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ad-page--dashboard .ad-dash-recent-customer {
+    display: flex;
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .ad-page--dashboard .ad-dash-recent-time {
+    display: none;
+  }
+
+  .ad-page--dashboard .ad-dash-recent-status {
+    grid-column: 2;
+    grid-row: 3;
+    min-height: 22px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .ad-page--dashboard .ad-dash-recent-price {
+    grid-column: 2;
+    grid-row: 4;
+    font-size: 13px;
+    text-align: left;
   }
 
   .ad-page--dashboard .ad-dash-recent-chevron {

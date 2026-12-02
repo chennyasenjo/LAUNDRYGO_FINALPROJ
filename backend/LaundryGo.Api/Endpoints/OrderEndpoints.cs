@@ -22,6 +22,9 @@ public static class OrderEndpoints
         endpoints.MapGet("/api/services", GetServicesAsync)
             .AllowAnonymous()
             .WithTags("Catalog");
+        endpoints.MapGet("/api/services/{serviceId:int}/photo", GetServicePhotoAsync)
+            .AllowAnonymous()
+            .WithTags("Catalog");
 
         endpoints.MapGet("/api/add-ons", GetAddOnsAsync)
             .AllowAnonymous()
@@ -38,21 +41,54 @@ public static class OrderEndpoints
         return endpoints;
     }
 
-    private static async Task<IResult> GetServicesAsync(LaundryGoDbContext db, CancellationToken cancellationToken)
+    private static async Task<IResult> GetServicesAsync(
+        LaundryGoDbContext db,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
     {
-        var services = await db.Services.AsNoTracking()
+        httpContext.Response.Headers.CacheControl = "no-store";
+        var records = await db.Services.AsNoTracking()
             .Where(service => service.IsActive)
             .OrderBy(service => service.ServiceId)
-            .Select(service => new ServiceCatalogResponse(
+            .Select(service => new
+            {
                 service.ServiceId,
                 service.Code,
                 service.Name,
                 service.Description,
                 service.PricePerKg,
-                service.TurnaroundHours))
+                service.TurnaroundHours,
+                HasPhoto = service.PhotoData != null,
+                service.PhotoVersion,
+            })
             .ToListAsync(cancellationToken);
 
+        var services = records.Select(service => new ServiceCatalogResponse(
+            service.ServiceId,
+            service.Code,
+            service.Name,
+            service.Description,
+            service.PricePerKg,
+            service.TurnaroundHours,
+            service.HasPhoto ? $"/api/services/{service.ServiceId}/photo?v={service.PhotoVersion?.ToString("N") ?? "legacy"}" : null));
         return Results.Ok(services);
+    }
+
+    private static async Task<IResult> GetServicePhotoAsync(
+        int serviceId,
+        LaundryGoDbContext db,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        var photo = await db.Services.AsNoTracking()
+            .Where(service => service.ServiceId == serviceId)
+            .Select(service => new { service.PhotoData, service.PhotoContentType })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (photo?.PhotoData is null || photo.PhotoContentType is null)
+            return Results.NotFound();
+
+        httpContext.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        return Results.File(photo.PhotoData, photo.PhotoContentType);
     }
 
     private static async Task<IResult> GetAddOnsAsync(LaundryGoDbContext db, CancellationToken cancellationToken)

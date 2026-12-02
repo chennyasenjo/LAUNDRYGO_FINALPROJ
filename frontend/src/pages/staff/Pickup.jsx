@@ -21,6 +21,7 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const [busyOrderId, setBusyOrderId] = useState('');
+  const [showAllRecentReleases, setShowAllRecentReleases] = useState(false);
   const scannerRef = useRef(null);
   const scannerId = useRef(`staff-pickup-qr-${++scannerInstance}`).current;
 
@@ -30,9 +31,11 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
   [orders]);
   const recentReleases = useMemo(() => orders
     .filter(order => order.status === 'Released' && order.releasedAt)
-    .sort((a, b) => new Date(b.releasedAt) - new Date(a.releasedAt))
-    .slice(0, 5),
+    .sort((a, b) => new Date(b.releasedAt) - new Date(a.releasedAt)),
   [orders]);
+  const visibleRecentReleases = showAllRecentReleases
+    ? recentReleases
+    : recentReleases.slice(0, 5);
   const liveCandidate = candidate
     ? orders.find(order => order.id === candidate.id)
     : null;
@@ -280,22 +283,34 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
               <span className="st-scan-count">{recentReleases.length}</span>
             </div>
             {recentReleases.length ? (
-              <div className="st-scan-orders st-scan-orders--timeline">
-                {recentReleases.map(order => (
-                  <article className="st-scan-order st-scan-order--released st-scan-timeline-item" key={order.id}>
-                    <i className="st-scan-timeline-dot" aria-hidden="true" />
-                    <div className="st-scan-timeline-content">
-                      <div className="st-scan-timeline-heading">
-                        <b>#{order.id}</b>
-                        <time dateTime={order.releasedAt}>{formatTime(order.releasedAt)}</time>
+              <>
+                <div className="st-scan-orders st-scan-orders--timeline">
+                  {visibleRecentReleases.map(order => (
+                    <article className="st-scan-order st-scan-order--released st-scan-timeline-item" key={order.id}>
+                      <i className="st-scan-timeline-dot" aria-hidden="true" />
+                      <div className="st-scan-timeline-content">
+                        <div className="st-scan-timeline-heading">
+                          <b>#{order.id}</b>
+                          <time dateTime={order.releasedAt}>{formatTime(order.releasedAt)}</time>
+                        </div>
+                        <strong>{order.customer}</strong>
+                        <span>{order.service}{order.weight ? ` · ${order.weight} kg` : ''}</span>
                       </div>
-                      <strong>{order.customer}</strong>
-                      <span>{order.service}{order.weight ? ` · ${order.weight} kg` : ''}</span>
-                    </div>
-                    <span className="st-scan-released">Released</span>
-                  </article>
-                ))}
-              </div>
+                      <span className="st-scan-released">Released</span>
+                    </article>
+                  ))}
+                </div>
+                {recentReleases.length > 5 && (
+                  <button
+                    type="button"
+                    className="st-scan-see-more"
+                    aria-expanded={showAllRecentReleases}
+                    onClick={() => setShowAllRecentReleases(value => !value)}
+                  >
+                    {showAllRecentReleases ? 'See less' : 'See more'}
+                  </button>
+                )}
+              </>
             ) : <p className="st-empty-message st-scan-empty">Released orders will appear here.</p>}
           </section>
         </div>

@@ -9,6 +9,9 @@ public sealed class Service
     public decimal PricePerKg { get; set; }
     public int TurnaroundHours { get; set; }
     public bool IsActive { get; set; } = true;
+    public byte[]? PhotoData { get; set; }
+    public string? PhotoContentType { get; set; }
+    public Guid? PhotoVersion { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }

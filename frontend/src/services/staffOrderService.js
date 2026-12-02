@@ -51,7 +51,7 @@ function toStaffOrder(order) {
 function fromQueueItem(order) {
   return toStaffOrder({
     orderCode: order.orderCode,
-    customerUserId: null,
+    customerUserId: order.customerUserId,
     customerName: order.customerName,
     customerPhone: order.customerPhone,
     source: "",
@@ -93,6 +93,17 @@ export async function getStaffOrders() {
     pages.push(await apiRequest(`/api/staff/orders?page=${page}&pageSize=${pageSize}`));
   }
   return pages.flatMap((page) => page.orders.map(fromQueueItem));
+}
+
+export async function getStaffCustomers() {
+  const result = await apiRequest("/api/staff/customers");
+  if (!Array.isArray(result.customers)) {
+    throw new Error("The customer list response was invalid.");
+  }
+  return result.customers.map((customer) => ({
+    ...customer,
+    id: String(customer.id),
+  }));
 }
 
 export async function getStaffOrder(orderCode) {
