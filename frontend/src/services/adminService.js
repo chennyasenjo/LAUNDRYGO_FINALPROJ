@@ -1,3 +1,5 @@
+import { roleCodeFor, roleIdFor } from "../constants/roles.js";
+
 /* =========================================================
    ADMIN SERVICE  (src/services/adminService.js)
 
@@ -408,7 +410,8 @@ export async function getTeam() {
       name: account.name || "",
       email: account.email || "",
       phone: account.phone || "",
-      role: account.role,
+      role: account.role || roleCodeFor(account.roleId),
+      roleId: Number(account.roleId) || roleIdFor(account.role),
       active: Boolean(account.isActive),
       createdAt: account.createdAt,
     }));
@@ -596,6 +599,7 @@ export async function loginAdmin(identifier, password, remember) {
     const account = {
       ...user,
       id: String(user.id),
+      roleId: Number(user.roleId) || roleIdFor(user.role),
       staffId: user.email || user.phone || "",
       active: true,
       serverAuth: true,

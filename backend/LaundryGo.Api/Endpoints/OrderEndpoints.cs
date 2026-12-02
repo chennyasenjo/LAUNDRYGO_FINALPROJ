@@ -134,7 +134,7 @@ public static class OrderEndpoints
             return Results.Unauthorized();
 
         var customer = await db.Users.AsNoTracking()
-            .SingleOrDefaultAsync(user => user.UserId == userId && user.IsActive && user.Role.Code == "customer", cancellationToken);
+            .SingleOrDefaultAsync(user => user.UserId == userId && user.IsActive && user.RoleId == RoleIds.Customer, cancellationToken);
         if (customer is null)
             return Results.Unauthorized();
 
@@ -214,7 +214,7 @@ public static class OrderEndpoints
             2,
             MidpointRounding.AwayFromZero);
         var staffAndOwners = await db.Users.AsNoTracking()
-            .Where(user => user.IsActive && (user.Role.Code == "staff" || user.Role.Code == "owner"))
+            .Where(user => user.IsActive && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
             .Select(user => user.UserId)
             .ToListAsync(cancellationToken);
 
@@ -393,7 +393,7 @@ public static class OrderEndpoints
         if (settings.NotifyPayment)
         {
             var staffAndOwnerIds = await db.Users.AsNoTracking()
-                .Where(user => user.IsActive && (user.Role.Code == "staff" || user.Role.Code == "owner"))
+                .Where(user => user.IsActive && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
                 .Select(user => user.UserId)
                 .ToListAsync(cancellationToken);
             foreach (var userId in staffAndOwnerIds)

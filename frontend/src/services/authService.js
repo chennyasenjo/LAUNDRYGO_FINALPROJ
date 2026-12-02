@@ -127,12 +127,18 @@ export async function logoutCustomer() {
   return { message: "Logged out." };
 }
 
-export async function requestPasswordReset() {
-  throw new ApiError("Password reset is not available until an email or SMS delivery service is configured.", 503);
+export async function requestPasswordReset(identifier, channel) {
+  return apiRequest("/api/auth/password-reset/request", {
+    method: "POST",
+    body: { identifier, channel },
+  });
 }
 
-export async function completePasswordReset() {
-  throw new ApiError("Password reset is not available until an email or SMS delivery service is configured.", 503);
+export async function completePasswordReset(identifier, channel, code, newPassword) {
+  return apiRequest("/api/auth/password-reset/complete", {
+    method: "POST",
+    body: { identifier, channel, code, newPassword },
+  });
 }
 
 export function readCustomersForStaff() {

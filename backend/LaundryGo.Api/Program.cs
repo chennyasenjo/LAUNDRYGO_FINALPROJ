@@ -39,7 +39,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddDbContext<LaundryGoDbContext>(options =>
     options.UseSqlServer(connectionString));
-builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<IPasswordHasher<User>, BcryptCompatiblePasswordHasher>();
 builder.Services.AddHttpClient();
 builder.Services.AddHttpClient("customer-assistant", client =>
 {

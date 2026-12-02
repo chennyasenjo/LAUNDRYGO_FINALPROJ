@@ -54,19 +54,15 @@ public static partial class AccountProvisioningEndpoints
         var email = NormalizeEmail(request.Email);
         var phone = NormalizePhone(request.Phone);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        if (await db.Users.AnyAsync(user => user.Role.Code == "owner", cancellationToken))
+        if (await db.Users.AnyAsync(user => user.RoleId == RoleIds.Owner, cancellationToken))
             return Results.Conflict(new { error = "An owner account already exists. Ask an owner to manage accounts." });
-
-        var ownerRole = await db.Roles.SingleOrDefaultAsync(role => role.Code == "owner", cancellationToken);
-        if (ownerRole is null)
-            return Results.Problem("Owner role is not configured.", statusCode: StatusCodes.Status500InternalServerError);
 
         var duplicate = await IsDuplicateAsync(db, email, phone, cancellationToken);
         if (duplicate)
             return Results.Conflict(new { error = "An account already uses that email or phone number." });
 
         var now = DateTimeOffset.UtcNow;
-        var user = NewUser(ownerRole.RoleId, request.Name!, email, phone, request.Password!, passwordHasher, now);
+        var user = NewUser(RoleIds.Owner, request.Name!, email, phone, request.Password!, passwordHasher, now);
         db.Users.Add(user);
         try
         {
@@ -80,7 +76,7 @@ public static partial class AccountProvisioningEndpoints
             return Results.Conflict(new { error = "An account already uses that email, phone, or owner slot." });
         }
 
-        return Results.Json(ToResponse(user, ownerRole.Code), statusCode: StatusCodes.Status201Created);
+        return Results.Json(ToResponse(user, RoleIds.ToCode(user.RoleId)), statusCode: StatusCodes.Status201Created);
     }
 
     private static async Task<IResult> ListManagedAccountsAsync(
@@ -88,17 +84,18 @@ public static partial class AccountProvisioningEndpoints
         CancellationToken cancellationToken)
     {
         var accounts = await db.Users.AsNoTracking()
-            .Where(user => user.Role.Code == "staff" || user.Role.Code == "owner")
-            .OrderBy(user => user.Role.Code)
+            .Where(user => user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner)
+            .OrderBy(user => user.RoleId)
             .ThenBy(user => user.FullName)
             .Select(user => new ManagedAccountResponse(
                 user.UserId,
                 user.FullName,
                 user.Email,
                 user.Phone,
-                user.Role.Code,
+                user.RoleId == RoleIds.Owner ? "owner" : "staff",
                 user.IsActive,
-                user.CreatedAt))
+                user.CreatedAt,
+                user.RoleId))
             .ToListAsync(cancellationToken);
         return Results.Ok(accounts);
     }
@@ -119,12 +116,8 @@ public static partial class AccountProvisioningEndpoints
         if (await IsDuplicateAsync(db, email, phone, cancellationToken))
             return Results.Conflict(new { error = "An account already uses that email or phone number." });
 
-        var staffRole = await db.Roles.SingleOrDefaultAsync(role => role.Code == "staff", cancellationToken);
-        if (staffRole is null)
-            return Results.Problem("Staff role is not configured.", statusCode: StatusCodes.Status500InternalServerError);
-
         var now = DateTimeOffset.UtcNow;
-        var user = NewUser(staffRole.RoleId, request.Name!, email, phone, request.Password!, passwordHasher, now);
+        var user = NewUser(RoleIds.Staff, request.Name!, email, phone, request.Password!, passwordHasher, now);
         var actorId = GetActorId(principal);
         db.Users.Add(user);
         try
@@ -138,7 +131,7 @@ public static partial class AccountProvisioningEndpoints
             return Results.Conflict(new { error = "An account already uses that email or phone number." });
         }
 
-        return Results.Json(ToResponse(user, staffRole.Code), statusCode: StatusCodes.Status201Created);
+        return Results.Json(ToResponse(user, RoleIds.ToCode(user.RoleId)), statusCode: StatusCodes.Status201Created);
     }
 
     private static async Task<IResult> ChangeRoleAsync(
@@ -156,21 +149,21 @@ public static partial class AccountProvisioningEndpoints
         if (userId == actorId)
             return Results.Conflict(new { error = "You cannot change your own role." });
 
-        var user = await db.Users.Include(account => account.Role)
+        var user = await db.Users
             .SingleOrDefaultAsync(account => account.UserId == userId, cancellationToken);
-        if (user is null || user.Role.Code == "customer")
+        if (user is null || user.RoleId == RoleIds.Customer)
             return Results.NotFound(new { error = "Managed account not found." });
-        if (user.Role.Code == roleCode)
-            return Results.Ok(ToResponse(user, user.Role.Code));
+        var currentRoleCode = RoleIds.ToCode(user.RoleId);
+        if (currentRoleCode == roleCode)
+            return Results.Ok(ToResponse(user, currentRoleCode));
 
-        if (user.IsActive && user.Role.Code == "owner" && roleCode != "owner"
-            && await db.Users.CountAsync(account => account.IsActive && account.Role.Code == "owner", cancellationToken) <= 1)
+        if (user.IsActive && user.RoleId == RoleIds.Owner && roleCode != "owner"
+            && await db.Users.CountAsync(account => account.IsActive && account.RoleId == RoleIds.Owner, cancellationToken) <= 1)
             return Results.Conflict(new { error = "There must be at least one active owner." });
 
-        var role = await db.Roles.SingleAsync(item => item.Code == roleCode, cancellationToken);
-        var previousRole = user.Role.Code;
-        user.RoleId = role.RoleId;
-        user.Role = role;
+        var nextRoleId = RoleIds.FromCode(roleCode!);
+        var previousRole = currentRoleCode;
+        user.RoleId = nextRoleId;
         user.UpdatedAt = DateTimeOffset.UtcNow;
         user.SecurityStamp = Guid.NewGuid();
         db.AuditLogs.Add(new AuditLog
@@ -180,7 +173,7 @@ public static partial class AccountProvisioningEndpoints
             EntityType = "User",
             EntityId = user.UserId.ToString(),
             BeforeJson = JsonSerializer.Serialize(new { role = previousRole }),
-            AfterJson = JsonSerializer.Serialize(new { role = role.Code }),
+            AfterJson = JsonSerializer.Serialize(new { role = roleCode }),
             CreatedAt = user.UpdatedAt,
         });
 
@@ -193,7 +186,7 @@ public static partial class AccountProvisioningEndpoints
             return Results.Conflict(new { error = "This account changed at the same time. Refresh and try again." });
         }
 
-        return Results.Ok(ToResponse(user, role.Code));
+        return Results.Ok(ToResponse(user, RoleIds.ToCode(user.RoleId)));
     }
 
     private static async Task<IResult> ChangeActiveAsync(
@@ -207,15 +200,15 @@ public static partial class AccountProvisioningEndpoints
         if (userId == actorId && !request.IsActive)
             return Results.Conflict(new { error = "You cannot deactivate your own account." });
 
-        var user = await db.Users.Include(account => account.Role)
+        var user = await db.Users
             .SingleOrDefaultAsync(account => account.UserId == userId, cancellationToken);
-        if (user is null || user.Role.Code == "customer")
+        if (user is null || user.RoleId == RoleIds.Customer)
             return Results.NotFound(new { error = "Managed account not found." });
         if (user.IsActive == request.IsActive)
-            return Results.Ok(ToResponse(user, user.Role.Code));
+            return Results.Ok(ToResponse(user, RoleIds.ToCode(user.RoleId)));
 
-        if (!request.IsActive && user.Role.Code == "owner"
-            && await db.Users.CountAsync(account => account.IsActive && account.Role.Code == "owner", cancellationToken) <= 1)
+        if (!request.IsActive && user.RoleId == RoleIds.Owner
+            && await db.Users.CountAsync(account => account.IsActive && account.RoleId == RoleIds.Owner, cancellationToken) <= 1)
             return Results.Conflict(new { error = "There must be at least one active owner." });
 
         user.IsActive = request.IsActive;
@@ -231,7 +224,7 @@ public static partial class AccountProvisioningEndpoints
             CreatedAt = user.UpdatedAt,
         });
         await db.SaveChangesAsync(cancellationToken);
-        return Results.Ok(ToResponse(user, user.Role.Code));
+        return Results.Ok(ToResponse(user, RoleIds.ToCode(user.RoleId)));
     }
 
     private static async Task<IResult> ResetPasswordAsync(
@@ -246,9 +239,9 @@ public static partial class AccountProvisioningEndpoints
         if (validation is not null)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["password"] = [validation] });
 
-        var user = await db.Users.Include(account => account.Role)
+        var user = await db.Users
             .SingleOrDefaultAsync(account => account.UserId == userId, cancellationToken);
-        if (user is null || user.Role.Code == "customer")
+        if (user is null || user.RoleId == RoleIds.Customer)
             return Results.NotFound(new { error = "Managed account not found." });
 
         var now = DateTimeOffset.UtcNow;
@@ -359,7 +352,7 @@ public static partial class AccountProvisioningEndpoints
     }
 
     private static ManagedAccountResponse ToResponse(User user, string role) =>
-        new(user.UserId, user.FullName, user.Email, user.Phone, role, user.IsActive, user.CreatedAt);
+        new(user.UserId, user.FullName, user.Email, user.Phone, role, user.IsActive, user.CreatedAt, user.RoleId);
 
     private static long GetActorId(ClaimsPrincipal principal) =>
         long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
