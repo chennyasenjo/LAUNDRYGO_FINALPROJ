@@ -332,21 +332,19 @@ export default function OrderDetailsPage() {
               paymentReference={order.payment?.reference}
             />
           )}
+       
           {order.status === "weighed" && order.paymentMethod === "GCash" && order.paymentStatus !== "paid" && (
             <GcashReferenceForm
               orderCode={order.id}
-<<<<<<< HEAD
+              serviceName={order.service}
               // A submitted GCash reference is still pending, so it does not reduce the amount due.
               amount={order.total}
-=======
-              serviceName={order.service}
-              amount={Math.max(order.total - (storedOrder.payment?.amount || 0), 0)}
->>>>>>> bbd59baea339e3730614a2362e08dae60a0e5da1
               settings={shopSettings}
               settingsError={shopSettingsError}
               payment={storedOrder.payment}
             />
           )}
+
           <HelpCard
             shopName={order.shopName}
             shopAddress={order.shopAddress}

@@ -73,8 +73,12 @@ public static partial class AuthEndpoints
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
 
-        var user = await db.Users.Include(item => item.Role)
-            .SingleOrDefaultAsync(item => item.UserId == userId && item.IsActive && item.Role.Code == "customer", cancellationToken);
+       var user = await db.Users
+    .SingleOrDefaultAsync(
+        item => item.UserId == userId &&
+                item.IsActive &&
+                item.RoleId == RoleIds.Customer,
+        cancellationToken);
         if (user is null) return Results.Unauthorized();
         if (VerifyPassword(user, passwordHasher, request.CurrentPassword!) == PasswordVerificationResult.Failed)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["currentPassword"] = ["Your current password is incorrect."] });
