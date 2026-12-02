@@ -57,15 +57,6 @@ export async function apiRequest(path, options = {}) {
     const fieldErrors = payload?.errors || {};
     const validationMessage = Object.values(fieldErrors).flat().join(" ");
 
-    const isServerError = response.status >= 500;
-    const isDeveloperError = isDeveloperExceptionPage(text);
-    const responseMessage = payload?.error || payload?.detail || payload?.title || (!payload ? text.trim() : "");
-    const message = isServerError
-      ? `Server error (${response.status}): The request could not be completed. Please try again.`
-      : isDeveloperError
-        ? `Request failed (${response.status}). Please try again.`
-        : validationMessage || responseMessage || `Request failed (${response.status}).`;
-
     const serverMessage = validationMessage || payload?.error || payload?.detail || payload?.title || `Request failed (${response.status}).`;
     const containsServerDiagnostics = /SqlException|Invalid column name|stack trace|(?:^|\n)\s*at (?:System|Microsoft)\.|EntityFrameworkCore|0x[0-9a-f]{8}/i.test(String(serverMessage));
     const message = response.status >= 500 || containsServerDiagnostics
@@ -74,6 +65,5 @@ export async function apiRequest(path, options = {}) {
 
     throw new ApiError(message, response.status, fieldErrors);
   }
-
   return payload;
 }
