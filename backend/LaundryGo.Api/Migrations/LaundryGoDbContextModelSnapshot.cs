@@ -714,6 +714,16 @@ namespace LaundryGo.Api.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("PhotoContentType")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<byte[]>("PhotoData")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<Guid?>("PhotoVersion")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("PricePerKg")
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
@@ -801,7 +811,7 @@ namespace LaundryGo.Api.Migrations
 
                     b.HasKey("ShopSettingsId");
 
-                    b.ToTable("ShopSettings", (string)null);
+                    b.ToTable("ShopSettings");
                 });
 
             modelBuilder.Entity("LaundryGo.Api.Models.User", b =>

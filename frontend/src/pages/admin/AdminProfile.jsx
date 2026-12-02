@@ -105,6 +105,7 @@ export default function AdminProfile() {
       className="ad-page--profile"
       title="My Profile"
       subtitle="Manage your owner account and security."
+      showNotifications={false}
     >
       <section className="portal-profile portal-profile--admin">
         <header className="portal-profile__hero">

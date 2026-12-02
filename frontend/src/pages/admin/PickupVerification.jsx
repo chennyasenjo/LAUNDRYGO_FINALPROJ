@@ -72,6 +72,7 @@ export default function PickupVerification() {
       title="Pickup verification"
       subtitle={`${readyCount} paid ${readyCount === 1 ? "order" : "orders"} ready to release · updates live`}
       className="admin-pickup-page"
+      showNotifications={false}
     >
       {serverError && <p className="ad-notice error" role="alert">{serverError}</p>}
       <Pickup

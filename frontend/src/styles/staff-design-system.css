@@ -77,23 +77,6 @@
   margin-left: auto;
 }
 
-.st .st-portal-header .st-live-indicator {
-  min-height: 36px;
-  padding: 8px 14px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 8px;
-  box-shadow: none;
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.st .st-portal-header .st-live-indicator i {
-  background: #10b981;
-}
-
 .st .st-portal-header__button {
   position: relative;
   display: inline-flex;
@@ -125,6 +108,14 @@
   outline-offset: 3px;
 }
 
+.st .st-portal-header__button.st-portal-header__button--icon {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+
 .st .st-portal-header__button--primary {
   color: #fff;
   background: #16797e;
@@ -139,16 +130,21 @@
 }
 
 .st .st-portal-header__badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
   display: inline-grid;
-  min-width: 20px;
-  height: 20px;
+  min-width: 18px;
+  height: 18px;
   place-items: center;
-  padding: 2px 8px;
+  padding: 0 4px;
   color: #fff;
   background: #e11d48;
+  border: 2px solid #1b494c;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 700;
+  line-height: 1;
 }
 
 .st .st-page-content {
@@ -297,7 +293,7 @@
 .st .st-nav-label {
   padding: 4px 12px 6px;
   color: #8aa5a6;
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.08em;
 }
@@ -313,7 +309,7 @@
   padding: 7px 12px;
   border-left: 4px solid transparent;
   border-radius: 12px;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 500;
   transition: all 150ms ease;
 }
@@ -349,32 +345,30 @@
   flex: 0 0 auto;
   gap: 4px;
   padding: 12px 10px 8px;
-  font-size: 13px;
-}
-
-.st .st-sidebar-account b {
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
-.st .st-sidebar-account small {
   font-size: 12px;
 }
 
 .st .st-sidebar-account button {
-  min-height: 36px;
-  margin-top: 6px;
-  padding: 6px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
-  color: #d5e3e3;
-  font-size: 14px;
-  transition: all 150ms ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 12px !important;
+  color: #d5e3e3 !important;
+  background: transparent !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  transition: all 200ms ease;
 }
 
 .st .st-sidebar-account button:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.1) !important;
 }
 
 .st .st-sidebar {
@@ -398,19 +392,6 @@
   color: #16383a;
 }
 
-.st .st-sidebar-account button {
-  min-height: 44px;
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
-  color: #d5e3e3;
-}
-
-.st .st-sidebar-account button:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
-}
-
 .st .st-bottom-nav {
   background: #16383a;
   border-top-color: rgba(255, 255, 255, 0.12);
@@ -430,12 +411,12 @@
 }
 
 .st .st-bottom-nav button {
-  font-size: 12px;
+  font-size: 10px;
   transition: all 200ms ease;
 }
 
 .st .st-bottom-nav button[aria-label="Notifications"] span {
-  font-size: 11px;
+  font-size: 9px;
 }
 
 .st .st-bottom-nav button i {
@@ -474,7 +455,6 @@
 }
 
 @media (min-width: 768px) {
-  .st .st-portal-header .st-live-indicator,
   .st .st-portal-header__button {
     font-size: 14px;
   }
@@ -514,8 +494,7 @@
     align-items: stretch;
   }
 
-  .st .st-portal-header__button,
-  .st .st-portal-header .st-live-indicator {
+  .st .st-portal-header__button:not(.st-portal-header__button--icon) {
     flex: 1 1 auto;
   }
 }

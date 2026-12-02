@@ -230,6 +230,7 @@ export default function AuditLog() {
     <AdminPage
       title="Audit Log"
       subtitle="Who did what, and when."
+      showNotifications={false}
       actions={
         <button
           type="button"

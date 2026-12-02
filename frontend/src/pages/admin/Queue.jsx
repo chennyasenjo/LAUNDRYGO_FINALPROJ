@@ -300,11 +300,6 @@ export default function Queue() {
     <AdminPage
       title="Order Queue"
       subtitle={orders.length + " orders in total. Tap an order to manage it."}
-      actions={
-        <Link to="/admin/pickup" className="ad-btn primary">
-          <Icon name="pickup" /> Verify pickup
-        </Link>
-      }
     >
 
       {/* ── Filter tabs ──────────────────────────── */}

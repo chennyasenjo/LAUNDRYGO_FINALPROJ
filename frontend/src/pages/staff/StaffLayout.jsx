@@ -18,6 +18,7 @@ import { apiRequest } from '../../services/api.js';
 import useNotificationFeed from '../../hooks/useNotificationFeed.js';
 import {
   getStaffOrder,
+  getStaffCustomers,
   getStaffOrders,
   redeemStaffPickupToken,
   updateStaffOrder,
@@ -31,6 +32,7 @@ import Pickup from './Pickup.jsx';
 import Customers from './Customers.jsx';
 import Notifications from './Notifications.jsx';
 import StaffProfile from './Profile.jsx';
+import StaffServices from './ServicesCatalog.jsx';
 import Icon from './Icon.jsx';
 import StaffAreaHeader from './StaffAreaHeader.jsx';
 import LiveUpdateToast from '../../components/LiveUpdateToast.jsx';
@@ -44,6 +46,7 @@ const PAGES = {
   scan: Pickup,
   customers: Customers,
   notifications: Notifications,
+  services: StaffServices,
   profile: StaffProfile,
   more: StaffProfile,
 };
@@ -53,6 +56,7 @@ const TITLES = {
   scan: 'Scan',
   customers: 'Customers',
   notifications: 'Notifications',
+  services: 'Services',
   profile: 'Profile',
   more: 'Profile',
 };
@@ -61,12 +65,14 @@ const SUBTITLES = {
   scan: 'Verify secure pickup codes and complete customer handoffs.',
   customers: 'View contact details and order history. Customer information is view only.',
   notifications: 'Review order updates and items that need attention.',
+  services: 'View active services and pricing. Service changes are managed by an admin.',
   profile: 'Manage your profile, account security and support.',
   more: 'Manage your profile, account security and support.',
 };
 const NAV = [
   ['dashboard', 'Dashboard', 'dashboard'],
   ['orders', 'Orders', 'orders'],
+  ['services', 'Services', 'services'],
   ['scan', 'Scan', 'pickup'],
   ['customers', 'Customers', 'customers'],
   ['notifications', 'Notifications', 'bell'],
@@ -78,12 +84,14 @@ export default function StaffLayout() {
   const { section: routeSection, id: orderId } = useParams();
   const [me, setMe] = useState(() => currentAccount());
   const [orders, setOrders] = useState([]);
+  const [serverCustomers, setServerCustomers] = useState([]);
+  const [serverCustomersLoading, setServerCustomersLoading] = useState(false);
+  const [serverCustomersError, setServerCustomersError] = useState('');
   const [selectedOrderDetails, setSelectedOrderDetails] = useState(null);
   const services = useStore(getServices);
   const localNotifications = useStore(getNotifications);
   const {
     notifications: serverNotifications,
-    unreadCount: serverUnreadCount,
     error: notificationError,
     markRead: markRemoteNotificationRead,
     markAllRead: markAllRemoteNotificationsRead,
@@ -109,7 +117,25 @@ export default function StaffLayout() {
   const showWalkIn = routeSection === 'walk-in';
   const walkInCustomer = showWalkIn ? selectedWalkInCustomer : null;
   const Page = PAGES[section];
-  const customers = useMemo(() => customerAccounts.map(customer => {
+  useEffect(() => {
+    if (!me?.serverAuth || section !== 'customers') return undefined;
+    let active = true;
+    setServerCustomersLoading(true);
+    setServerCustomersError('');
+    getStaffCustomers()
+      .then(nextCustomers => {
+        if (active) setServerCustomers(nextCustomers);
+      })
+      .catch(error => {
+        if (active) setServerCustomersError(error.message || 'Customer accounts could not be loaded.');
+      })
+      .finally(() => {
+        if (active) setServerCustomersLoading(false);
+      });
+    return () => { active = false; };
+  }, [me?.serverAuth, section]);
+  const customerRecords = me?.serverAuth ? serverCustomers : customerAccounts;
+  const customers = useMemo(() => customerRecords.map(customer => {
     const customerOrders = orders.filter(order =>
       order.customerId
         ? order.customerId === customer.id
@@ -120,7 +146,7 @@ export default function StaffLayout() {
       orderCount: customerOrders.length,
       activeOrders: customerOrders.filter(order => !['Released', 'Rejected'].includes(order.status)).length,
     };
-  }), [customerAccounts, orders]);
+  }), [customerRecords, orders]);
   const selectedOrder = orderId
     ? (selectedOrderDetails?.id === orderId
       ? selectedOrderDetails
@@ -141,9 +167,7 @@ export default function StaffLayout() {
       read: Boolean(item.readAt),
     }))
     : localNotifications;
-  const unreadCount = me?.serverAuth
-    ? serverUnreadCount
-    : notifications.filter(item => !item.read).length;
+    const unreadCount = notifications.filter(item => !item.read).length;
   const pendingCount = orders.filter(order => order.status === 'Pending Approval').length;
   const readyCount = orders.filter(order =>
     order.status === 'Ready for Pickup' && order.payment?.state === 'paid'
@@ -330,6 +354,8 @@ export default function StaffLayout() {
     orders,
     services,
     customers,
+    customersLoading: Boolean(me?.serverAuth && serverCustomersLoading),
+    customersError: me?.serverAuth ? serverCustomersError : '',
     rewardClaims,
     notifications,
     unreadCount,
@@ -346,6 +372,7 @@ export default function StaffLayout() {
     onSignOut: handleSignOut,
     me,
   };
+  const showHeaderNotifications = section === 'dashboard' || section === 'notifications';
 
   return (
     <DeviceFrame mode="business">
@@ -363,7 +390,7 @@ export default function StaffLayout() {
           </button>
           );
         })}</nav>
-        <div className="st-sidebar-account"><b>{me.name}</b><small>{me.role === 'owner' ? 'Owner' : 'Counter staff'}</small><button type="button" onClick={handleSignOut}><Icon name="logout" size={16} strokeWidth={1.8} className="w-4 h-4 shrink-0 text-current" /><span>Log Out</span></button></div>
+        <div className="st-sidebar-account"><button type="button" onClick={handleSignOut}><Icon name="logout" size={16} strokeWidth={1.8} className="w-4 h-4 shrink-0 text-current" /><span>Log Out</span></button></div>
       </aside>
 
       <main className="st-main">
@@ -376,8 +403,7 @@ export default function StaffLayout() {
                 ? `${readyCount} paid ${readyCount === 1 ? 'order is' : 'orders are'} ready for pickup.`
                 : SUBTITLES[section] || SUBTITLES.dashboard}
             unreadCount={unreadCount}
-            onNotifications={() => go('notifications')}
-            onProfile={() => go('profile')}
+            onNotifications={showHeaderNotifications ? () => go('notifications') : undefined}
             action={section === 'orders' ? 'New walk-in' : undefined}
             onAction={openWalkIn}
           />

@@ -7,7 +7,6 @@ export default function StaffAreaHeader({
   action,
   onAction,
   onNotifications,
-  onProfile,
   unreadCount = 0
 }) {
   return (
@@ -19,32 +18,22 @@ export default function StaffAreaHeader({
       </div>
 
       <div className="st-portal-header__actions">
-        <span className="st-live-indicator">
-          <i aria-hidden="true" />
-          <Icon name="activity" size={14} />
-          Live updates
-        </span>
-
-        <button
-          type="button"
-          className="st-portal-header__button"
-          aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
-          onClick={onNotifications}
-        >
-          <Icon name="bell" size={18} />
-          <span>Notifications</span>
-          <span className="st-portal-header__badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
-        </button>
-
-        <button
-          type="button"
-          className="st-portal-header__button"
-          aria-label="Open profile"
-          onClick={onProfile}
-        >
-          <Icon name="user" size={18} />
-          <span>Profile</span>
-        </button>
+        {onNotifications && (
+          <button
+            type="button"
+            className="st-portal-header__button st-portal-header__button--icon"
+            aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+            title="Notifications"
+            onClick={onNotifications}
+          >
+            <Icon name="bell" size={18} />
+            {unreadCount > 0 && (
+              <span className="st-portal-header__badge" aria-hidden="true">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
+          </button>
+        )}
 
         {action && (
           <button

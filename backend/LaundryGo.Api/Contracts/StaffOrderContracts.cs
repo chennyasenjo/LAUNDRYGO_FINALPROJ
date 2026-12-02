@@ -2,6 +2,7 @@ namespace LaundryGo.Api.Contracts;
 
 public sealed record StaffOrderListItem(
     string OrderCode,
+    long? CustomerUserId,
     string CustomerName,
     string CustomerPhone,
     string Service,
@@ -9,6 +10,7 @@ public sealed record StaffOrderListItem(
     decimal EstimatedWeightKg,
     decimal? ActualWeightKg,
     decimal EstimatedTotal,
+    decimal? FinalTotal,
     DateTimeOffset? RequestedAt,
     DateTimeOffset CreatedAt,
     bool IsPaid,
@@ -20,7 +22,8 @@ public sealed record StaffOrderListItem(
     string? PaymentSenderPhone,
     string? PaymentNote,
     DateTimeOffset? PaymentCreatedAt,
-    DateTimeOffset? PaymentConfirmedAt);
+    DateTimeOffset? PaymentConfirmedAt,
+    DateTimeOffset? ReleasedAt);
 
 public sealed record StaffOrderPage(
     IReadOnlyList<StaffOrderListItem> Orders,

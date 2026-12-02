@@ -2,8 +2,8 @@ import { apiRequest } from "./api.js";
 
 export async function getCustomerCatalog() {
   const [services, addOns] = await Promise.all([
-    apiRequest("/api/services"),
-    apiRequest("/api/add-ons"),
+    apiRequest("/api/services", { cache: "no-store" }),
+    apiRequest("/api/add-ons", { cache: "no-store" }),
   ]);
   return { services, addOns };
 }

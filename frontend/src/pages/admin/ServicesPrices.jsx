@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AdminPage, ConfirmModal, EmptyState, Field, Icon, Modal, Pill, getServicePicture, useStore, useToastState } from "./AdminUI";
-import { EST_OPTIONS, currentAccount, getServices, peso, saveService, setServiceActive, deleteService, validateServiceForm } from "../../services/adminService";
-import { apiRequest } from "../../services/api.js";
+import { EST_OPTIONS, currentAccount, getServices, peso, saveService, setServiceActive, validateServiceForm } from "../../services/adminService";
+import { apiRequest, resolveApiUrl } from "../../services/api.js";
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — JSX  (what you see on the screen)       ║
@@ -29,7 +29,7 @@ function toAdminService(service) {
     description: service.description || "",
     turnaroundHours,
     est: `${turnaroundHours} hours`,
-    photo: "",
+    photo: service.photoUrl ? resolveApiUrl(service.photoUrl) : "",
     active: Boolean(service.isActive),
   };
 }
@@ -45,7 +45,7 @@ export default function ServicesPrices() {
 
   const [filter,  setFilter]  = useState("all");
   const [modal,   setModal]   = useState(null); // { service } — service is null when adding
-  const [confirm, setConfirm] = useState(null); // { type: "deactivate" | "delete", service }
+  const [confirm, setConfirm] = useState(null); // { type: "deactivate", service }
 
   useEffect(() => {
     if (!isServerOwner) return undefined;
@@ -83,7 +83,7 @@ export default function ServicesPrices() {
     filter === "all" || (filter === "active" ? s.active : !s.active)
   );
 
-  async function saveServiceRecord(form, editingId) {
+  async function saveServiceRecord(form, editingId, photoFile, removePhoto) {
     if (!isServerOwner) {
       const result = saveService(form, editingId);
       if (result.ok) notifyCustomerCatalogChanged();
@@ -99,6 +99,8 @@ export default function ServicesPrices() {
             description: form.description.trim() || null,
             pricePerKg: Number(form.pricePerKg),
             turnaroundHours: Number(form.turnaroundHours),
+            photoDataUrl: photoFile ? form.photo : undefined,
+            removePhoto,
           }),
         },
       );
@@ -151,15 +153,8 @@ export default function ServicesPrices() {
     if (!confirm) return;
     if (isServerOwner) {
       try {
-        if (confirm.type === "delete") {
-          await apiRequest(`/api/owner/services/${confirm.service.id}`, { method: "DELETE" });
-          setServerServices(current => current.filter(service => service.id !== confirm.service.id));
-          notifyCustomerCatalogChanged();
-          toast(confirm.service.name + " deleted.");
-        } else {
-          await setOwnerServiceActive(confirm.service, false);
-          toast(confirm.service.name + " is now inactive.");
-        }
+        await setOwnerServiceActive(confirm.service, false);
+        toast(confirm.service.name + " is now inactive.");
         setConfirm(null);
       } catch (error) {
         toast(error.message || "Service could not be updated.", "error");
@@ -167,21 +162,12 @@ export default function ServicesPrices() {
       return;
     }
 
-    if (confirm.type === "delete") {
-      const result = deleteService(confirm.service.id);
-      if (result.ok) {
-        notifyCustomerCatalogChanged();
-        toast(confirm.service.name + " deleted.");
-      }
-      else toast(result.error, "error");
-    } else {
-      const result = setServiceActive(confirm.service.id, false);
-      if (result.ok) {
-        notifyCustomerCatalogChanged();
-        toast(confirm.service.name + " is now inactive.");
-      }
-      else toast(result.error, "error");
+    const result = setServiceActive(confirm.service.id, false);
+    if (result.ok) {
+      notifyCustomerCatalogChanged();
+      toast(confirm.service.name + " is now inactive.");
     }
+    else toast(result.error, "error");
     setConfirm(null);
   }
 
@@ -190,6 +176,7 @@ export default function ServicesPrices() {
       title="Services & Prices"
       subtitle={activeCount + (activeCount === 1 ? " active service" : " active services")}
       className="admin-services-page"
+      showNotifications={false}
       actions={
         <button type="button" className="ad-btn primary ad-service-add-btn" onClick={() => setModal({ service: null })}>
           <Icon name="plus" /> Add service
@@ -266,15 +253,6 @@ export default function ServicesPrices() {
                       Activate
                     </button>
                   )}
-                  <button 
-                    type="button" 
-                    className="ad-btn-icon danger" 
-                    onClick={() => setConfirm({ type: "delete", service: s })}
-                    aria-label={`Delete ${s.name}`}
-                    title="Delete service"
-                  >
-                    <Icon name="trash" size={16} />
-                  </button>
                 </div>
               </div>
             </article>
@@ -297,16 +275,12 @@ export default function ServicesPrices() {
         />
       )}
 
-      {/* Deactivate/Delete confirmation */}
+      {/* Deactivate confirmation */}
       {confirm && (
         <ConfirmModal
-          title={confirm.type === "delete" ? `Delete ${confirm.service.name}?` : `Deactivate ${confirm.service.name}?`}
-          text={
-            confirm.type === "delete"
-              ? "This service will be permanently deleted. This action cannot be undone."
-              : "Customers will not see this service when they browse. Orders that were already placed are not changed."
-          }
-          confirmLabel={confirm.type === "delete" ? "Delete" : "Deactivate"}
+          title={`Deactivate ${confirm.service.name}?`}
+          text="Customers will not see this service when they browse. Orders that were already placed are not changed."
+          confirmLabel="Deactivate"
           danger
           onConfirm={handleConfirm}
           onCancel={() => setConfirm(null)}
@@ -353,6 +327,7 @@ function ServiceModal({ service, services, isServerOwner, onSave, onClose, onDon
   const [saving,       setSaving]       = useState(false);
   const [photoFile,    setPhotoFile]    = useState(null);
   const [photoPreview, setPhotoPreview] = useState(form.photo || "");
+  const [readingPhoto, setReadingPhoto] = useState(false);
 
   const errors = useMemo(
     () => isServerOwner
@@ -373,29 +348,37 @@ function ServiceModal({ service, services, isServerOwner, onSave, onClose, onDon
 
   function handlePhotoUpload(e) {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     
-    // Validate file type
-    if (!file.type.startsWith('image/')) {
-      setServerErrors((s) => ({ ...s, photo: "Please upload an image file" }));
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setServerErrors((s) => ({ ...s, photo: "Please upload a PNG, JPG, or WebP image." }));
       return;
     }
     
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      setServerErrors((s) => ({ ...s, photo: "Image must be less than 5MB" }));
+    if (file.size === 0 || file.size > 5 * 1024 * 1024) {
+      setServerErrors((s) => ({ ...s, photo: "Choose an image from 1 byte to 5 MB." }));
       return;
     }
     
     setPhotoFile(file);
     setServerErrors((s) => ({ ...s, photo: undefined }));
-    
-    // Create preview
+    setReadingPhoto(true);
     const reader = new FileReader();
-    reader.onloadend = () => {
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        setPhotoFile(null);
+        setServerErrors((s) => ({ ...s, photo: "The selected photo could not be read. Please choose it again." }));
+        return;
+      }
       setPhotoPreview(reader.result);
       setForm((f) => ({ ...f, photo: reader.result }));
     };
+    reader.onerror = () => {
+      setPhotoFile(null);
+      setServerErrors((s) => ({ ...s, photo: "The selected photo could not be read. Please choose it again." }));
+    };
+    reader.onloadend = () => setReadingPhoto(false);
     reader.readAsDataURL(file);
   }
   
@@ -403,15 +386,21 @@ function ServiceModal({ service, services, isServerOwner, onSave, onClose, onDon
     setPhotoFile(null);
     setPhotoPreview("");
     setForm((f) => ({ ...f, photo: "" }));
+    setServerErrors((s) => ({ ...s, photo: undefined }));
   }
 
   async function submit(e) {
     e.preventDefault();
     setSubmitted(true);
-    if (Object.keys(errors).length) return;
+    if (Object.keys(errors).length || serverErrors.photo) return;
     setSaving(true);
     try {
-      const result = await onSave(form, editingId);
+      const result = await onSave(
+        form,
+        editingId,
+        photoFile,
+        isEdit && !form.photo && Boolean(service.photo),
+      );
       if (!result.ok) {
         setServerErrors(result.errors || {});
         return;
@@ -434,8 +423,13 @@ function ServiceModal({ service, services, isServerOwner, onSave, onClose, onDon
           <button type="button" className="ad-btn ghost" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" form="service-form" className="ad-btn primary" disabled={saving}>
-            {saving ? "Saving…" : "Save service"}
+          <button
+            type="submit"
+            form="service-form"
+            className="ad-btn primary"
+            disabled={saving || readingPhoto || Boolean(serverErrors.photo)}
+          >
+            {saving ? "Saving…" : readingPhoto ? "Reading photo…" : "Save service"}
           </button>
         </>
       }
@@ -515,7 +509,7 @@ function ServiceModal({ service, services, isServerOwner, onSave, onClose, onDon
             <p className="ad-counter">{form.description.trim().length}/{isServerOwner ? 1000 : 140}</p>
           </div>
 
-          {!isServerOwner && <div className="full">
+          <div className="full">
             <label htmlFor="sv-photo" className="ad-field-label">
               Service photo (optional)
             </label>
@@ -536,21 +530,21 @@ function ServiceModal({ service, services, isServerOwner, onSave, onClose, onDon
                 <input
                   type="file"
                   id="sv-photo"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   onChange={handlePhotoUpload}
                   style={{ display: 'none' }}
                 />
                 <label htmlFor="sv-photo" className="ad-photo-upload-label">
                   <Icon name="image-plus" size={32} />
                   <span>Click to upload photo</span>
-                  <small>PNG, JPG up to 5MB</small>
+                  <small>PNG, JPG, or WebP up to 5 MB</small>
                 </label>
               </div>
             )}
             {show("photo") && (
               <p className="ad-error" role="alert">{show("photo")}</p>
             )}
-          </div>}
+          </div>
         </div>
       </form>
     </Modal>

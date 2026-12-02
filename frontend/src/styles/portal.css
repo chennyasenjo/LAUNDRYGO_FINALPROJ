@@ -35,7 +35,7 @@
 
   /* ── Typography ── */
   --nav-font:   "Inter", "Segoe UI", Roboto, Arial, sans-serif;
-  --nav-size:   14px;
+  --nav-size:   12px;
   --nav-weight: 600;
   --nav-lh:     1.4;
   --nav-item-h: 44px;
@@ -81,13 +81,13 @@
 
 .portal-sidebar .portal-brand-name {
   font-family: var(--nav-font);
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--sb-logo-fg);
   line-height: 1.2;
 }
 .portal-sidebar .portal-brand-sub {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -98,7 +98,7 @@
 
 .portal-sidebar .portal-nav-label {
   font-family: var(--nav-font);
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;

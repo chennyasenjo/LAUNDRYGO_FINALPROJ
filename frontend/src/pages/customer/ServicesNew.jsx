@@ -6,6 +6,7 @@ import { getServicePicture } from "../admin/AdminUI.jsx";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
 import { peso } from "../../services/adminService.js";
+import { resolveApiUrl } from "../../services/api.js";
 import useCustomerCatalog from "../../hooks/useCustomerCatalog.js";
 import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
 import "./ServicesNew.css";
@@ -122,7 +123,9 @@ export default function ServicesNew() {
       est: service.turnaroundHours ? `${service.turnaroundHours} hours` : "",
     };
     const icon = defaultServiceIcon(record);
-    const photo = service.photo || getServicePicture(service.name).photo;
+    const photo = service.photoUrl
+      ? resolveApiUrl(service.photoUrl)
+      : getServicePicture(service.name).photo;
     return {
       ...record,
       icon,

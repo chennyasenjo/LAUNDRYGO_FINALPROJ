@@ -6,7 +6,8 @@ public sealed record ServiceCatalogResponse(
     string Name,
     string? Description,
     decimal PricePerKg,
-    int TurnaroundHours);
+    int TurnaroundHours,
+    string? PhotoUrl = null);
 
 public sealed record AddOnCatalogResponse(
     int Id,

@@ -31,6 +31,7 @@ public static class StaffOrderEndpoints
             .WithTags("Staff Orders")
             .RequireAuthorization("Staff");
 
+        staff.MapGet("/customers", GetCustomersAsync);
         staff.MapGet("/orders", GetQueueAsync);
         staff.MapPost("/orders/walk-in", CreateWalkInOrderAsync);
         staff.MapGet("/orders/{orderCode}", GetOrderDetailsAsync);
@@ -39,8 +40,28 @@ public static class StaffOrderEndpoints
         staff.MapPost("/orders/{orderCode}/weight", RecordWeightAsync);
         staff.MapPost("/orders/{orderCode}/confirm-payment", ConfirmPaymentAsync);
         staff.MapPost("/orders/{orderCode}/advance", AdvanceOrderAsync);
+        staff.MapPost("/pickup/verify", VerifyPickupAsync);
         staff.MapPost("/pickup/redeem", RedeemPickupAsync);
         return endpoints;
+    }
+
+    private static async Task<IResult> GetCustomersAsync(
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var customers = await db.Users.AsNoTracking()
+            .Where(user => user.Role.Code == "customer")
+            .OrderBy(user => user.FullName)
+            .Select(user => new
+            {
+                id = user.UserId,
+                name = user.FullName,
+                email = user.Email,
+                phone = user.Phone,
+            })
+            .ToListAsync(cancellationToken);
+
+        return Results.Ok(new { customers });
     }
 
     private static async Task<IResult> CreateWalkInOrderAsync(
@@ -170,6 +191,7 @@ public static class StaffOrderEndpoints
             .Take(pageSize)
             .Select(order => new StaffOrderListItem(
                 order.OrderCode,
+                order.CustomerUserId,
                 order.CustomerNameSnapshot,
                 order.CustomerPhoneSnapshot,
                 order.ServiceNameSnapshot,
@@ -177,6 +199,9 @@ public static class StaffOrderEndpoints
                 order.EstimatedWeightKg,
                 order.ActualWeightKg,
                 order.PricePerKgSnapshot * order.EstimatedWeightKg + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+                order.ActualWeightKg.HasValue
+                    ? order.PricePerKgSnapshot * order.ActualWeightKg.Value + order.AddOns.Sum(addOn => addOn.PriceSnapshot)
+                    : (decimal?)null,
                 order.RequestedAt,
                 order.CreatedAt,
                 order.Payments.Any(payment => payment.Status == "confirmed"),
@@ -189,7 +214,8 @@ public static class StaffOrderEndpoints
                 order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.SenderPhone).FirstOrDefault(),
                 order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.SubmissionNote).FirstOrDefault(),
                 order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => (DateTimeOffset?)payment.CreatedAt).FirstOrDefault(),
-                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.ConfirmedAt).FirstOrDefault()))
+                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.ConfirmedAt).FirstOrDefault(),
+                order.ReleasedAt))
             .ToListAsync(cancellationToken);
 
         return Results.Ok(new StaffOrderPage(orders, page, pageSize, count));
@@ -460,6 +486,52 @@ public static class StaffOrderEndpoints
             return Results.Conflict(new { error = "The order changed while you were processing it. Refresh and try again." });
 
         return Results.Ok(ActionResponse(order, qrIssued ? "Order is ready; a one-time pickup QR was issued." : "Order status advanced.", PickupQrIssued: qrIssued));
+    }
+
+    private static async Task<IResult> VerifyPickupAsync(
+        RedeemPickupRequest request,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Token) || request.Token.Length > 256)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["token"] = ["Enter a valid pickup QR token."] });
+
+        var tokenHash = HashToken(request.Token.Trim());
+        var token = await db.PickupTokens.AsNoTracking()
+            .Include(item => item.Order)
+                .ThenInclude(order => order.Status)
+            .Include(item => item.Order)
+                .ThenInclude(order => order.Payments)
+            .SingleOrDefaultAsync(item => item.TokenHash == tokenHash, cancellationToken);
+        if (token is null) return Results.NotFound(new { error = "Pickup QR is invalid." });
+        if (token.UsedAt is not null) return Results.Conflict(new { error = "This pickup QR has already been used." });
+        if (token.RevokedAt is not null) return Results.Conflict(new { error = "This pickup QR is no longer valid." });
+        if (token.ExpiresAt <= DateTimeOffset.UtcNow)
+            return Results.Json(new { error = "This pickup QR has expired." }, statusCode: StatusCodes.Status410Gone);
+
+        var order = token.Order;
+        if (order.Status.Code != "ready_for_pickup")
+            return Results.Conflict(new { error = "Order is not ready for pickup." });
+
+        var confirmedPayment = order.Payments
+            .Where(payment => payment.Status == "confirmed")
+            .OrderByDescending(payment => payment.CreatedAt)
+            .FirstOrDefault();
+        if (confirmedPayment is null)
+            return Results.Conflict(new { error = "Payment must be confirmed before release." });
+
+        return Results.Ok(new
+        {
+            orderCode = order.OrderCode,
+            customerName = order.CustomerNameSnapshot,
+            service = order.ServiceNameSnapshot,
+            estimatedWeightKg = order.EstimatedWeightKg,
+            actualWeightKg = order.ActualWeightKg,
+            finalTotal = confirmedPayment.Amount,
+            status = order.Status.Name,
+            isPaid = true,
+            expiresAt = token.ExpiresAt,
+        });
     }
 
     private static async Task<IResult> RedeemPickupAsync(

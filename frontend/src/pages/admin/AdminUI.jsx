@@ -457,7 +457,15 @@ function MobileNav() {
    ║  PART 3 — PAGE FRAME                              ║
    ╚═══════════════════════════════════════════════════╝ */
 
-export function AdminPage({ title, subtitle, actions, children, className = "", unreadCount: providedUnreadCount }) {
+export function AdminPage({
+  title,
+  subtitle,
+  actions,
+  children,
+  className = "",
+  unreadCount: providedUnreadCount,
+  showNotifications = true,
+}) {
   const account = currentAccount();
   const notificationFeed = useNotificationFeed(Boolean(account?.serverAuth));
   const localNotifications = useStore(getNotifications);
@@ -480,6 +488,7 @@ export function AdminPage({ title, subtitle, actions, children, className = "", 
                 subtitle={subtitle}
                 unreadCount={unreadCount}
                 actions={actions}
+                showNotifications={showNotifications}
               />
               {children}
             </main>

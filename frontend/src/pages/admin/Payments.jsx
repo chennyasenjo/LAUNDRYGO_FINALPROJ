@@ -173,7 +173,8 @@ export default function Payments() {
         .filter((o) => o.status !== PENDING && o.status !== REJECTED)
         .map((o) => ({
           ...o,
-          isEstimate: !o.weight || o.weight === 0,
+          amount: o.payment.state === "paid" ? o.payment.amount : o.total,
+          isEstimate: o.payment.state !== "paid" && (!o.weight || o.weight === 0),
         })),
     [orders]
   );
@@ -302,6 +303,7 @@ export default function Payments() {
     <AdminPage
       title="Payments"
       subtitle="Review payments, confirm paid orders, and fix mistakes"
+      showNotifications={false}
       actions={
         <div className="pay-header-actions">
           <button type="button" className="pay-date-btn">
@@ -550,7 +552,7 @@ export default function Payments() {
                               }`}
                             >
                               {order.isEstimate ? "~" : ""}
-                              {peso(order.total)}
+                              {peso(order.amount)}
                             </span>
                             {order.isEstimate && (
                               <span className="pay-estimate-note">

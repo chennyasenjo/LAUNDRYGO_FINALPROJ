@@ -31,12 +31,19 @@ public static class NotificationEndpoints
         var unreadCount = await db.Notifications.AsNoTracking()
             .CountAsync(notification => notification.UserId == userId && notification.ReadAt == null, cancellationToken);
 
-        var notifications = await db.Notifications.AsNoTracking()
-            .AsSplitQuery()
+        var recentNotificationIds = db.Notifications.AsNoTracking()
             .Where(notification => notification.UserId == userId)
             .OrderByDescending(notification => notification.CreatedAt)
             .ThenByDescending(notification => notification.NotificationId)
-            .Take(100)
+            .Select(notification => notification.NotificationId)
+            .Take(100);
+
+        var notifications = await db.Notifications.AsNoTracking()
+            .AsSplitQuery()
+            .Where(notification => notification.UserId == userId
+                && (notification.ReadAt == null || recentNotificationIds.Contains(notification.NotificationId)))
+            .OrderByDescending(notification => notification.CreatedAt)
+            .ThenByDescending(notification => notification.NotificationId)
             .Include(notification => notification.TriggeredBy)
             .Include(notification => notification.Order)
                 .ThenInclude(order => order!.StatusHistory)

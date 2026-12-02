@@ -31,7 +31,7 @@ export default function Logo({ variant = 'teal', to = '/', className = '' }) {
       aria-label="LaundryGo"
     >
       <LaundryMark size={height} color={color} />
-      <span style={{ color, fontWeight: 700, fontSize: 15, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
+      <span style={{ color, fontWeight: 700, fontSize: 18, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
         LaundryGo
       </span>
     </Link>

@@ -29,23 +29,14 @@ function customerStatus(customer) {
   return { label: 'Returning', key: 'returning' };
 }
 
-function CustomerActions({ customer, onViewOrders, onClaimReward }) {
-  return (
-    <div className="st-customer-actions">
-      <button type="button" className="st-button" onClick={onViewOrders}>View orders</button>
-      <button
-        type="button"
-        className={`st-button ${customer.rewardReady ? 'st-button--primary' : ''}`}
-        disabled={!customer.rewardReady}
-        onClick={() => onClaimReward(customer.id)}
-      >
-        {customer.isClaimed ? 'Reward claimed' : customer.rewardReady ? 'Mark reward claimed' : 'Reward not ready'}
-      </button>
-    </div>
-  );
-}
-
-export default function Customers({ customers = [], orders = [], rewardClaims = [], onClaimReward }) {
+export default function Customers({
+  customers = [],
+  orders = [],
+  rewardClaims = [],
+  onClaimReward,
+  customersLoading = false,
+  customersError = '',
+}) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState(null);
@@ -101,49 +92,99 @@ export default function Customers({ customers = [], orders = [], rewardClaims = 
         </div>
       </div>
 
-      {filtered.length ? (
-        <div className="st-customer-grid">
-          {filtered.map(customer => {
-            const status = customerStatus(customer);
-            const progress = Math.min(customer.orders.length, 10);
-            return (
-              <article className="st-card st-customer-card" key={customer.id}>
-                <header className="st-customer-card-header">
-                  <span className="st-customer-avatar">{customer.name?.trim().charAt(0).toUpperCase() || '?'}</span>
-                  <div className="st-customer-name">
-                    <h2>{customer.name}</h2>
-                    <p>{customer.phone || customer.email || 'No contact recorded'}</p>
-                  </div>
-                  <span className={`st-customer-badge st-customer-badge--${status.key}`}>{status.label}</span>
-                </header>
+      {customersError && <p className="st-inline-error" role="alert">{customersError}</p>}
 
-                <div className="st-customer-card-body">
-                  <div className="st-customer-stats">
-                    <span><b>{customer.orders.length}</b><small>Orders</small></span>
-                    <span><b>{customer.activeOrders}</b><small>Active</small></span>
-                    <span><b>{formatDate(customer.lastOrderAt)}</b><small>Last order</small></span>
-                  </div>
-
-                  <div className="st-customer-loyalty">
-                    <div><span>Loyalty progress</span><b>{progress}/10</b></div>
-                    <div className="st-customer-progress" role="progressbar" aria-label={`${customer.name} loyalty progress`} aria-valuemin="0" aria-valuemax="10" aria-valuenow={progress}>
-                      <i style={{ width: `${progress * 10}%` }} />
-                    </div>
-                  </div>
-
-                  <CustomerActions
-                    customer={customer}
-                    onViewOrders={() => setSelected(customer.id)}
-                    onClaimReward={onClaimReward}
-                  />
-                </div>
-              </article>
-            );
-          })}
+      {customersLoading && !directory.length ? (
+        <div className="st-card st-empty-message">Loading customer accounts...</div>
+      ) : filtered.length ? (
+        <div className="st-table-wrap st-customer-table-wrap">
+          <table className="st-table st-customer-table" aria-label="Customer list">
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th className="st-th-num">
+                  <span className="st-customer-table-heading-desktop">Orders</span>
+                  <span className="st-customer-table-heading-mobile">#</span>
+                </th>
+                <th className="st-th-num">Active</th>
+                <th className="st-customer-table-last-order">
+                  <span className="st-customer-table-heading-desktop">Last order</span>
+                  <span className="st-customer-table-heading-mobile">Date</span>
+                </th>
+                <th>
+                  <span className="st-customer-table-heading-desktop">Loyalty</span>
+                  <span className="st-customer-table-heading-mobile">Pts</span>
+                </th>
+                <th className="st-th-act">
+                  <span className="st-customer-table-heading-desktop">Actions</span>
+                  <span className="st-customer-table-heading-mobile">View</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map(customer => {
+                const status = customerStatus(customer);
+                const progress = Math.min(customer.orders.length, 10);
+                return (
+                  <tr key={customer.id}>
+                    <td>
+                      <div className="st-customer-table-identity">
+                        <span className="st-customer-avatar">{customer.name?.trim().charAt(0).toUpperCase() || '?'}</span>
+                        <div>
+                          <strong title={customer.name}>{customer.name}</strong>
+                          <span className="st-customer-table-contact-mobile" title={customer.phone || customer.email || ''}>
+                            {customer.phone || customer.email || '—'}
+                          </span>
+                          <span className={`st-customer-badge st-customer-badge--${status.key}`}>{status.label}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="st-customer-table-contact" title={customer.phone || customer.email || ''}>
+                      {customer.phone || customer.email || '—'}
+                    </td>
+                    <td className="st-td-num">
+                      {customer.orders.length}
+                      <small className="st-customer-table-mobile-meta">
+                        {formatDate(customer.lastOrderAt)}
+                      </small>
+                      <small className="st-customer-table-mobile-meta">
+                        {customer.activeOrders} active · {progress}/10 pts
+                      </small>
+                    </td>
+                    <td className="st-td-num st-customer-table-active">{customer.activeOrders}</td>
+                    <td className="st-customer-table-last-order">{formatDate(customer.lastOrderAt)}</td>
+                    <td>
+                      <div className="st-customer-table-loyalty">
+                        <span>{progress}/10</span>
+                        <div className="st-customer-progress" role="progressbar" aria-label={`${customer.name} loyalty progress`} aria-valuemin="0" aria-valuemax="10" aria-valuenow={progress}>
+                          <i style={{ width: `${progress * 10}%` }} />
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="st-customer-table-actions">
+                        <button
+                          type="button"
+                          className="st-button"
+                          aria-label={`View orders for ${customer.name}`}
+                          onClick={() => setSelected(customer.id)}
+                        >
+                          View
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-      ) : (
+      ) : directory.length ? (
+        <div className="st-card st-empty-message">No registered customers match this search or filter.</div>
+      ) : customersError ? null : (
         <div className="st-card st-empty-message">
-          {directory.length ? 'No registered customers match this search or filter.' : 'No customer accounts have registered yet.'}
+          No customer accounts have registered yet.
         </div>
       )}
 
