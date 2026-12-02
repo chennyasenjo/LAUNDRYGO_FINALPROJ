@@ -195,7 +195,7 @@ public static class OwnerDataEndpoints
                 item.PricePerKg,
                 item.TurnaroundHours,
                 item.IsActive,
-                HasPhoto = item.PhotoData != null,
+                HasPhoto = item.PhotoData != null && item.PhotoData.Length > 0,
                 item.PhotoVersion,
             })
             .ToListAsync(cancellationToken);
@@ -270,7 +270,7 @@ public static class OwnerDataEndpoints
         if (await db.Services.AnyAsync(item => item.ServiceId != serviceId && item.Name == name, cancellationToken))
             return Results.Conflict(new { error = "A service with that name already exists." });
 
-        var before = new { service.Name, service.Description, service.PricePerKg, service.TurnaroundHours, service.IsActive, HasPhoto = service.PhotoData is not null };
+        var before = new { service.Name, service.Description, service.PricePerKg, service.TurnaroundHours, service.IsActive, HasPhoto = service.PhotoData is { Length: > 0 } };
         service.Name = name;
         service.Description = NormalizeDescription(request.Description);
         service.PricePerKg = request.PricePerKg!.Value;
@@ -431,7 +431,7 @@ public static class OwnerDataEndpoints
 
     private static ServiceItem ToItem(Service item) =>
         new(item.ServiceId, item.Code, item.Name, item.Description, item.PricePerKg, item.TurnaroundHours, item.IsActive,
-            item.PhotoData is null ? null : ServicePhotoUrl(item.ServiceId, item.PhotoVersion));
+            item.PhotoData is { Length: > 0 } ? ServicePhotoUrl(item.ServiceId, item.PhotoVersion) : null);
 
     private static void AddServiceAudit(LaundryGoDbContext db, ClaimsPrincipal principal, Service service, string action, string? before, DateTimeOffset now)
     {

@@ -16,6 +16,7 @@ const EMPTY_SETTINGS = {
   acceptingBookings: true,
   gcashNumber: "",
   gcashAccountName: "",
+  gcashQrImageUrl: "",
   logoUrl: "",
   coverUrl: "",
   notifyNewOrder: true,
@@ -145,7 +146,7 @@ export default function ShopSettings() {
           ? "staff"
           : first.startsWith("loyalty.") || first.startsWith("promotion.")
             ? "promotions"
-            : ["gcashNumber", "gcashAccountName"].includes(first)
+            : ["gcashNumber", "gcashAccountName", "gcashQrImageUrl"].includes(first)
               ? "payments"
               : ["schedule", "closures"].includes(first)
                 ? "hours"
@@ -526,6 +527,28 @@ export default function ShopSettings() {
                     <p className="ss-err" id="st-gcashAccountName-err" role="alert">{show("gcashAccountName")}</p>
                   )}
                 </div>
+                <div className="ss-field">
+                  <label className="ss-label" htmlFor="st-gcashQrImageUrl">GCash QR image URL</label>
+                  <input
+                    id="st-gcashQrImageUrl"
+                    type="text"
+                    autoComplete="off"
+                    maxLength={2048}
+                    placeholder="https://example.com/gcash-qr.png"
+                    className={"ss-input" + (show("gcashQrImageUrl") ? " ss-input-err" : "")}
+                    aria-describedby={show("gcashQrImageUrl") ? "st-gcashQrImageUrl-err" : "st-gcashQrImageUrl-hint"}
+                    value={form.gcashQrImageUrl}
+                    onChange={set("gcashQrImageUrl")}
+                    onBlur={blur("gcashQrImageUrl")}
+                  />
+                  {show("gcashQrImageUrl") ? (
+                    <p className="ss-err" id="st-gcashQrImageUrl-err" role="alert">{show("gcashQrImageUrl")}</p>
+                  ) : (
+                    <p className="ss-hint" id="st-gcashQrImageUrl-hint">
+                      Optional. Use a public HTTPS image URL or a path such as /images/gcash-qr.png.
+                    </p>
+                  )}
+                </div>
               </div>
             </section>
 
@@ -871,6 +894,11 @@ function validateForm(form) {
     errors.gcashAccountName = "GCash account name must be 120 characters or fewer.";
   if (!form.gcashNumber && String(form.gcashAccountName || "").trim())
     errors.gcashNumber = "Enter a GCash number for this account name.";
+  const gcashQrImageUrl = String(form.gcashQrImageUrl || "").trim();
+  if (gcashQrImageUrl.length > 2048
+    || (gcashQrImageUrl && !(/^https?:\/\/\S+$/i.test(gcashQrImageUrl)
+      || (gcashQrImageUrl.startsWith("/") && !gcashQrImageUrl.startsWith("//")))))
+    errors.gcashQrImageUrl = "Enter an HTTP(S) image URL or a site-relative image path.";
   if (String(form.shopNotice || "").length > 160)
     errors.shopNotice = "Shop notice must be 160 characters or fewer.";
 

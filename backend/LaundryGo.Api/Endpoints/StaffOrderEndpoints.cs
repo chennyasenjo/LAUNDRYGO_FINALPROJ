@@ -50,7 +50,7 @@ public static class StaffOrderEndpoints
         CancellationToken cancellationToken)
     {
         var customers = await db.Users.AsNoTracking()
-            .Where(user => user.Role.Code == "customer")
+            .Where(user => user.RoleId == RoleIds.Customer)
             .OrderBy(user => user.FullName)
             .Select(user => new
             {
@@ -340,8 +340,54 @@ public static class StaffOrderEndpoints
         ConfirmPaymentRequest request,
         ClaimsPrincipal principal,
         LaundryGoDbContext db,
+        IEmailReceiptService emailReceiptService,
         ICustomerAlertService customerAlertService,
         CancellationToken cancellationToken)
+    {
+        return await ConfirmPaymentCoreAsync(
+            orderCode,
+            request,
+            principal,
+            db,
+            emailReceiptService,
+            customerAlertService,
+            cancellationToken,
+            isSandbox: false);
+    }
+
+    internal static Task<IResult> CompleteSandboxGcashPaymentAsync(
+        string orderCode,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        IHostEnvironment environment,
+        IEmailReceiptService emailReceiptService,
+        ICustomerAlertService customerAlertService,
+        CancellationToken cancellationToken)
+    {
+        if (!environment.IsDevelopment())
+            return Task.FromResult<IResult>(Results.NotFound());
+
+        var reference = $"DEMO-{Convert.ToHexString(RandomNumberGenerator.GetBytes(6))}";
+        return ConfirmPaymentCoreAsync(
+            orderCode,
+            new ConfirmPaymentRequest("GCash", reference),
+            principal,
+            db,
+            emailReceiptService,
+            customerAlertService,
+            cancellationToken,
+            isSandbox: true);
+    }
+
+    private static async Task<IResult> ConfirmPaymentCoreAsync(
+        string orderCode,
+        ConfirmPaymentRequest request,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        IEmailReceiptService emailReceiptService,
+        ICustomerAlertService customerAlertService,
+        CancellationToken cancellationToken,
+        bool isSandbox)
     {
         var method = NormalizePaymentMethod(request.Method);
         if (method is null)
@@ -357,12 +403,16 @@ public static class StaffOrderEndpoints
 
         var order = await GetTrackedOrderAsync(db, orderCode, cancellationToken, includeAddOns: true, includePayments: true);
         if (order is null) return Results.NotFound(new { error = "Order not found." });
+        var actorId = GetActorId(principal);
+        if (isSandbox && order.CustomerUserId != actorId)
+            return Results.NotFound(new { error = "Order not found." });
+        if (isSandbox && order.PreferredPaymentMethod != "GCash")
+            return Results.Conflict(new { error = "This order is not set to pay by GCash." });
         if (order.Status.Code != "weighed" || order.ActualWeightKg is null)
             return Results.Conflict(new { error = "Record the final weight before confirming payment." });
         if (order.Payments.Any(payment => payment.Status == "confirmed"))
             return Results.Conflict(new { error = "Payment for this order is already confirmed." });
 
-        var actorId = GetActorId(principal);
         var now = DateTimeOffset.UtcNow;
         var finalTotal = FinalTotal(order, order.ActualWeightKg.Value);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -370,7 +420,10 @@ public static class StaffOrderEndpoints
             .Where(item => item.Method == "GCash" && item.Status == "pending")
             .OrderByDescending(item => item.CreatedAt)
             .FirstOrDefault();
-        if (method == "GCash" && payment is not null
+        if (isSandbox && payment is not null
+            && !(payment.SubmissionNote?.StartsWith("SANDBOX DEMO", StringComparison.OrdinalIgnoreCase) ?? false))
+            return Results.Conflict(new { error = "A GCash reference is already awaiting staff verification." });
+        if (!isSandbox && method == "GCash" && payment is not null
             && !string.Equals(payment.Reference, reference, StringComparison.OrdinalIgnoreCase))
             return Results.Conflict(new { error = "The submitted GCash reference does not match the customer's pending reference." });
 
@@ -385,11 +438,12 @@ public static class StaffOrderEndpoints
             payment = new Payment
             {
                 OrderId = order.OrderId,
-                ConfirmedByUserId = actorId,
+                ConfirmedByUserId = isSandbox ? null : actorId,
                 Amount = finalTotal,
                 Method = method,
                 Status = "confirmed",
                 Reference = reference,
+                SubmissionNote = isSandbox ? "SANDBOX DEMO — no real funds were transferred." : null,
                 ConfirmedAt = now,
                 CreatedAt = now,
             };
@@ -397,9 +451,11 @@ public static class StaffOrderEndpoints
         }
         else
         {
-            payment.ConfirmedByUserId = actorId;
+            payment.ConfirmedByUserId = isSandbox ? null : actorId;
             payment.Amount = finalTotal;
             payment.Status = "confirmed";
+            if (isSandbox)
+                payment.SubmissionNote = "SANDBOX DEMO — no real funds were transferred.";
             payment.ConfirmedAt = now;
         }
 
@@ -412,7 +468,18 @@ public static class StaffOrderEndpoints
             now,
             cancellationToken,
             payment);
-        AddAudit(db, actorId, order, "payment.confirmed", new { finalTotal, method, reference });
+        await ChangeStatusAsync(
+            db,
+            order,
+            "washing",
+            actorId,
+            isSandbox
+                ? "Sandbox GCash payment completed; order automatically advanced to washing."
+                : "Payment confirmed; order automatically advanced to washing.",
+            now.AddTicks(1),
+            cancellationToken);
+        AddAudit(db, actorId, order, "payment.confirmed", new { finalTotal, method, reference, isSandbox });
+        AddAudit(db, actorId, order, "order.status_advanced", new { status = "washing", isSandbox });
 
         try
         {
@@ -426,23 +493,30 @@ public static class StaffOrderEndpoints
 
         if (method == "GCash")
         {
-            var customerEmail = order.CustomerUserId is long customerId
-                ? await db.Users.AsNoTracking()
-                    .Where(user => user.UserId == customerId)
-                    .Select(user => user.Email)
-                    .SingleOrDefaultAsync(cancellationToken)
-                : null;
-            await customerAlertService.SendCustomerAlertAsync(
-                new CustomerAlertRequest(
-                    ["sms", "email"],
-                    order.CustomerPhoneSnapshot,
-                    customerEmail,
-                    new CustomerAlertOrder(order.OrderCode, order.CustomerNameSnapshot),
-                    new CustomerAlertPayment(payment.Method, payment.Amount, payment.Reference)),
-                cancellationToken);
+            await emailReceiptService.SendGcashReceiptAsync(order, payment, cancellationToken);
+            if (!isSandbox)
+            {
+                var customerEmail = order.CustomerUserId is long customerId
+                    ? await db.Users.AsNoTracking()
+                        .Where(user => user.UserId == customerId)
+                        .Select(user => user.Email)
+                        .SingleOrDefaultAsync(cancellationToken)
+                    : null;
+                await customerAlertService.SendCustomerAlertAsync(
+                    new CustomerAlertRequest(
+                        ["sms", "email"],
+                        order.CustomerPhoneSnapshot,
+                        customerEmail,
+                        new CustomerAlertOrder(order.OrderCode, order.CustomerNameSnapshot),
+                        new CustomerAlertPayment(payment.Method, payment.Amount, payment.Reference)),
+                    cancellationToken);
+            }
         }
 
-        return Results.Ok(ActionResponse(order, "Payment confirmed.", finalTotal));
+        return Results.Ok(ActionResponse(
+            order,
+            isSandbox ? "Sandbox payment completed; order advanced to washing." : "Payment confirmed; order advanced to washing.",
+            finalTotal));
     }
 
     private static async Task<IResult> AdvanceOrderAsync(

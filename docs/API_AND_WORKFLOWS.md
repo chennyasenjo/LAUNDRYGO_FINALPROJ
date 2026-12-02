@@ -10,20 +10,25 @@ The active API is the .NET 8 project `backend/LaundryGo.Api`; it uses EF Core SQ
 | `GET /api/services`, `GET /api/add-ons` | Public | Active catalog |
 | `POST /api/auth/register` | Public | Create customer account |
 | `POST /api/auth/login` | Public | Authenticate and issue HttpOnly cookie |
-| `POST /api/auth/password-reset/request` | Public, rate-limited | Request a reset code by email or SMS; generic response avoids account enumeration |
-| `POST /api/auth/password-reset/complete` | Public, rate-limited | Verify a one-time code and replace the password; invalidates existing sessions |
+| `POST /api/auth/password-reset/request` | Public, rate-limited | Email a reset code to a registered Gmail address |
+| `POST /api/auth/password-reset/verify` | Public, rate-limited | Check the stored email code and return a short-lived protected verification proof |
+| `POST /api/auth/password-reset/complete` | Public, rate-limited | Require the verification proof, replace the password, and consume the reset record |
 | `GET /api/auth/me`, `POST /api/auth/logout` | Signed in | Current account and session end |
 | `GET/PATCH /api/auth/customer/profile` | Customer | Read/update own profile |
 | `GET /api/orders/mine` | Customer | Own orders and status history |
 | `POST /api/orders` | Customer | Submit an online booking (one service per order) |
+| `POST /api/orders/{orderCode}/payments/gcash-reference` | Customer | Save or update a pending GCash reference; payment stays pending for staff/admin review |
+| `POST /api/orders/{orderCode}/payments/gcash-sandbox` | Customer, Development only | Complete a customer-owned GCash demo payment; confirm payment and advance the order to washing |
 | `POST /api/orders/{orderCode}/pickup-qr` | Customer | Issue/retrieve the order's active one-time pickup token when ready |
+| `GET /api/shop-settings` | Public | Shop payment details, including the configured GCash QR image URL |
+| `GET/PUT /api/admin/shop-settings` | Owner | Read/save shop details and GCash account/QR image URL |
 | `GET /api/staff/orders` | Staff or Owner | Queue with status, search, and pagination filters |
 | `GET /api/staff/orders/{orderCode}` | Staff or Owner | Order details and history |
 | `POST /api/staff/orders/walk-in` | Staff or Owner | Record a counter booking against the active catalog |
 | `POST /api/staff/orders/{orderCode}/accept` | Staff or Owner | Accept a pending booking |
 | `POST /api/staff/orders/{orderCode}/reject` | Staff or Owner | Reject a pending booking with reason |
 | `POST /api/staff/orders/{orderCode}/weight` | Staff or Owner | Record actual weight and final total |
-| `POST /api/staff/orders/{orderCode}/confirm-payment` | Staff or Owner | Confirm payment |
+| `POST /api/staff/orders/{orderCode}/confirm-payment` | Staff or Owner | Confirm payment, advance the order to washing, and send a Digital GCash Receipt by SMTP for confirmed GCash payments |
 | `POST /api/staff/orders/{orderCode}/advance` | Staff or Owner | Move order through processing lifecycle |
 | `POST /api/staff/pickup/redeem` | Staff or Owner | Validate and consume one-time pickup token |
 | `GET /api/notifications/mine` | Signed in | Read own notifications |
@@ -53,8 +58,12 @@ sequenceDiagram
     UI->>API: POST /api/orders (customer cookie)
     API->>DB: Validate catalog and write order, initial history, audit, staff notifications
     API-->>UI: 201 Created with order code and estimate
-    Staff->>API: Accept/reject, record actual weight, confirm payment, advance stages
-    API->>DB: Enforce valid transition; write history/audit/notifications
+    Staff->>API: Accept/reject and record actual weight
+    Customer->>API: Complete sandbox GCash payment in Development, or submit a real reference
+    Staff->>API: Confirm submitted GCash reference
+    API->>DB: Commit payment and weighed → paid → washing history, audit, and notifications
+    API->>API: Attempt Digital GCash Receipt by SMTP after commit
+    Staff->>API: Advance washing, drying, and folding stages
     Customer->>API: GET /api/orders/mine
     API-->>UI: Own order and status history
     Staff->>API: Redeem pickup token after ready
@@ -67,7 +76,8 @@ Staff records the walk-in customer's name and optional phone, selects one active
 
 ## Important implementation boundaries
 
-- Password reset is mapped to the active SQL Server API. Configure SMTP/Twilio delivery and a random 32+ byte `PasswordReset:CodePepper` in user-secrets/environment; unconfigured delivery returns a graceful 503.
+- Password reset is email-only through SMTP. The UI verifies the emailed code before opening the new-password modal; the API binds a short-lived protected proof to the active reset record. The 10-minute expiry, 60-second resend cooldown, five-attempt limit, and IP rate limit remain enforced. Configure SMTP credentials and a random 32+ byte `PasswordReset:CodePepper` in user-secrets/environment; unconfigured delivery returns a graceful 503.
+- GCash reference submissions stay pending until staff confirms them. A successful confirmation records both `paid` and `washing` history transitions atomically; the Development-only sandbox endpoint uses a `DEMO-` reference, refuses to override an unverified real reference, and never performs a real transfer. The Digital GCash Receipt is attempted after the payment commit; SMTP failures are logged without reversing the payment.
 - The Reports screen uses the Owner report endpoint. Other Owner/Admin pages, including dashboards, service editor, shop settings, and audit-log screen, still need to be connected to persisted API data as shown in the traceability checklist.
 - The customer sees a one-time QR and a manual-token fallback. Staff scans with the camera or enters the token; server-side redemption remains one-time and role-restricted.
 - Owner bootstrap secrets belong in API user-secrets/deployment variables; never put them in a `VITE_` variable.

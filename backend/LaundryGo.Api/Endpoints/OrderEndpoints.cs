@@ -37,6 +37,7 @@ public static class OrderEndpoints
         customerOrders.MapPost("", CreateOrderAsync);
         customerOrders.MapGet("/mine", GetMyOrdersAsync);
         customerOrders.MapPost("/{orderCode}/payments/gcash-reference", SubmitGcashReferenceAsync);
+        customerOrders.MapPost("/{orderCode}/payments/gcash-sandbox", StaffOrderEndpoints.CompleteSandboxGcashPaymentAsync);
         customerOrders.MapPost("/{orderCode}/pickup-qr", GetOrIssuePickupQrAsync);
         return endpoints;
     }
@@ -58,7 +59,7 @@ public static class OrderEndpoints
                 service.Description,
                 service.PricePerKg,
                 service.TurnaroundHours,
-                HasPhoto = service.PhotoData != null,
+                HasPhoto = service.PhotoData != null && service.PhotoData.Length > 0,
                 service.PhotoVersion,
             })
             .ToListAsync(cancellationToken);
@@ -84,7 +85,7 @@ public static class OrderEndpoints
             .Where(service => service.ServiceId == serviceId)
             .Select(service => new { service.PhotoData, service.PhotoContentType })
             .SingleOrDefaultAsync(cancellationToken);
-        if (photo?.PhotoData is null || photo.PhotoContentType is null)
+        if (photo is null || photo.PhotoData is not { Length: > 0 } || string.IsNullOrWhiteSpace(photo.PhotoContentType))
             return Results.NotFound();
 
         httpContext.Response.Headers.CacheControl = "public, max-age=31536000, immutable";

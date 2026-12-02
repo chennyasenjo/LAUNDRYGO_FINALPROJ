@@ -49,7 +49,9 @@ builder.Services.AddHttpClient("customer-alerts", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
 });
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
 builder.Services.AddScoped<IPasswordResetDelivery, PasswordResetDelivery>();
+builder.Services.AddScoped<IEmailReceiptService, GmailReceiptService>();
 builder.Services.AddScoped<ICustomerAlertService, CustomerAlertService>();
 builder.Services.AddRateLimiter(options =>
 {

@@ -127,17 +127,24 @@ export async function logoutCustomer() {
   return { message: "Logged out." };
 }
 
-export async function requestPasswordReset(identifier, channel) {
+export async function requestPasswordReset(identifier) {
   return apiRequest("/api/auth/password-reset/request", {
     method: "POST",
-    body: { identifier, channel },
+    body: { identifier },
   });
 }
 
-export async function completePasswordReset(identifier, channel, code, newPassword) {
+export async function verifyPasswordResetCode(identifier, code) {
+  return apiRequest("/api/auth/password-reset/verify", {
+    method: "POST",
+    body: { identifier, code },
+  });
+}
+
+export async function completePasswordReset(identifier, verificationToken, newPassword) {
   return apiRequest("/api/auth/password-reset/complete", {
     method: "POST",
-    body: { identifier, channel, code, newPassword },
+    body: { identifier, verificationToken, newPassword },
   });
 }
 

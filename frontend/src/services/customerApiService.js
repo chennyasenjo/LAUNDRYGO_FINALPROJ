@@ -26,6 +26,14 @@ export async function submitCustomerGcashReference(orderCode, request) {
   return result;
 }
 
+export async function completeSandboxGcashPayment(orderCode) {
+  const result = await apiRequest(`/api/orders/${encodeURIComponent(orderCode)}/payments/gcash-sandbox`, {
+    method: "POST",
+  });
+  dispatchOrderUpdated(orderCode);
+  return result;
+}
+
 function dispatchOrderUpdated(orderCode) {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("lg-order-updated", {

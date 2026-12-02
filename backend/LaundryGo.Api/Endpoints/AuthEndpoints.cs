@@ -8,6 +8,7 @@ using LaundryGo.Api.Models;
 using LaundryGo.Api.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -21,7 +22,7 @@ public static partial class AuthEndpoints
     private const int ResetCodeLifetimeMinutes = 10;
     private const int ResetCodeCooldownSeconds = 60;
     private const int MaxResetAttempts = 5;
-    private const string ResetCodeMessage = "If the account and selected contact method match, a verification code will be sent.";
+    private const string ResetProofPurpose = "LaundryGo.PasswordReset.VerifiedCode.v1";
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -29,6 +30,9 @@ public static partial class AuthEndpoints
         auth.MapPost("/register", RegisterAsync).AllowAnonymous();
         auth.MapPost("/login", LoginAsync).AllowAnonymous();
         auth.MapPost("/password-reset/request", RequestPasswordResetAsync)
+            .AllowAnonymous()
+            .RequireRateLimiting("password-reset");
+        auth.MapPost("/password-reset/verify", VerifyPasswordResetCodeAsync)
             .AllowAnonymous()
             .RequireRateLimiting("password-reset");
         auth.MapPost("/password-reset/complete", CompletePasswordResetAsync)
@@ -53,33 +57,32 @@ public static partial class AuthEndpoints
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
-        var channel = request.Channel?.Trim().ToLowerInvariant();
-        if (channel is not ("email" or "sms"))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["channel"] = ["Choose email or SMS."] });
-
-        var pepper = configuration["PasswordReset:CodePepper"];
-        if (string.IsNullOrWhiteSpace(pepper) || Encoding.UTF8.GetByteCount(pepper) < 32 || !delivery.IsConfigured(channel))
-            return Results.Problem("Password reset delivery is not configured. Contact the administrator.", statusCode: StatusCodes.Status503ServiceUnavailable);
-
         var rawIdentifier = request.Identifier?.Trim();
         if (string.IsNullOrWhiteSpace(rawIdentifier) || rawIdentifier.Length > 254)
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["identifier"] = ["Enter the email address or phone number on the account."] });
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["identifier"] = ["Enter your registered Gmail address."] });
 
-        var identifier = NormalizeIdentifier(rawIdentifier);
-        var user = channel == "email"
-            ? await db.Users.SingleOrDefaultAsync(item => item.Email == identifier && item.IsActive, cancellationToken)
-            : await db.Users.SingleOrDefaultAsync(item => item.Phone == identifier && item.IsActive, cancellationToken);
+        var identifier = rawIdentifier.ToLowerInvariant();
+        if (!IsValidGmailAddress(identifier))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["identifier"] = ["Enter a valid Gmail address ending in @gmail.com."] });
+
+        var user = await db.Users.SingleOrDefaultAsync(item => item.Email == identifier, cancellationToken);
         if (user is null)
-            return Results.Ok(new { message = ResetCodeMessage });
+            return Results.NotFound(new { error = "No registered LaundryGo account exists for this Gmail address." });
+        if (!user.IsActive)
+            return Results.Conflict(new { error = "This registered account is inactive. Contact LaundryGo support for help." });
 
-        var destination = channel == "email" ? user.Email : user.Phone;
+        var destination = user.Email;
         if (string.IsNullOrWhiteSpace(destination))
-            return Results.Ok(new { message = ResetCodeMessage });
+            return Results.NotFound(new { error = "No registered LaundryGo account exists for this Gmail address." });
+
+        var pepper = configuration["PasswordReset:CodePepper"];
+        if (string.IsNullOrWhiteSpace(pepper) || Encoding.UTF8.GetByteCount(pepper) < 32 || !delivery.IsConfigured())
+            return Results.Problem("Password reset delivery is not configured. Contact the administrator.", statusCode: StatusCodes.Status503ServiceUnavailable);
 
         var now = DateTimeOffset.UtcNow;
         var reset = await db.PasswordResetTokens.SingleOrDefaultAsync(item => item.UserId == user.UserId, cancellationToken);
         if (reset is not null && now - reset.LastSentAt < TimeSpan.FromSeconds(ResetCodeCooldownSeconds))
-            return Results.Ok(new { message = ResetCodeMessage });
+            return Results.Conflict(new { error = "A verification code was sent recently. Check your Gmail inbox or wait 60 seconds before requesting another." });
 
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
         var salt = RandomNumberGenerator.GetBytes(16);
@@ -88,7 +91,7 @@ public static partial class AuthEndpoints
             reset = new PasswordResetToken
             {
                 UserId = user.UserId,
-                Channel = channel,
+                Channel = "email",
                 CodeSalt = salt,
                 CodeHash = HashResetCode(user.UserId, code, salt, pepper),
                 ExpiresAt = now.AddMinutes(ResetCodeLifetimeMinutes),
@@ -99,7 +102,7 @@ public static partial class AuthEndpoints
         }
         else
         {
-            reset.Channel = channel;
+            reset.Channel = "email";
             reset.CodeSalt = salt;
             reset.CodeHash = HashResetCode(user.UserId, code, salt, pepper);
             reset.ExpiresAt = now.AddMinutes(ResetCodeLifetimeMinutes);
@@ -119,11 +122,11 @@ public static partial class AuthEndpoints
 
         try
         {
-            await delivery.SendAsync(channel, destination, code, cancellationToken);
+            await delivery.SendAsync(destination, code, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            loggerFactory.CreateLogger("PasswordReset").LogError(exception, "Password reset code delivery failed for channel {Channel}.", channel);
+            loggerFactory.CreateLogger("PasswordReset").LogError(exception, "Password reset email delivery failed.");
             try
             {
                 db.PasswordResetTokens.Remove(reset);
@@ -133,43 +136,39 @@ public static partial class AuthEndpoints
             {
                 loggerFactory.CreateLogger("PasswordReset").LogError(cleanupException, "Could not remove an undelivered password reset code.");
             }
-            return Results.Problem("We couldn't send the verification code. Check the delivery provider settings and try again.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            return Results.Problem("We couldn't send the verification email. Check the SMTP settings and try again.", statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
-        return Results.Ok(new { message = ResetCodeMessage });
+        return Results.Ok(new { sent = true, message = "A verification code was sent to your Gmail address." });
     }
 
-    private static async Task<IResult> CompletePasswordResetAsync(
-        CompletePasswordResetRequest request,
+    private static async Task<IResult> VerifyPasswordResetCodeAsync(
+        VerifyPasswordResetCodeRequest request,
         IConfiguration configuration,
+        IDataProtectionProvider dataProtectionProvider,
         LaundryGoDbContext db,
-        IPasswordHasher<User> passwordHasher,
         CancellationToken cancellationToken)
     {
-        var channel = request.Channel?.Trim().ToLowerInvariant();
-        if (channel is not ("email" or "sms"))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["channel"] = ["Choose email or SMS."] });
         if (request.Code is not { Length: 6 } code || !code.All(char.IsDigit))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["code"] = ["Enter the 6-digit verification code."] });
-        if (!PasswordMeetsRequirements(request.NewPassword))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["newPassword"] = ["Use 8–128 characters with an uppercase letter, lowercase letter, and number."] });
         if (string.IsNullOrWhiteSpace(request.Identifier) || request.Identifier.Trim().Length > 254)
+            return InvalidResetCode();
+
+        var identifier = request.Identifier.Trim().ToLowerInvariant();
+        if (!IsValidGmailAddress(identifier))
             return InvalidResetCode();
 
         var pepper = configuration["PasswordReset:CodePepper"];
         if (string.IsNullOrWhiteSpace(pepper) || Encoding.UTF8.GetByteCount(pepper) < 32)
             return Results.Problem("Password reset is not configured. Contact the administrator.", statusCode: StatusCodes.Status503ServiceUnavailable);
 
-        var identifier = NormalizeIdentifier(request.Identifier);
-        var user = channel == "email"
-            ? await db.Users.SingleOrDefaultAsync(item => item.Email == identifier && item.IsActive, cancellationToken)
-            : await db.Users.SingleOrDefaultAsync(item => item.Phone == identifier && item.IsActive, cancellationToken);
+        var user = await db.Users.SingleOrDefaultAsync(item => item.Email == identifier && item.IsActive, cancellationToken);
         if (user is null)
             return InvalidResetCode();
 
         var reset = await db.PasswordResetTokens.SingleOrDefaultAsync(item => item.UserId == user.UserId, cancellationToken);
         var now = DateTimeOffset.UtcNow;
-        if (reset is null || reset.Channel != channel || reset.ExpiresAt <= now || reset.Attempts >= MaxResetAttempts)
+        if (reset is null || reset.Channel != "email" || reset.ExpiresAt <= now || reset.Attempts >= MaxResetAttempts)
             return InvalidResetCode();
 
         var expectedHash = HashResetCode(user.UserId, code, reset.CodeSalt, pepper);
@@ -188,6 +187,76 @@ public static partial class AuthEndpoints
             }
             return InvalidResetCode();
         }
+
+        var lifetime = reset.ExpiresAt - now;
+        if (lifetime <= TimeSpan.Zero)
+            return InvalidResetCode();
+
+        var payload = $"{user.UserId.ToString(System.Globalization.CultureInfo.InvariantCulture)}:{reset.CodeHash}:{reset.ExpiresAt.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+        var protector = dataProtectionProvider
+            .CreateProtector(ResetProofPurpose)
+            .ToTimeLimitedDataProtector();
+        var verificationToken = protector.Protect(payload, lifetime);
+        return Results.Ok(new { verified = true, verificationToken });
+    }
+
+    private static async Task<IResult> CompletePasswordResetAsync(
+        CompletePasswordResetRequest request,
+        IConfiguration configuration,
+        IDataProtectionProvider dataProtectionProvider,
+        LaundryGoDbContext db,
+        IPasswordHasher<User> passwordHasher,
+        CancellationToken cancellationToken)
+    {
+        if (!PasswordMeetsRequirements(request.NewPassword))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["newPassword"] = ["Use 8–128 characters with an uppercase letter, lowercase letter, and number."] });
+        if (string.IsNullOrWhiteSpace(request.Identifier) || request.Identifier.Trim().Length > 254)
+            return InvalidResetCode();
+        if (request.VerificationToken is not { Length: > 0 and <= 4096 } verificationToken)
+            return InvalidResetCode();
+
+        var identifier = request.Identifier.Trim().ToLowerInvariant();
+        if (!IsValidGmailAddress(identifier))
+            return InvalidResetCode();
+
+        var pepper = configuration["PasswordReset:CodePepper"];
+        if (string.IsNullOrWhiteSpace(pepper) || Encoding.UTF8.GetByteCount(pepper) < 32)
+            return Results.Problem("Password reset is not configured. Contact the administrator.", statusCode: StatusCodes.Status503ServiceUnavailable);
+
+        var user = await db.Users.SingleOrDefaultAsync(item => item.Email == identifier && item.IsActive, cancellationToken);
+        if (user is null)
+            return InvalidResetCode();
+
+        var reset = await db.PasswordResetTokens.SingleOrDefaultAsync(item => item.UserId == user.UserId, cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        if (reset is null || reset.Channel != "email" || reset.ExpiresAt <= now || reset.Attempts >= MaxResetAttempts)
+            return InvalidResetCode();
+
+        string proofPayload;
+        DateTimeOffset proofExpiresAt;
+        try
+        {
+            var protector = dataProtectionProvider
+                .CreateProtector(ResetProofPurpose)
+                .ToTimeLimitedDataProtector();
+            proofPayload = protector.Unprotect(verificationToken, out proofExpiresAt);
+        }
+        catch (CryptographicException)
+        {
+            return InvalidResetCode();
+        }
+
+        var proofParts = proofPayload.Split(':');
+        if (proofParts.Length != 3
+            || !long.TryParse(proofParts[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var proofUserId)
+            || !long.TryParse(proofParts[2], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var proofExpiry)
+            || proofUserId != user.UserId
+            || proofExpiry != reset.ExpiresAt.ToUnixTimeSeconds()
+            || proofExpiresAt <= now
+            || !CryptographicOperations.FixedTimeEquals(
+                Encoding.ASCII.GetBytes(proofParts[1]),
+                Encoding.ASCII.GetBytes(reset.CodeHash)))
+            return InvalidResetCode();
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         user.PasswordHash = passwordHasher.HashPassword(user, request.NewPassword!);
@@ -218,6 +287,11 @@ public static partial class AuthEndpoints
 
     private static IResult InvalidResetCode() =>
         Results.BadRequest(new { error = "The code is invalid or expired. Request a new code and try again." });
+
+    private static bool IsValidGmailAddress(string email) =>
+        email.EndsWith("@gmail.com", StringComparison.Ordinal)
+        && System.Net.Mail.MailAddress.TryCreate(email, out var parsed)
+        && string.Equals(parsed.Address, email, StringComparison.Ordinal);
 
     private static string HashResetCode(long userId, string code, byte[] salt, string pepper)
     {

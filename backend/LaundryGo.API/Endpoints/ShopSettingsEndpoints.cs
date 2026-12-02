@@ -96,6 +96,7 @@ public static partial class ShopSettingsEndpoints
             settings.CoverUrl,
             settings.GcashNumber,
             settings.GcashAccountName,
+            settings.GcashQrImageUrl,
             settings.ShopNotice,
             settings.AcceptingBookings,
             settings.Schedule,
@@ -218,6 +219,10 @@ public static partial class ShopSettingsEndpoints
             Add("gcashAccountName", "GCash account name must be 120 characters or fewer.");
         if (string.IsNullOrWhiteSpace(settings.GcashNumber) && !string.IsNullOrWhiteSpace(settings.GcashAccountName))
             Add("gcashNumber", "Enter a GCash number for this account name.");
+        if (!string.IsNullOrWhiteSpace(settings.GcashQrImageUrl)
+            && (settings.GcashQrImageUrl.Trim().Length > 2048
+                || !IsValidGcashQrImageUrl(settings.GcashQrImageUrl.Trim())))
+            Add("gcashQrImageUrl", "Enter an HTTP(S) image URL or a site-relative image path.");
 
         if (settings.BookingRules.OrdersPerDay is <= 0)
             Add("bookingRules.ordersPerDay", "Orders per day must be greater than 0.");
@@ -312,6 +317,7 @@ public static partial class ShopSettingsEndpoints
         CoverUrl = settings.CoverUrl?.Trim(),
         GcashNumber = string.IsNullOrWhiteSpace(settings.GcashNumber) ? null : NormalizePhone(settings.GcashNumber),
         GcashAccountName = string.IsNullOrWhiteSpace(settings.GcashAccountName) ? null : settings.GcashAccountName.Trim(),
+        GcashQrImageUrl = string.IsNullOrWhiteSpace(settings.GcashQrImageUrl) ? null : settings.GcashQrImageUrl.Trim(),
         ShopNotice = settings.ShopNotice?.Trim(),
         Schedule = settings.Schedule.Select(day => day with
         {
@@ -328,6 +334,15 @@ public static partial class ShopSettingsEndpoints
         },
         BookingRules = settings.BookingRules with { SameDayCutoff = settings.BookingRules.SameDayCutoff?.Trim() },
     };
+
+    private static bool IsValidGcashQrImageUrl(string value)
+    {
+        if (value.StartsWith("/", StringComparison.Ordinal))
+            return !value.StartsWith("//", StringComparison.Ordinal);
+        if (Uri.TryCreate(value, UriKind.Absolute, out var uri))
+            return uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps;
+        return false;
+    }
 
     private static string NormalizePhone(string phone) =>
         PhoneSeparators().Replace(phone.Trim(), "") is { } normalized && normalized.StartsWith("+63", StringComparison.Ordinal)

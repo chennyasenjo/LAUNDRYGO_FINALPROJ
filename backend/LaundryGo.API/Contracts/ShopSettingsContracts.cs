@@ -11,6 +11,7 @@ public sealed record ShopSettingsDocument
     public string? CoverUrl { get; init; }
     public string? GcashNumber { get; init; }
     public string? GcashAccountName { get; init; }
+    public string? GcashQrImageUrl { get; init; }
     public string? ShopNotice { get; init; }
     public bool AcceptingBookings { get; init; } = true;
     public bool NotifyNewOrder { get; init; } = true;
@@ -73,6 +74,7 @@ public sealed record PublicShopSettingsResponse(
     string? CoverUrl,
     string? GcashNumber,
     string? GcashAccountName,
+    string? GcashQrImageUrl,
     string? ShopNotice,
     bool AcceptingBookings,
     IReadOnlyList<ShopDaySchedule> Schedule,

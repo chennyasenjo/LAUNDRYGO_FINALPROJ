@@ -1,7 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
-using System.Net;
-using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Text;
@@ -11,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Data.Sqlite;
+using LaundryGo.Api.Services;
 
 namespace LaundryGo.API.Controllers;
 
@@ -19,7 +18,7 @@ namespace LaundryGo.API.Controllers;
 [EnableRateLimiting("auth")]
 public sealed class AuthController(
     IConfiguration configuration,
-    IHttpClientFactory httpClientFactory,
+    IPasswordResetDelivery passwordResetDelivery,
     ILogger<AuthController> logger) : ControllerBase
 {
     private const int PasswordIterations = 210_000;
@@ -147,44 +146,31 @@ public sealed class AuthController(
     }
 
     [HttpPost("password-reset/request")]
-    public async Task<IActionResult> RequestPasswordReset(ResetRequest request)
+    public async Task<IActionResult> RequestPasswordReset(ResetRequest request, CancellationToken cancellationToken)
     {
-        var channel = request.Channel.Trim().ToLowerInvariant();
-        if (channel is not ("email" or "sms"))
-            return BadRequest(new { message = "Choose email or SMS." });
+        var identifier = request.Identifier.Trim().ToLowerInvariant();
+        if (!IsValidGmailAddress(identifier))
+            return BadRequest(new { message = "Enter a valid Gmail address ending in @gmail.com." });
 
-        if (!IsDeliveryConfigured(channel)
-            || string.IsNullOrWhiteSpace(configuration["PasswordReset:CodePepper"])
-            || configuration["PasswordReset:CodePepper"]!.Length < 32)
-            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
-            {
-                message = "Password reset delivery is not configured yet. Contact the administrator."
-            });
-
-        var identifier = NormalizeIdentifier(request.Identifier);
         await using var connection = new SqliteConnection(ConnectionString);
         await connection.OpenAsync();
         await using var findAccount = connection.CreateCommand();
         findAccount.CommandText = """
-            SELECT UserId, Email, MobileNumber
+            SELECT UserId
             FROM Accounts
-            WHERE Email = $identifier COLLATE NOCASE OR MobileNumber = $identifier
+            WHERE Email = $identifier COLLATE NOCASE
             LIMIT 1;
             """;
         findAccount.Parameters.AddWithValue("$identifier", identifier);
         await using var reader = await findAccount.ExecuteReaderAsync();
         if (!await reader.ReadAsync())
-            return Ok(new { message = "If the account and selected contact method match, a verification code will be sent." });
+            return NotFound(new { error = "No registered LaundryGo account exists for this Gmail address." });
 
         var userId = reader.GetInt64(0);
-        var destination = channel == "email" ? reader.GetString(1) : reader.GetString(2);
         await reader.DisposeAsync();
 
         var now = DateTimeOffset.UtcNow;
         var nowUnix = now.ToUnixTimeSeconds();
-        var codeSalt = RandomNumberGenerator.GetBytes(16);
-        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", CultureInfo.InvariantCulture);
-        var codeHash = HashResetCode(userId, code, codeSalt);
 
         using var transaction = connection.BeginTransaction();
         await using (var cooldown = connection.CreateCommand())
@@ -197,18 +183,33 @@ public sealed class AuthController(
                 && nowUnix - Convert.ToInt64(lastSentAt, CultureInfo.InvariantCulture) < ResetCodeCooldownSeconds)
             {
                 await transaction.RollbackAsync();
-                return Ok(new { message = "If the account and selected contact method match, a verification code will be sent." });
+                return Conflict(new { error = "A verification code was sent recently. Check your Gmail inbox or wait 60 seconds before requesting another." });
             }
         }
 
+        var pepper = configuration["PasswordReset:CodePepper"];
+        if (string.IsNullOrWhiteSpace(pepper)
+            || Encoding.UTF8.GetByteCount(pepper) < 32
+            || !passwordResetDelivery.IsConfigured())
+        {
+            await transaction.RollbackAsync();
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+            {
+                message = "Password reset delivery is not configured yet. Contact the administrator."
+            });
+        }
+
+        var codeSalt = RandomNumberGenerator.GetBytes(16);
+        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", CultureInfo.InvariantCulture);
+        var codeHash = HashResetCode(userId, code, codeSalt);
         await using (var saveCode = connection.CreateCommand())
         {
             saveCode.Transaction = transaction;
             saveCode.CommandText = """
                 INSERT INTO PasswordResetCodes (UserId, Channel, CodeSalt, CodeHash, ExpiresAt, LastSentAt, Attempts)
-                VALUES ($userId, $channel, $salt, $hash, $expiresAt, $sentAt, 0)
+                VALUES ($userId, 'email', $salt, $hash, $expiresAt, $sentAt, 0)
                 ON CONFLICT(UserId) DO UPDATE SET
-                    Channel = excluded.Channel,
+                    Channel = 'email',
                     CodeSalt = excluded.CodeSalt,
                     CodeHash = excluded.CodeHash,
                     ExpiresAt = excluded.ExpiresAt,
@@ -216,7 +217,6 @@ public sealed class AuthController(
                     Attempts = 0;
                 """;
             saveCode.Parameters.AddWithValue("$userId", userId);
-            saveCode.Parameters.AddWithValue("$channel", channel);
             saveCode.Parameters.AddWithValue("$salt", Convert.ToBase64String(codeSalt));
             saveCode.Parameters.AddWithValue("$hash", codeHash);
             saveCode.Parameters.AddWithValue("$expiresAt", now.AddMinutes(ResetCodeLifetimeMinutes).ToUnixTimeSeconds());
@@ -227,23 +227,19 @@ public sealed class AuthController(
 
         try
         {
-            await SendResetCodeAsync(channel, destination, code);
+            await passwordResetDelivery.SendAsync(identifier, code, cancellationToken);
         }
-        catch (Exception exception) when (
-            exception is SmtpException
-            or HttpRequestException
-            or FormatException
-            or ArgumentException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            logger.LogError(exception, "Password reset code delivery failed for channel {Channel}.", channel);
+            logger.LogError(exception, "Password reset email delivery failed.");
             await DeleteResetCodeAsync(userId);
             return StatusCode(StatusCodes.Status503ServiceUnavailable, new
             {
-                message = "We couldn't send the verification code. Check the delivery provider settings and try again."
+                message = "We couldn't send the verification email. Check the SMTP settings and try again."
             });
         }
 
-        return Ok(new { message = "If the account and selected contact method match, a verification code will be sent." });
+        return Ok(new { sent = true, message = "A verification code was sent to your Gmail address." });
     }
 
     [HttpPost("password-reset/complete")]
@@ -254,8 +250,10 @@ public sealed class AuthController(
         if (!IsValidPassword(request.NewPassword))
             return BadRequest(new { message = "Password must be at least 8 characters and include upper case, lower case, and a number." });
 
-        var identifier = NormalizeIdentifier(request.Identifier);
-        var channel = request.Channel.Trim().ToLowerInvariant();
+        var identifier = request.Identifier.Trim().ToLowerInvariant();
+        if (!IsValidGmailAddress(identifier))
+            return BadRequest(new { message = "Enter a valid Gmail address ending in @gmail.com." });
+
         await using var connection = new SqliteConnection(ConnectionString);
         await connection.OpenAsync();
         using var transaction = connection.BeginTransaction();
@@ -266,11 +264,10 @@ public sealed class AuthController(
             SELECT a.UserId, r.CodeSalt, r.CodeHash, r.ExpiresAt, r.Attempts, r.Channel
             FROM Accounts a
             JOIN PasswordResetCodes r ON r.UserId = a.UserId
-            WHERE (a.Email = $identifier COLLATE NOCASE OR a.MobileNumber = $identifier)
-              AND r.Channel = $channel;
+            WHERE a.Email = $identifier COLLATE NOCASE
+              AND r.Channel = 'email';
             """;
         lookup.Parameters.AddWithValue("$identifier", identifier);
-        lookup.Parameters.AddWithValue("$channel", channel);
         await using var reader = await lookup.ExecuteReaderAsync();
         if (!await reader.ReadAsync())
         {
@@ -326,64 +323,6 @@ public sealed class AuthController(
         return Ok(new { message = "Password reset successfully. You can now sign in." });
     }
 
-    private bool IsDeliveryConfigured(string channel)
-    {
-        return channel == "email"
-            ? !string.IsNullOrWhiteSpace(configuration["Email:SmtpHost"])
-                && !string.IsNullOrWhiteSpace(configuration["Email:FromAddress"])
-            : !string.IsNullOrWhiteSpace(configuration["Twilio:AccountSid"])
-                && !string.IsNullOrWhiteSpace(configuration["Twilio:AuthToken"])
-                && !string.IsNullOrWhiteSpace(configuration["Twilio:FromNumber"]);
-    }
-
-    private async Task SendResetCodeAsync(string channel, string destination, string code)
-    {
-        var body = $"Your LaundryGo password reset code is {code}. It expires in {ResetCodeLifetimeMinutes} minutes.";
-        if (channel == "email")
-        {
-            var host = configuration["Email:SmtpHost"]!;
-            var from = configuration["Email:FromAddress"]!;
-            var port = int.TryParse(configuration["Email:SmtpPort"], out var configuredPort) ? configuredPort : 587;
-            using var message = new MailMessage(from, destination)
-            {
-                Subject = "LaundryGo password reset code",
-                Body = body,
-                IsBodyHtml = false
-            };
-            using var smtp = new SmtpClient(host, port)
-            {
-                EnableSsl = !bool.TryParse(configuration["Email:EnableSsl"], out var enableSsl) || enableSsl,
-                DeliveryMethod = SmtpDeliveryMethod.Network,
-                UseDefaultCredentials = false
-            };
-            var username = configuration["Email:SmtpUsername"];
-            var password = configuration["Email:SmtpPassword"];
-            if (!string.IsNullOrWhiteSpace(username))
-                smtp.Credentials = new NetworkCredential(username, password);
-            await smtp.SendMailAsync(message);
-            return;
-        }
-
-        var accountSid = configuration["Twilio:AccountSid"]!;
-        var token = configuration["Twilio:AuthToken"]!;
-        using var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            $"https://api.twilio.com/2010-04-01/Accounts/{Uri.EscapeDataString(accountSid)}/Messages.json")
-        {
-            Content = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["To"] = destination,
-                ["From"] = configuration["Twilio:FromNumber"]!,
-                ["Body"] = body
-            })
-        };
-        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
-            "Basic",
-            Convert.ToBase64String(Encoding.UTF8.GetBytes($"{accountSid}:{token}")));
-        using var response = await httpClientFactory.CreateClient().SendAsync(request);
-        response.EnsureSuccessStatusCode();
-    }
-
     private async Task DeleteResetCodeAsync(long userId)
     {
         await using var connection = new SqliteConnection(ConnectionString);
@@ -420,6 +359,11 @@ public sealed class AuthController(
         && password.Any(char.IsUpper)
         && password.Any(char.IsDigit);
 
+    private static bool IsValidGmailAddress(string email) =>
+        email.EndsWith("@gmail.com", StringComparison.Ordinal)
+        && System.Net.Mail.MailAddress.TryCreate(email, out var parsed)
+        && string.Equals(parsed.Address, email, StringComparison.Ordinal);
+
     private static string NormalizeIdentifier(string value)
     {
         var identifier = value.Trim();
@@ -454,11 +398,9 @@ public sealed record LoginRequest(
     bool RememberMe = false);
 
 public sealed record ResetRequest(
-    [Required, StringLength(100)] string Identifier,
-    [Required, StringLength(10)] string Channel);
+    [Required, StringLength(100)] string Identifier);
 
 public sealed record CompleteResetRequest(
     [Required, StringLength(100)] string Identifier,
-    [Required, StringLength(10)] string Channel,
     [Required, StringLength(6, MinimumLength = 6)] string Code,
     [Required, StringLength(64, MinimumLength = 8)] string NewPassword);

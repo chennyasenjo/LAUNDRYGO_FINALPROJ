@@ -25,10 +25,11 @@ public sealed record AuthUserResponse(
 public sealed record UpdateCustomerProfileRequest(string? Name, string? Phone, string? Address);
 public sealed record UpdateOwnProfileRequest(string? Name, string? Phone);
 
-public sealed record PasswordResetRequest(string? Identifier, string? Channel);
+public sealed record PasswordResetRequest(string? Identifier);
+
+public sealed record VerifyPasswordResetCodeRequest(string? Identifier, string? Code);
 
 public sealed record CompletePasswordResetRequest(
     string? Identifier,
-    string? Channel,
-    string? Code,
+    string? VerificationToken,
     string? NewPassword);
