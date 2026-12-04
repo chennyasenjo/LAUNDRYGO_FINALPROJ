@@ -38,6 +38,70 @@ const PROMO_IMAGES = [
   "/images/service-heavy-laundry.jpg",
 ];
 
+const CUSTOMER_FEEDBACK_KEY = "laundrygo_customer_feedback_v1";
+
+export function FeedbackDialog({ customerName, onClose }) {
+  const [rating, setRating] = useState(5);
+  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const submitFeedback = (event) => {
+    event.preventDefault();
+    const text = message.trim();
+    if (!text) {
+      setNotice("Please write a short comment before submitting.");
+      return;
+    }
+    try {
+      const existing = JSON.parse(window.localStorage.getItem(CUSTOMER_FEEDBACK_KEY) || "[]");
+      const entries = Array.isArray(existing) ? existing : [];
+      entries.push({
+        id: window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        name: customerName || "LaundryGO customer",
+        rating,
+        text,
+        createdAt: new Date().toISOString(),
+      });
+      window.localStorage.setItem(CUSTOMER_FEEDBACK_KEY, JSON.stringify(entries));
+      window.dispatchEvent(new Event("laundrygo-feedback-updated"));
+      setNotice("Thanks! Your feedback is now visible on this browser’s landing page.");
+      setMessage("");
+    } catch {
+      setNotice("Feedback could not be saved in this browser. Please check its storage settings.");
+    }
+  };
+
+  return (
+    <div className="customer-feedback-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <section className="customer-feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="customer-feedback-title">
+        <button type="button" className="customer-feedback-close" onClick={onClose} aria-label="Close feedback form" title="Close">
+          <PictureIcon name="x" size={19} strokeWidth={2.5} aria-hidden="true" />
+        </button>
+        <span className="customer-feedback-kicker">YOUR EXPERIENCE</span>
+        <h2 id="customer-feedback-title">Share your feedback</h2>
+        <p>Tell us how your LaundryGO experience went.</p>
+        <form onSubmit={submitFeedback}>
+          <fieldset className="customer-feedback-rating">
+            <legend>Your rating</legend>
+            {[1, 2, 3, 4, 5].map((value) => (
+              <button key={value} type="button" onClick={() => setRating(value)} aria-label={`${value} star${value > 1 ? "s" : ""}`} aria-pressed={rating === value}>
+                <PictureIcon name="star" size={27} className={value <= rating ? "is-selected" : ""} />
+              </button>
+            ))}
+          </fieldset>
+          <label className="customer-feedback-label" htmlFor="customer-feedback-message">Your comments</label>
+          <textarea id="customer-feedback-message" value={message} onChange={(event) => setMessage(event.target.value.slice(0, 500))} maxLength={500} rows={4} placeholder="What went well? What could be better?" required />
+          <div className="customer-feedback-form-footer">
+            <span>{message.length}/500</span>
+            <button type="submit" className="customer-feedback-submit">Submit feedback</button>
+          </div>
+          {notice && <p className="customer-feedback-notice" role="status">{notice}</p>}
+        </form>
+      </section>
+    </div>
+  );
+}
+
 function toPromo(promotion, coverUrl) {
   const discount = Number(promotion.discountPercent);
   const discountLabel = Number.isFinite(discount) ? `${discount}% OFF` : "CURRENT OFFER";

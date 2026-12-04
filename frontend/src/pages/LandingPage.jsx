@@ -1,11 +1,23 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Star } from 'lucide-react';
 import { Icon as PictureIcon } from "../components/shared/PortalIcon";
 import LaundryMark from "../components/shared/LaundryMark.jsx";
 import { getServices, peso } from "../services/adminService.js";
 import { getServicePicture, useStore } from "./admin/AdminUI.jsx";
 import './LandingPage.css';
+
+const CUSTOMER_FEEDBACK_KEY = 'laundrygo_customer_feedback_v1';
+
+function readCustomerFeedback() {
+  try {
+    const entries = JSON.parse(window.localStorage.getItem(CUSTOMER_FEEDBACK_KEY) || '[]');
+    return Array.isArray(entries) ? entries.filter((entry) => entry && typeof entry.text === 'string' && entry.text.trim()) : [];
+  } catch {
+    return [];
+  }
+}
 
 // ============================================
 // ANIMATED COUNTER
@@ -159,18 +171,19 @@ function FAQItem({ question, answer, isOpen, onToggle, id }) {
 // ============================================
 
 function TestimonialCard({ name, role, photo, rating, text }) {
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
   return (
     <div className="testimonial-card">
       <div className="testimonial-stars" aria-label={`${rating} out of 5 stars`}>
-        {[...Array(5)].map((_, index) => (
-          <PictureIcon key={index} name="star" size={16} />
+        {Array.from({ length: 5 }, (_, index) => (
+          <Star key={index} className={`testimonial-star-icon ${index < rating ? "is-filled" : ""}`} size={16} aria-hidden="true" />
         ))}
       </div>
 
       <p className="testimonial-text">“{text}”</p>
 
       <div className="testimonial-author">
-        <img src={photo} alt="" className="testimonial-photo" loading="lazy" />
+        {photo ? <img src={photo} alt="" className="testimonial-photo" loading="lazy" /> : <span className="testimonial-photo testimonial-initials" aria-hidden="true">{initials || 'LG'}</span>}
         <div className="testimonial-info">
           <div className="testimonial-name">{name}</div>
           <div className="testimonial-role">{role}</div>
@@ -190,7 +203,22 @@ export default function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
   const [openFAQ, setOpenFAQ] = useState(null);
   const [currentTestimonial, setCurrentTestimonial] = useState(0);
+  const [customerTestimonials, setCustomerTestimonials] = useState(readCustomerFeedback);
   const [isTestimonialPaused, setIsTestimonialPaused] = useState(false);
+
+  useEffect(() => {
+    const refreshFeedback = () => setCustomerTestimonials(readCustomerFeedback());
+    window.addEventListener('storage', refreshFeedback);
+    window.addEventListener('laundrygo-feedback-updated', refreshFeedback);
+    return () => {
+      window.removeEventListener('storage', refreshFeedback);
+      window.removeEventListener('laundrygo-feedback-updated', refreshFeedback);
+    };
+  }, []);
+  const [activeLandingSection, setActiveLandingSection] = useState(null);
+  const [isExperienceOpen, setIsExperienceOpen] = useState(false);
+  const experienceDialogRef = useRef(null);
+  const experienceBackButtonRef = useRef(null);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -205,29 +233,88 @@ export default function LandingPage() {
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  }, [])
+  useEffect(() => {
+    if (!isExperienceOpen) return undefined;
 
-  const scrollToSection = (id) => {
-    const element = document.getElementById(id);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    experienceDialogRef.current?.focus();
 
-    if (element) {
-      const navbarHeight = window.innerWidth <= 640 ? 64 : 76;
-      const top =
-        element.getBoundingClientRect().top +
-        window.scrollY -
-        navbarHeight;
+    const handleDialogKeydown = (event) => {
+      if (event.key === 'Escape') {
+        setIsExperienceOpen(false);
+        setActiveLandingSection(null);
+        focusLandingNavigation();
+        return;
+      }
 
-      window.scrollTo({
-        top,
-        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-          ? 'auto'
-          : 'smooth'
-      });
-    }
+      if (event.key !== 'Tab') return;
+      const focusable = [...(experienceDialogRef.current?.querySelectorAll(
+        'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      ) || [])].filter((element) => !element.closest('[hidden]') && element.getClientRects().length > 0);
+      if (!focusable.length) return;
 
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleDialogKeydown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleDialogKeydown);
+    };
+  }, [isExperienceOpen]);
+
+
+  const focusLandingNavigation = () => {
+    window.setTimeout(() => {
+      const returnTarget = window.innerWidth <= 1024
+        ? document.querySelector('.mobile-menu-toggle')
+        : document.querySelector('.nav-link-production');
+      returnTarget?.focus();
+    }, 0);
+  };
+  const openLandingChoices = () => {
+    setActiveLandingSection(null);
+    setIsExperienceOpen(true);
     setIsMenuOpen(false);
   };
+  const navigateToLandingSection = (id) => {
 
+    setActiveLandingSection(id);
+    setIsExperienceOpen(true);
+    setIsMenuOpen(false);
+    window.setTimeout(() => experienceBackButtonRef.current?.focus(), 0);
+  };
+
+  const returnToLandingChoices = () => {
+    const focusCardId = `landing-section-card-${activeLandingSection || 'features'}`;
+    setActiveLandingSection(null);
+    window.setTimeout(() => document.getElementById(focusCardId)?.focus(), 0);
+  };
+
+  const closeLandingExperience = () => {
+    setActiveLandingSection(null);
+    setIsExperienceOpen(false);
+    setIsMenuOpen(false);
+    focusLandingNavigation();
+  };
+  const landingSectionCards = [
+    { id: 'features', icon: 'shield-check', title: 'Why Choose LaundryGO', description: 'See the simple features that make laundry care easier.' },
+    { id: 'how-it-works', icon: 'calendar', title: 'Simple Process', description: 'Follow your laundry from drop-off through pickup.' },
+    { id: 'technology', icon: 'package', title: 'Our Technology', description: 'Explore order tracking and helpful updates.' },
+    { id: 'pricing', icon: 'services', title: 'Our Services', description: 'Compare laundry services and clear pricing.' },
+    { id: 'testimonials', icon: 'users', title: 'Customer Stories', description: 'Read what customers say about LaundryGO.' },
+    { id: 'faq', icon: 'circle-help', title: 'Got Questions?', description: 'Find answers to common service questions.' }
+  ];
   const [featuresRef, featuresVisible] = useScrollReveal();
   const [howItWorksRef, howItWorksVisible] = useScrollReveal();
   const [showcaseRef, showcaseVisible] = useScrollReveal();
@@ -329,7 +416,7 @@ export default function LandingPage() {
     .map((service) => `${service.name}: ${service.turnaround}`)
     .join('; ');
 
-  const testimonials = [
+  const demoTestimonials = [
     {
       name: 'Elon Musk',
       role: 'Fictional demo',
@@ -351,6 +438,15 @@ export default function LandingPage() {
       rating: 5,
       text: 'Brilliant kaayo ang idea sa LaundryGo! Limpyo ang mga sinina, affordable ang presyo, ug buotan kaayo ang staff. Truly a smart solution para sa adlaw-adlaw nga panginahanglan!'
     }
+  ];
+  const testimonials = [
+    ...demoTestimonials,
+    ...customerTestimonials.map((feedback) => ({
+      name: feedback.name || 'LaundryGO customer',
+      role: 'Customer feedback',
+      rating: Math.max(1, Math.min(5, Number(feedback.rating) || 5)),
+      text: feedback.text.trim(),
+    })),
   ];
 
   const faqs = [
@@ -441,18 +537,19 @@ export default function LandingPage() {
           </Link>
 
           <ul className={`nav-menu-production ${isMenuOpen ? 'mobile-open' : ''}`} id="mobile-navigation">
-            <li><button onClick={() => scrollToSection('features')} className="nav-link-production">Features</button></li>
-            <li><button onClick={() => scrollToSection('how-it-works')} className="nav-link-production">How It Works</button></li>
-            <li><button onClick={() => scrollToSection('pricing')} className="nav-link-production">Pricing</button></li>
-            <li><button onClick={() => scrollToSection('testimonials')} className="nav-link-production">Testimonials</button></li>
-            <li><button onClick={() => scrollToSection('faq')} className="nav-link-production">FAQ</button></li>
+            <li><button onClick={openLandingChoices} className="nav-link-production nav-link-explore"><span className="nav-explore-title">How LaundryGO Works</span><span className="nav-explore-hint">Click to explore <PictureIcon name="arrowright" size={13} /></span></button></li>
+            <li className="nav-cta-list-item"><Link to="/login" className="cta-nav-button cta-nav-mobile">Get Started <PictureIcon name="arrowright" size={18} /></Link></li>
           </ul>
 
-          <Link to="/login" className="cta-nav-button">
-            Get Started <PictureIcon name="arrowright" size={16} />
-          </Link>
+          <Link to="/login" className="cta-nav-button cta-nav-desktop">Get Started <PictureIcon name="arrowright" size={18} /></Link>
 
-          <button
+
+                    <button className="nav-mobile-explore" type="button" onClick={openLandingChoices} aria-label="How LaundryGO works, click to explore">
+            <span>Explore</span>
+            <PictureIcon name="arrowright" size={15} />
+          </button>
+
+<button
             className="mobile-menu-toggle"
             type="button"
             onClick={() => setIsMenuOpen((open) => !open)}
@@ -460,14 +557,18 @@ export default function LandingPage() {
             aria-expanded={isMenuOpen}
             aria-controls="mobile-navigation"
           >
-            {isMenuOpen ? <PictureIcon name="x" size={24} /> : <PictureIcon name="more" size={24} />}
+            {isMenuOpen ? <PictureIcon name="x" size={24} /> : (
+              <svg className="mobile-menu-bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            )}
           </button>
         </div>
       </nav>
 
       {/* HERO */}
       <section className="hero-laundromat">
-        <video className="hero-bg-video" autoPlay muted loop playsInline preload="metadata" poster="/images/hero-laundromat.png">
+        <video className="hero-bg-video" autoPlay muted loop playsInline preload="metadata">
           <source src="/videos/Laundrygo-Hero.mp4" type="video/mp4" />
         </video>
 
@@ -489,20 +590,6 @@ export default function LandingPage() {
               until it is ready for pickup.
             </p>
 
-            <div className="hero-actions slide-up-stagger delay-3">
-              <Link to="/login" className="hero-cta-btn">
-                Get Started <PictureIcon name="arrowright" size={18} />
-              </Link>
-              <button
-                type="button"
-                className="hero-cta-secondary"
-                onClick={() => scrollToSection('how-it-works')}
-              >
-                <PictureIcon name="arrowright" size={16} />
-                See How It Works
-              </button>
-            </div>
-
             <div className="hero-trust-line">
               <span><PictureIcon name="check" size={15} /> Clear service pricing</span>
               <span><PictureIcon name="check" size={15} /> Convenient order updates</span>
@@ -514,12 +601,12 @@ export default function LandingPage() {
       </section>
 
       {/* ANIMATED SOCIAL PROOF STATISTICS */}
-      <section className="social-proof-strip" aria-label="LaundryGO statistics">
+      <section className="social-proof-strip" aria-label="LaundryGO statistics" hidden={isExperienceOpen}>
         <div className="proof-container">
 
           <div className="proof-stat">
             <span className="proof-icon-wrap">
-              <PictureIcon name="trending-up" size={23} className="proof-icon" />
+              <PictureIcon name="bar-chart" size={23} className="proof-icon" />
             </span>
             <div className="proof-content">
               <div className="proof-number">
@@ -533,7 +620,7 @@ export default function LandingPage() {
 
           <div className="proof-stat">
             <span className="proof-icon-wrap">
-              <PictureIcon name="user" size={23} className="proof-icon" />
+              <PictureIcon name="users" size={23} className="proof-icon" />
             </span>
             <div className="proof-content">
               <div className="proof-number">
@@ -547,7 +634,7 @@ export default function LandingPage() {
 
           <div className="proof-stat">
             <span className="proof-icon-wrap">
-              <PictureIcon name="crown" size={23} className="proof-icon" />
+              <PictureIcon name="star" size={23} className="proof-icon" />
             </span>
             <div className="proof-content">
               <div className="proof-number">
@@ -560,8 +647,74 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* SAME-VIEW SECTION CHOOSER */}
+      <div
+        className="landing-experience-overlay"
+        hidden={!isExperienceOpen}
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) closeLandingExperience();
+        }}
+      >
+        <div
+          className="landing-experience-shell"
+          ref={experienceDialogRef}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeLandingSection
+            ? landingSectionCards.find((card) => card.id === activeLandingSection)?.title || 'LaundryGO information'
+            : 'Explore LaundryGO sections'}
+        >
+          <div className="landing-experience-toolbar">
+
+            <button className="landing-experience-close" type="button" onClick={closeLandingExperience} aria-label="Close section chooser">
+              <PictureIcon name="x" size={20} />
+              <span>Close</span>
+            </button>
+          </div>
+      {/* QUICK SECTION SELECTOR */}
+      <section id="landing-section-hub" className={`landing-section-hub ${activeLandingSection ? 'has-active-section' : ''}`} aria-label="LaundryGO sections">
+        <div className="landing-hub-container">
+          {activeLandingSection ? (
+            <div className="landing-section-back-row">
+              <button id="landing-experience-back" ref={experienceBackButtonRef} className="landing-section-back" type="button" onClick={returnToLandingChoices}>
+                <PictureIcon name="arrow-left" size={18} />
+                Back
+              </button>
+
+            </div>
+          ) : (
+            <>
+              <div className="landing-hub-heading">
+                <span className="section-eyebrow">Explore LaundryGO</span>
+                <h2 id="landing-hub-title">What would you like to <span>know?</span></h2>
+                <p>Choose a card to open that section without browsing the whole page.</p>
+              </div>
+              <div className="landing-section-cards" role="group" aria-label="Choose a landing page section">
+                {landingSectionCards.map((card) => (
+                  <button
+                    key={card.id}
+                    id={`landing-section-card-${card.id}`}
+                    className="landing-section-card"
+                    type="button"
+                    aria-controls={card.id}
+                    onClick={() => navigateToLandingSection(card.id)}
+                  >
+                    <span className="landing-section-card-icon"><PictureIcon name={card.icon} size={25} /></span>
+                    <span className="landing-section-card-copy">
+                      <strong>{card.title}</strong>
+                      <small>{card.description}</small>
+                    </span>
+                    <PictureIcon name="chevron-right" size={19} className="landing-section-card-arrow" />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </section>
       {/* FEATURES */}
-      <section id="features" className="features-section" ref={featuresRef}>
+      <section id="features" className="features-section" ref={featuresRef} hidden={activeLandingSection !== "features"} role="region" aria-label="Why Choose LaundryGO">
         <div className="section-container">
           <div className={`section-header ${featuresVisible ? 'visible' : ''}`}>
             <span className="section-eyebrow">Why Choose LaundryGO</span>
@@ -596,7 +749,7 @@ export default function LandingPage() {
       </section>
 
       {/* HOW IT WORKS */}
-      <section id="how-it-works" className="how-it-works-section" ref={howItWorksRef}>
+      <section id="how-it-works" className="how-it-works-section" ref={howItWorksRef} hidden={activeLandingSection !== "how-it-works"} role="region" aria-label="Simple Process">
         <div className="section-container">
           <div className={`section-header ${howItWorksVisible ? 'visible' : ''}`}>
             <span className="section-eyebrow">Simple Process</span>
@@ -635,7 +788,7 @@ export default function LandingPage() {
       </section>
 
       {/* SYSTEM SHOWCASE */}
-      <section className="showcase-section" ref={showcaseRef}>
+      <section id="technology" className="showcase-section" ref={showcaseRef} hidden={activeLandingSection !== "technology"} role="region" aria-label="Our Technology">
         <div className="section-container">
           <div className={`section-header ${showcaseVisible ? 'visible' : ''}`}>
             <span className="section-eyebrow">Our Technology</span>
@@ -656,8 +809,8 @@ export default function LandingPage() {
                 <div className="device-browser-address">laundrygo.app</div>
               </div>
               <img
-                src="/images/hero-commercial-laundry.jpg"
-                alt="Commercial laundry equipment"
+                src="/images/laundry-app-ui.jpg"
+                alt="Laundry app home and order tracking screens"
                 className="device-screen"
                 loading="lazy"
                 onError={(event) => event.currentTarget.remove()}
@@ -667,8 +820,8 @@ export default function LandingPage() {
             <div className="device-frame mobile-frame">
               <div className="mobile-device-notch" />
               <img
-                src="/images/laundry.jpg"
-                alt="Freshly cleaned laundry"
+                src="/images/laundrygo-mobile-interface.jpg"
+                alt="Modern LaundryGO mobile app interface"
                 className="device-screen"
                 loading="lazy"
                 onError={(event) => event.currentTarget.remove()}
@@ -676,18 +829,18 @@ export default function LandingPage() {
             </div>
 
             <div className="showcase-floating-card showcase-floating-top">
-              <span className="showcase-floating-icon"><PictureIcon name="package" size={18} /></span>
-              <span>
-                <strong>Order tracking</strong>
-                <small>Stay updated on your laundry</small>
-              </span>
-            </div>
-
-            <div className="showcase-floating-card showcase-floating-bottom">
               <span className="showcase-floating-icon"><PictureIcon name="bell" size={18} /></span>
               <span>
                 <strong>Helpful notifications</strong>
                 <small>Know when your order is ready</small>
+              </span>
+            </div>
+
+            <div className="showcase-floating-card showcase-floating-bottom">
+              <span className="showcase-floating-icon"><PictureIcon name="package" size={18} /></span>
+              <span>
+                <strong>Order tracking</strong>
+                <small>Stay updated on your laundry</small>
               </span>
             </div>
           </div>
@@ -695,7 +848,7 @@ export default function LandingPage() {
       </section>
 
       {/* PRICING */}
-      <section id="pricing" className="pricing-section" ref={pricingRef}>
+      <section id="pricing" className="pricing-section" ref={pricingRef} hidden={activeLandingSection !== "pricing"} role="region" aria-label="Our Services">
         <div className="section-container">
           <div className={`section-header ${pricingVisible ? 'visible' : ''}`}>
             <span className="section-eyebrow">Our Services</span>
@@ -765,7 +918,7 @@ export default function LandingPage() {
       </section>
 
       {/* TESTIMONIALS */}
-      <section id="testimonials" className="testimonials-section" ref={testimonialsRef}>
+      <section id="testimonials" className="testimonials-section" ref={testimonialsRef} hidden={activeLandingSection !== "testimonials"} role="region" aria-label="Customer Stories">
         <div className="section-container">
           <div className={`section-header ${testimonialsVisible ? 'visible' : ''}`}>
             <span className="section-eyebrow">Customer Stories</span>
@@ -821,7 +974,7 @@ export default function LandingPage() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="faq-section" ref={faqRef}>
+      <section id="faq" className="faq-section" ref={faqRef} hidden={activeLandingSection !== "faq"} role="region" aria-label="Got Questions">
         <div className="section-container">
           <div className={`section-header ${faqVisible ? 'visible' : ''}`}>
             <span className="section-eyebrow">Got Questions?</span>
@@ -848,27 +1001,28 @@ export default function LandingPage() {
         </div>
       </section>
 
+      </div>
+      </div>
+
       {/* FINAL CTA */}
-      <section className="final-cta-section">
+      <section className="final-cta-section" hidden={isExperienceOpen}>
         <div className="final-cta-content">
           <span className="final-cta-kicker">
-            <PictureIcon name="crown" size={15} /> A FRESHER WAY TO DO LAUNDRY
+            <PictureIcon name="sparkles" size={15} /> A FRESHER WAY TO DO LAUNDRY
           </span>
           <h2>Make laundry day a little easier.</h2>
           <p>
             Get started with LaundryGO and enjoy a simpler way
             to manage your laundry orders.
           </p>
-          <Link to="/login" className="final-cta-button">
-            Get Started <PictureIcon name="arrowright" size={18} />
-          </Link>
+          
         </div>
         <div className="final-cta-decoration final-cta-decoration-one" />
         <div className="final-cta-decoration final-cta-decoration-two" />
       </section>
 
       {/* FOOTER */}
-      <footer className="footer-production">
+      <footer className="footer-production" hidden={isExperienceOpen}>
         <div className="footer-container">
           <div className="footer-grid">
             <div className="footer-column brand-column">
@@ -885,10 +1039,10 @@ export default function LandingPage() {
             <div className="footer-column">
               <h4 className="footer-heading">Quick Links</h4>
               <ul className="footer-links">
-                <li><button onClick={() => scrollToSection('features')}>Features</button></li>
-                <li><button onClick={() => scrollToSection('how-it-works')}>How It Works</button></li>
-                <li><button onClick={() => scrollToSection('pricing')}>Pricing</button></li>
-                <li><button onClick={() => scrollToSection('faq')}>FAQs</button></li>
+                <li><button onClick={() => navigateToLandingSection('features')}>Features</button></li>
+                <li><button onClick={() => navigateToLandingSection('how-it-works')}>How It Works</button></li>
+                <li><button onClick={() => navigateToLandingSection('pricing')}>Pricing</button></li>
+                <li><button onClick={() => navigateToLandingSection('faq')}>FAQs</button></li>
                 <li><Link to="/login">Sign In</Link></li>
               </ul>
             </div>

@@ -5284,3 +5284,249 @@ a:focus-visible {
   grid-template-columns: minmax(0, 1fr) !important;
   gap: 0 !important;
 }
+.customer-feedback-backdrop {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgba(5, 31, 43, .72);
+  backdrop-filter: blur(5px);
+}
+
+/* Keep the logo and the feedback, notification, and profile controls separate on phones. */
+@media (max-width: 420px) {
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header {
+    padding-right: 14px !important;
+    padding-left: 14px !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__top {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    column-gap: 8px !important;
+    align-items: center !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand {
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 6px !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand .dashboard-home-brand__mark {
+    width: 27px !important;
+    height: 27px !important;
+    flex: 0 0 27px !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy {
+    min-width: 0 !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy strong {
+    overflow: hidden !important;
+    font-size: 11px !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span {
+    overflow: hidden !important;
+    font-size: 7px !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__actions {
+    gap: 5px !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__actions .customer-header-icon,
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__actions .customer-header-avatar {
+    width: 30px !important;
+    height: 30px !important;
+    flex: 0 0 30px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__top {
+    grid-template-columns: minmax(0, 1fr) !important;
+    row-gap: 8px !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__actions {
+    justify-self: end !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span {
+    display: none !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__actions {
+    gap: 3px !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__actions .customer-header-icon,
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__actions .customer-header-avatar {
+    width: 28px !important;
+    height: 28px !important;
+    flex-basis: 28px !important;
+  }
+}
+
+.customer-feedback-dialog {
+  position: relative;
+  width: min(100%, 480px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: 30px;
+  border: 1px solid rgba(16, 153, 168, .2);
+  border-radius: 22px;
+  background: #fff;
+  color: #173c46;
+  box-shadow: 0 24px 70px rgba(2, 26, 38, .28);
+}
+
+.customer-feedback-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid #d6e9ec;
+  border-radius: 50%;
+  background: #f0fafb;
+  color: #087f90;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+
+.customer-feedback-close:hover {
+  transform: rotate(90deg);
+  border-color: #078c9d;
+  background: #078c9d;
+  color: #fff;
+}
+
+.customer-feedback-close:focus-visible {
+  outline: 3px solid rgba(7, 140, 157, .3);
+  outline-offset: 2px;
+}
+
+.customer-feedback-kicker {
+  color: #078c9d;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.customer-feedback-dialog h2 {
+  margin: 8px 42px 6px 0;
+  color: #123746;
+  font-size: 25px;
+}
+
+.customer-feedback-dialog > p {
+  margin: 0 0 22px;
+  color: #607985;
+  font-size: 14px;
+}
+
+.customer-feedback-rating {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+
+.customer-feedback-rating legend,
+.customer-feedback-label {
+  margin-bottom: 9px;
+  color: #234753;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.customer-feedback-rating button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #b8c6ca;
+  cursor: pointer;
+}
+
+.customer-feedback-rating .is-selected {
+  fill: #f4bf4f;
+  color: #e5aa2c;
+}
+
+.customer-feedback-label {
+  display: block;
+}
+
+.customer-feedback-dialog textarea {
+  display: block;
+  width: 100%;
+  min-height: 112px;
+  resize: none;
+  padding: 12px 14px;
+  border: 1px solid #cddfe3;
+  border-radius: 12px;
+  outline: none;
+  color: #173c46;
+  font: inherit;
+  font-size: 14px;
+}
+
+.customer-feedback-dialog textarea:focus {
+  border-color: #0798a7;
+  box-shadow: 0 0 0 3px rgba(7, 152, 167, .13);
+}
+
+.customer-feedback-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.customer-feedback-form-footer > span {
+  color: #778d94;
+  font-size: 12px;
+}
+
+.customer-feedback-submit {
+  min-height: 43px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #0798a7;
+  color: #fff;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.customer-feedback-notice {
+  margin: 14px 0 0;
+  color: #137b68;
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .customer-feedback-dialog { padding: 24px 20px; border-radius: 18px; }
+  .customer-feedback-dialog h2 { max-width: 250px; font-size: 22px; line-height: 1.2; }
+  .customer-feedback-close { top: 12px; right: 12px; width: 38px; height: 38px; }
+  .customer-feedback-rating { gap: 3px; }
+  .customer-feedback-rating button { width: 36px; height: 36px; }
+  .customer-feedback-form-footer { flex-wrap: wrap; }
+  .customer-feedback-submit { min-height: 42px; padding: 0 16px; }
+}

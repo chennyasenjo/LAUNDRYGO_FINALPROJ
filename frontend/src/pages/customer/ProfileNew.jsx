@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
 import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
+import { FeedbackDialog } from "./DashboardPage.jsx";
 import useCustomerSession from "../../hooks/useCustomerSession.js";
 import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
 import useCustomerOrders from "../../hooks/useCustomerOrders.js";
@@ -101,6 +102,7 @@ export default function ProfileNew() {
 
 function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, settings, settingsError }) {
   const navigate = useNavigate();
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [formData, setFormData] = useState(() => formFromCustomer(customer));
   const [savedForm, setSavedForm] = useState(() => formFromCustomer(customer));
   const [touched, setTouched] = useState({});
@@ -298,7 +300,21 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
           subtitle="Manage your personal information"
           userName={customer.name}
           showBookNow={false}
+          actions={(
+            <>
+              <button type="button" className="customer-page-header__icon" onClick={() => setFeedbackOpen(true)} aria-label="Give feedback" title="Give feedback">
+                <PictureIcon name="message-square" size={19} />
+              </button>
+              <button type="button" className="customer-page-header__icon" onClick={() => navigate("/alerts")} aria-label="Notifications" title="Notifications">
+                <PictureIcon name="bell" size={19} />
+              </button>
+              <button type="button" className="customer-page-header__avatar" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Your profile">
+                {initials || "?"}
+              </button>
+            </>
+          )}
         />
+        {feedbackOpen && <FeedbackDialog customerName={customer.name} onClose={() => setFeedbackOpen(false)} />}
         {(memberSince || customer.id) && (
           <div className="profile-member-line">
             {memberSince && <span className="profile-member-line__date">Customer since {memberSince}</span>}

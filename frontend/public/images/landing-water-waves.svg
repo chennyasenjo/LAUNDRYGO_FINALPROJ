@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#91E3E5"/>
+      <stop offset=".38" stop-color="#91E3E5"/>
+      <stop offset=".63" stop-color="#BDF5F5"/>
+      <stop offset="1" stop-color="#91E3E5"/>
+    </linearGradient>
+    <linearGradient id="lowerWave" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BDF5F5" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#91E3E5"/>
+    </linearGradient>
+    <linearGradient id="upperWave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#91E3E5" stop-opacity=".5"/>
+      <stop offset=".5" stop-color="#F8FFFF" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#91E3E5" stop-opacity=".48"/>
+    </linearGradient>
+    <radialGradient id="bubble" cx="32%" cy="27%">
+      <stop offset="0" stop-color="#F8FFFF" stop-opacity=".72"/>
+      <stop offset=".45" stop-color="#BDF5F5" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#91E3E5" stop-opacity=".08"/>
+    </radialGradient>
+  </defs>
+  <rect width="1440" height="800" fill="url(#water)"/>
+  <path d="M0 62C210 122 314 18 527 54s305 89 495 38 278-77 418-41v180c-183 81-294-12-477 34-211 53-291 116-500 53C270 268 130 341 0 287Z" fill="url(#upperWave)"/>
+  <path d="M0 506c171-87 257-27 424 14 195 48 299-106 478-87 183 19 285 117 538 12v355H0Z" fill="url(#lowerWave)" opacity=".84"/>
+  <path d="M0 558c203-98 289-11 469 27 198 42 294-88 458-70 200 22 297 135 513 39" fill="none" stroke="#F8FFFF" stroke-width="22" stroke-opacity=".76"/>
+  <path d="M0 580c203-98 289-11 469 27 198 42 294-88 458-70 200 22 297 135 513 39" fill="none" stroke="#F8FFFF" stroke-width="5" stroke-opacity=".96"/>
+  <path d="M0 712c153-52 263-34 399-3 199 44 303-37 478-30 221 8 355 88 563 7v114H0Z" fill="#91E3E5" opacity=".55"/>
+  <path d="M0 692c154-46 260-26 393 7 195 49 321-26 482-21 220 7 362 80 565-5" fill="none" stroke="#F8FFFF" stroke-width="7" stroke-opacity=".86"/>
+  <g fill="url(#bubble)" stroke="#F8FFFF" stroke-opacity=".76" stroke-width="3">
+    <circle cx="87" cy="83" r="23"/><circle cx="146" cy="142" r="12"/><circle cx="48" cy="268" r="17"/>
+    <circle cx="1343" cy="83" r="31"/><circle cx="1265" cy="176" r="17"/><circle cx="1391" cy="262" r="24"/>
+    <circle cx="94" cy="614" r="28"/><circle cx="179" cy="700" r="13"/><circle cx="1293" cy="625" r="20"/>
+    <circle cx="1128" cy="72" r="10"/><circle cx="280" cy="532" r="11"/><circle cx="1191" cy="727" r="12"/>
+  </g>
+</svg>

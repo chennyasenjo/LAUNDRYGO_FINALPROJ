@@ -377,22 +377,29 @@ a:focus-visible {
 }
 
 .nav-link-production {
-  padding: 10px 16px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
+  padding: 9px 15px;
+  border: 1px solid rgba(11, 143, 163, 0.16);
+  border-radius: 999px;
+  background: rgba(11, 143, 163, 0.035);
   color: var(--gray-700);
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .nav-link-production:hover,
 .nav-link-production:focus-visible {
+  border-color: rgba(11, 143, 163, 0.32);
   color: var(--primary-teal-dark);
   background: var(--primary-teal-ultra-light);
+  box-shadow: 0 3px 10px rgba(11, 143, 163, 0.08);
+}
+
+.nav-link-production:focus-visible {
+  outline: 2px solid rgba(11, 143, 163, 0.45);
+  outline-offset: 2px;
 }
 
 .cta-nav-button {
@@ -446,9 +453,7 @@ a:focus-visible {
   margin: 76px 0 0;
   padding: 0;
   overflow: hidden;
-  background:
-    url('/images/hero-laundromat.png') center / cover no-repeat,
-    linear-gradient(135deg, #082D3C, #0B4657);
+  background: linear-gradient(135deg, #102f3c, #173d4a);
 }
 
 .hero-laundromat .hero-bg-video-backdrop {
@@ -475,16 +480,14 @@ a:focus-visible {
   height: 100%;
   min-height: 0;
   max-width: none;
-  object-fit: contain;
-  object-position: right center;
+  object-fit: cover;
+  object-position: center;
   background: transparent;
   border: 0;
   outline: 0;
   box-shadow: none;
   filter: none;
   transform: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 38%, #000 62%);
-  mask-image: linear-gradient(90deg, transparent 38%, #000 62%);
 }
 
 .hero-laundromat::after {
@@ -493,18 +496,7 @@ a:focus-visible {
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(5, 27, 38, 0.78) 0%,
-      rgba(5, 27, 38, 0.58) 42%,
-      rgba(5, 27, 38, 0.16) 100%
-    ),
-    linear-gradient(
-      0deg,
-      rgba(5, 27, 38, 0.20),
-      transparent 55%
-    );
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.36) 0%, rgba(0, 0, 0, 0.2) 40%, rgba(0, 0, 0, 0.04) 72%, transparent 100%);
 }
 
 .hero-centered-content {
@@ -514,10 +506,10 @@ a:focus-visible {
   align-items: center;
   justify-content: flex-start;
   width: 100%;
-  max-width: var(--container-max);
+  max-width: none;
   min-height: 100%;
-  margin: 0 auto;
-  padding: clamp(24px, 4.5svh, 48px) 32px;
+  margin: 0;
+  padding: clamp(24px, 4.5svh, 48px) clamp(24px, 4vw, 76px);
   text-align: left;
   animation: fadeInUp 800ms ease both;
 }
@@ -1830,7 +1822,7 @@ border-color: rgba(80, 190, 205, 0.35);
 .final-cta-section {
   position: relative;
   overflow: hidden;
-  padding: 75px 32px;
+  padding: 64px 32px 68px;
   background:
     radial-gradient(circle at 12% 20%, rgba(112, 213, 226, 0.16), transparent 34%),
     linear-gradient(125deg, #0B4657, #087487 58%, #0B8FA3);
@@ -1839,32 +1831,48 @@ border-color: rgba(80, 190, 205, 0.35);
 .final-cta-content {
   position: relative;
   z-index: 1;
-  max-width: 850px;
+  max-width: 760px;
   margin: 0 auto;
   text-align: center;
 }
 
 .final-cta-content h2 {
-  margin-bottom: 14px;
+  margin: 17px 0 12px;
   color: white;
   font-family: var(--font-heading);
   font-size: clamp(28px, 4vw, 42px);
   font-weight: 800;
   letter-spacing: -0.04em;
+  line-height: 1.15;
 }
 
 .final-cta-content p {
-  margin-bottom: 25px;
+  max-width: 660px;
+  margin: 0 auto;
   color: rgba(255, 255, 255, 0.82);
-  line-height: 1.8;
+  line-height: 1.7;
 }
 
 .final-cta-kicker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 9px 14px;
+  border: 1px solid rgba(191, 233, 238, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
   color: #BFE9EE;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.12em;
+  line-height: 1;
   text-transform: uppercase;
+}
+
+.final-cta-kicker svg {
+  display: block;
+  flex: 0 0 auto;
 }
 
 .final-cta-button {
@@ -1897,7 +1905,7 @@ border-color: rgba(80, 190, 205, 0.35);
   width: 100%;
   margin-top: auto;
   flex-shrink: 0;
-  padding: 48px 32px 15px;
+  padding: 48px 32px 18px;
   background:
     radial-gradient(ellipse at 12% 0%, rgba(112, 213, 226, 0.08), transparent 42%),
     #092F3E;
@@ -1906,15 +1914,15 @@ border-color: rgba(80, 190, 205, 0.35);
 
 .footer-container {
   width: 100%;
-  max-width: var(--container-max);
+  max-width: 1460px;
   margin: 0 auto;
 }
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1.3fr;
-  gap: 30px;
-  padding-bottom: 35px;
+  grid-template-columns: minmax(230px, 1.25fr) repeat(3, minmax(0, 1fr));
+  gap: clamp(26px, 3.5vw, 58px);
+  padding-bottom: 32px;
 }
 
 .brand-column {
@@ -1949,11 +1957,13 @@ border-color: rgba(80, 190, 205, 0.35);
 }
 
 .footer-heading {
+  min-height: 1.3em;
   margin-bottom: 15px;
   color: #E6F6F8;
   font-family: var(--font-heading);
   font-size: 14px;
   font-weight: 800;
+  line-height: 1.3;
 }
 
 .footer-links,
@@ -2199,9 +2209,11 @@ border-color: rgba(80, 190, 205, 0.35);
   .carousel-nav.next { right: -22px; }
 
   .footer-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px;
-  }
+  display: grid;
+  grid-template-columns: minmax(230px, 1.25fr) repeat(3, minmax(0, 1fr));
+  gap: clamp(26px, 3.5vw, 58px);
+  padding-bottom: 32px;
+}
 
   .hero-content-inner {
     width: min(560px, 62%);
@@ -2276,24 +2288,12 @@ border-color: rgba(80, 190, 205, 0.35);
   }
 
   .hero-laundromat .hero-bg-video:not(.hero-bg-video-backdrop) {
-    object-fit: contain;
+    object-fit: cover;
     object-position: center;
-    -webkit-mask-image: none;
-    mask-image: none;
   }
 
   .hero-laundromat::after {
-    background:
-      linear-gradient(
-        90deg,
-        rgba(5, 27, 38, 0.68),
-        rgba(5, 27, 38, 0.40)
-      ),
-      linear-gradient(
-        0deg,
-        rgba(5, 27, 38, 0.48),
-        transparent 75%
-      );
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.16) 72%, transparent);
   }
 
   .hero-centered-content {
@@ -2303,11 +2303,6 @@ border-color: rgba(80, 190, 205, 0.35);
     min-height: 100%;
     padding: 38px 20px;
     text-align: left;
-  }
-
-  .hero-content-inner {
-    width: 100%;
-    max-width: 520px;
   }
 
   .hero-eyebrow {
@@ -2538,7 +2533,22 @@ border-color: rgba(80, 190, 205, 0.35);
   }
 
   .final-cta-section {
-    padding: 58px 20px;
+    padding: 48px 20px 52px;
+  }
+
+  .final-cta-kicker {
+    max-width: 100%;
+    padding: 8px 11px;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+
+  .final-cta-content h2 {
+    font-size: clamp(26px, 7vw, 34px);
+  }
+
+  .final-cta-content p {
+    font-size: 14px;
   }
 
   /* Footer styling preserved. */
@@ -2548,10 +2558,11 @@ border-color: rgba(80, 190, 205, 0.35);
   }
 
   .footer-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 25px 17px;
-    padding-bottom: 28px;
-  }
+  display: grid;
+  grid-template-columns: minmax(230px, 1.25fr) repeat(3, minmax(0, 1fr));
+  gap: clamp(26px, 3.5vw, 58px);
+  padding-bottom: 32px;
+}
 
   .footer-column.brand-column,
   .footer-column:last-child {
@@ -2567,9 +2578,14 @@ border-color: rgba(80, 190, 205, 0.35);
   }
 
   .footer-heading {
-    margin-bottom: 11px;
-    font-size: 13px;
-  }
+  min-height: 1.3em;
+  margin-bottom: 15px;
+  color: #E6F6F8;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+}
 
   .footer-links {
     gap: 7px;
@@ -2601,9 +2617,19 @@ border-color: rgba(80, 190, 205, 0.35);
   }
 
   .hero-centered-content {
-    padding-right: 17px;
-    padding-left: 17px;
-  }
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  max-width: none;
+  min-height: 100%;
+  margin: 0;
+  padding: clamp(24px, 4.5svh, 48px) clamp(24px, 4vw, 76px);
+  text-align: left;
+  animation: fadeInUp 800ms ease both;
+}
 
   .hero-main-heading {
     font-size: 34px;
@@ -2707,4 +2733,2145 @@ border-color: rgba(80, 190, 205, 0.35);
 .landing-production .pricing-cta,
 .landing-production .final-cta-button {
   border-radius: 999px !important;
+}
+
+/* Clickable landing-page section hub */
+.landing-section-hub {
+  position: relative;
+  z-index: 3;
+  padding: clamp(42px, 6vw, 76px) 0;
+  background: linear-gradient(145deg, #075665 0%, #043b49 100%);
+}
+
+.landing-hub-container {
+  width: min(100% - 40px, var(--container-max));
+  margin: 0 auto;
+}
+
+.landing-hub-heading {
+  margin: 0 auto 30px;
+  text-align: center;
+}
+
+.landing-hub-heading .section-eyebrow {
+  margin-bottom: 10px;
+  background: rgba(255, 255, 255, .16);
+  border-color: rgba(255, 255, 255, .28);
+  color: #fff;
+}
+
+.landing-hub-heading h2 {
+  margin: 0 0 8px;
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: clamp(25px, 3vw, 36px);
+  line-height: 1.2;
+}
+
+.landing-hub-heading h2 span { color: #bdf5f5; }
+.landing-hub-heading p { margin: 0; color: rgba(255, 255, 255, .86); font-size: 15px; }
+
+.landing-section-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.landing-section-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 20px;
+  align-items: start;
+  gap: 16px;
+  min-height: 150px;
+  padding: 24px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .72);
+  border-top: 4px solid #72e3df;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #fff 0%, #e4f8f8 100%);
+  box-shadow: 0 13px 30px rgba(7, 57, 69, .16);
+  color: #173c46;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.landing-section-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, .95);
+  border-top-color: #00c4c7;
+  background: linear-gradient(145deg, #fff 0%, #d2f4f3 100%);
+  box-shadow: 0 18px 38px rgba(7, 57, 69, .24);
+}
+
+
+.landing-section-card:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.landing-section-card-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #078ba0, #21b5b7);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(0, 132, 151, .2);
+}
+
+.landing-section-card-copy { display: grid; gap: 8px; min-width: 0; }
+.landing-section-card-copy strong { color: #173c46; font-size: 17px; font-weight: 800; line-height: 1.3; }
+.landing-section-card-copy small { color: #607b82; font-size: 13px; line-height: 1.55; }
+.landing-section-card-arrow { margin-top: 4px; color: #138fa0; transition: transform .2s ease; }
+.landing-section-card:hover .landing-section-card-arrow { transform: translateX(3px); }
+
+.landing-production [hidden] { display: none !important; }
+.landing-production [role="region"] { scroll-margin-top: 90px; }
+
+@media (max-width: 900px) {
+  .landing-section-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .landing-section-card { min-height: 138px; padding: 20px; }
+}
+
+@media (max-width: 560px) {
+  .landing-hub-container { width: min(100% - 28px, var(--container-max)); }
+  .landing-section-cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .landing-section-card { grid-template-columns: 50px minmax(0, 1fr) 18px; min-height: 112px; padding: 17px; gap: 13px; border-radius: 18px; }
+  .landing-section-card-icon { width: 50px; height: 50px; }
+  .landing-section-card-copy strong { font-size: 16px; }
+  .landing-section-card-copy small { font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-section-card,
+  .landing-section-card-arrow { transition: none; }
+}
+/* Keep the back control in the selector position while a section is open. */
+.landing-section-hub.has-active-section {
+  padding: 14px 0;
+}
+
+.landing-section-back-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 50px;
+}
+
+.landing-section-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 11px 18px;
+  border: 1px solid rgba(255, 255, 255, .72);
+  border-radius: 999px;
+  background: #f8ffff;
+  color: #173c46;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+}
+
+.landing-section-back:hover {
+  transform: translateY(-2px);
+  background: #dff8f7;
+  box-shadow: 0 8px 20px rgba(7, 57, 69, .2);
+}
+
+.landing-section-back:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.landing-section-current {
+  color: rgba(255, 255, 255, .9);
+  font-size: 14px;
+  font-weight: 750;
+  text-align: right;
+}
+
+@media (max-width: 560px) {
+  .landing-section-back-row { gap: 10px; }
+  .landing-section-back { min-height: 42px; padding: 9px 14px; font-size: 13px; }
+  .landing-section-current { font-size: 12px; }
+}
+/* Reduce the empty top gap uniformly in every selected content view. */
+.landing-section-hub.has-active-section ~ .features-section:not([hidden]),
+.landing-section-hub.has-active-section ~ .how-it-works-section:not([hidden]),
+.landing-section-hub.has-active-section ~ .showcase-section:not([hidden]),
+.landing-section-hub.has-active-section ~ .pricing-section:not([hidden]),
+.landing-section-hub.has-active-section ~ .testimonials-section:not([hidden]),
+.landing-section-hub.has-active-section ~ .faq-section:not([hidden]) {
+  padding-block-start: 24px;
+}
+/* Compact the six feature cards so the entire section fits in one desktop view. */
+@media (min-width: 641px) {
+  .landing-section-hub.has-active-section ~ .features-section:not([hidden]) {
+    padding-block: 14px 20px;
+  }
+
+  .landing-section-hub.has-active-section ~ .features-section:not([hidden]) .section-container {
+    padding-inline: clamp(20px, 2.4vw, 36px);
+  }
+
+  .landing-section-hub.has-active-section ~ .features-section:not([hidden]) .section-header {
+    margin-bottom: 18px;
+  }
+
+  .landing-section-hub.has-active-section ~ .features-section:not([hidden]) .section-eyebrow {
+    margin-bottom: 6px;
+    padding: 5px 12px;
+  }
+
+  .landing-section-hub.has-active-section ~ .features-section:not([hidden]) .section-heading {
+    margin-bottom: 6px;
+    font-size: clamp(28px, 2.5vw, 36px);
+    line-height: 1.1;
+  }
+
+  .landing-section-hub.has-active-section ~ .features-section:not([hidden]) .section-subheading {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .landing-section-hub.has-active-section ~ .features-section:not([hidden]) .features-grid {
+    gap: 14px 18px;
+  }
+
+  .landing-section-hub.has-active-section ~ .features-section:not([hidden]) .feature-card {
+    min-height: 0;
+    padding: 16px 20px;
+    border-radius: 18px;
+  }
+
+  .landing-section-hub.has-active-section ~ .features-section:not([hidden]) .feature-icon-wrapper {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+  }
+
+  .landing-section-hub.has-active-section ~ .features-section:not([hidden]) .feature-title {
+    margin-bottom: 5px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .landing-section-hub.has-active-section ~ .features-section:not([hidden]) .feature-description {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+/* Keep section browsing inside the hero's viewport instead of adding a page view. */
+.landing-experience-overlay {
+  position: fixed;
+  inset: 76px 0 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(4, 28, 36, .68);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+
+.landing-experience-shell {
+  width: min(1440px, 100%);
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(255, 255, 255, .55);
+  border-radius: 24px;
+  background: #063f4c;
+  box-shadow: 0 24px 80px rgba(0, 17, 24, .35);
+  outline: none;
+}
+
+.landing-experience-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 44px;
+  padding: 6px 14px;
+  background: #063f4c;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+
+.landing-experience-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 13px;
+  border: 1px solid rgba(255, 255, 255, .5);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.landing-experience-close:hover { background: rgba(255, 255, 255, .28); }
+.landing-experience-close:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.landing-experience-shell > .landing-section-hub {
+  padding-block: clamp(20px, 3vw, 38px);
+}
+
+.landing-experience-shell > .landing-section-hub.has-active-section {
+  position: sticky;
+  top: 58px;
+  z-index: 10;
+  padding-block: 10px;
+  box-shadow: 0 6px 14px rgba(7, 57, 69, .12);
+}
+
+.landing-experience-shell > .landing-section-hub.has-active-section ~ [role="region"] {
+  padding-block-end: 24px;
+}
+
+@media (max-width: 640px) {
+  .landing-experience-overlay { inset: 64px 0 0; padding: 8px; }
+  .landing-experience-shell { border-radius: 18px; }
+  .landing-experience-toolbar { min-height: 50px; padding: 7px 14px; }
+  .landing-experience-close { min-height: 34px; padding: 6px 10px; font-size: 12px; }
+  .landing-experience-shell > .landing-section-hub.has-active-section { top: 50px; }
+}
+/* Selected content views use dark teal as the page background; choice cards stay light aqua. */
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .features-section:not([hidden]),
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .how-it-works-section:not([hidden]),
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .showcase-section:not([hidden]),
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .pricing-section:not([hidden]),
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .testimonials-section:not([hidden]),
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .faq-section:not([hidden]) {
+  background: #063f4c !important;
+  color: #f8ffff;
+}
+
+.landing-experience-shell > .landing-section-hub.has-active-section ~ [role="region"]:not([hidden]) .section-header :is(.section-heading, .section-subheading),
+.landing-experience-shell > .landing-section-hub.has-active-section ~ [role="region"]:not([hidden]) .section-header .section-eyebrow {
+  color: #f8ffff;
+}
+
+.landing-experience-shell > .landing-section-hub.has-active-section ~ [role="region"]:not([hidden]) .section-header .section-eyebrow {
+  border-color: rgba(255, 255, 255, .3);
+  background: rgba(255, 255, 255, .12);
+}
+
+.landing-experience-shell > .landing-section-hub.has-active-section ~ [role="region"]:not([hidden]) .section-header .heading-accent {
+  color: #72e1df;
+}
+
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .pricing-section:not([hidden]) .pricing-note,
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .testimonials-section:not([hidden]) .section-subheading,
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .faq-section:not([hidden]) .section-subheading {
+  color: rgba(248, 255, 255, .82);
+}
+/* Mobile overlay sizing: keep controls and section cards inside the viewport. */
+@media (max-width: 640px) {
+  .landing-experience-overlay {
+    inset: 64px 0 0;
+    display: block;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .landing-experience-shell {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    max-height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .landing-experience-toolbar {
+    min-height: 44px;
+    padding: 4px 10px;
+  }
+
+  .landing-experience-close {
+    min-height: 34px;
+    padding: 5px 11px;
+    font-size: 13px;
+  }
+
+  .landing-experience-shell > .landing-section-hub.has-active-section {
+    top: 44px;
+  }
+
+  .landing-experience-shell > [role="region"] {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .landing-experience-shell .section-container {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 14px;
+  }
+
+  .landing-experience-shell .timeline-steps {
+    width: 100%;
+    max-width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .landing-experience-shell .timeline-step {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+    padding: 14px 12px 18px;
+  }
+
+  .landing-experience-shell .step-photo {
+    height: clamp(100px, 30vw, 140px);
+    margin: -14px -12px 12px;
+  }
+
+  .landing-experience-shell .step-number-badge {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 12px;
+  }
+
+  .landing-experience-shell .step-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    line-height: 1.35;
+  }
+
+  .landing-experience-shell .step-description {
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+  }
+
+  .landing-experience-shell .features-grid,
+  .landing-experience-shell .pricing-grid,
+  .landing-experience-shell .faq-accordion {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+/* Keep footer columns balanced on compact screens. */
+@media (max-width: 1024px) {
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+  }
+}
+
+@media (max-width: 640px) {
+  .footer-grid {
+    gap: 25px 17px;
+    padding-bottom: 28px;
+  }
+}
+
+/* Refined section chooser cards */
+.landing-section-card {
+  align-items: center;
+  min-height: 150px;
+  padding: 22px;
+  border: 1px solid rgba(10, 126, 145, 0.16);
+  border-top: 3px solid #72e3df;
+  border-radius: 18px;
+  background: #f7fcfc;
+  box-shadow: 0 8px 22px rgba(0, 32, 43, 0.14);
+}
+
+.landing-section-card:hover {
+  border-color: rgba(10, 126, 145, 0.28);
+  border-top-color: #12b9bb;
+  background: #ffffff;
+  box-shadow: 0 14px 28px rgba(0, 32, 43, 0.2);
+}
+
+.landing-section-card-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #078ba0, #20aeb3);
+  box-shadow: 0 5px 13px rgba(0, 132, 151, 0.16);
+}
+
+.landing-section-card-copy { gap: 7px; }
+.landing-section-card-copy strong { font-size: 16px; letter-spacing: -0.015em; }
+.landing-section-card-copy small { font-size: 13px; line-height: 1.5; }
+
+@media (max-width: 900px) {
+  .landing-section-card { min-height: 138px; padding: 19px; }
+}
+
+@media (max-width: 560px) {
+  .landing-section-card {
+    grid-template-columns: 48px minmax(0, 1fr) 18px;
+    min-height: 104px;
+    padding: 15px;
+    gap: 12px;
+    border-radius: 16px;
+  }
+
+  .landing-section-card-icon { width: 48px; height: 48px; }
+  .landing-section-card-copy strong { font-size: 15px; }
+  .landing-section-card-copy small { font-size: 12px; }
+}
+
+/* Plain text navigation for the open section state. */
+.landing-section-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 36px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #e6f8f9;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.landing-section-back svg { display: none; }
+.landing-section-back:hover {
+  transform: none;
+  background: transparent;
+  color: #ffffff;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.landing-section-back:focus-visible {
+  outline: 2px solid #8be2e9;
+  outline-offset: 4px;
+}
+
+/* Shared presentation for every section opened from a choice card. */
+.landing-experience-shell > [role="region"]:not([hidden]) {
+  padding: 22px 0 28px !important;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .section-container {
+  width: 100%;
+  max-width: 1440px;
+  padding-inline: clamp(16px, 3vw, 42px);
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .section-header {
+  max-width: 860px;
+  margin: 0 auto 24px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .section-eyebrow {
+  margin-bottom: 9px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .section-heading {
+  margin-bottom: 8px;
+  color: #f8ffff;
+  font-size: clamp(27px, 3vw, 40px);
+  line-height: 1.15;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .section-subheading {
+  color: rgba(248, 255, 255, .82);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .features-grid {
+  gap: 14px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .feature-card {
+  min-height: 0;
+  padding: 17px 19px;
+  border-radius: 17px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .feature-icon-wrapper {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .feature-title {
+  margin-bottom: 5px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .feature-description {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .timeline-steps {
+  max-width: 1320px;
+  gap: 14px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .timeline-step {
+  padding: 14px 12px 17px;
+  border-radius: 17px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .step-photo {
+  height: 100px;
+  margin: -14px -12px 12px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .step-number-badge {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 13px;
+  border-width: 3px;
+  font-size: 16px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .step-title {
+  margin-bottom: 7px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .step-description {
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .showcase-visual {
+  height: clamp(300px, 48vh, 470px);
+  max-width: 940px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .pricing-grid {
+  max-width: 1360px;
+  gap: 14px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .pricing-card {
+  min-height: 0;
+  padding: 18px 17px;
+  border-radius: 18px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .pricing-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .pricing-name {
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .pricing-description,
+.landing-experience-shell > [role="region"]:not([hidden]) .pricing-features {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .pricing-cta {
+  min-height: 42px;
+  margin-top: auto;
+  padding: 10px 13px;
+  border-radius: 999px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .testimonials-carousel {
+  max-width: 760px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .testimonials-track {
+  min-height: 270px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .testimonial-card {
+  padding: 28px 30px;
+  border-radius: 18px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .testimonial-text {
+  margin-bottom: 18px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .faq-accordion {
+  max-width: 860px;
+  gap: 10px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .faq-accordion-item {
+  border-radius: 15px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .faq-question-button {
+  gap: 14px;
+  padding: 16px 19px;
+  font-size: 14px;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .faq-answer-content {
+  padding: 0 19px 16px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+@media (max-width: 900px) {
+  .landing-experience-shell > [role="region"]:not([hidden]) .pricing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .landing-experience-shell > [role="region"]:not([hidden]) .showcase-visual {
+    height: clamp(270px, 42vh, 390px);
+  }
+}
+
+@media (max-width: 560px) {
+  .landing-section-back { min-height: 34px; padding: 5px 0; font-size: 13px; }
+
+  .landing-experience-shell > [role="region"]:not([hidden]) {
+    padding: 17px 0 22px !important;
+  }
+
+  .landing-experience-shell > [role="region"]:not([hidden]) .section-header {
+    margin-bottom: 18px;
+  }
+
+  .landing-experience-shell > [role="region"]:not([hidden]) .section-heading {
+    font-size: clamp(24px, 7vw, 31px);
+  }
+
+  .landing-experience-shell > [role="region"]:not([hidden]) .timeline-steps,
+  .landing-experience-shell > [role="region"]:not([hidden]) .pricing-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing-experience-shell > [role="region"]:not([hidden]) .showcase-visual {
+    height: 310px;
+  }
+
+  .landing-experience-shell > [role="region"]:not([hidden]) .testimonial-card {
+    padding: 22px 19px;
+  }
+
+  .landing-experience-shell > [role="region"]:not([hidden]) .testimonials-track {
+    min-height: 310px;
+  }
+}
+
+/* Bordered back control: keep only the arrow and its label. */
+.landing-section-back {
+  min-height: 42px;
+  padding: 9px 14px;
+  gap: 9px;
+  border: 1px solid rgba(191, 233, 238, .42);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .07);
+  color: #e6f8f9;
+  box-shadow: 0 3px 10px rgba(0, 20, 28, .08);
+  text-decoration: none;
+  transition: border-color .18s ease, background .18s ease, color .18s ease;
+}
+
+.landing-section-back svg {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.landing-section-back:hover {
+  transform: none;
+  border-color: rgba(191, 233, 238, .75);
+  background: rgba(255, 255, 255, .14);
+  color: #ffffff;
+  box-shadow: 0 5px 14px rgba(0, 20, 28, .14);
+  text-decoration: none;
+}
+
+.landing-section-back:focus-visible {
+  outline: 2px solid #8be2e9;
+  outline-offset: 3px;
+}
+
+@media (max-width: 560px) {
+  .landing-section-back { min-height: 40px; padding: 8px 12px; }
+}
+
+/* Remove the oversized empty band while keeping the bordered back control. */
+.landing-experience-shell > .landing-section-hub.has-active-section {
+  padding-block: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.landing-section-hub.has-active-section .landing-section-back-row {
+  min-height: 0;
+  padding-block: 5px;
+}
+
+/* Use clear filled stars for testimonial ratings instead of the generic fallback icon. */
+.testimonial-stars .testimonial-star-icon {
+  flex: 0 0 auto;
+  color: #d99a21;
+  fill: none;
+  stroke-width: 1.8;
+}
+
+.testimonial-stars .testimonial-star-icon.is-filled {
+  fill: #f5bd48;
+  color: #d99a21;
+}
+
+/* Arrange FAQ accordions as a balanced card grid in the section viewer. */
+.landing-experience-shell > .faq-section:not([hidden]) .faq-accordion {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+  max-width: 1080px;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-accordion-item {
+  min-width: 0;
+  border: 1px solid rgba(148, 224, 227, .34);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #ffffff 0%, #eaf8f8 100%);
+  box-shadow: 0 8px 18px rgba(0, 24, 33, .16);
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-question-button {
+  min-height: 76px;
+  padding: 17px 19px;
+  color: #123c46;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-question-button:hover {
+  color: #087d91;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-chevron {
+  flex: 0 0 auto;
+  color: #168fa0;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-answer-content {
+  padding: 0 19px 18px;
+  color: #5b737b;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+@media (max-width: 640px) {
+  .landing-experience-shell > .faq-section:not([hidden]) .faq-accordion {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .landing-experience-shell > .faq-section:not([hidden]) .faq-question-button {
+    min-height: 66px;
+    padding: 15px 16px;
+  }
+
+  .landing-experience-shell > .faq-section:not([hidden]) .faq-answer-content {
+    padding: 0 16px 15px;
+  }
+}
+
+/* Keep the back control in normal flow so it cannot cover section content. */
+.landing-experience-shell > .landing-section-hub.has-active-section {
+  position: relative;
+  top: auto;
+  z-index: auto;
+  padding: 0 0 16px;
+  box-shadow: none;
+}
+
+.landing-experience-shell > .landing-section-hub.has-active-section .landing-section-back-row {
+  min-height: 0;
+  padding: 5px 0 10px;
+}
+
+/* Frosted-glass treatment for the FAQ grid cards. */
+.landing-experience-shell > .faq-section:not([hidden]) .faq-accordion-item {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .78);
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, rgba(250, 255, 255, .96), rgba(223, 245, 247, .91));
+  box-shadow:
+    0 12px 28px rgba(0, 22, 31, .22),
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 -1px 0 rgba(11, 143, 163, .1);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-accordion-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(114, 227, 223, .9);
+  box-shadow:
+    0 16px 34px rgba(0, 22, 31, .27),
+    inset 0 1px 0 rgba(255, 255, 255, .98),
+    inset 0 -1px 0 rgba(11, 143, 163, .12);
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-accordion-item.open {
+  border-color: rgba(114, 227, 223, .9);
+  background: linear-gradient(145deg, rgba(255, 255, 255, .98), rgba(230, 248, 249, .94));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-experience-shell > .faq-section:not([hidden]) .faq-accordion-item {
+    transition: none;
+  }
+}
+
+/* Consistent rounded-rectangle corners for cards in every opened section. */
+.landing-experience-shell > [role="region"]:not([hidden]) :is(
+  .feature-card,
+  .timeline-step,
+  .pricing-card,
+  .testimonial-card,
+  .faq-accordion-item,
+  .showcase-floating-card,
+  .device-frame
+) {
+  border-radius: 16px !important;
+}
+
+@media (max-width: 560px) {
+  .landing-experience-shell > [role="region"]:not([hidden]) :is(
+    .feature-card,
+    .timeline-step,
+    .pricing-card,
+    .testimonial-card,
+    .faq-accordion-item,
+    .showcase-floating-card,
+    .device-frame
+  ) {
+    border-radius: 14px !important;
+  }
+}
+
+/* Hide the overlay scrollbar track and toolbar divider while retaining scrolling. */
+.landing-experience-shell {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.landing-experience-shell::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.landing-experience-toolbar {
+  border: 0;
+  box-shadow: none;
+}
+
+/* Keep the scrollbar visible; remove only the divider beneath Close. */
+.landing-experience-shell {
+  scrollbar-width: auto;
+  -ms-overflow-style: auto;
+}
+
+.landing-experience-shell::-webkit-scrollbar {
+  display: initial;
+  width: auto;
+  height: auto;
+}
+
+.landing-experience-toolbar {
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  background-image: none;
+}
+
+.landing-experience-toolbar::before,
+.landing-experience-toolbar::after {
+  display: none !important;
+  content: none !important;
+}
+
+@media (max-width: 1024px) {
+  .nav-menu-production.mobile-open .nav-cta-list-item {
+    display: block;
+    width: 100%;
+  }
+
+  .nav-menu-production.mobile-open .cta-nav-button {
+    display: inline-flex;
+    width: 100%;
+    min-height: 46px;
+    justify-content: center;
+    margin-top: 5px;
+  }
+}
+
+.mobile-menu-bars {
+  width: 23px;
+  height: 23px;
+}
+
+/* Improve hero text contrast over changing video frames. */
+.hero-laundromat::after {
+  background: linear-gradient(
+    90deg,
+    rgba(2, 18, 27, .78) 0%,
+    rgba(2, 18, 27, .66) 42%,
+    rgba(2, 18, 27, .34) 72%,
+    rgba(2, 18, 27, .12) 100%
+  );
+}
+
+.hero-eyebrow {
+  border-color: rgba(185, 241, 245, .48);
+  background: rgba(2, 22, 32, .48);
+  color: #f2feff;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, .38);
+}
+
+.hero-main-heading {
+  color: #ffffff;
+  text-shadow: 0 3px 28px rgba(0, 0, 0, .58);
+}
+
+.hero-heading-highlight {
+  color: #8de8ee;
+  text-shadow: 0 3px 24px rgba(0, 0, 0, .52);
+}
+
+.hero-sub-text {
+  color: rgba(255, 255, 255, .97);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .7);
+  margin-bottom: 14px;
+}
+
+.hero-trust-line {
+  margin-top: 12px;
+  color: rgba(255, 255, 255, .96);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .68);
+}
+
+@media (max-width: 640px) {
+  .hero-laundromat::after {
+    background: linear-gradient(
+      90deg,
+      rgba(2, 18, 27, .76) 0%,
+      rgba(2, 18, 27, .62) 58%,
+      rgba(2, 18, 27, .36) 100%
+    );
+  }
+}
+
+/* Keep the primary action at the right edge of the desktop navigation. */
+.nav-cta-list-item { display: none; }
+.cta-nav-mobile { display: none; }
+.cta-nav-desktop {
+  flex: 0 0 auto;
+  margin-left: auto;
+  border-radius: 999px;
+}
+
+.nav-link-production:hover,
+.nav-link-production:focus-visible {
+  transform: translateY(-1px);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 1024px) {
+  .cta-nav-desktop { display: none; }
+  .nav-menu-production.mobile-open .nav-cta-list-item { display: block; }
+  .nav-menu-production.mobile-open .cta-nav-mobile {
+    display: inline-flex;
+    width: 100%;
+    min-height: 46px;
+    justify-content: center;
+    margin-top: 5px;
+  }
+}
+
+/* Keep desktop navigation links grouped beside the Get Started action. */
+.nav-menu-production {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.cta-nav-desktop {
+  margin-left: 12px;
+}
+
+@media (max-width: 1024px) {
+  .nav-menu-production {
+    display: none;
+    flex: initial;
+    margin-left: 0;
+  }
+
+  .nav-menu-production.mobile-open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Hierarchy for the primary Explore navigation item. */
+.nav-link-explore {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.nav-explore-title {
+  color: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.nav-explore-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 9px;
+  border-left: 1px solid rgba(11, 143, 163, .22);
+  color: var(--primary-teal-dark);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.nav-link-explore:hover .nav-explore-hint,
+.nav-link-explore:focus-visible .nav-explore-hint {
+  color: var(--primary-teal);
+}
+
+/* Remove the thin separator between the chooser header and every opened field. */
+.landing-experience-shell > .landing-experience-toolbar,
+.landing-experience-shell > .landing-section-hub,
+.landing-experience-shell > [role="region"] {
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+
+.landing-experience-shell > .landing-experience-toolbar::before,
+.landing-experience-shell > .landing-experience-toolbar::after,
+.landing-experience-shell > .landing-section-hub::before,
+.landing-experience-shell > .landing-section-hub::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* Premium glass chips for the hero trust points. */
+.hero-trust-line {
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.hero-trust-line > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid rgba(205, 246, 248, .34);
+  border-radius: 999px;
+  background: rgba(5, 31, 41, .54);
+  color: #f5feff;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: .01em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 5px 14px rgba(0, 0, 0, .14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.hero-trust-line > span svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border: 1px solid rgba(142, 232, 238, .36);
+  border-radius: 50%;
+  background: rgba(34, 173, 186, .22);
+  color: #9cf0f0;
+  stroke-width: 2.5;
+}
+
+@media (max-width: 640px) {
+  .hero-trust-line {
+    gap: 8px;
+    margin-top: 13px;
+  }
+
+  .hero-trust-line > span {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
+
+/* Compact the section-choice cards to match the page’s other cards. */
+.landing-production .landing-section-card {
+  grid-template-columns: 48px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 13px;
+  min-height: 126px;
+  padding: 17px 19px;
+  border-radius: 18px !important;
+}
+
+.landing-production .landing-section-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+
+@media (max-width: 900px) {
+  .landing-production .landing-section-card {
+    min-height: 120px;
+    padding: 15px 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .landing-production .landing-section-card {
+    grid-template-columns: 44px minmax(0, 1fr) 18px;
+    min-height: 96px;
+    padding: 13px 14px;
+    gap: 11px;
+    border-radius: 14px !important;
+  }
+
+  .landing-production .landing-section-card-icon {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Use a distinct rounded-rectangle shape for the full choice cards. */
+.landing-production .landing-section-card {
+  border-radius: 12px !important;
+}
+
+@media (max-width: 560px) {
+  .landing-production .landing-section-card {
+    border-radius: 12px !important;
+  }
+}
+
+/* Rounded rectangle for the complete section viewer container (not its choice cards). */
+.landing-experience-overlay > .landing-experience-shell {
+  border-radius: 22px !important;
+}
+
+@media (max-width: 640px) {
+  .landing-experience-overlay > .landing-experience-shell {
+    border: 1px solid rgba(255, 255, 255, .55);
+    border-radius: 18px !important;
+  }
+}
+
+/* Fresh, consistent outline icons for the landing page trust statistics. */
+.social-proof-strip .proof-icon-wrap {
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, #0a96a8, #17b8b8) !important;
+  border: 1px solid rgba(255, 255, 255, .55) !important;
+  box-shadow: 0 7px 16px rgba(7, 93, 111, .2) !important;
+}
+
+.social-proof-strip .proof-icon {
+  width: 25px;
+  height: 25px;
+  color: #fff !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 2.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.social-proof-strip .proof-container > .proof-stat:nth-child(5) .proof-icon {
+  color: #ffd43b !important;
+  fill: #ffd43b !important;
+  stroke: #ffd43b !important;
+}
+
+/* Clearer, more actionable final call to action and footer rhythm. */
+.final-cta-section {
+  padding: clamp(42px, 5vw, 62px) 28px;
+  background:
+    radial-gradient(ellipse at 84% 50%, rgba(114, 227, 223, .15), transparent 36%),
+    linear-gradient(120deg, #0b4657, #087487 62%, #0b8fa3);
+}
+
+.final-cta-content h2 {
+  margin-top: 16px;
+  font-size: clamp(30px, 3.4vw, 42px);
+  line-height: 1.12;
+}
+
+.final-cta-content p { line-height: 1.65; }
+
+.final-cta-button {
+  gap: 10px;
+  margin-top: 23px;
+  box-shadow: 0 10px 24px rgba(2, 27, 36, .2);
+}
+
+.final-cta-button svg { transition: transform .2s ease; }
+.final-cta-button:hover svg { transform: translateX(3px); }
+
+.footer-production {
+  padding-top: 42px;
+  padding-bottom: max(22px, env(safe-area-inset-bottom));
+}
+
+.footer-grid {
+  align-items: start;
+  gap: clamp(28px, 4vw, 64px);
+  padding-bottom: 36px;
+}
+
+.footer-heading {
+  color: #a9eaf0;
+  font-size: 13px;
+  letter-spacing: .045em;
+}
+
+.footer-links a,
+.footer-links button { transition: color .18s ease, transform .18s ease; }
+.footer-links a:hover,
+.footer-links button:hover { transform: translateX(3px); }
+
+.footer-bottom {
+  min-height: 42px;
+  border-top-color: rgba(169, 234, 240, .2);
+}
+
+@media (max-width: 640px) {
+  .final-cta-section { padding: 42px 20px 46px; }
+  .final-cta-button { min-width: min(220px, 100%); }
+  .footer-production { padding-top: 32px; }
+  .footer-grid { padding-bottom: 26px; }
+}
+
+/* Sharper compact LaundryGO lockup in the primary navigation. */
+.navbar-logo {
+  gap: 12px;
+}
+
+.navbar-logo .navbar-brand-mark {
+  width: 46px;
+  height: 46px;
+  flex-basis: 46px;
+  filter: drop-shadow(0 3px 7px rgba(8, 82, 102, .12));
+}
+
+.navbar-brand-copy {
+  gap: 2px;
+  line-height: 1.12;
+}
+
+.navbar-brand-copy strong {
+  font-size: 21px;
+  letter-spacing: -.05em;
+}
+
+.navbar-brand-copy small {
+  margin-top: 0;
+  color: #587782;
+  font-size: 10px;
+  font-weight: 550;
+  letter-spacing: .025em;
+  line-height: 1.35;
+}
+
+@media (max-width: 640px) {
+  .navbar-logo { gap: 10px; }
+  .navbar-logo .navbar-brand-mark {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+  .navbar-brand-copy strong { font-size: 19px; }
+  .navbar-brand-copy small { font-size: 9px; }
+}
+
+/* Center the footer's copyright and closing brand line as one group. */
+.footer-bottom {
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.footer-copyright,
+.footer-made-for {
+  text-align: center;
+}
+
+/* Remove the blue cast from the hero footage; retain only a light neutral veil. */
+.hero-laundromat::after {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, .24) 0%,
+    rgba(0, 0, 0, .12) 42%,
+    rgba(0, 0, 0, .035) 72%,
+    transparent 100%
+  ) !important;
+}
+
+.hero-bottom-fade {
+  background: linear-gradient(transparent, rgba(0, 0, 0, .06));
+}
+
+@media (max-width: 640px) {
+  .hero-laundromat::after {
+    background: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, .28) 0%,
+      rgba(0, 0, 0, .16) 58%,
+      rgba(0, 0, 0, .05) 100%
+    ) !important;
+  }
+}
+
+/* Keep the back control in view beneath the sticky Close bar for every section. */
+.landing-experience-shell > .landing-section-hub.has-active-section {
+  position: sticky !important;
+  top: 44px !important;
+  z-index: 18 !important;
+  padding: 0 !important;
+  background: #063f4c !important;
+  box-shadow: 0 8px 16px rgba(0, 24, 33, .16) !important;
+}
+
+.landing-experience-shell > .landing-section-hub.has-active-section .landing-section-back-row {
+  min-height: 54px;
+  padding: 6px clamp(16px, 3vw, 42px) !important;
+  background: #063f4c;
+}
+
+.landing-experience-shell > .landing-section-hub.has-active-section .landing-section-back {
+  color: #f8ffff !important;
+}
+
+/* Open-section text on the pale tracking callouts must stay dark and legible. */
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-card {
+  color: #123c46 !important;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-card > span:last-child {
+  display: grid;
+  gap: 3px;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-card strong {
+  display: block;
+  color: #123c46 !important;
+  line-height: 1.35;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-card small {
+  display: block;
+  color: #54717a !important;
+  line-height: 1.45;
+}
+
+@media (max-width: 640px) {
+  .landing-experience-shell > .landing-section-hub.has-active-section {
+    top: 44px !important;
+  }
+}
+
+/* Refined, clearer invitation to open the LaundryGO guide from navigation. */
+.nav-menu-production .nav-link-explore {
+  gap: 12px;
+  padding: 9px 11px 9px 16px;
+  border-color: rgba(11, 143, 163, .24);
+  background: linear-gradient(135deg, #ffffff, #f2fbfc);
+  box-shadow: 0 3px 10px rgba(12, 70, 84, .06), inset 0 1px 0 rgba(255, 255, 255, .9);
+  transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+.nav-menu-production .nav-explore-title {
+  color: #173f4a;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: -.015em;
+}
+
+.nav-menu-production .nav-explore-hint {
+  gap: 6px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: #e2f6f7;
+  color: #087f91;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .075em;
+}
+
+.nav-menu-production .nav-explore-hint svg {
+  width: 15px;
+  height: 15px;
+  transition: transform .18s ease;
+}
+
+.nav-menu-production .nav-link-explore:hover,
+.nav-menu-production .nav-link-explore:focus-visible {
+  transform: translateY(-1px);
+  border-color: rgba(11, 143, 163, .42);
+  background: #ffffff;
+  box-shadow: 0 7px 18px rgba(12, 70, 84, .11);
+}
+
+.nav-menu-production .nav-link-explore:hover .nav-explore-hint,
+.nav-menu-production .nav-link-explore:focus-visible .nav-explore-hint {
+  background: #d1f1f2;
+  color: #066b7a;
+}
+
+.nav-menu-production .nav-link-explore:hover .nav-explore-hint svg,
+.nav-menu-production .nav-link-explore:focus-visible .nav-explore-hint svg {
+  transform: translateX(2px);
+}
+
+@media (max-width: 640px) {
+  .nav-menu-production.mobile-open .nav-link-explore {
+    width: 100%;
+    justify-content: space-between;
+    white-space: normal;
+  }
+}
+
+/* Two portrait showcases use their native 2:3 ratio to keep each full image intact. */
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-visual {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px 18px;
+  width: 100%;
+  height: auto !important;
+  min-height: 0;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 0 0 4px;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-glow,
+.landing-experience-shell > .showcase-section:not([hidden]) .device-browser-bar,
+.landing-experience-shell > .showcase-section:not([hidden]) .mobile-device-notch {
+  display: none !important;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .device-frame {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(142, 231, 233, .55);
+  border-radius: 16px !important;
+  background: #102c37;
+  box-shadow: 0 14px 30px rgba(0, 22, 32, .24);
+  animation: none;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .device-screen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: contain;
+  object-position: center;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-card {
+  position: relative;
+  inset: auto;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-width: 0;
+  min-height: 70px;
+  padding: 12px 14px;
+  border: 1px solid rgba(142, 231, 233, .42);
+  border-radius: 13px !important;
+  background: rgba(248, 254, 255, .98);
+  box-shadow: 0 8px 18px rgba(0, 22, 32, .14);
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-card > span:last-child {
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-visual {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, 330px);
+    gap: 10px;
+  }
+
+  .landing-experience-shell > .showcase-section:not([hidden]) .desktop-frame { grid-row: 1; }
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-top { grid-row: 2; }
+  .landing-experience-shell > .showcase-section:not([hidden]) .mobile-frame { grid-row: 3; }
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-bottom { grid-row: 4; }
+}
+
+/* Pair each tracking caption with its portrait image so it remains visible in the same view. */
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-visual {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, auto);
+  width: min(100%, 760px);
+  height: auto !important;
+  max-width: 760px;
+  gap: 0 18px;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .desktop-frame,
+.landing-experience-shell > .showcase-section:not([hidden]) .mobile-frame {
+  grid-row: 1;
+  align-self: start;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .desktop-frame { grid-column: 1; }
+.landing-experience-shell > .showcase-section:not([hidden]) .mobile-frame { grid-column: 2; }
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-card {
+  z-index: 5;
+  align-self: end;
+  justify-self: center;
+  width: calc(100% - 24px);
+  min-height: 70px;
+  margin: 0 0 12px;
+  background: rgba(250, 254, 255, .98);
+  box-shadow: 0 8px 20px rgba(0, 18, 27, .28);
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-top {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-bottom {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+@media (max-width: 560px) {
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-visual {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, 350px);
+    gap: 12px;
+  }
+
+  .landing-experience-shell > .showcase-section:not([hidden]) .desktop-frame,
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-top {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .landing-experience-shell > .showcase-section:not([hidden]) .mobile-frame,
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-bottom {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+
+/* Crop the upper edge of the second supplied artwork inside its frame to omit its external mark. */
+.landing-experience-shell > .showcase-section:not([hidden]) .mobile-frame .device-screen {
+  transform: scale(1.12);
+  transform-origin: center bottom;
+}
+
+/* Match the reference composition: tracking at top-right, notifications at bottom-left. */
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-card {
+  width: min(100% - 24px, 248px);
+  justify-self: center;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-top {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  justify-self: end;
+  margin: 12px 12px 0 0;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-bottom {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+  justify-self: start;
+  margin: 0 0 12px 12px;
+}
+
+@media (max-width: 560px) {
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-top {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: end;
+    margin: 12px 12px 0 0;
+  }
+
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-bottom {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    margin: 0 0 12px 12px;
+  }
+}
+
+/* Compact portrait frames so both supplied images and captions fit together. */
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-visual {
+  width: min(100%, 560px);
+  max-width: 560px;
+  gap: 0 14px;
+}
+
+/* Restore the complete second image; source marks are concealed by a blended top veil instead. */
+.landing-experience-shell > .showcase-section:not([hidden]) .mobile-frame .device-screen {
+  transform: none;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .device-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 48%;
+  height: 9%;
+  pointer-events: none;
+  background: linear-gradient(105deg, rgba(5, 6, 27, .98) 0%, rgba(5, 6, 27, .94) 72%, rgba(5, 6, 27, 0) 100%);
+}
+
+@media (max-width: 560px) {
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-visual {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 360px);
+    gap: 0 9px;
+  }
+
+  .landing-experience-shell > .showcase-section:not([hidden]) .desktop-frame,
+  .landing-experience-shell > .showcase-section:not([hidden]) .mobile-frame {
+    grid-row: 1;
+  }
+
+  .landing-experience-shell > .showcase-section:not([hidden]) .desktop-frame,
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-bottom {
+    grid-column: 1;
+  }
+
+  .landing-experience-shell > .showcase-section:not([hidden]) .mobile-frame,
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-top {
+    grid-column: 2;
+  }
+
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-top,
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-bottom {
+    grid-row: 1;
+    width: calc(100% - 12px);
+    min-height: 58px;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 7px;
+    padding: 8px;
+    margin: 8px 6px;
+  }
+
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-icon {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .device-frame::after {
+  width: 53%;
+  height: 11%;
+  background: linear-gradient(105deg, rgba(5, 6, 27, .98) 0%, rgba(5, 6, 27, .95) 90%, rgba(5, 6, 27, 0) 100%);
+}
+
+/* Speech-bubble tails for the two tracking callouts, matching the supplied reference. */
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-card {
+  position: relative;
+  overflow: visible;
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-card::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 20px;
+  bottom: -9px;
+  width: 17px;
+  height: 12px;
+  background: #fafeff;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  filter: drop-shadow(1px 1px 0 rgba(11, 143, 163, .38));
+}
+
+/* Let the message cards overlap beyond the image edges like the reference layout. */
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-top {
+  transform: translate(17%, -14%);
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-bottom {
+  transform: translate(-15%, 15%);
+}
+
+@media (max-width: 560px) {
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-top {
+    transform: translate(7%, -9%);
+  }
+
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-bottom {
+    transform: translate(-7%, 9%);
+  }
+}
+
+/* Stronger overlap for the showcase callouts. */
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-top {
+  transform: translate(36%, -24%);
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-bottom {
+  transform: translate(-30%, 24%);
+}
+
+@media (max-width: 560px) {
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-top {
+    transform: translate(12%, -14%);
+  }
+
+  .landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-bottom {
+    transform: translate(-12%, 14%);
+  }
+}
+
+/* Aim each message tail inward toward its image. */
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-card::after {
+  top: -9px;
+  bottom: auto;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-top::after {
+  top: auto;
+  bottom: -9px;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+/* Consistent, clearer finish for every FAQ accordion card. */
+.landing-experience-shell > .faq-section:not([hidden]) .faq-accordion-item {
+  position: relative;
+  border: 1px solid rgba(160, 220, 225, .72) !important;
+  border-left: 3px solid rgba(12, 150, 166, .56) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, #fbffff, #e8f6f7) !important;
+  box-shadow: 0 7px 18px rgba(0, 24, 33, .17), inset 0 1px 0 rgba(255, 255, 255, .96);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-accordion-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(89, 211, 215, .95) !important;
+  box-shadow: 0 12px 24px rgba(0, 24, 33, .22), inset 0 1px 0 #fff;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-accordion-item.open {
+  border-color: rgba(89, 211, 215, .95) !important;
+  border-left-color: #0a98a8 !important;
+  background: linear-gradient(145deg, #ffffff, #effafa) !important;
+  box-shadow: 0 12px 26px rgba(0, 24, 33, .22), inset 0 1px 0 #fff;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-question-button {
+  min-height: 68px;
+  padding: 14px 17px 14px 19px;
+  color: #153f49;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-question-button:focus-visible {
+  outline: 3px solid #47c9d0;
+  outline-offset: -4px;
+  border-radius: 12px;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-chevron {
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border-radius: 9px;
+  background: #e1f3f4;
+  color: #087e91;
+  transition: transform .2s ease, background .2s ease, color .2s ease;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-chevron.rotated {
+  background: #0b92a2;
+  color: #ffffff;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-answer-content {
+  margin: 0 19px;
+  padding: 13px 0 17px;
+  border-top: 1px solid rgba(11, 143, 163, .16);
+  color: #526d75;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+@media (max-width: 640px) {
+  .landing-experience-shell > .faq-section:not([hidden]) .faq-question-button {
+    min-height: 62px;
+    padding: 12px 13px 12px 15px;
+    font-size: 14px;
+  }
+
+  .landing-experience-shell > .faq-section:not([hidden]) .faq-answer-content {
+    margin-inline: 15px;
+    padding-block: 11px 14px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-experience-shell > .faq-section:not([hidden]) .faq-accordion-item,
+  .landing-experience-shell > .faq-section:not([hidden]) .faq-chevron {
+    transition: none;
+  }
+}
+
+/* Point the lower-left tracking bubble into the first image, not outside its edge. */
+.landing-experience-shell > .showcase-section:not([hidden]) .showcase-floating-bottom::after {
+  left: 28%;
+}
+
+/* Keep the main section-exploration action visible in the compact mobile header. */
+.nav-mobile-explore { display: none; }
+
+@media (max-width: 1024px) {
+  .nav-mobile-explore {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 7px 10px;
+    border: 1px solid rgba(11, 143, 163, .28);
+    border-radius: 999px;
+    background: #effafb;
+    color: #087b8c;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 750;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 3px 9px rgba(12, 70, 84, .08);
+  }
+
+  .nav-mobile-explore:focus-visible {
+    outline: 2px solid #0b8fa3;
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 640px) {
+  .navbar-container-production { gap: 8px; }
+  .nav-mobile-explore { min-height: 34px; padding: 6px 9px; }
+  .mobile-menu-toggle { flex: 0 0 38px; width: 38px; height: 38px; }
+}
+
+@media (max-width: 350px) {
+  .navbar-brand-copy small { display: none; }
+  .nav-mobile-explore { gap: 3px; padding-inline: 7px; font-size: 10px; }
+}
+
+/* Keep the closing CTA balanced after removing its button. */
+.final-cta-section {
+  padding: clamp(36px, 4vw, 50px) 24px;
+}
+
+.final-cta-content h2 {
+  max-width: 100%;
+  margin: 15px auto 10px;
+  text-wrap: balance;
+}
+
+@media (max-width: 640px) {
+  .final-cta-section { padding: 34px 18px 38px; }
+  .final-cta-content h2 {
+    font-size: clamp(25px, 7vw, 32px);
+    line-height: 1.15;
+  }
+}
+
+/* Cleaner pricing hierarchy and consistent spacing across all service cards. */
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-grid {
+  align-items: stretch;
+  gap: 16px;
+}
+
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-card {
+  min-width: 0;
+  padding: 18px 17px 16px;
+  border: 1px solid rgba(120, 190, 200, .42);
+  border-top: 3px solid #36c3c4;
+  border-radius: 15px !important;
+  background: linear-gradient(155deg, #ffffff 0%, #f5fbfc 72%, #e9f8f8 100%);
+  box-shadow: 0 10px 24px rgba(0, 31, 44, .14), inset 0 1px 0 rgba(255, 255, 255, .96);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(18, 174, 185, .65);
+  box-shadow: 0 16px 30px rgba(0, 31, 44, .2), inset 0 1px 0 #fff;
+}
+
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-icon.has-photo {
+  width: 58px;
+  height: 58px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(12, 143, 163, .22);
+  border-radius: 12px;
+  box-shadow: 0 4px 11px rgba(0, 70, 84, .12);
+}
+
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-name {
+  min-height: 42px;
+  margin-bottom: 8px;
+  color: #123f4a;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-price {
+  align-items: baseline;
+  gap: 3px;
+  width: max-content;
+  max-width: 100%;
+  margin: 2px 0 11px;
+  padding: 5px 10px 6px;
+  border: 1px solid rgba(10, 143, 163, .15);
+  border-radius: 10px;
+  background: #e8f8f8;
+}
+
+.landing-experience-shell > .pricing-section:not([hidden]) .price-amount {
+  color: #087c8e;
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+  line-height: 1;
+  text-decoration: none !important;
+}
+
+.landing-experience-shell > .pricing-section:not([hidden]) .price-unit {
+  color: #607b83;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-description {
+  min-height: 38px;
+  margin-bottom: 9px;
+  color: #5b727a;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-divider {
+  height: 1px;
+  margin: 0 0 10px;
+  background: rgba(12, 143, 163, .16);
+}
+
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-features {
+  gap: 8px;
+  margin-bottom: 14px;
+  color: #49666f;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-cta {
+  min-height: 42px;
+  padding: 9px 12px;
+  border-radius: 11px !important;
+  box-shadow: 0 4px 10px rgba(4, 112, 132, .08);
+}
+
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-note {
+  margin-top: 12px;
+  color: rgba(241, 251, 252, .82);
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .landing-experience-shell > .pricing-section:not([hidden]) .pricing-grid {
+    gap: 12px;
+  }
+
+  .landing-experience-shell > .pricing-section:not([hidden]) .pricing-card {
+    padding: 16px 15px 14px;
+  }
 }
