@@ -49,7 +49,31 @@ builder.Services.AddHttpClient("customer-alerts", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
 });
-builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+var emailSettingsSection = builder.Configuration.GetSection("EmailSettings");
+var legacyEmailSection = builder.Configuration.GetSection("Email");
+builder.Services.Configure<EmailSettings>(emailSettingsSection);
+builder.Services.PostConfigure<EmailSettings>(settings =>
+{
+    // Keep the older Email:* user-secrets names working while the app uses EmailSettings:*.
+    if (string.IsNullOrWhiteSpace(emailSettingsSection["SmtpServer"]))
+        settings.SmtpServer = legacyEmailSection["SmtpHost"] ?? settings.SmtpServer;
+
+    if (string.IsNullOrWhiteSpace(emailSettingsSection["SenderEmail"]))
+    {
+        var legacySender = legacyEmailSection["FromAddress"];
+        if (string.IsNullOrWhiteSpace(legacySender))
+            legacySender = legacyEmailSection["SmtpUsername"];
+        if (!string.IsNullOrWhiteSpace(legacySender))
+            settings.SenderEmail = legacySender;
+    }
+
+    if (string.IsNullOrWhiteSpace(emailSettingsSection["AppPassword"]))
+        settings.AppPassword = legacyEmailSection["SmtpPassword"] ?? settings.AppPassword;
+
+    if (!int.TryParse(emailSettingsSection["Port"], out _)
+        && int.TryParse(legacyEmailSection["SmtpPort"], out var legacyPort))
+        settings.Port = legacyPort;
+});
 builder.Services.AddScoped<IPasswordResetDelivery, PasswordResetDelivery>();
 builder.Services.AddScoped<IEmailReceiptService, GmailReceiptService>();
 builder.Services.AddScoped<ICustomerAlertService, CustomerAlertService>();

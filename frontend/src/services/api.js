@@ -54,7 +54,10 @@ export async function apiRequest(path, options = {}) {
     const validationMessage = Object.values(fieldErrors).flat().join(" ");
     const serverMessage = validationMessage || payload?.error || payload?.detail || payload?.title || `Request failed (${response.status}).`;
     const containsServerDiagnostics = /SqlException|Invalid column name|stack trace|(?:^|\n)\s*at (?:System|Microsoft)\.|EntityFrameworkCore|0x[0-9a-f]{8}/i.test(String(serverMessage));
-    const message = response.status >= 500 || containsServerDiagnostics
+    const safeServiceUnavailable = response.status === 503
+      && typeof payload?.detail === "string"
+      && !containsServerDiagnostics;
+    const message = (response.status >= 500 && !safeServiceUnavailable) || containsServerDiagnostics
       ? "We couldn't load this information right now. Please try again in a moment."
       : serverMessage;
     throw new ApiError(message, response.status, fieldErrors);

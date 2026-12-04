@@ -59,8 +59,6 @@ public static class OrderEndpoints
                 service.Description,
                 service.PricePerKg,
                 service.TurnaroundHours,
-                HasPhoto = service.PhotoData != null && service.PhotoData.Length > 0,
-                service.PhotoVersion,
             })
             .ToListAsync(cancellationToken);
 
@@ -71,7 +69,7 @@ public static class OrderEndpoints
             service.Description,
             service.PricePerKg,
             service.TurnaroundHours,
-            service.HasPhoto ? $"/api/services/{service.ServiceId}/photo?v={service.PhotoVersion?.ToString("N") ?? "legacy"}" : null));
+            null));
         return Results.Ok(services);
     }
 
@@ -281,7 +279,6 @@ public static class OrderEndpoints
 
         var orders = await db.Orders.AsNoTracking()
             .Where(order => order.CustomerUserId == userId)
-            .Include(order => order.Service)
             .Include(order => order.Status)
             .Include(order => order.AddOns).ThenInclude(orderAddOn => orderAddOn.AddOn)
             .Include(order => order.PickupTokens)

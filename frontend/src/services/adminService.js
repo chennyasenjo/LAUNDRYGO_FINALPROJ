@@ -430,12 +430,14 @@ export function getSession() {
 }
 function clearSession() {
   try {
-    const session = getSession();
-    const remembered = JSON.parse(localStorage.getItem(KEY.session) || "null");
     sessionStorage.removeItem(KEY.session);
-    if (!session || remembered?.id === session.id) localStorage.removeItem(KEY.session);
   } catch {
-    /* ignore */
+    /* ignore unavailable session storage */
+  }
+  try {
+    localStorage.removeItem(KEY.session);
+  } catch {
+    /* ignore unavailable local storage */
   }
 }
 
@@ -481,7 +483,12 @@ export async function logout() {
   } finally {
     log("Logged out", account ? account.staffId : "");
     clearSession();
-    localStorage.removeItem("laundrygo_backend_staff_account");
+    try {
+      localStorage.removeItem("laundrygo_backend_staff_account");
+    } catch {
+      /* ignore unavailable local storage */
+    }
+    window.dispatchEvent(new Event("lg-admin-change"));
   }
 }
 
