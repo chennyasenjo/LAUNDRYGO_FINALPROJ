@@ -68,7 +68,9 @@ public static class OwnerDataEndpoints
                 PaymentReference = order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.Reference).FirstOrDefault(),
                 OrderTotal = order.Payments.Where(payment => payment.Status == "confirmed")
                     .Select(payment => (decimal?)payment.Amount).Sum()
-                    ?? (order.PricePerKgSnapshot * (order.ActualWeightKg ?? order.EstimatedWeightKg) + order.AddOns.Sum(addOn => addOn.PriceSnapshot)),
+                    ?? (order.ActualWeightKg.HasValue
+                        ? order.PricePerKgSnapshot * order.ActualWeightKg.Value + order.AddOns.Sum(addOn => addOn.PriceSnapshot)
+                        : order.EstimatedTotal),
             })
             .ToListAsync(cancellationToken);
 

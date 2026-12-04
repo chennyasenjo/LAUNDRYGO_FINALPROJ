@@ -178,6 +178,10 @@ public static class OrderEndpoints
         if (pendingStatus is null)
             return Results.Problem("Order statuses are not configured.", statusCode: StatusCodes.Status500InternalServerError);
 
+        var estimatedTotal = decimal.Round(
+            (service.PricePerKg * request.EstimatedWeightKg) + addOns.Sum(addOn => addOn.PricePerLoad),
+            2,
+            MidpointRounding.AwayFromZero);
         var now = DateTimeOffset.UtcNow;
         var requestedAt = request.RequestedAt!.Value;
         var order = new Order
@@ -192,6 +196,7 @@ public static class OrderEndpoints
             ServiceNameSnapshot = service.Name,
             PricePerKgSnapshot = service.PricePerKg,
             EstimatedWeightKg = request.EstimatedWeightKg,
+            EstimatedTotal = estimatedTotal,
             BagsCount = request.BagsCount,
             PreferredPaymentMethod = NormalizePaymentMethod(request.PreferredPaymentMethod!),
             Source = "online",
@@ -208,10 +213,6 @@ public static class OrderEndpoints
             }).ToList(),
         };
 
-        var estimatedTotal = decimal.Round(
-            (service.PricePerKg * request.EstimatedWeightKg) + addOns.Sum(addOn => addOn.PricePerLoad),
-            2,
-            MidpointRounding.AwayFromZero);
         var staffAndOwners = await db.Users.AsNoTracking()
             .Where(user => user.IsActive && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
             .Select(user => user.UserId)
@@ -303,10 +304,7 @@ public static class OrderEndpoints
                     history.Reason,
                     history.ChangedBy?.FullName))
                 .ToArray(),
-            decimal.Round(
-                order.PricePerKgSnapshot * order.EstimatedWeightKg + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
-                2,
-                MidpointRounding.AwayFromZero),
+            order.EstimatedTotal,
             ActivePickupQrValue(order, dataProtection.CreateProtector("LaundryGo.PickupToken.v1"))))
             .ToArray();
 

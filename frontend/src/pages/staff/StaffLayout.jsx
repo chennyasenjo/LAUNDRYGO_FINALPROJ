@@ -4,7 +4,6 @@ import { Icon as PortalIcon, useStore } from '../admin/AdminUI.jsx';
 import LaundryMark from '../../components/shared/LaundryMark.jsx';
 import {
   claimReward,
-  createWalkInOrder,
   currentAccount,
   getNotifications,
   getRewardClaims,
@@ -20,6 +19,7 @@ import {
   getStaffOrder,
   getStaffCustomers,
   getStaffOrders,
+  createStaffWalkInOrder,
   redeemStaffPickupToken,
   updateStaffOrder,
   verifyStaffPickupToken,
@@ -89,6 +89,9 @@ export default function StaffLayout() {
   const [serverCustomersError, setServerCustomersError] = useState('');
   const [selectedOrderDetails, setSelectedOrderDetails] = useState(null);
   const services = useStore(getServices);
+  const [walkInServices, setWalkInServices] = useState([]);
+  const [walkInServicesLoading, setWalkInServicesLoading] = useState(false);
+  const [walkInServicesError, setWalkInServicesError] = useState('');
   const localNotifications = useStore(getNotifications);
   const {
     notifications: serverNotifications,
@@ -182,6 +185,34 @@ export default function StaffLayout() {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 2800);
   }, []);
+  useEffect(() => {
+    if (!showWalkIn) return undefined;
+    let active = true;
+    const loadServices = async () => {
+      await Promise.resolve();
+      if (!active) return;
+      setWalkInServicesLoading(true);
+      setWalkInServicesError('');
+      try {
+        const catalog = await apiRequest('/api/services', { cache: 'no-store' });
+        if (!Array.isArray(catalog)) throw new Error('The service catalog response was invalid.');
+        if (active) setWalkInServices(catalog.map(item => ({
+          ...item,
+          id: item.code,
+          active: true,
+        })));
+      } catch (error) {
+        if (!active) return;
+        const message = error.message || 'Services could not be loaded.';
+        setWalkInServicesError(message);
+        flash(message);
+      } finally {
+        if (active) setWalkInServicesLoading(false);
+      }
+    };
+    void loadServices();
+    return () => { active = false; };
+  }, [showWalkIn, flash]);
   useEffect(() => {
     let active = true;
     const load = async () => {
@@ -320,15 +351,34 @@ export default function StaffLayout() {
     }
   }
 
-  function createWalkIn(form) {
-    const result = createWalkInOrder(form);
-    if (!result.ok) {
-      const errorText = result.error || (result.errors ? Object.values(result.errors).filter(Boolean).join(' ') : 'Could not create walk-in order.');
-      flash(errorText);
-      return result;
+  async function createWalkIn(form) {
+    if (!me?.serverAuth) {
+      const error = 'Sign in with a server-backed staff account to create a walk-in order.';
+      flash(error);
+      return { ok: false, error };
     }
-    flash(`Walk-in order #${result.order.id} created.`);
-    return result;
+    try {
+      const created = await createStaffWalkInOrder({
+        customerName: form.name,
+        customerPhone: form.phone,
+        serviceCode: form.serviceCode,
+        estimatedWeightKg: form.weight,
+        preferredPaymentMethod: form.paymentMethod,
+        notes: form.notes,
+      });
+      try {
+        await refreshOrders();
+      } catch (error) {
+        flash(`Walk-in order #${created.orderCode} was saved, but the orders list could not refresh: ${error.message}`);
+        return { ok: true, order: { id: created.orderCode } };
+      }
+      flash(`Walk-in order #${created.orderCode} created.`);
+      return { ok: true, order: { id: created.orderCode } };
+    } catch (error) {
+      const message = error.message || 'Could not create walk-in order.';
+      flash(message);
+      return { ok: false, error: message };
+    }
   }
 
   function handleClaimReward(customerId) {
@@ -404,6 +454,7 @@ export default function StaffLayout() {
                 ? `${readyCount} paid ${readyCount === 1 ? 'order is' : 'orders are'} ready for pickup.`
                 : SUBTITLES[section] || SUBTITLES.dashboard}
             unreadCount={unreadCount}
+            notificationsPage={section === 'notifications'}
             onNotifications={showHeaderNotifications ? () => go('notifications') : undefined}
             quickScan={section === 'dashboard' ? () => go('scan') : undefined}
             shopStatus={section === 'dashboard' ? 'Live updates' : undefined}
@@ -418,7 +469,7 @@ export default function StaffLayout() {
             {routeSection === 'walk-in' ? <Dashboard {...sharedProps} /> : Page && <Page {...sharedProps} />}
             {orderId && selectedOrder && <OrderManage key={`${selectedOrder.id}-${selectedOrder.total}-${selectedOrder.status}`} order={selectedOrder} onClose={() => navigate('/staff/orders')} onUpdate={updateOrder} flash={flash} canApproveBookings={staffPermissions?.approveOrders ?? null} />}
             {orderId && !selectedOrder && <div className="st-card st-empty-message">Order #{orderId} was not found. <button type="button" className="st-link-button" onClick={() => navigate('/staff/orders')}>Back to orders</button></div>}
-            {showWalkIn && <WalkInBooking initialCustomer={walkInCustomer} services={services} onClose={closeWalkIn} onCreate={createWalkIn} />}
+            {showWalkIn && <WalkInBooking initialCustomer={walkInCustomer} services={walkInServices} servicesLoading={walkInServicesLoading} servicesError={walkInServicesError} onClose={closeWalkIn} onCreate={createWalkIn} />}
           </div>
         </div>
 

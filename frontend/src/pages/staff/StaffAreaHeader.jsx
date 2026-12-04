@@ -11,9 +11,10 @@ export default function StaffAreaHeader({
   unreadCount = 0,
   shopStatus,
   dashboard = false,
+  notificationsPage = false,
 }) {
   return (
-    <header className={`st-portal-header${dashboard ? ' st-portal-header--dashboard' : ''}`}>
+    <header className={`st-portal-header${dashboard ? ' st-portal-header--dashboard' : ''}${notificationsPage ? ' st-portal-header--notifications' : ''}`}>
       <div className="st-portal-header__copy">
         <div className="st-portal-header__eyebrow-row">
           <p className="st-portal-header__eyebrow">STAFF WORKSPACE</p>

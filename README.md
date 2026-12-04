@@ -15,7 +15,7 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
 
    The checked-in development settings currently target the project author's local SQL Express instance. Override that value on each machine; do not commit credentials or production connection strings.
 
-2. Apply the API's EF Core migrations:
+2. The API automatically applies pending EF Core migrations when started in Development. To apply or verify migrations manually:
 
    ```powershell
    dotnet tool install --global dotnet-ef --version "8.0.*"
@@ -23,7 +23,7 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
    dotnet ef database update
    ```
 
-   The integrated frontend development command starts the API and waits for `/api/health` before launching Vite. Swagger is enabled in Development.
+   Apply migrations as an explicit deployment step outside Development. The integrated frontend development command starts the API, waits for `/api/health`, and then launches Vite. Swagger is enabled in Development.
 
 3. To enable password-reset delivery, configure secrets locally (do not commit them). Email example:
 

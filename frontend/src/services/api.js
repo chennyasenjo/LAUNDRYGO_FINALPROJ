@@ -18,6 +18,10 @@ export class ApiError extends Error {
   }
 }
 
+function isDeveloperExceptionPage(text) {
+  return /DeveloperExceptionPage|Microsoft\.AspNetCore\.Diagnostics|^\s*at\s+[\w.]+/im.test(text);
+}
+
 export async function apiRequest(path, options = {}) {
   const headers = new Headers(options.headers || {});
   const hasBody = options.body !== undefined && options.body !== null;
@@ -45,13 +49,14 @@ export async function apiRequest(path, options = {}) {
     try {
       payload = JSON.parse(text);
     } catch {
-      payload = { error: text };
+      payload = null;
     }
   }
 
   if (!response.ok) {
     const fieldErrors = payload?.errors || {};
     const validationMessage = Object.values(fieldErrors).flat().join(" ");
+
     const serverMessage = validationMessage || payload?.error || payload?.detail || payload?.title || `Request failed (${response.status}).`;
     const containsServerDiagnostics = /SqlException|Invalid column name|stack trace|(?:^|\n)\s*at (?:System|Microsoft)\.|EntityFrameworkCore|0x[0-9a-f]{8}/i.test(String(serverMessage));
     const safeServiceUnavailable = response.status === 503
@@ -60,8 +65,8 @@ export async function apiRequest(path, options = {}) {
     const message = (response.status >= 500 && !safeServiceUnavailable) || containsServerDiagnostics
       ? "We couldn't load this information right now. Please try again in a moment."
       : serverMessage;
+
     throw new ApiError(message, response.status, fieldErrors);
   }
-
   return payload;
 }

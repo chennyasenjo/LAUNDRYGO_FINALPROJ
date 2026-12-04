@@ -15,7 +15,7 @@ import {
   getStatusColors,
 } from "../../services/customerPortalData.js";
 import { peso } from "../../services/adminService.js";
-import { changeCustomerPassword, updateCurrentCustomerProfile } from "../../services/authService.js";
+import { changeCustomerPassword, logout, updateCurrentCustomerProfile } from "../../services/authService.js";
 
 const MORE_ITEMS = [
   { id: "help", title: "Help & support", icon: "alert-circle" },
@@ -115,6 +115,8 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
   const [securityValues, setSecurityValues] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
   const [securitySaving, setSecuritySaving] = useState(false);
   const [securityError, setSecurityError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   const isDirty = JSON.stringify(formData) !== JSON.stringify(savedForm);
   const errors = useMemo(() => {
@@ -285,6 +287,20 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
     }
   }
 
+  async function handleLogout() {
+    setLoggingOut(true);
+    setLogoutError("");
+
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : "Unable to log out. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
   const memberSince = customer.createdAt
     ? new Date(customer.createdAt).toLocaleDateString("en-PH", { month: "long", year: "numeric" })
     : "";
@@ -443,7 +459,16 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
                 </section>
 
                 {/* LOG OUT BUTTON */}
-                <ProfileLogoutSection />
+                <ProfileLogoutSection
+                  onLogout={handleLogout}
+                  disabled={loggingOut}
+                  loggingOut={loggingOut}
+                />
+                {logoutError && (
+                  <p className="px-6 py-2 text-sm text-red-600" role="alert">
+                    {logoutError}
+                  </p>
+                )}
               </aside>
             </div>
           </section>

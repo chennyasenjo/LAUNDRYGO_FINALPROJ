@@ -16,6 +16,14 @@
   box-shadow: none;
 }
 
+.customer-portal--mobile-frame .customer-page-header {
+  padding-top: 0;
+}
+
+.customer-portal--mobile-frame .customer-page-header__inner {
+  padding-top: 50px !important;
+}
+
 .customer-page-header::before {
   position: absolute;
   top: -124px;

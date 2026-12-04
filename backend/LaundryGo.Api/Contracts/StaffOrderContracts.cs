@@ -5,6 +5,7 @@ public sealed record StaffOrderListItem(
     long? CustomerUserId,
     string CustomerName,
     string CustomerPhone,
+    string Source,
     string Service,
     string Status,
     decimal EstimatedWeightKg,

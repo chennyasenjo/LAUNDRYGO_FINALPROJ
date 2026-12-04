@@ -208,6 +208,10 @@ namespace LaundryGo.Api.Migrations
                     b.Property<DateTimeOffset?>("EstimatedReadyAt")
                         .HasColumnType("datetimeoffset(0)");
 
+                    b.Property<decimal>("EstimatedTotal")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
                     b.Property<decimal>("EstimatedWeightKg")
                         .HasPrecision(8, 3)
                         .HasColumnType("decimal(8,3)");

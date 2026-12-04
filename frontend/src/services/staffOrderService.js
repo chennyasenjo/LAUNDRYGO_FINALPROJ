@@ -54,7 +54,7 @@ function fromQueueItem(order) {
     customerUserId: order.customerUserId,
     customerName: order.customerName,
     customerPhone: order.customerPhone,
-    source: "",
+    source: order.source,
     service: order.service,
     pricePerKg: order.pricePerKg,
     estimatedWeightKg: order.estimatedWeightKg,
@@ -109,6 +109,10 @@ export async function getStaffCustomers() {
 export async function getStaffOrder(orderCode) {
   const order = await apiRequest(`/api/staff/orders/${encodeURIComponent(orderCode)}`);
   return toStaffOrder(order);
+}
+
+export function createStaffWalkInOrder(order) {
+  return apiRequest("/api/staff/orders/walk-in", { method: "POST", body: order });
 }
 
 export async function updateStaffOrder(orderCode, changes) {

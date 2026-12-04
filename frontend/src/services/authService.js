@@ -120,12 +120,21 @@ export async function updateCurrentCustomerProfile(profile) {
   }
 }
 
-export async function logoutCustomer() {
-  await apiRequest("/api/auth/logout", { method: "POST" });
-  localStorage.removeItem(CUSTOMER_KEY.currentId);
-  window.dispatchEvent(new Event(CUSTOMER_UPDATED_EVENT));
+export async function logout() {
+  try {
+    await apiRequest("/api/auth/logout", { method: "POST" });
+  } finally {
+    localStorage.removeItem(CUSTOMER_KEY.currentId);
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    localStorage.removeItem("userRole");
+    window.dispatchEvent(new Event(CUSTOMER_UPDATED_EVENT));
+  }
+
   return { message: "Logged out." };
 }
+
+export const logoutCustomer = logout;
 
 export async function changeCustomerPassword({ currentPassword, newPassword, confirmPassword }) {
   return apiRequest("/api/auth/customer/change-password", {

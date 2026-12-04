@@ -81,7 +81,7 @@
 .customer-portal--mobile-frame .profile-shortcut { min-height: 64px; }
 
 @media (min-width: 600px) {
-  .customer-portal--mobile-frame .customer-page-header { border-radius: 42px 42px 22px 22px; }
+  .customer-portal--mobile-frame .customer-page-header { border-radius: 0 0 22px 22px; }
   .customer-portal--mobile-frame .customer-mobile-nav { border-radius: 0 0 44px 44px !important; }
 }
 
@@ -93,7 +93,7 @@
   width: 100% !important;
   max-width: 100% !important;
   min-width: 0 !important;
-  padding: 14px 14px calc(164px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 14px 14px 20px !important;
 }
 .customer-portal--mobile-frame .services-page .services-grid { width: 100%; min-width: 0; }
 .customer-portal--mobile-frame .services-page .service-card {
@@ -270,7 +270,7 @@
   width: calc(100% - 32px) !important;
   max-width: 430px !important;
   min-width: 0 !important;
-  padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: 20px !important;
 }
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .service-card {
   display: flex !important;
@@ -333,7 +333,7 @@
   -webkit-line-clamp: 2 !important;
 }
 .customer-portal--mobile-frame .dashboard-page .service-turnaround { white-space: nowrap !important; }
-.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header { padding-top: 48px !important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header { padding-top: 50px !important; }
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .customer-quick-actions {
   min-height: 70px !important;
   padding: 5px !important;
@@ -344,11 +344,11 @@
 
 @media (min-width: 768px) {
   .customer-device-showcase--customer .customer-page-header__inner {
-    padding-top: 52px !important;
+    padding-top: 50px !important;
   }
 }
 
-/* Anchor the floating Ask Us control to the visible mobile viewport, not the full page height. */
+/* Anchor the floating Ask AI mascot to the visible mobile viewport, not the full page height. */
 @media (max-width: 767px) {
   .customer-portal--mobile-frame .customer-assistant-mount,
   .customer-portal--mobile-frame .lg-customer-assistant {
@@ -534,7 +534,7 @@
 @media (max-width: 767px) {
   .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container {
     width: 100% !important; max-width: none !important; margin: 0 !important;
-    padding: 0 12px calc(150px + env(safe-area-inset-bottom, 0px)) !important; box-sizing: border-box !important;
+    padding: 0 12px calc(84px + env(safe-area-inset-bottom, 0px)) !important; box-sizing: border-box !important;
   }
   .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-content-grid {
     width: 100% !important; max-width: none !important; min-width: 0 !important; margin: 0 !important; gap: 14px !important;
@@ -725,7 +725,7 @@
 /* Phone-frame overrides: these do not depend on the outer browser window width. */
 .customer-portal--mobile-frame .services-page .service-card__book { min-height:42px!important; height:42px!important; margin-top:6px!important; padding:0 10px!important; border-radius:11px!important; font-size:12px!important; font-weight:700!important; justify-content:space-between!important; }
 .customer-portal--mobile-frame .services-page .service-card__book svg { width:18px!important; height:18px!important; }
-.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container { width:100%!important; max-width:none!important; margin:0!important; padding:0 12px calc(150px + env(safe-area-inset-bottom,0px))!important; box-sizing:border-box!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container { width:100%!important; max-width:none!important; margin:0!important; padding:0 12px 20px!important; box-sizing:border-box!important; }
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-content-grid { width:100%!important; max-width:none!important; min-width:0!important; margin:0!important; gap:14px!important; }
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner { width:100%!important; max-width:none!important; height:170px!important; min-height:170px!important; overflow:hidden!important; }
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-image,.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-fallback { left:45%!important; width:55%!important; height:100%!important; }
@@ -819,18 +819,13 @@
   font-size: 14px !important;
 }
 
-/* Reserve the top status/notch area because this header hides its brand row. */
-.customer-portal--mobile-frame:has(.services-page) > main > .customer-page-header .customer-page-header__inner {
-  padding-top: calc(58px + env(safe-area-inset-top, 0px)) !important;
-}
-
 /* Let Home offers size to their complete copy and leave room below overlays. */
 .customer-portal--mobile-frame > main {
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 }
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container {
-  padding-bottom: calc(210px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: 20px !important;
 }
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .services-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -872,7 +867,7 @@
   overflow-wrap: anywhere !important;
 }
 .customer-portal--mobile-frame .services-page__content {
-  padding-bottom: calc(190px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: 20px !important;
 }
 
 /* Keep two-column Home offer rows natural-height; let siblings stretch to the row. */
@@ -883,6 +878,7 @@
   height: auto !important;
   align-self: stretch !important;
 }
+
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-content {
   flex: 0 0 auto !important;
   justify-content: flex-start !important;
@@ -1087,4 +1083,109 @@
   color: #117d8d !important;
   font-size: 10px !important;
   line-height: 1 !important;
+}
+
+@media (min-width: 768px) {
+  .customer-portal--mobile-frame .customer-page-header__inner {
+    padding-top: 50px !important;
+  }
+
+  .customer-portal--mobile-frame .bk-header {
+    padding-top: 50px !important;
+  }
+
+  .customer-portal--mobile-frame .order-header {
+    padding-top: 50px !important;
+  }
+}
+
+@media (min-width: 600px) {
+  .customer-portal--mobile-frame > main {
+    padding-bottom: 0 !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container {
+    padding-bottom: 20px !important;
+  }
+
+  .customer-portal--mobile-frame :is(
+    .dashboard-page,
+    .services-page,
+    .order-page,
+    .notif-customer-page,
+    .portal-profile--customer,
+    .bk-app
+  ) {
+    min-height: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .customer-portal--mobile-frame :is(
+    .dashboard-page .dashboard-container,
+    .services-page__content,
+    .notif-customer-page,
+    .portal-profile--customer .portal-profile__container,
+    .order-page .order-container,
+    .bk-app .bk-content
+  ) {
+    padding-bottom: 20px !important;
+  }
+
+  .customer-portal--mobile-frame .customer-orders-content {
+    padding-bottom: 84px !important;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 767px) {
+  .customer-portal.customer-portal--mobile-frame:has(.bk-app) .bk-app:has(.bk-summary) .bk-content {
+    padding-bottom: 220px !important;
+  }
+}
+
+@media (max-width: 599px) {
+  .customer-portal--mobile-frame > main {
+    padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container {
+    padding-bottom: 0 !important;
+  }
+
+  .customer-portal--mobile-frame :is(
+    .dashboard-page,
+    .services-page,
+    .order-page,
+    .notif-customer-page,
+    .portal-profile--customer,
+    .bk-app
+  ) {
+    min-height: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .customer-portal--mobile-frame :is(
+    .dashboard-page .dashboard-container,
+    .services-page__content,
+    .notif-customer-page,
+    .portal-profile--customer .portal-profile__container,
+    .order-page .order-container
+  ) {
+    padding-bottom: 0 !important;
+  }
+
+  .customer-portal--mobile-frame .customer-orders-content {
+    padding-bottom: 84px !important;
+  }
+
+  .customer-portal--mobile-frame .bk-app:not(:has(.bk-summary)) .bk-content {
+    padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+.customer-portal--mobile-frame:has(.bk-app) .bk-header {
+  padding-top: 50px !important;
+}
+
+.customer-portal.customer-portal--mobile-frame .order-header {
+  padding-top: 50px !important;
 }

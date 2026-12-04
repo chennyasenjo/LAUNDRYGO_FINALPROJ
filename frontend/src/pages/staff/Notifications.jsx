@@ -8,7 +8,7 @@ import '../../styles/notifications.css';
 const ORDER_ID_PATTERN = /\b(?:LG|WI)-[A-Z0-9-]+\b/i;
 
 function getOrderId(notification) {
-  return `${notification.link || ''} ${notification.title || ''} ${notification.text || ''}`
+  return `${notification.orderId || ''} ${notification.link || ''} ${notification.title || ''} ${notification.text || ''}`
     .match(ORDER_ID_PATTERN)?.[0]?.toUpperCase() || '';
 }
 
@@ -70,11 +70,10 @@ export default function Notifications({
   const [selectedId, setSelectedId] = useState(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const detailDialogRef = useRef(null);
-  const readTimersRef = useRef(new Map());
 
   const items = useMemo(() => notifications.map(notification => {
     const orderId = getOrderId(notification);
-    const order = orders.find(item => item.id.toUpperCase() === orderId) || null;
+    const order = orders.find(item => String(item.id || '').toUpperCase() === orderId) || null;
     const needsAction = Boolean(order && (
       order.status === 'Pending Approval'
       || (order.status === 'Weighed' && order.payment?.state !== 'paid')
@@ -107,33 +106,14 @@ export default function Notifications({
     else if (!detailOpen && dialog.open) dialog.close();
   }, [detailOpen]);
 
-  useEffect(() => () => {
-    readTimersRef.current.forEach(timer => window.clearTimeout(timer));
-    readTimersRef.current.clear();
-  }, []);
-
   function markNotificationRead(item) {
-    const timer = readTimersRef.current.get(item.id);
-    if (timer !== undefined) {
-      window.clearTimeout(timer);
-      readTimersRef.current.delete(item.id);
-    }
     if (!item.read) onMarkNotificationRead?.(item.id);
   }
 
   function selectNotification(item) {
     setSelectedId(item.id);
-    if (window.matchMedia('(max-width: 900px)').matches) {
-      markNotificationRead(item);
-      setDetailOpen(true);
-      return;
-    }
-    if (item.read || readTimersRef.current.has(item.id)) return;
-    const timer = window.setTimeout(() => {
-      readTimersRef.current.delete(item.id);
-      onMarkNotificationRead?.(item.id);
-    }, 650);
-    readTimersRef.current.set(item.id, timer);
+    markNotificationRead(item);
+    openOrder(item);
   }
 
   function openDetails(item) {
@@ -156,8 +136,6 @@ export default function Notifications({
   }
 
   function markAllRead() {
-    readTimersRef.current.forEach(timer => window.clearTimeout(timer));
-    readTimersRef.current.clear();
     onMarkAllNotificationsRead?.();
   }
 
@@ -199,7 +177,9 @@ export default function Notifications({
             selectedId={selected?.id}
             onSelect={selectNotification}
             onDoubleClick={openDetails}
-            getSummary={item => `${item.order?.customer || item.text}${item.orderId ? ` · #${item.orderId}` : ''}`}
+            getSummary={item => `${item.order?.customer || item.customer || item.customerName || item.text}${item.orderId ? ` · #${item.orderId}` : ''}`}
+            showNeedsActionIndicator={false}
+            openDetailsOnKeyboard={false}
           />
         </div>
       </div>

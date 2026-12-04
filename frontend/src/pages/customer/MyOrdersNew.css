@@ -1,5 +1,5 @@
 .customer-orders-content {
-  padding-bottom: 104px;
+  padding-bottom: 84px;
 }
 
 .customer-order-card {
@@ -691,7 +691,7 @@
 
 .customer-orders-content {
   width: min(100%, 1360px);
-  padding: 24px clamp(14px, 2.5vw, 34px) 118px;
+  padding: 24px clamp(14px, 2.5vw, 34px) 84px;
 }
 
 .customer-orders-tabs {
@@ -827,7 +827,7 @@
   gap: 10px;
   width: 100%;
   max-width: 393px;
-  padding: 12px 14px calc(118px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 14px 84px;
 }
 .customer-portal--mobile-frame .customer-orders-tabs {
   grid-column: 1;
@@ -1062,7 +1062,7 @@
 
 @media (max-width: 700px) {
   .customer-orders-content {
-    padding: 18px 12px 32px;
+    padding: 18px 12px 84px;
   }
 
   .customer-orders-list {

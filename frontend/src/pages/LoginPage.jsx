@@ -1,11 +1,11 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   completePasswordReset,
   getCurrentCustomer,
   loginCustomer,
-  logoutCustomer,
+  logout,
   requestPasswordReset,
   verifyPasswordResetCode,
 } from "../services/authService.js";
@@ -159,13 +159,14 @@ export default function LoginPage({ onLogin }) {
 
   async function handleLogout() {
     setLoading(true);
+    setNotice(null);
 
     try {
-      await logoutCustomer();
-      setUser(null);
+      await logout();
     } catch (err) {
-      setNotice({ type: "error", text: err.message });
+      setNotice({ type: "error", text: err.message || "Unable to log out. Please try again." });
     } finally {
+      setUser(null);
       setLoading(false);
     }
   }
@@ -418,6 +419,10 @@ export default function LoginPage({ onLogin }) {
 
         {/* RIGHT LOGIN AREA */}
         <div className="lg-right">
+
+          <Link className="lg-home-link" to="/">
+            <span aria-hidden="true">←</span> Back to Home
+          </Link>
 
           <div className="lg-logo-card">
             <LogoIcon />
@@ -1162,6 +1167,23 @@ const css = `
   align-items: center;
   justify-content: center;
   overflow-y: auto;
+}
+
+.lg-home-link {
+  display: inline-flex;
+  width: min(100%, 520px);
+  align-items: center;
+  gap: 6px;
+  margin: 0 auto 12px;
+  color: #71839d;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color .18s ease;
+}
+
+.lg-home-link:hover {
+  color: #178a98;
 }
 
 /* LOGO */
