@@ -76,10 +76,6 @@ export default function ServicesCatalog() {
                     <strong>{peso(service.pricePerKg)}<small>/kg</small></strong>
                   </div>
                   <p>{service.description || 'No description available.'}</p>
-                  <span className="st-service-turnaround">
-                    <Icon name="clock" size={15} />
-                    {service.turnaroundHours ? `${service.turnaroundHours} hours` : 'Turnaround varies'}
-                  </span>
                 </div>
               </article>
             );

@@ -58,6 +58,9 @@ export async function getCustomerOrders(customer) {
       estWeight: order.estimatedWeightKg,
       weight: order.actualWeightKg ?? null,
       total: order.finalTotal ?? order.estimatedTotal,
+      promotionTitle: order.promotionTitle || "",
+      promotionDiscountPercent: Number(order.promotionDiscountPercent || 0),
+      promotionDiscountAmount: Number(order.promotionDiscountAmount || 0),
       addOns: addOnDetails.map((addon) => typeof addon === "string"
         ? { name: addon, price: 0 }
         : { name: addon.name, price: Number(addon.price ?? 0) }),

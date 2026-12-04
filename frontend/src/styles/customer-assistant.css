@@ -1,9 +1,9 @@
 .lg-customer-assistant {
-  --assistant-teal: #16797e;
-  --assistant-teal-bright: #1495a5;
-  --assistant-ink: #18343a;
-  --assistant-muted: #6c858a;
-  --assistant-line: #dce8e9;
+  --assistant-teal: #0f766e;
+  --assistant-teal-bright: #14b8a6;
+  --assistant-ink: #173b3c;
+  --assistant-muted: #6e8580;
+  --assistant-line: #dce8e5;
   position: absolute;
   inset: 0;
   z-index: 80;
@@ -74,7 +74,7 @@
   position: absolute;
   z-index: -1;
   inset: -5px;
-  border: 2px solid rgba(34, 176, 188, 0.34);
+  border: 2px solid rgba(15, 118, 110, 0.34);
   border-radius: 50%;
   content: "";
   animation: lg-assistant-glow 3.6s ease-in-out infinite;
@@ -117,11 +117,11 @@
   top: 50%;
   right: calc(100% + 10px);
   padding: 8px 12px;
-  border: 1px solid rgba(15, 92, 102, 0.1);
+  border: 1px solid rgba(15, 118, 110, 0.14);
   border-radius: 999px;
   background: #fff;
   box-shadow: 0 5px 16px rgba(15, 45, 50, 0.16);
-  color: #164a53;
+  color: #115e59;
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -168,7 +168,7 @@
 .lg-assistant-prompts button:focus-visible,
 .lg-assistant-nav-action:focus-visible,
 .lg-assistant-compose input:focus-visible {
-  outline: 3px solid rgba(20, 149, 165, 0.34);
+  outline: 3px solid rgba(15, 118, 110, 0.34);
   outline-offset: 2px;
 }
 
@@ -195,7 +195,7 @@
   min-height: min(360px, calc(100% - 190px));
   max-height: calc(100% - 190px);
   overflow: hidden;
-  border: 1px solid rgba(15, 92, 102, 0.14);
+  border: 1px solid rgba(15, 118, 110, 0.18);
   border-radius: 20px;
   background: #fff;
   box-shadow: 0 22px 60px rgba(15, 45, 50, 0.2);
@@ -210,7 +210,7 @@
   min-height: 76px;
   padding: 13px 15px;
   color: #fff;
-  background: linear-gradient(115deg, #0f5c66, #1598a8);
+  background: linear-gradient(135deg, #133434 0%, #1b494c 65%, #1d5550 100%);
 }
 
 .lg-assistant-heading-avatar {
@@ -222,7 +222,7 @@
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.62);
   border-radius: 50%;
-  background: #e9ffff;
+  background: #e6f2ef;
 }
 
 .lg-assistant-heading-avatar .lg-assistant-mascot--static,
@@ -303,7 +303,7 @@
   text-align: left;
   cursor: pointer;
 }
-.lg-assistant-prompts button:hover:not(:disabled) { background: #edf8f8; border-color: #9acfd3; }
+.lg-assistant-prompts button:hover:not(:disabled) { background: #e6f2ef; border-color: #a7d4ce; }
 .lg-assistant-prompts button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .lg-assistant-message {
@@ -316,7 +316,7 @@
   overflow-wrap: anywhere;
 }
 .lg-assistant-message--user { align-self: flex-end; border-bottom-right-radius: 5px; color: #fff; background: var(--assistant-teal); }
-.lg-assistant-message--assistant { align-self: flex-start; border: 1px solid #e1e9ea; border-bottom-left-radius: 5px; color: #243f44; background: #f5f8f8; }
+.lg-assistant-message--assistant { align-self: flex-start; border: 1px solid #dce8e5; border-bottom-left-radius: 5px; color: #173b3c; background: #f4f7f6; }
 .lg-assistant-loading { display: flex; align-items: center; gap: 7px; color: var(--assistant-muted); }
 .lg-assistant-typing-dots { display: inline-flex; align-items: center; gap: 4px; height: 14px; }
 .lg-assistant-typing-dots i {
@@ -353,17 +353,17 @@
   align-items: center;
   min-height: 30px;
   padding: 6px 11px;
-  border: 1px solid #a9d8db;
+  border: 1px solid #a7d4ce;
   border-radius: 999px;
-  color: #0e6872;
-  background: #eaf8f8;
+  color: #115e59;
+  background: #e6f2ef;
   font-size: 11px;
   font-weight: 700;
   line-height: 1.3;
   text-decoration: none;
 }
 
-.lg-assistant-nav-action:hover { border-color: #75c3c9; background: #dff3f4; }
+.lg-assistant-nav-action:hover { border-color: #80bdb2; background: #dcebe6; }
 
 .lg-assistant-compose {
   display: flex;
@@ -375,7 +375,7 @@
   border-radius: 14px;
   background: #fff;
 }
-.lg-assistant-compose:focus-within { border-color: #78c5cd; box-shadow: 0 0 0 3px rgba(20, 149, 165, 0.1); }
+.lg-assistant-compose:focus-within { border-color: #80bdb2; box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1); }
 .lg-assistant-compose input { width: 100%; min-width: 0; padding: 8px 9px; border: 0; outline: 0; color: var(--assistant-ink); background: transparent; font: inherit; font-size: 13px; }
 .lg-assistant-compose input::placeholder { color: #90a4a8; }
 .lg-assistant-compose button { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 13px; color: #fff; background: var(--assistant-teal); }

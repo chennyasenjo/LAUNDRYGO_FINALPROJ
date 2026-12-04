@@ -312,10 +312,8 @@ export default function LandingPage() {
         price: service.pricePerKg,
         unit: '/kg',
         description: service.description,
-        turnaround: service.est || 'Turnaround varies',
         photo: service.photo || getServicePicture(service.name).photo || '',
         features: [
-          `Estimated turnaround: ${service.est || 'Turnaround varies'}`,
           'Price is set per kilogram',
           'Final total confirmed after weighing'
         ],
@@ -325,10 +323,6 @@ export default function LandingPage() {
   const servicePriceSummary = pricingPlans
     .map((service) => `${service.name}: ${peso(service.price)}/kg`)
     .join('; ');
-  const turnaroundSummary = pricingPlans
-    .map((service) => `${service.name}: ${service.turnaround}`)
-    .join('; ');
-
   const testimonials = [
     {
       name: 'Elon Musk',
@@ -363,12 +357,6 @@ export default function LandingPage() {
       answer: servicePriceSummary
         ? `Services are priced per kilogram. Current prices: ${servicePriceSummary}. The final amount is confirmed after weighing.`
         : 'There are no active services available at the moment.'
-    },
-    {
-      question: 'How long does laundry processing take?',
-      answer: turnaroundSummary
-        ? `Estimated turnaround times: ${turnaroundSummary}. Actual processing time may vary with order volume.`
-        : 'Estimated processing times will appear when services are available.'
     },
     {
       question: 'What payment methods do you accept?',

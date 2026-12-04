@@ -23,7 +23,7 @@
 
 @media (min-width: 768px) {
   body:has(.customer-device-showcase--customer) {
-    background: #0b1719 !important;
+    background: #f3f4f6 !important;
   }
 
   .customer-device-showcase--customer {
@@ -33,17 +33,14 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    background: #0b1719;
+    background: #f3f4f6;
   }
 
   .customer-device-showcase--customer .customer-device-backdrop {
     display: block;
     position: absolute;
     inset: 0;
-    background:
-      radial-gradient(ellipse at 50% 48%, rgba(22, 121, 126, .22) 0%, transparent 38%),
-      radial-gradient(ellipse at 50% 0%, rgba(22, 121, 126, .10) 0%, transparent 55%),
-      linear-gradient(135deg, #0b1719 0%, #12292b 56%, #0b1719 100%);
+    background: #f3f4f6;
   }
 
   .customer-device-showcase--customer .customer-device-chassis,

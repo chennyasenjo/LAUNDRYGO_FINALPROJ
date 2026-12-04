@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout, { CustomerUnreadCountContext } from "../../components/CustomerLayout.jsx";
+import LaundryMark from "../../components/shared/LaundryMark.jsx";
 
 import { FLOW, peso } from "../../services/adminService.js";
 import { getCustomerOrders } from "../../services/customerPortalData.js";
@@ -9,6 +10,7 @@ import useCustomerSession from "../../hooks/useCustomerSession.js";
 import useCustomerOrders from "../../hooks/useCustomerOrders.js";
 import useCustomerCatalog from "../../hooks/useCustomerCatalog.js";
 import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
+import { getCustomerPromotions } from "../../services/customerPromotions.js";
 import { getServicePicture } from "../admin/AdminUI.jsx";
 import "./DashboardPage.css";
 
@@ -38,20 +40,33 @@ const PROMO_IMAGES = [
   "/images/service-heavy-laundry.jpg",
 ];
 
-function toPromo(promotion, coverUrl) {
+function toPromo(promotion) {
   const discount = Number(promotion.discountPercent);
   const discountLabel = Number.isFinite(discount) ? `${discount}% OFF` : "CURRENT OFFER";
   return {
-    id: "shop-promotion",
+    id: promotion.code,
     headline: promotion.title.toUpperCase(),
-    description: promotion.description || (Number.isFinite(discount) ? `${discount}% off` : "See our current laundry offer."),
+    description: promotion.description,
     validFrom: promotion.startsOn,
     validUntil: promotion.endsOn,
-    coverImage: coverUrl || "/images/hero-commercial-laundry.jpg",
+    minimumBags: promotion.minimumBags,
+    serviceCode: promotion.serviceCode,
+    coverImage: promotion.code === "heavy-laundry-2026" ? PROMO_IMAGES[3] : PROMO_IMAGES[1],
     accent: "#25A9BA",
-    badge: promotion.title.toUpperCase(),
+    badge: "LIMITED-TIME OFFER",
     sticker: { text: discountLabel },
   };
+}
+
+function shopDateKey() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
 }
 
 function toShopInfo(settings) {
@@ -151,7 +166,6 @@ export default function DashboardPage() {
     name: service.name,
     description: service.description || "",
     pricePerKg: Number(service.pricePerKg),
-    est: service.turnaroundHours ? `${service.turnaroundHours} hours` : "Turnaround varies",
     photo: getServicePicture(service.name).photo,
     active: true,
   })), [serviceRecords]);
@@ -167,9 +181,7 @@ export default function DashboardPage() {
     .filter(order => order.status !== "Rejected")
     .map(toCustomerOrder);
   const focusOrder = selectFocusOrder(customerOrders);
-  const activePromos = shopSettings?.activePromotion
-    ? [toPromo(shopSettings.activePromotion, shopSettings.coverUrl)]
-    : [];
+  const activePromos = getCustomerPromotions(shopSettings).map(toPromo);
   const shopInfo = toShopInfo(shopSettings);
 
   return (
@@ -198,7 +210,7 @@ export default function DashboardPage() {
           {/* Featured offer */}
           <PromoCarousel 
             promos={activePromos}
-            onBook={(promoId) => navigate(`/book?promo=${promoId}`)}
+            onBook={(promoId) => navigate(`/book?promo=${encodeURIComponent(promoId)}`)}
           />
 
           <div className="dashboard-content-grid">
@@ -239,7 +251,7 @@ function DashboardHeader({ user, unreadCount, onNotificationClick, onProfileClic
     <header className="dashboard-home-header">
       <div className="dashboard-home-header__top">
         <div className="dashboard-home-brand">
-          <img className="dashboard-home-brand__mark laundrygo-logo-image" src="/images/laundrygo-logo-reference.jpg" alt="" aria-hidden="true" />
+          <LaundryMark size={34} className="dashboard-home-brand__mark customer-brand-logo__mark" />
           <div className="dashboard-home-brand__copy">
             <strong>LaundryGo</strong>
             <span>Fresh Clothes. Easy Tracking.</span>
@@ -300,14 +312,7 @@ function PromoCarousel({ promos, onBook }) {
   const prefersReducedMotion = typeof window !== "undefined"
     && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   
-  const displayPromos = promos.flatMap((promo) => {
-    const coverImages = [...new Set([promo.coverImage, ...PROMO_IMAGES].filter(Boolean))].slice(0, 4);
-    return coverImages.map((coverImage, index) => ({
-      ...promo,
-      coverImage,
-      slideId: promo.id + "-" + (index + 1),
-    }));
-  });
+  const displayPromos = promos.map((promo) => ({ ...promo, slideId: promo.id }));
   const hasMultiple = displayPromos.length > 1;
   const activeIndex = displayPromos.length ? currentIndex % displayPromos.length : 0;
   
@@ -407,6 +412,7 @@ function PromoCarousel({ promos, onBook }) {
             <div className="promo-banner-overlay" aria-hidden="true"></div>
 
             <div className="promo-banner-content">
+              <span className="promo-banner-badge">{promo.badge}</span>
               <h2 className="promo-banner-headline">
                 {promo.headline} <PictureIcon name="wash-machine" size={16} aria-hidden="true" />
               </h2>
@@ -421,9 +427,12 @@ function PromoCarousel({ promos, onBook }) {
                 <button
                   type="button"
                   className="promo-banner-cta"
+                  disabled={shopDateKey() < promo.validFrom || shopDateKey() > promo.validUntil}
                   onClick={() => onBook(promo.id)}
                 >
-                  BOOK NOW
+                  {shopDateKey() < promo.validFrom
+                    ? `STARTS ${new Date(`${promo.validFrom}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toUpperCase()}`
+                    : shopDateKey() > promo.validUntil ? "OFFER ENDED" : "BOOK NOW"}
                 </button>
               </div>
             </div>
@@ -674,10 +683,6 @@ function ServicesRow({ services, loading, error, onViewAll }) {
         {services.map((service) => {
           const picture = getServicePicture(service.name);
           const image = service.photo || picture.photo;
-          const turnaround = service.est
-            ? (/^est\.?/i.test(service.est) || /confirm/i.test(service.est) ? service.est : "Est. " + service.est)
-            : "Turnaround varies";
-
           return (
             <article key={service.id} className="service-card">
               <div className="service-image-wrap">
@@ -703,7 +708,6 @@ function ServicesRow({ services, loading, error, onViewAll }) {
                   <span className="service-price-chip">{peso(service.pricePerKg)}/kg</span>
                 </div>
                 {service.description && <p className="service-description">{service.description}</p>}
-                <span className="service-turnaround">{turnaround}</span>
               </div>
             </article>
           );
@@ -745,7 +749,7 @@ function PreparationTips() {
 }
 
 const PICKUP_STEPS = [
-  { title: 'Wait for the "Ready for Pickup" notification', text: "Check Alerts when your order is ready." },
+  { title: 'Wait for the "Ready for Pickup" notification', text: "Check Notifications when your order is ready." },
   { title: "Show your QR code at the counter", text: "Open the QR code on your ready order and show it to staff." },
   { title: "Claim and go!", text: "Staff will verify and release your laundry." },
 ];

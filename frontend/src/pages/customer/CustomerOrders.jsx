@@ -142,12 +142,6 @@ export default function CustomerOrders() {
     });
   };
 
-  const paymentNote = payment
-    ? payment.id === "cash"
-      ? "Payment in cash will be collected when you pick up your laundry."
-      : `Payment via ${payment.label} will be collected after the final amount is confirmed.`
-    : "Payment will be collected after the final amount is confirmed.";
-
   return (
     <>
       <style>{css}</style>
@@ -219,7 +213,7 @@ export default function CustomerOrders() {
                 <p className="bk-selbox-title">{service ? service.name : "Choose a service"}</p>
                 <p className="bk-selbox-text">
                   {service
-                    ? `${peso(service.price)}/kg${service.eta ? ` · Est. ${service.eta}` : ""}`
+                    ? `${peso(service.price)}/kg`
                     : "Pricing will appear here after selection"}
                 </p>
               </div>
@@ -404,7 +398,6 @@ export default function CustomerOrders() {
                   <ul>
                     <li>Drop off your laundry at LaundryGo on your selected date &amp; time.</li>
                     <li>The final price will be calculated after the owner weighs your laundry.</li>
-                    <li>{paymentNote}</li>
                     <li>Your booking is pending until the owner approves it.</li>
                   </ul>
                 </div>

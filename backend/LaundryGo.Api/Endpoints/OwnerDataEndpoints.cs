@@ -69,7 +69,8 @@ public static class OwnerDataEndpoints
                 OrderTotal = order.Payments.Where(payment => payment.Status == "confirmed")
                     .Select(payment => (decimal?)payment.Amount).Sum()
                     ?? (order.ActualWeightKg.HasValue
-                        ? order.PricePerKgSnapshot * order.ActualWeightKg.Value + order.AddOns.Sum(addOn => addOn.PriceSnapshot)
+                        ? decimal.Round(order.PricePerKgSnapshot * order.ActualWeightKg.Value * (1m - (order.PromotionDiscountPercent ?? 0m) / 100m)
+                            + order.AddOns.Sum(addOn => addOn.PriceSnapshot), 2, MidpointRounding.AwayFromZero)
                         : order.EstimatedTotal),
             })
             .ToListAsync(cancellationToken);

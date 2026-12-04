@@ -206,7 +206,9 @@ public static class StaffOrderEndpoints
                 order.ActualWeightKg,
                 order.EstimatedTotal,
                 order.ActualWeightKg.HasValue
-                    ? order.PricePerKgSnapshot * order.ActualWeightKg.Value + order.AddOns.Sum(addOn => addOn.PriceSnapshot)
+                    ? order.PricePerKgSnapshot * order.ActualWeightKg.Value
+                        * (1m - (order.PromotionDiscountPercent ?? 0m) / 100m)
+                        + order.AddOns.Sum(addOn => addOn.PriceSnapshot)
                     : (decimal?)null,
                 order.RequestedAt,
                 order.CreatedAt,
@@ -827,7 +829,8 @@ public static class StaffOrderEndpoints
     }
 
     private static decimal FinalTotal(Order order, decimal weight) => decimal.Round(
-        order.PricePerKgSnapshot * weight + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+        order.PricePerKgSnapshot * weight * (1m - (order.PromotionDiscountPercent ?? 0m) / 100m)
+            + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
         2,
         MidpointRounding.AwayFromZero);
 

@@ -1,7 +1,7 @@
 import { createContext, useLayoutEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Sidebar } from "./shared";
-import Logo from "./shared/Logo.jsx";
+import CustomerLogo from "./CustomerLogo.jsx";
 import { Icon as PortalIcon } from "./shared/PortalIcon.jsx";
 import DeviceFrame from "./DeviceFrame.jsx";
 import CustomerAssistant from "./CustomerAssistant.jsx";
@@ -24,7 +24,7 @@ const NAV_GROUPS = [
       { to: "/dashboard", label: "Home", icon: "home" },
       { to: "/orders", label: "Orders", icon: "orders" },
       { to: "/services", label: "Services", icon: "services" },
-      { to: "/alerts", label: "Alerts", icon: "bell", badge: true },
+      { to: "/alerts", label: "Notifications", icon: "bell", badge: true },
       { to: "/profile", label: "Profile", icon: "profile" },
     ],
   },
@@ -43,10 +43,10 @@ function CustomerBrandLink({
   className,
   dashboardUser,
   unreadCount = 0,
+  isDetached = false,
   onNotifications,
   onProfile,
 }) {
-  const isDetached = className.includes("brand--detached");
   const name = dashboardUser?.name?.trim() || "";
   const initials = name
     .split(/\s+/)
@@ -56,8 +56,7 @@ function CustomerBrandLink({
 
   return (
     <div className={className}>
-      <Logo
-        variant={isDetached ? "light" : "teal"}
+      <CustomerLogo
         to="/dashboard"
         className="customer-mobile-nav__brand-logo"
       />
@@ -160,11 +159,6 @@ export default function CustomerLayout({
                 className="lg:pl-sidebar min-h-screen"
                 style={{ backgroundColor: "#F8FAFA", top: 0, marginTop: 0, paddingTop: 0 }}
               >
-                {notificationFeed.error && (
-                  <p role="alert" className="mx-6 mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
-                    {notificationFeed.error}
-                  </p>
-                )}
                 {children}
               </main>
 
@@ -173,6 +167,7 @@ export default function CustomerLayout({
                   className="customer-mobile-nav__brand customer-mobile-nav__brand--detached"
                   dashboardUser={dashboardUser}
                   unreadCount={liveUnreadCount}
+                  isDetached
                   onNotifications={() => navigate("/alerts")}
                   onProfile={() => navigate("/profile")}
                 />

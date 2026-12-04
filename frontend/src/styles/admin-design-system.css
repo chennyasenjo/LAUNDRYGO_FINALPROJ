@@ -269,8 +269,17 @@
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
+  border-radius: 16px !important;
   transition: all 200ms ease;
   animation: admin-content-enter 220ms ease both;
+}
+
+.ad .ad-page :is(.ad-table-wrap, .ad-btn, .ad-quick-btn, .ad-page-header__alerts) {
+  border-radius: 12px !important;
+}
+
+.ad .ad-content .ad-page.ad-page--dashboard > .ad-head {
+  border-radius: 20px !important;
 }
 
 .ad .ad-page :is(.ad-card, [class*="-card"]):hover {

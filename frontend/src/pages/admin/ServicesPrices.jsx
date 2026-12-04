@@ -228,10 +228,6 @@ export default function ServicesPrices() {
                     <span className="ad-service-price">{peso(s.pricePerKg)}/kg</span>
                     <span className="ad-service-minimum">Minimum 0.5 kg</span>
                   </div>
-                  <span className="ad-service-turnaround">
-                    <Icon name="clock" size={15} />
-                    {s.est || "Turnaround varies"}
-                  </span>
                 </div>
                 <div className="ad-service-included">
                   <h4>Included</h4>

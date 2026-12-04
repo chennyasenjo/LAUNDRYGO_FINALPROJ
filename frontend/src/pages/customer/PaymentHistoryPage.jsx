@@ -42,7 +42,6 @@ export default function PaymentHistoryPage() {
         title="Payment History"
         subtitle={`${orders.length} transactions`}
         userName={customer?.name || ""}
-        showBackButton
         showBookNow={false}
       />
       <section className="customer-payment-history" aria-label="Payment transactions">

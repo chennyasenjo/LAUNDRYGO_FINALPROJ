@@ -249,6 +249,14 @@
 .notif-table thead th:nth-child(2) { width: 20%; }
 .notif-table thead th:nth-child(3) { width: 12%; }
 
+.notif-role-page .notif-table thead th:nth-child(1) { width: 52%; }
+.notif-role-page .notif-table thead th:nth-child(2) { width: 28%; }
+.notif-role-page .notif-table thead th:nth-child(3) { width: 20%; }
+.notif-role-page .notif-table thead th.text-right,
+.notif-role-page .notif-table tbody tr.notif-table-row td.text-right {
+  text-align: center;
+}
+
 .notif-role-page .notif-table thead th {
   background: #fff;
   color: #133434;
@@ -1086,6 +1094,12 @@
   .notif-table thead th:first-child,
   .notif-table tbody tr.notif-table-row td:first-child { width: 100%; }
 
+  .notif-role-page .notif-table thead th:first-child,
+  .notif-role-page .notif-table tbody tr.notif-table-row td:first-child { width: 100%; }
+
+  .notif-role-page .notif-table thead th:not(:first-child),
+  .notif-role-page .notif-table tbody tr.notif-table-row td:not(:first-child) { width: 0; }
+
   .notif-row-select {
     min-height: 76px;
   }
@@ -1384,4 +1398,60 @@
   .customer-portal .notif-customer-page {
     padding: 14px 10px 32px;
   }
+}
+
+/* Flat customer filters: remove the backing card and pill-shaped button boxes. */
+.customer-portal--mobile-frame .notif-customer-page .notif-filter-row {
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 0 0 14px !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.customer-portal--mobile-frame .notif-customer-page .notif-filter {
+  display: inline-flex !important;
+  min-width: 0 !important;
+  min-height: 38px !important;
+  flex: 1 1 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 0 4px !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #768a9f !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+.customer-portal--mobile-frame .notif-customer-page .notif-filter.is-active {
+  border-bottom-color: #22aebd !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #158b9b !important;
+  box-shadow: none !important;
+}
+
+.customer-portal--mobile-frame .notif-customer-page .notif-filter .notif-tab-badge,
+.customer-portal--mobile-frame .notif-customer-page .notif-filter.is-active .notif-tab-badge {
+  min-width: 17px !important;
+  height: 17px !important;
+  padding: 0 4px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: #e6f5f4 !important;
+  color: #168c99 !important;
+  font-size: 9px !important;
+  line-height: 17px !important;
 }

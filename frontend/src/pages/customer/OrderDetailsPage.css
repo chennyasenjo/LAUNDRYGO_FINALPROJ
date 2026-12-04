@@ -1911,6 +1911,21 @@ a:focus-visible {
   font-size: 10px;
 }
 
+/* The customer portal is displayed in a phone frame even on wide screens. */
+.customer-portal--mobile-frame .order-page .gcash-paid-banner {
+  align-items: stretch;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.customer-portal--mobile-frame .order-page .gcash-paid-banner .gcash-receipt-download {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 38px;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
 @media (max-width: 420px) {
   .gcash-paid-banner {
     align-items: stretch;

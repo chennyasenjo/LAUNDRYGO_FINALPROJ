@@ -119,16 +119,20 @@ export default function MyOrdersNew() {
         showBookNow={false}
       />
       <main className="customer-orders-content mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <div className="customer-orders-tabs mb-6 flex flex-wrap gap-2" role="group" aria-label="Filter orders">
-          {[['all', `All (${orders.length})`], ['active', `Active (${activeOrders.length})`], ['completed', `Completed (${completedOrders.length})`]].map(([key, label]) => (
+        <div className="customer-orders-filter-row" role="group" aria-label="Filter orders">
+          {[
+            { key: 'all', label: 'All', count: orders.length },
+            { key: 'active', label: 'Active', count: activeOrders.length },
+            { key: 'completed', label: 'Completed', count: completedOrders.length },
+          ].map(({ key, label, count }) => (
             <button
               type="button"
               aria-pressed={activeTab === key}
               key={key}
               onClick={() => setActiveTab(key)}
-              className={`customer-orders-tab border px-4 py-2 text-sm font-semibold ${activeTab === key ? 'border-[#0E7490] bg-[#0E7490] text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-[#F0F9FA]'}`}
+              className={`customer-orders-filter${activeTab === key ? ' is-active' : ''}`}
             >
-              {label}
+              {label}<span className="customer-orders-filter__count">{count}</span>
             </button>
           ))}
         </div>

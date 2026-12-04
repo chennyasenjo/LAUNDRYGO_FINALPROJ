@@ -1128,3 +1128,75 @@
     transition-duration: 0.01ms;
   }
 }
+
+/* Match the flat, underlined filter row used on the customer Notifications page. */
+.customer-portal--mobile-frame .customer-orders-filter-row {
+  display: flex !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 0 0 4px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.customer-portal--mobile-frame .customer-orders-filter {
+  display: inline-flex !important;
+  min-width: 0 !important;
+  min-height: 38px !important;
+  flex: 1 1 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 0 4px !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #768a9f !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+
+.customer-portal--mobile-frame .customer-orders-filter.is-active {
+  border-bottom-color: #22aebd !important;
+  background: transparent !important;
+  color: #158b9b !important;
+  box-shadow: none !important;
+}
+
+.customer-portal--mobile-frame .customer-orders-filter__count {
+  display: inline-flex !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 4px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: #e6f5f4 !important;
+  color: #168c99 !important;
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  line-height: 18px !important;
+}
+
+@media (max-width: 360px) {
+  .customer-portal--mobile-frame .customer-orders-filter-row {
+    gap: 4px !important;
+  }
+
+  .customer-portal--mobile-frame .customer-orders-filter {
+    gap: 4px !important;
+    padding-inline: 2px !important;
+    font-size: 10px !important;
+  }
+}

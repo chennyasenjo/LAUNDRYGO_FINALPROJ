@@ -63,7 +63,7 @@ function getLocalHelpReply(question) {
     return "Tap Book Now, choose a service, drop-off time, estimated weight, and payment preference, then review and submit. Staff confirms the final price after weighing.";
   }
   if (text.includes("service") || text.includes("price") || text.includes("how much") || text.includes("cost") || text.includes("rate")) {
-    return "Open the Services tab to see the shop’s current services, prices, and estimated turnaround times.";
+    return "Open the Services tab to see the shop’s current services and prices.";
   }
   if (text.includes("hello") || text.includes("hi ") || text === "hi" || text.includes("help")) {
     return "I can help with services, booking, payment, order tracking, and pickup QR steps. What would you like to know?";
@@ -76,47 +76,47 @@ function RobotMascot({ staticMascot = false }) {
     <svg className={`lg-assistant-mascot${staticMascot ? " lg-assistant-mascot--static" : ""}`} viewBox="0 0 100 100" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="lg-mascot-badge" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0" stopColor="#35bac4" />
-          <stop offset="1" stopColor="#11818e" />
+          <stop offset="0" stopColor="#0f766e" />
+          <stop offset="1" stopColor="#115e59" />
         </linearGradient>
         <clipPath id="lg-mascot-drum-clip">
           <circle cx="50" cy="68" r="10.5" />
         </clipPath>
       </defs>
       <circle cx="50" cy="50" r="48" fill="url(#lg-mascot-badge)" />
-      <g className="lg-mascot-node lg-mascot-node--left" fill="none" stroke="#075968" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4">
+      <g className="lg-mascot-node lg-mascot-node--left" fill="none" stroke="#0b4944" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4">
         <path d="M29 51h-7l-6-6m6 6-6 6m6-6h-8" />
-        <circle cx="14" cy="45" r="2.2" fill="#075968" />
-        <circle cx="14" cy="57" r="2.2" fill="#075968" />
-        <circle cx="12" cy="51" r="2.2" fill="#075968" />
+        <circle cx="14" cy="45" r="2.2" fill="#0b4944" />
+        <circle cx="14" cy="57" r="2.2" fill="#0b4944" />
+        <circle cx="12" cy="51" r="2.2" fill="#0b4944" />
       </g>
-      <g className="lg-mascot-node lg-mascot-node--right" fill="none" stroke="#075968" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4">
+      <g className="lg-mascot-node lg-mascot-node--right" fill="none" stroke="#0b4944" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4">
         <path d="M71 51h7l6-6m-6 6 6 6m-6-6h8" />
-        <circle cx="86" cy="45" r="2.2" fill="#075968" />
-        <circle cx="86" cy="57" r="2.2" fill="#075968" />
-        <circle cx="88" cy="51" r="2.2" fill="#075968" />
+        <circle cx="86" cy="45" r="2.2" fill="#0b4944" />
+        <circle cx="86" cy="57" r="2.2" fill="#0b4944" />
+        <circle cx="88" cy="51" r="2.2" fill="#0b4944" />
       </g>
-      <path d="M34 57c-6-4-10 2-8 7l5 8 7-5m28-10c6-4 10 2 8 7l-5 8-7-5" fill="#f8ffff" stroke="#174b57" strokeWidth="2.5" />
-      <ellipse cx="50" cy="14" rx="4" ry="3" fill="#f4ffff" stroke="#174b57" strokeWidth="2" />
-      <path d="M50 17v4" stroke="#174b57" strokeLinecap="round" strokeWidth="2.5" />
-      <circle cx="50" cy="13" r="1" fill="#168b98" />
-      <ellipse cx="28" cy="37" rx="5" ry="9" fill="#c8f5f6" stroke="#174b57" strokeWidth="2" />
-      <ellipse cx="72" cy="37" rx="5" ry="9" fill="#c8f5f6" stroke="#174b57" strokeWidth="2" />
-      <rect x="28" y="19" width="44" height="37" rx="17" fill="#f7ffff" stroke="#174b57" strokeWidth="2.6" />
-      <rect x="34" y="25" width="32" height="23" rx="9" fill="#123d49" />
+      <path d="M34 57c-6-4-10 2-8 7l5 8 7-5m28-10c6-4 10 2 8 7l-5 8-7-5" fill="#f8ffff" stroke="#0b4944" strokeWidth="2.5" />
+      <ellipse cx="50" cy="14" rx="4" ry="3" fill="#f4ffff" stroke="#0b4944" strokeWidth="2" />
+      <path d="M50 17v4" stroke="#0b4944" strokeLinecap="round" strokeWidth="2.5" />
+      <circle cx="50" cy="13" r="1" fill="#0f766e" />
+      <ellipse cx="28" cy="37" rx="5" ry="9" fill="#cce8df" stroke="#0b4944" strokeWidth="2" />
+      <ellipse cx="72" cy="37" rx="5" ry="9" fill="#cce8df" stroke="#0b4944" strokeWidth="2" />
+      <rect x="28" y="19" width="44" height="37" rx="17" fill="#f7ffff" stroke="#0b4944" strokeWidth="2.6" />
+      <rect x="34" y="25" width="32" height="23" rx="9" fill="#133434" />
       <circle cx="44" cy="35" r="2.2" fill="#fff" />
       <circle cx="56" cy="35" r="2.2" fill="#fff" />
       <path d="M45 41q5 4 10 0" fill="none" stroke="#fff" strokeLinecap="round" strokeWidth="1.8" />
-      <path d="M36 53c0-3 3-5 7-5h14c4 0 7 2 7 5v31c0 6-6 10-14 10s-14-4-14-10z" fill="#f7ffff" stroke="#174b57" strokeWidth="2.6" />
+      <path d="M36 53c0-3 3-5 7-5h14c4 0 7 2 7 5v31c0 6-6 10-14 10s-14-4-14-10z" fill="#f7ffff" stroke="#0b4944" strokeWidth="2.6" />
       <g className="lg-mascot-drum">
-        <circle cx="50" cy="68" r="13.5" fill="#d9fbfc" stroke="#174b57" strokeWidth="2.5" />
+        <circle cx="50" cy="68" r="13.5" fill="#e6f2ef" stroke="#0b4944" strokeWidth="2.5" />
         <g clipPath="url(#lg-mascot-drum-clip)">
-          <path className="lg-mascot-water" d="M37 69q6-5 13 0t13 0v12H37z" fill="#21a7b5" />
+          <path className="lg-mascot-water" d="M37 69q6-5 13 0t13 0v12H37z" fill="#14b8a6" />
           <path d="M38 69q6-5 12 0t12 0" fill="none" stroke="#e9ffff" strokeLinecap="round" strokeWidth="1.7" />
         </g>
-        <circle cx="50" cy="68" r="7" fill="none" stroke="#72dce2" strokeWidth="1.2" />
+        <circle cx="50" cy="68" r="7" fill="none" stroke="#80d9c8" strokeWidth="1.2" />
       </g>
-      <circle cx="63" cy="53" r="2.1" fill="#22a9b5" />
+      <circle cx="63" cy="53" r="2.1" fill="#14b8a6" />
       <path d="M31 78l-4 4m42-4 4 4" stroke="#f7ffff" strokeLinecap="round" strokeWidth="3" />
     </svg>
   );

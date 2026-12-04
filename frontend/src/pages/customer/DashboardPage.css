@@ -4802,6 +4802,11 @@ a:focus-visible {
   }
 }
 
+.dashboard-page .promo-banner-cta:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
 /* Mobile dashboard layout refinements matching the supplied customer screenshots. */
 @media (max-width: 767px) {
   .dashboard-page.dashboard-page--topnav .promo-banner {
@@ -5283,4 +5288,162 @@ a:focus-visible {
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .service-photo-grid {
   grid-template-columns: minmax(0, 1fr) !important;
   gap: 0 !important;
+}
+
+/* Rounded, photo-complete promo card with a clear sale hierarchy. */
+.dashboard-page.dashboard-page--topnav .promo-banner {
+  height: 212px !important;
+  min-height: 212px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(255, 255, 255, .72) !important;
+  border-radius: 24px !important;
+  background: linear-gradient(125deg, #087b7e 0%, #13a0a5 54%, #c9f2ed 100%) !important;
+  box-shadow: 0 12px 24px rgba(7, 87, 90, .2) !important;
+}
+
+.dashboard-page.dashboard-page--topnav .promo-banner-slide,
+.dashboard-page.dashboard-page--topnav .promo-banner-slide.active {
+  overflow: hidden !important;
+  border-radius: inherit !important;
+}
+
+.dashboard-page.dashboard-page--topnav .promo-banner-image {
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 54% !important;
+  width: 46% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  background: linear-gradient(145deg, #dffaf6, #fff) !important;
+}
+
+.dashboard-page.dashboard-page--topnav .promo-banner-fallback {
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 54% !important;
+  width: 46% !important;
+  height: 100% !important;
+  background: linear-gradient(145deg, #dffaf6, #fff) !important;
+}
+
+.dashboard-page.dashboard-page--topnav .promo-banner-overlay {
+  background: linear-gradient(90deg, #087b7e 0%, #11999e 51%, rgba(17, 153, 158, .25) 53%, transparent 54%) !important;
+}
+
+.dashboard-page.dashboard-page--topnav .promo-banner-content {
+  width: 52% !important;
+  padding: 15px 12px 13px 16px !important;
+}
+
+.dashboard-page.dashboard-page--topnav .promo-banner-badge {
+  display: inline-flex !important;
+  width: max-content !important;
+  padding: 4px 7px !important;
+  border: 1px solid rgba(255, 255, 255, .48) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .16) !important;
+  color: #fff !important;
+  font-size: 8px !important;
+  font-weight: 900 !important;
+  letter-spacing: .12em !important;
+}
+
+.dashboard-page.dashboard-page--topnav .promo-banner-headline {
+  margin: 7px 0 4px !important;
+  color: #fff !important;
+  font-size: 16px !important;
+  font-weight: 900 !important;
+  line-height: 1.1 !important;
+  text-shadow: 0 1px 2px rgba(0, 55, 58, .18) !important;
+}
+
+.dashboard-page.dashboard-page--topnav .promo-banner-description {
+  max-width: 185px !important;
+  color: rgba(255, 255, 255, .95) !important;
+  font-size: 10px !important;
+  line-height: 1.35 !important;
+}
+
+.dashboard-page.dashboard-page--topnav .promo-banner-value {
+  display: inline-block !important;
+  margin-top: 6px !important;
+  padding: 3px 8px !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  color: #087b7e !important;
+  font-size: 19px !important;
+  font-weight: 900 !important;
+  line-height: 1.05 !important;
+}
+
+.dashboard-page.dashboard-page--topnav .promo-banner-validity {
+  margin-top: 5px !important;
+  color: rgba(255, 255, 255, .9) !important;
+  font-size: 8px !important;
+  font-weight: 700 !important;
+}
+
+.dashboard-page.dashboard-page--topnav .promo-banner-cta {
+  min-height: 29px !important;
+  margin-top: 7px !important;
+  padding: 0 13px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  color: #087b7e !important;
+  font-size: 9px !important;
+  font-weight: 900 !important;
+  box-shadow: 0 5px 12px rgba(0, 60, 64, .2) !important;
+}
+
+.dashboard-page.dashboard-page--topnav .promo-banner-count {
+  top: 9px !important;
+  right: 9px !important;
+  padding: 4px 7px !important;
+  border: 1px solid rgba(255, 255, 255, .74) !important;
+  border-radius: 999px !important;
+  background: rgba(8, 70, 73, .68) !important;
+  color: #fff !important;
+  font-size: 9px !important;
+  font-weight: 900 !important;
+}
+
+.dashboard-page.dashboard-page--topnav .promo-banner-arrow {
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, .92) !important;
+  color: #087b7e !important;
+  box-shadow: 0 3px 9px rgba(0, 60, 64, .18) !important;
+}
+
+.dashboard-page.dashboard-page--topnav .promo-banner-arrow:disabled {
+  opacity: .45 !important;
+}
+
+@media (max-width: 767px) {
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner {
+    height: 212px !important;
+    min-height: 212px !important;
+    border-radius: 24px !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-image,
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-fallback {
+    left: 54% !important;
+    width: 46% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-overlay {
+    background: linear-gradient(90deg, #087b7e 0%, #11999e 51%, rgba(17, 153, 158, .25) 53%, transparent 54%) !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-content {
+    width: 52% !important;
+    padding: 15px 12px 13px 16px !important;
+  }
 }

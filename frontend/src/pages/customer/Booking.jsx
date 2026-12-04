@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getServicePicture, Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
+import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
 import { getCurrentCustomer } from "../../services/authService.js";
 import { getAvailablePaymentMethods } from "../../services/customerPortalData.js";
 import { createCustomerBooking } from "../../services/customerApiService.js";
 import useCustomerCatalog from "../../hooks/useCustomerCatalog.js";
 import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
+import { getCustomerPromotions } from "../../services/customerPromotions.js";
 
 /* =====================================================================
    Booking.jsx  –  LaundryGo "Book Laundry" (5 steps in one component)
@@ -95,9 +97,15 @@ const buildDays = () =>
 
 export default function Booking() {
   const navigate = useNavigate();
-  const { state } = useLocation();
+  const { state, search } = useLocation();
   const days = useMemo(() => buildDays(), []);
   const { settings: shopSettings, error: settingsError } = usePublicShopSettings();
+  const requestedPromo = new URLSearchParams(search).get("promo");
+  const selectedPromotion = getCustomerPromotions(shopSettings).find((promo) => promo.code === requestedPromo) || null;
+  const todayForPromos = shopDateKey();
+  const promotionInDateRange = Boolean(selectedPromotion
+    && todayForPromos >= selectedPromotion.startsOn
+    && todayForPromos <= selectedPromotion.endsOn);
   const {
     services: serviceRecords,
     addOns: catalogAddOns,
@@ -119,7 +127,6 @@ export default function Booking() {
         name: service.name,
         photo: service.photoUrl || getServicePicture(service.name).photo,
         price: service.pricePerKg,
-        eta: service.turnaroundHours ? `${service.turnaroundHours} hours` : "Turnaround varies",
         desc: service.description,
       };
     }), [serviceRecords]);
@@ -254,17 +261,27 @@ export default function Booking() {
     form.notes.trim() ? `Booking instructions: ${form.notes.trim()}` : "",
   ].filter(Boolean).join("\n\n");
   const chosenAddons = addons.filter((a) => form.addons.includes(a.id));
+  const promotionRequirement = selectedPromotion?.minimumBags
+    ? Number(form.bags || 0) >= Number(selectedPromotion.minimumBags)
+    : selectedPromotion?.serviceCode
+      ? service?.id === selectedPromotion.serviceCode
+      : true;
+  const promotionEligible = Boolean(selectedPromotion && promotionInDateRange && promotionRequirement);
+  const promotionPercent = promotionEligible ? Number(selectedPromotion.discountPercent || 0) : 0;
   const paymentIcons = {
     cash: "coin",
     gcash: "phone",
   };
 
-  const { base, addonsTotal, total } = useMemo(() => {
+  const { base, addonsTotal, discountAmount, total } = useMemo(() => {
     const b = service && weightValid ? service.price * weightValue : 0;
     const a = chosenAddons.reduce((sum, x) => sum + x.price, 0);
-    return { base: b, addonsTotal: a, total: b + a };
+    const discount = promotionEligible && Number.isFinite(promotionPercent)
+      ? Math.round((b * promotionPercent + Number.EPSILON) * 100) / 100
+      : 0;
+    return { base: b, addonsTotal: a, discountAmount: discount, total: b - discount + a };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [service, weightValue, weightValid, form.addons]);
+  }, [service, weightValue, weightValid, form.addons, promotionEligible, promotionPercent]);
 
   const canNext = [
     !!service,
@@ -298,9 +315,6 @@ export default function Booking() {
     if (focusMonth.getTime() !== calendarMonth.getTime()) setCalendarMonth(focusMonth);
   };
 
-  /* ---------- Navigation ---------- */
-  const back = () => (step === 0 ? navigate("/services") : setStep((s) => s - 1));
-
   const next = () => {
     if (!canNext) return;
     if (step < 4) return setStep((s) => s + 1);
@@ -330,6 +344,18 @@ export default function Booking() {
       setBookingError("The shop is not currently accepting bookings.");
       return;
     }
+    if (selectedPromotion && !promotionInDateRange) {
+      setBookingError("This promotion is not active today. Please refresh the page and review the available offers.");
+      return;
+    }
+    if (selectedPromotion?.minimumBags && Number(form.bags || 0) < Number(selectedPromotion.minimumBags)) {
+      setBookingError(`${selectedPromotion.title} needs at least ${selectedPromotion.minimumBags} bags/items.`);
+      return;
+    }
+    if (selectedPromotion?.serviceCode && service.id !== selectedPromotion.serviceCode) {
+      setBookingError(`${selectedPromotion.title} applies to Heavy Laundry service only.`);
+      return;
+    }
     if (orderNotes.length > 2000) {
       setBookingError("Instructions must be 2000 characters or fewer.");
       return;
@@ -357,6 +383,7 @@ export default function Booking() {
         addOnCodes: chosenAddons.map((addon) => addon.id),
         preferredPaymentMethod: PAYMENT_METHOD_VALUES[selectedPaymentId],
         notes: orderNotes,
+        promotionCode: selectedPromotion?.code || null,
       });
       navigate(`/orders/${encodeURIComponent(result.id)}`);
     } catch (error) {
@@ -367,22 +394,13 @@ export default function Booking() {
     }
   };
 
-  const paymentNote = payment
-    ? payment.id === "cash"
-      ? "Payment in cash will be collected when you pick up your laundry."
-      : `Payment via ${payment.label} will be collected after the final amount is confirmed.`
-    : "Payment will be collected after the final amount is confirmed.";
-
   return (
     <CustomerLayout mobileFrame>
       <style>{css}</style>
       <BookingLayout
         step={step}
-        initials={customerProfile?.name?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "JA"}
+        customerName={customerProfile?.name || ""}
         shopLocation={shopSettings?.address || shopSettings?.location || ""}
-        onBack={back}
-        onNotifications={() => navigate("/alerts")}
-        onProfile={() => navigate("/profile")}
       >
         {(bookingError || catalogError || settingsError) && (
           <p className="bk-note" role="alert">{bookingError || catalogError || settingsError}</p>
@@ -423,7 +441,6 @@ export default function Booking() {
                         </span>
                         <span className="bk-svc-desc">{s.desc}</span>
                         <span className="bk-svc-meta">
-                          <span className="bk-svc-eta"><PictureIcon name="clock" size={14} />{s.eta || "Turnaround varies"}</span>
                           <span className="bk-svc-minimum">Min. {minimumWeight} kg</span>
                         </span>
                       </span>
@@ -450,7 +467,6 @@ export default function Booking() {
                     </div>
                   </div>
                   <dl className="bk-summary-list">
-                    <div><dt>Turnaround</dt><dd>{service.eta || "Varies"}</dd></div>
                     <div><dt>Minimum weight</dt><dd>{minimumWeight} kg</dd></div>
                   </dl>
                   <p className="bk-summary-note">Final price is based on the weighed laundry.</p>
@@ -783,6 +799,17 @@ export default function Booking() {
                     <Row k="Add-ons" v={chosenAddons.length ? chosenAddons.map((a) => a.name).join(", ") : "None"} />
                     <Row k="Preferred payment" v={payment?.label ?? "—"} accent />
                     <Row k="Add-ons total" v={peso(addonsTotal)} />
+                    {selectedPromotion && <Row
+                      k={promotionEligible ? `Promotion applied: ${selectedPromotion.title}` : `Promotion requirements: ${selectedPromotion.title}`}
+                      v={promotionEligible
+                        ? `${promotionPercent}% off (${peso(discountAmount)})`
+                        : !promotionInDateRange
+                          ? `Available ${new Date(`${selectedPromotion.startsOn}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}–${new Date(`${selectedPromotion.endsOn}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+                          : selectedPromotion.minimumBags
+                          ? `${selectedPromotion.minimumBags}+ bags/items required`
+                          : `${selectedPromotion.serviceCode === "heavy-laundry" ? "Heavy Laundry only" : "Offer not active today"}`}
+                      accent
+                    />}
                     <Row k="Estimated total" v={peso(total)} total />
                   </dl>
                   {orderNotes && <p className="bk-notes-view"><b>Instructions:</b><br />{orderNotes}</p>}
@@ -794,7 +821,6 @@ export default function Booking() {
                   <ul>
                     <li>Drop off your laundry at LaundryGo on your selected date &amp; time.</li>
                     <li>The final price will be calculated after the owner weighs your laundry.</li>
-                    <li>{paymentNote}</li>
                     <li>Your booking is pending until the owner approves it.</li>
                   </ul>
                 </SurfaceCard>
@@ -814,16 +840,14 @@ export default function Booking() {
   );
 }
 
-function BookingLayout({ step, initials, shopLocation, onBack, onNotifications, onProfile, children }) {
+function BookingLayout({ step, customerName, shopLocation, children }) {
   return (
     <div className="bk-app">
-      <TopHeader
-        step={step}
-        initials={initials}
-        shopLocation={shopLocation}
-        onBack={onBack}
-        onNotifications={onNotifications}
-        onProfile={onProfile}
+      <CustomerPageHeader
+        title="Book Laundry"
+        subtitle={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}${shopLocation ? ` · ${shopLocation}` : ""}`}
+        userName={customerName}
+        showBookNow={false}
       />
       <div className="bk-content">
         <SurfaceCard as="nav" className="bk-stepper-card" aria-label="Booking progress">
@@ -832,35 +856,6 @@ function BookingLayout({ step, initials, shopLocation, onBack, onNotifications, 
         <div className={`bk-page-content${step === 0 ? " is-service-step" : step === 1 ? " is-schedule-step" : ""}`}>{children}</div>
       </div>
     </div>
-  );
-}
-
-function TopHeader({ step, initials, shopLocation, onBack, onNotifications, onProfile }) {
-  return (
-    <header className="bk-header">
-      <div className="bk-header-inner">
-        <div className="bk-header-controls">
-          <button type="button" className="bk-back" aria-label="Go back" onClick={onBack}>
-            <PictureIcon name="arrow-left" size={18} />
-          </button>
-          <div className="bk-header-actions">
-            <button type="button" className="bk-notifications" aria-label="Notifications" onClick={onNotifications}>
-              <PictureIcon name="bell" size={18} />
-            </button>
-            <button type="button" className="bk-avatar" aria-label="Open profile" onClick={onProfile}>
-              {initials}
-            </button>
-          </div>
-        </div>
-        <div className="bk-header-copy">
-          <h1 className="bk-title">Book Laundry</h1>
-          <p className="bk-sub">
-            Step {step + 1} of 5: {STEPS[step]}
-            {shopLocation && ` · ${shopLocation}`}
-          </p>
-        </div>
-      </div>
-    </header>
   );
 }
 

@@ -1531,8 +1531,8 @@ max-width: 393px;
 }
 
 .customer-portal--mobile-frame .customer-page-header__logo svg {
-  width: 116px;
-  height: 27px;
+  width: 30px;
+  height: 30px;
 }
 
 .customer-portal--mobile-frame .customer-page-header__tagline {
@@ -1546,9 +1546,6 @@ max-width: 393px;
   border-radius: 12px;
 }
 
-.customer-portal--mobile-frame .customer-page-header__logo svg rect:first-child {
-  rx: 7px;
-}
 
 .customer-portal--mobile-frame .customer-page-header__icon,
 .customer-portal--mobile-frame .customer-dashboard-header-actions .customer-header-icon {
@@ -4190,10 +4187,6 @@ max-width: 393px;
 }
 
 @media (min-width: 600px) and (hover: hover) {
-  body:has(.customer-portal--mobile-frame) {
-    background: #050607 !important;
-  }
-
   .customer-portal--mobile-frame {
     width: min(390px, calc((100dvh - 32px) * .486), calc(100vw - 32px));
     height: min(850px, calc(100dvh - 32px), calc((100vw - 32px) / .486));

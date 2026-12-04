@@ -173,13 +173,43 @@ public static class OrderEndpoints
             });
         }
 
+        var todayInManila = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow,
+            TimeZoneInfo.FindSystemTimeZoneById("Asia/Manila")).DateTime);
+        var promotion = SeasonalPromotionCatalog.Find(request.PromotionCode);
+        if (request.PromotionCode is not null && promotion is null)
+            return Results.Conflict(new { error = "This promotion is not available." });
+        var promotionSelected = promotion is not null;
+        if (promotion is not null && (promotion.StartsOn > todayInManila || promotion.EndsOn < todayInManila))
+        {
+            return Results.Conflict(new { error = "This promotion has ended or is no longer available. Refresh and review your booking total." });
+        }
+        if (promotion?.MinimumBags is int minimumBags && request.BagsCount.GetValueOrDefault() < minimumBags)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["bagsCount"] = [$"{promotion.Title} needs at least {minimumBags} bags/items."],
+            });
+        }
+        if (promotion?.ServiceCode is { } requiredServiceCode
+            && !string.Equals(service.Code, requiredServiceCode, StringComparison.OrdinalIgnoreCase))
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["serviceCode"] = [$"{promotion.Title} applies to Heavy Laundry service only."],
+            });
+        }
+        var discountPercent = promotion?.DiscountPercent ?? 0m;
+        var discountAmount = promotionSelected
+            ? decimal.Round(service.PricePerKg * request.EstimatedWeightKg * discountPercent / 100m, 2, MidpointRounding.AwayFromZero)
+            : 0m;
+
         var pendingStatus = await db.OrderStatuses.AsNoTracking()
             .SingleOrDefaultAsync(status => status.Code == PendingStatusCode, cancellationToken);
         if (pendingStatus is null)
             return Results.Problem("Order statuses are not configured.", statusCode: StatusCodes.Status500InternalServerError);
 
         var estimatedTotal = decimal.Round(
-            (service.PricePerKg * request.EstimatedWeightKg) + addOns.Sum(addOn => addOn.PricePerLoad),
+            (service.PricePerKg * request.EstimatedWeightKg) - discountAmount + addOns.Sum(addOn => addOn.PricePerLoad),
             2,
             MidpointRounding.AwayFromZero);
         var now = DateTimeOffset.UtcNow;
@@ -197,6 +227,9 @@ public static class OrderEndpoints
             PricePerKgSnapshot = service.PricePerKg,
             EstimatedWeightKg = request.EstimatedWeightKg,
             EstimatedTotal = estimatedTotal,
+            PromotionTitleSnapshot = promotionSelected ? promotion!.Title.Trim() : null,
+            PromotionDiscountPercent = promotionSelected ? discountPercent : null,
+            PromotionDiscountAmount = discountAmount,
             BagsCount = request.BagsCount,
             PreferredPaymentMethod = NormalizePaymentMethod(request.PreferredPaymentMethod!),
             Source = "online",
@@ -245,6 +278,9 @@ public static class OrderEndpoints
                 order.RequestedAt,
                 order.PreferredPaymentMethod,
                 estimatedTotal,
+                order.PromotionTitleSnapshot,
+                order.PromotionDiscountPercent,
+                order.PromotionDiscountAmount,
             }),
             CreatedAt = now,
         });
@@ -354,7 +390,8 @@ public static class OrderEndpoints
             return Results.Conflict(new { error = "Payment for this order is already confirmed." });
 
         var amount = decimal.Round(
-            order.PricePerKgSnapshot * order.ActualWeightKg.Value + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+            order.PricePerKgSnapshot * order.ActualWeightKg.Value * (1m - (order.PromotionDiscountPercent ?? 0m) / 100m)
+                + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
             2,
             MidpointRounding.AwayFromZero);
         var now = DateTimeOffset.UtcNow;
@@ -527,7 +564,8 @@ public static class OrderEndpoints
             .Sum(payment => payment.Amount);
         decimal? finalTotal = order.ActualWeightKg is { } actualWeight
             ? decimal.Round(
-                order.PricePerKgSnapshot * actualWeight + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+                order.PricePerKgSnapshot * actualWeight * (1m - (order.PromotionDiscountPercent ?? 0m) / 100m)
+                    + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
                 2,
                 MidpointRounding.AwayFromZero)
             : null;
@@ -567,7 +605,10 @@ public static class OrderEndpoints
             latestPayment?.Amount,
             latestPayment?.CreatedAt,
             latestPayment?.SenderPhone,
-            latestPayment?.SubmissionNote);
+            latestPayment?.SubmissionNote,
+            order.PromotionTitleSnapshot,
+            order.PromotionDiscountPercent,
+            order.PromotionDiscountAmount);
     }
 
     private static string? ActivePickupQrValue(Order order, IDataProtector protector)

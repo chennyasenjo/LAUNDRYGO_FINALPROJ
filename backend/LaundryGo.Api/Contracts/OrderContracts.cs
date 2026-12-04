@@ -22,7 +22,8 @@ public sealed record CreateOrderRequest(
     int? BagsCount,
     IReadOnlyCollection<string>? AddOnCodes,
     string? PreferredPaymentMethod,
-    string? Notes);
+    string? Notes,
+    string? PromotionCode = null);
 
 public sealed record OrderStatusEventResponse(
     string Status,
@@ -65,7 +66,10 @@ public sealed record OrderResponse(
     decimal? PaymentAmount = null,
     DateTimeOffset? PaymentSubmittedAt = null,
     string? PaymentSenderPhone = null,
-    string? PaymentNote = null);
+    string? PaymentNote = null,
+    string? PromotionTitle = null,
+    decimal? PromotionDiscountPercent = null,
+    decimal PromotionDiscountAmount = 0);
 
 public sealed record SubmitGcashReferenceRequest(
     string? ReferenceNumber,

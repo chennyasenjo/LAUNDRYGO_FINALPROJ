@@ -178,10 +178,8 @@ export default function Alerts() {
       <>
         <CustomerPageHeader
           title="Notifications"
-          subtitle={`${unreadCount} unread`}
           unreadCount={unreadCount}
           userName={customer?.name || ""}
-          showBackButton
           showBookNow={false}
         />
       <section className="notif-customer-page">
@@ -198,7 +196,12 @@ export default function Alerts() {
           </div>
         )}
 
-        <div className="notif-tabs" role="group" aria-label="Filter notifications">
+        <div
+          className="notif-filter-row"
+          role="group"
+          aria-label="Filter notifications"
+          style={{ display: "flex", alignItems: "stretch", justifyContent: "space-between", gap: 8, margin: "0 0 14px", padding: 0, border: 0, borderRadius: 0, background: "transparent", boxShadow: "none" }}
+        >
           {[
             { key: "all", label: "All", count: displayedNotifications.length },
             { key: "unread", label: "Unread", count: unreadCount },
@@ -208,7 +211,8 @@ export default function Alerts() {
               key={tab.key}
               type="button"
               aria-pressed={activeFilter === tab.key}
-              className={`notif-tab${activeFilter === tab.key ? " active" : ""}`}
+              className={`notif-filter${activeFilter === tab.key ? " is-active" : ""}`}
+              style={{ flex: "1 1 0", minWidth: 0, minHeight: 38, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 4px", border: 0, borderBottom: activeFilter === tab.key ? "2px solid #22aebd" : "2px solid transparent", borderRadius: 0, background: "transparent", boxShadow: "none", color: activeFilter === tab.key ? "#158b9b" : "#768a9f", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}
               onClick={() => setActiveFilter(tab.key)}
             >
               {tab.label}<span className="notif-tab-badge">{tab.count}</span>
@@ -353,7 +357,8 @@ export default function Alerts() {
           <div className={`notif-detail-panel${mobileDetailOpen ? " mobile-open" : ""}`}>
             {mobileDetailOpen && (
               <button type="button" className="notif-mobile-back" onClick={() => setMobileDetailOpen(false)}>
-                <PictureIcon name="arrow-left" size={16} /> Back to notifications
+                <PictureIcon name="arrow-left" size={16} aria-hidden="true" />
+                <span className="sr-only">Back to notifications</span>
               </button>
             )}
             {selected ? (
@@ -363,7 +368,6 @@ export default function Alerts() {
                 onOpen={() => {
                   if (selected.actionLink) navigate(selected.actionLink);
                 }}
-                onClose={() => { setSelectedId(null); setMobileDetailOpen(false); }}
               />
             ) : (
               <div className="notif-detail-empty">
@@ -379,12 +383,9 @@ export default function Alerts() {
   );
 }
 
-function CustomerNotificationDetail({ notification, onMarkRead, onOpen, onClose }) {
+function CustomerNotificationDetail({ notification, onMarkRead, onOpen }) {
   const tone = notificationTone(notification.type);
   const typeLabel = notification.type.charAt(0).toUpperCase() + notification.type.slice(1);
-  const statusTone = notification.type === "booking" || notification.type === "weighed"
-    ? "order"
-    : notification.type === "ready" ? "completed" : notification.type;
 
   return (
     <article className="notif-detail">
@@ -392,14 +393,6 @@ function CustomerNotificationDetail({ notification, onMarkRead, onOpen, onClose 
         <div>
           <div className="notif-detail-label">{notification.orderId ? "Order" : "Notification"}</div>
           <div className="notif-detail-order-id">{notification.orderId || notification.title}</div>
-        </div>
-        <div className="notif-detail-header-right">
-          <span className={`notif-detail-status tone-${statusTone}`}>
-            {notification.isRead ? "Read" : "Unread"}
-          </span>
-          <button type="button" className="notif-detail-close" aria-label="Close details" onClick={onClose}>
-            <PictureIcon name="x" size={18} />
-          </button>
         </div>
       </header>
 

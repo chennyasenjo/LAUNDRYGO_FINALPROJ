@@ -19,7 +19,6 @@ const services = [
     name: "Wash, Dry & Fold",
     price: 30,
     desc: "Everyday clothes washed, dried, and neatly folded.",
-    eta: "Est. 24 hours",
     tint: "linear-gradient(135deg, #f9c5d1, #8fb8e8)",
   },
   {
@@ -28,7 +27,6 @@ const services = [
     name: "Wash, Dry & Press",
     price: 50,
     desc: "Clothes washed, dried, and pressed for a ready-to-wear finish.",
-    eta: "Est. 24–48 hours",
     tint: "linear-gradient(135deg, #a9b8d6, #5f7fb0)",
   },
   {
@@ -37,7 +35,6 @@ const services = [
     name: "Heavy Laundry",
     price: 40,
     desc: "For bedsheets, towels, tablecloths, and other heavier household laundry.",
-    eta: "Est. 24–48 hours",
     tint: "linear-gradient(135deg, #9aa5ae, #4b5963)",
   },
   {
@@ -46,7 +43,6 @@ const services = [
     name: "Comforter & Curtains",
     price: 70,
     desc: "Special care for bulky bedding and curtains.",
-    eta: "",
     tint: "linear-gradient(135deg, #8cc7d9, #3f8fb0)",
   },
 ];
@@ -55,7 +51,7 @@ const navItems = [
   { label: "Home", icon: "home", path: "/dashboard" },
   { label: "Orders", icon: "orders", path: "/orders" },
   { label: "Services", icon: "services", path: "/services" },
-  { label: "Alerts", icon: "alerts", path: "/alerts" },
+  { label: "Notifications", icon: "alerts", path: "/alerts" },
   { label: "Profile", icon: "profile", path: "/profile" },
 ];
 
@@ -157,7 +153,6 @@ export default function Services() {
                       </p>
                     </div>
                     <p className="sv-desc">{s.desc}</p>
-                    {s.eta && <p className="sv-eta"><PictureIcon name="clock" size={14} /> {s.eta}</p>}
                   </div>
                 </article>
               ))}

@@ -133,6 +133,9 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.Property(x => x.PricePerKgSnapshot).HasPrecision(10, 2);
             entity.Property(x => x.EstimatedWeightKg).HasPrecision(8, 3);
             entity.Property(x => x.EstimatedTotal).HasPrecision(12, 2);
+            entity.Property(x => x.PromotionTitleSnapshot).HasMaxLength(120);
+            entity.Property(x => x.PromotionDiscountPercent).HasPrecision(5, 2);
+            entity.Property(x => x.PromotionDiscountAmount).HasPrecision(12, 2);
             entity.Property(x => x.ActualWeightKg).HasPrecision(8, 3);
             entity.Property(x => x.Notes).HasMaxLength(2000);
             entity.Property(x => x.RequestedAt).HasColumnType("datetimeoffset(0)");
