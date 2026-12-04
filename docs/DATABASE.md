@@ -49,6 +49,7 @@ erDiagram
         int AddOnId PK
         string Code UK
         string Name
+        string Description "Optional, max 500 characters"
         decimal PricePerLoad
         bool IsActive
     }
@@ -163,12 +164,12 @@ erDiagram
 |---|---|
 | `Users` | Customer and shop accounts. `RoleId` stores 1 (customer), 2 (staff), or 3 (owner), constrained by `CK_Users_RoleId`. Email and phone have filtered unique indexes; at least one must be present. New and successfully upgraded passwords use BCrypt hashes. |
 | `Services` | Service catalog with non-negative per-kilogram price and positive turnaround time. |
-| `AddOns` | Optional catalog items priced per load. |
+| `AddOns` | Optional catalog items with description and active state, priced per load. |
 | `OrderStatuses` | Seeded lifecycle statuses. Code and display order are unique/orderable. |
-| `Orders` | One service per order; stores identity and price snapshots. Source is constrained to `online` or `walk_in`. Customer account is nullable for a counter walk-in; creator is required. Row version supports concurrency. |
+| `Orders` | One service per order; stores identity and price snapshots. Source is constrained to `online` or `walk_in`. Customer account is nullable for a counter walk-in; creator is required. Row version supports concurrency. A filtered `RequestedAt` index supports daily booking-capacity checks. |
 | `OrderAddOns` | Many-to-many order add-on selection with name and price snapshots. Composite primary key prevents duplicate selection. |
 | `OrderStatusHistory` | Append-only lifecycle changes with actor, reason, and timestamp. |
-| `Payments` | Payment attempts and confirmations. Method/status/amount are constrained; filtered unique index permits at most one confirmed payment per order. |
+| `Payments` | Payment attempts and confirmations. Method/status/amount are constrained; filtered unique indexes permit at most one confirmed payment per order and prevent confirmed GCash references from being reused across orders. |
 | `Notifications` | Per-user in-app notifications, optionally linked to an order and triggering user. |
 | `AuditLogs` | Actor/action/entity and before/after JSON for operational traceability. |
 | `PickupTokens` | Hashed token lookup plus protected token material, expiry/use/revocation timestamps. Unique filtered index allows one active token per order. |

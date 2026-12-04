@@ -35,6 +35,8 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.Property(x => x.PasswordHash).HasMaxLength(512).IsRequired();
             entity.Property(x => x.FullName).HasMaxLength(120).IsRequired();
             entity.Property(x => x.Address).HasMaxLength(500);
+            entity.Property(x => x.ProfilePhoto).HasColumnType("varbinary(max)");
+            entity.Property(x => x.ProfilePhotoContentType).HasMaxLength(32);
             entity.Property(x => x.SecurityStamp).HasDefaultValueSql("NEWID()");
             entity.Property(x => x.CreatedAt).HasColumnType("datetimeoffset(0)");
             entity.Property(x => x.UpdatedAt).HasColumnType("datetimeoffset(0)");
@@ -71,12 +73,13 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.HasKey(x => x.AddOnId);
             entity.Property(x => x.Code).HasMaxLength(64).IsRequired();
             entity.Property(x => x.Name).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.Description).HasMaxLength(500);
             entity.Property(x => x.PricePerLoad).HasPrecision(10, 2);
             entity.HasIndex(x => x.Code).IsUnique();
             entity.HasData(
-                new AddOn { AddOnId = 1, Code = "downy", Name = "Fabric conditioner / Downy", PricePerLoad = 15, IsActive = true },
-                new AddOn { AddOnId = 2, Code = "rinse", Name = "Extra rinse", PricePerLoad = 10, IsActive = true },
-                new AddOn { AddOnId = 3, Code = "stain", Name = "Stain treatment", PricePerLoad = 20, IsActive = true });
+                new AddOn { AddOnId = 1, Code = "downy", Name = "Fabric conditioner / Downy", Description = "Softens fabrics and leaves a fresh, lasting scent.", PricePerLoad = 15, IsActive = true },
+                new AddOn { AddOnId = 2, Code = "rinse", Name = "Extra rinse", Description = "A thorough second rinse for sensitive skin or heavy loads.", PricePerLoad = 10, IsActive = true },
+                new AddOn { AddOnId = 3, Code = "stain", Name = "Stain treatment", Description = "Targeted pre-wash treatment for tough stains.", PricePerLoad = 20, IsActive = true });
         });
 
         modelBuilder.Entity<OrderAddOn>(entity =>
@@ -125,6 +128,9 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.HasIndex(x => x.OrderCode).IsUnique();
             entity.HasIndex(x => new { x.OrderStatusId, x.CreatedAt });
             entity.HasIndex(x => new { x.CustomerUserId, x.CreatedAt });
+            entity.HasIndex(x => x.RequestedAt)
+                .HasDatabaseName("IX_Orders_RequestedAt")
+                .HasFilter("[RequestedAt] IS NOT NULL");
             entity.Property(x => x.CustomerNameSnapshot).HasMaxLength(120).IsRequired();
             entity.Property(x => x.CustomerPhoneSnapshot).HasMaxLength(32).IsRequired();
             entity.Property(x => x.ServiceNameSnapshot).HasMaxLength(100).IsRequired();
@@ -174,6 +180,10 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.HasKey(x => x.PaymentId);
             entity.HasIndex(x => new { x.OrderId, x.CreatedAt });
             entity.HasIndex(x => x.OrderId).IsUnique().HasFilter("[Status] = 'confirmed'");
+            entity.HasIndex(x => x.Reference)
+                .IsUnique()
+                .HasDatabaseName("IX_Payments_ConfirmedGcashReference")
+                .HasFilter("[Status] = 'confirmed' AND [Method] = 'GCash' AND [Reference] IS NOT NULL");
             entity.Property(x => x.Amount).HasPrecision(12, 2);
             entity.Property(x => x.Method).HasMaxLength(16).IsRequired();
             entity.Property(x => x.Status).HasMaxLength(16).IsRequired();

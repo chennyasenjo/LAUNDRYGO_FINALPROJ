@@ -15,6 +15,8 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
 
    The checked-in development settings currently target the project author's local SQL Express instance. Override that value on each machine; do not commit credentials or production connection strings.
 
+   The Vite development server proxies `/api` to the local API, so local browser requests are same-origin. For a cross-origin deployment, set `Frontend:Origins` to the exact frontend origins (for example with `Frontend__Origins__0`) and set the frontend's `VITE_API_BASE_URL` to the API URL. Credentialed CORS is enabled only for the configured origins; do not use `*`.
+
 2. The API automatically applies pending EF Core migrations when started in Development. To apply or verify migrations manually:
 
    ```powershell
