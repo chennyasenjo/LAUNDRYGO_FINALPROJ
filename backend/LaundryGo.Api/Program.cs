@@ -11,10 +11,27 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+var frontendOrigins = builder.Configuration.GetSection("Frontend:Origins")
+    .Get<string[]>()?
+    .Where(origin => !string.IsNullOrWhiteSpace(origin))
+    .Select(origin => origin.Trim().TrimEnd('/'))
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray() ?? [];
+
 // Avoid Windows Event Log provider failures under non-elevated/dev processes;
 // console logging keeps database and request diagnostics available in the terminal.
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
+
+if (frontendOrigins.Length > 0)
+{
+    builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+        policy
+            .WithOrigins(frontendOrigins)
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials()));
+}
 
 if (OperatingSystem.IsWindows())
 {
@@ -175,6 +192,10 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 app.UseRouting();
+if (frontendOrigins.Length > 0)
+{
+    app.UseCors();
+}
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -184,6 +205,7 @@ app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }))
     .WithOpenApi();
 
 app.MapAuthEndpoints();
+app.MapAddOnEndpoints();
 app.MapOrderEndpoints();
 app.MapStaffOrderEndpoints();
 app.MapAccountProvisioningEndpoints();

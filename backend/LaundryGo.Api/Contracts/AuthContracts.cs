@@ -20,7 +20,10 @@ public sealed record AuthUserResponse(
     string Role,
     string? Address = null,
     DateTimeOffset? CreatedAt = null,
-    int RoleId = 0);
+    int RoleId = 0,
+    string? ProfilePhoto = null);
+
+public sealed record UpdateProfilePhotoRequest(string? Data, string? ContentType);
 
 public sealed record UpdateCustomerProfileRequest(string? Name, string? Phone, string? Address);
 public sealed record UpdateOwnProfileRequest(string? Name, string? Phone);

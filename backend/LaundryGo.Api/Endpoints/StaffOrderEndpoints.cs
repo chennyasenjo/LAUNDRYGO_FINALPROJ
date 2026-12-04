@@ -322,8 +322,8 @@ public static class StaffOrderEndpoints
         LaundryGoDbContext db,
         CancellationToken cancellationToken)
     {
-        if (request.WeightKg <= 0 || request.WeightKg > 1000)
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["weightKg"] = ["Enter a final weight greater than 0 and no more than 1000 kg."] });
+        if (request.WeightKg <= 0 || request.WeightKg > 50)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["weightKg"] = ["Final weight must be greater than 0 and no more than 50 kg."] });
 
         var order = await GetTrackedOrderAsync(db, orderCode, cancellationToken, includeAddOns: true);
         if (order is null) return Results.NotFound(new { error = "Order not found." });
@@ -352,6 +352,10 @@ public static class StaffOrderEndpoints
         ICustomerAlertService customerAlertService,
         CancellationToken cancellationToken)
     {
+        if (!principal.IsInRole("owner")
+            && !await ShopSettingsEndpoints.IsStaffPermissionEnabledAsync(db, "confirmPayments", cancellationToken))
+            return Results.Forbid();
+
         return await ConfirmPaymentCoreAsync(
             orderCode,
             request,
@@ -401,6 +405,8 @@ public static class StaffOrderEndpoints
         if (method is null)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["method"] = ["Choose Cash or GCash."] });
         var reference = string.IsNullOrWhiteSpace(request.Reference) ? null : request.Reference.Trim();
+        if (method == "GCash" && reference is not null)
+            reference = reference.ToUpperInvariant();
         if (reference is { Length: > 120 })
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["reference"] = ["Payment reference must be 120 characters or fewer."] });
         if (method != "Cash" && reference is null)
@@ -421,9 +427,21 @@ public static class StaffOrderEndpoints
         if (order.Payments.Any(payment => payment.Status == "confirmed"))
             return Results.Conflict(new { error = "Payment for this order is already confirmed." });
 
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable,
+            cancellationToken);
+        if (method == "GCash" && reference is not null
+            && await db.Payments.AsNoTracking().AnyAsync(payment =>
+                payment.OrderId != order.OrderId
+                && payment.Method == "GCash"
+                && payment.Status == "confirmed"
+                && payment.Reference != null
+                && payment.Reference.ToUpper() == reference,
+                cancellationToken))
+            return Results.Conflict(new { error = "This GCash reference has already been confirmed for another order." });
+
         var now = DateTimeOffset.UtcNow;
         var finalTotal = FinalTotal(order, order.ActualWeightKg.Value);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var payment = order.Payments
             .Where(item => item.Method == "GCash" && item.Status == "pending")
             .OrderByDescending(item => item.CreatedAt)
@@ -462,6 +480,7 @@ public static class StaffOrderEndpoints
             payment.ConfirmedByUserId = isSandbox ? null : actorId;
             payment.Amount = finalTotal;
             payment.Status = "confirmed";
+            payment.Reference = reference;
             if (isSandbox)
                 payment.SubmissionNote = "SANDBOX DEMO — no real funds were transferred.";
             payment.ConfirmedAt = now;
@@ -494,36 +513,43 @@ public static class StaffOrderEndpoints
             if (!await SaveAndCommitAsync(db, transaction, cancellationToken))
                 return Results.Conflict(new { error = "The order changed while you were processing it. Refresh and try again." });
         }
-        catch (DbUpdateException exception) when (exception.GetBaseException() is SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException exception) when (exception.GetBaseException() is SqlException { Number: 2601 or 2627 } sqlException)
         {
+            if (method == "GCash"
+                && sqlException.Message.Contains("IX_Payments_ConfirmedGcashReference", StringComparison.OrdinalIgnoreCase))
+                return Results.Conflict(new { error = "This GCash reference has already been confirmed for another order." });
             return Results.Conflict(new { error = "Payment for this order was confirmed by another request." });
         }
 
-        if (method == "GCash")
+        var receiptDelivered = true;
+        if (method == "GCash" && !isSandbox)
         {
-            await emailReceiptService.SendGcashReceiptAsync(order, payment, cancellationToken);
-            if (!isSandbox)
-            {
-                var customerEmail = order.CustomerUserId is long customerId
-                    ? await db.Users.AsNoTracking()
-                        .Where(user => user.UserId == customerId)
-                        .Select(user => user.Email)
-                        .SingleOrDefaultAsync(cancellationToken)
-                    : null;
-                await customerAlertService.SendCustomerAlertAsync(
-                    new CustomerAlertRequest(
-                        ["sms", "email"],
-                        order.CustomerPhoneSnapshot,
-                        customerEmail,
-                        new CustomerAlertOrder(order.OrderCode, order.CustomerNameSnapshot),
-                        new CustomerAlertPayment(payment.Method, payment.Amount, payment.Reference)),
-                    cancellationToken);
-            }
+            receiptDelivered = await emailReceiptService.SendGcashReceiptAsync(order, payment, cancellationToken);
+            var customerEmail = order.CustomerUserId is long customerId
+                ? await db.Users.AsNoTracking()
+                    .Where(user => user.UserId == customerId)
+                    .Select(user => user.Email)
+                    .SingleOrDefaultAsync(cancellationToken)
+                : null;
+            await customerAlertService.SendCustomerAlertAsync(
+                new CustomerAlertRequest(
+                    ["sms", "email"],
+                    order.CustomerPhoneSnapshot,
+                    customerEmail,
+                    new CustomerAlertOrder(order.OrderCode, order.CustomerNameSnapshot),
+                    new CustomerAlertPayment(payment.Method, payment.Amount, payment.Reference)),
+                cancellationToken);
         }
+
+        var message = isSandbox
+            ? "Sandbox payment completed; order advanced to washing."
+            : "Payment confirmed; order advanced to washing.";
+        if (!isSandbox && method == "GCash" && !receiptDelivered)
+            message += " Receipt email delivery failed; check the server logs and email configuration.";
 
         return Results.Ok(ActionResponse(
             order,
-            isSandbox ? "Sandbox payment completed; order advanced to washing." : "Payment confirmed; order advanced to washing.",
+            message,
             finalTotal));
     }
 
@@ -586,7 +612,18 @@ public static class StaffOrderEndpoints
                 .ThenInclude(order => order.Payments)
             .SingleOrDefaultAsync(item => item.TokenHash == tokenHash, cancellationToken);
         if (token is null) return Results.NotFound(new { error = "Pickup QR is invalid." });
-        if (token.UsedAt is not null) return Results.Conflict(new { error = "This pickup QR has already been used." });
+        if (token.UsedAt is not null)
+        {
+            return Results.Conflict(new
+            {
+                error = "This pickup QR has already been used.",
+                tokenUsed = true,
+                orderCode = token.Order.OrderCode,
+                customerName = token.Order.CustomerNameSnapshot,
+                status = token.Order.Status.Name,
+                releasedAt = token.UsedAt,
+            });
+        }
         if (token.RevokedAt is not null) return Results.Conflict(new { error = "This pickup QR is no longer valid." });
         if (token.ExpiresAt <= DateTimeOffset.UtcNow)
             return Results.Json(new { error = "This pickup QR has expired." }, statusCode: StatusCodes.Status410Gone);

@@ -13,7 +13,9 @@ public sealed record AddOnCatalogResponse(
     int Id,
     string Code,
     string Name,
-    decimal PricePerLoad);
+    decimal PricePerLoad,
+    string? Description = null,
+    bool IsActive = true);
 
 public sealed record CreateOrderRequest(
     string? ServiceCode,
