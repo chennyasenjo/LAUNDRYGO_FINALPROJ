@@ -4875,3 +4875,450 @@ border-color: rgba(80, 190, 205, 0.35);
     padding: 16px 15px 14px;
   }
 }
+
+/* Use the requested dark teal consistently behind every landing-page section. */
+.landing-production {
+  background-color: #153d3b !important;
+}
+
+.landing-production .social-proof-strip,
+.landing-production .landing-section-hub,
+.landing-production .features-section,
+.landing-production .how-it-works-section,
+.landing-production .showcase-section,
+.landing-production .pricing-section,
+.landing-production .testimonials-section,
+.landing-production .faq-section,
+.landing-production .final-cta-section,
+.landing-production .footer-production {
+  background: #153d3b !important;
+  background-image: none !important;
+}
+
+.landing-production .features-section .section-eyebrow,
+.landing-production .how-it-works-section .section-eyebrow,
+.landing-production .showcase-section .section-eyebrow,
+.landing-production .pricing-section .section-eyebrow,
+.landing-production .testimonials-section .section-eyebrow,
+.landing-production .faq-section .section-eyebrow {
+  border-color: rgba(190, 245, 243, .36) !important;
+  background: rgba(190, 245, 243, .12) !important;
+  color: #d9f5f3 !important;
+}
+
+.landing-production .features-section .section-heading,
+.landing-production .how-it-works-section .section-heading,
+.landing-production .showcase-section .section-heading,
+.landing-production .pricing-section .section-heading,
+.landing-production .testimonials-section .section-heading,
+.landing-production .faq-section .section-heading,
+.landing-production .features-section .section-subheading,
+.landing-production .how-it-works-section .section-subheading,
+.landing-production .showcase-section .section-subheading,
+.landing-production .pricing-section .section-subheading,
+.landing-production .testimonials-section .section-subheading,
+.landing-production .faq-section .section-subheading,
+.landing-production .pricing-note {
+  color: #f2fbfa !important;
+}
+
+.landing-production .features-section .heading-accent,
+.landing-production .how-it-works-section .heading-accent,
+.landing-production .showcase-section .heading-accent,
+.landing-production .pricing-section .heading-accent,
+.landing-production .testimonials-section .heading-accent,
+.landing-production .faq-section .heading-accent {
+  color: #8ee4e0 !important;
+}
+
+.landing-production .social-proof-strip {
+  border-color: rgba(190, 245, 243, .18) !important;
+}
+
+.landing-production .social-proof-strip .proof-number,
+.landing-production .social-proof-strip .counter-number {
+  color: #f3fbfa !important;
+}
+
+.landing-production .social-proof-strip .proof-label {
+  color: rgba(231, 249, 248, .78) !important;
+}
+
+/* Tighten the closing section and keep the footer in normal page flow. */
+.landing-production .proof-container {
+  min-height: 76px;
+  gap: clamp(14px, 2vw, 24px);
+}
+
+.landing-production .proof-stat {
+  gap: 10px;
+}
+
+.landing-production .final-cta-section {
+  min-height: 0;
+  padding: 30px 24px 34px;
+}
+
+.landing-production .final-cta-content h2 {
+  margin: 12px auto 9px;
+  font-size: clamp(28px, 3.2vw, 38px);
+}
+
+.landing-production .final-cta-content p {
+  line-height: 1.55;
+}
+
+.landing-production .footer-production {
+  margin-top: 0 !important;
+  padding: 28px 32px 14px;
+}
+
+.landing-production .footer-grid {
+  gap: clamp(24px, 3vw, 48px);
+  padding-bottom: 22px;
+}
+
+.landing-production .footer-logo {
+  margin-bottom: 10px;
+}
+
+.landing-production .footer-heading {
+  margin-bottom: 10px;
+}
+
+.landing-production .footer-links,
+.landing-production .footer-contact {
+  gap: 7px;
+}
+
+.landing-production .footer-links a,
+.landing-production .footer-links button {
+  min-height: 21px;
+  line-height: 1.4;
+}
+
+.landing-production .footer-description {
+  line-height: 1.55;
+}
+
+.landing-production .footer-bottom {
+  padding-top: 12px;
+}
+
+@media (max-width: 900px) {
+  .landing-production .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 24px;
+  }
+
+  .landing-production .brand-column {
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-production .final-cta-section {
+    padding: 26px 18px 28px;
+  }
+
+  .landing-production .footer-production {
+    padding: 24px 20px 14px;
+  }
+
+  .landing-production .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 16px;
+    padding-bottom: 20px;
+  }
+
+  .landing-production .footer-column.brand-column {
+    grid-column: 1 / -1;
+  }
+
+  .landing-production .footer-logo .logo-text-production {
+    font-size: 18px;
+  }
+
+  .landing-production .footer-links a,
+  .landing-production .footer-links button,
+  .landing-production .footer-contact li {
+    font-size: 12px;
+  }
+}
+
+/* Keep the section viewer, Back bar, and every opened choice on the page's dark teal. */
+.landing-experience-overlay > .landing-experience-shell,
+.landing-experience-shell > .landing-experience-toolbar,
+.landing-experience-shell > .landing-section-hub.has-active-section,
+.landing-experience-shell > .landing-section-hub.has-active-section .landing-section-back-row,
+.landing-experience-shell > [role="region"]:not([hidden]) {
+  background: #153d3b !important;
+  background-image: none !important;
+}
+
+/* Blend the supplied six-card reference into the opened Why Choose view. */
+.landing-experience-shell:has(> .features-section:not([hidden])) {
+  width: min(1760px, 100%);
+}
+
+.landing-experience-shell > .features-section:not([hidden]) {
+  padding-block: 14px 22px;
+}
+
+.landing-experience-shell > .features-section:not([hidden]) .section-container {
+  width: min(calc(100% - 48px), 1680px);
+  padding-inline: 0;
+}
+
+.landing-experience-shell > .features-section:not([hidden]) .section-header {
+  margin: 0 auto 20px;
+  text-align: center;
+}
+
+.landing-experience-shell > .features-section:not([hidden]) .features-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px 20px;
+}
+
+.landing-experience-shell > .features-section:not([hidden]) .feature-card {
+  min-height: 154px;
+  padding: 18px 21px;
+  border: 1px solid rgba(186, 237, 239, .72);
+  border-radius: 17px;
+  background: linear-gradient(145deg, #f8ffff 0%, #e4f8f7 100%);
+  box-shadow: 0 10px 24px rgba(0, 27, 34, .18);
+}
+
+.landing-experience-shell > .features-section:not([hidden]) .feature-card:nth-child(3n + 2) {
+  background: linear-gradient(145deg, #f8fdff 0%, #e3f3f8 100%);
+}
+
+.landing-experience-shell > .features-section:not([hidden]) .feature-card:nth-child(3n + 3) {
+  background: linear-gradient(145deg, #f9fffd 0%, #e4f6f1 100%);
+}
+
+.landing-experience-shell > .features-section:not([hidden]) .feature-icon-wrapper {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 12px;
+  border-radius: 13px;
+}
+
+.landing-experience-shell > .features-section:not([hidden]) .feature-title {
+  color: #123e49;
+  font-size: 16px;
+}
+
+.landing-experience-shell > .features-section:not([hidden]) .feature-description {
+  color: #58727a;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+@media (max-width: 1024px) {
+  .landing-experience-shell:has(> .features-section:not([hidden])) {
+    width: 100%;
+  }
+
+  .landing-experience-shell > .features-section:not([hidden]) .features-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .landing-experience-shell > .features-section:not([hidden]) .section-container {
+    width: min(calc(100% - 28px), 1680px);
+  }
+
+  .landing-experience-shell > .features-section:not([hidden]) .features-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .landing-experience-shell > .features-section:not([hidden]) .feature-card {
+    min-height: 0;
+    padding: 16px;
+  }
+}
+
+/* Match the supplied Customer Stories card while retaining the live carousel. */
+.landing-experience-shell:has(> .testimonials-section:not([hidden])) {
+  width: min(1760px, 100%);
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) {
+  padding-block: 24px 26px;
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .section-header {
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonials-carousel {
+  max-width: 1000px;
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonials-track {
+  min-height: 268px;
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-card {
+  min-height: 268px;
+  padding: 30px 36px;
+  border: 1px solid rgba(207, 237, 239, .88);
+  border-radius: 19px;
+  background: linear-gradient(145deg, #fbffff 0%, #e5f8f7 100%);
+  box-shadow: 0 14px 34px rgba(0, 25, 34, .2);
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-stars {
+  gap: 5px;
+  margin-bottom: 16px;
+  color: #e6a52d;
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-text {
+  margin-bottom: 22px;
+  color: #526a72;
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-author {
+  gap: 15px;
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-photo {
+  width: 56px;
+  height: 56px;
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-name {
+  color: #123e49;
+  font-size: 16px;
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-role {
+  color: #70858b;
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .carousel-nav {
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgba(201, 234, 237, .9);
+  border-radius: 14px;
+  color: #087e91;
+  box-shadow: 0 7px 18px rgba(0, 28, 37, .18);
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .carousel-nav:hover {
+  border-color: #1aaeb5;
+  background: #e8fafa;
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .carousel-dots {
+  margin-top: 20px;
+}
+
+@media (max-width: 1024px) {
+  .landing-experience-shell:has(> .testimonials-section:not([hidden])) {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-experience-shell > .testimonials-section:not([hidden]) .section-container {
+    width: min(calc(100% - 28px), 1000px);
+  }
+
+  .landing-experience-shell > .testimonials-section:not([hidden]) .testimonials-carousel {
+    max-width: 100%;
+  }
+
+  .landing-experience-shell > .testimonials-section:not([hidden]) .testimonials-track,
+  .landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-card {
+    min-height: 310px;
+  }
+
+  .landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-card {
+    padding: 22px 19px;
+  }
+
+  .landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-text {
+    font-size: 14px;
+  }
+}
+
+/* Keep the testimonial slides pale against the dark teal page background. */
+.landing-production .testimonial-card,
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-card {
+  border: 1px solid rgba(207, 237, 239, .9) !important;
+  background: linear-gradient(145deg, #fbffff 0%, #e5f8f7 100%) !important;
+  color: #173c46 !important;
+  box-shadow: 0 14px 34px rgba(0, 25, 34, .2) !important;
+}
+
+.landing-production .testimonial-card:hover,
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-card:hover {
+  background: linear-gradient(145deg, #ffffff 0%, #e5f8f7 100%) !important;
+  border-color: rgba(26, 174, 181, .52) !important;
+  box-shadow: 0 18px 38px rgba(0, 25, 34, .24) !important;
+}
+
+/* Override older per-section teal rules so every opened choice matches the page. */
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .features-section:not([hidden]),
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .how-it-works-section:not([hidden]),
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .showcase-section:not([hidden]),
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .pricing-section:not([hidden]),
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .testimonials-section:not([hidden]),
+.landing-experience-shell > .landing-section-hub.has-active-section ~ .faq-section:not([hidden]) {
+  background: #153d3b !important;
+  background-image: none !important;
+}
+
+.landing-production .testimonial-text,
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-text {
+  color: #526a72 !important;
+}
+
+.landing-production .testimonial-name,
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-name {
+  color: #123e49 !important;
+  text-transform: capitalize;
+}
+
+.landing-production .testimonial-role,
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-role {
+  color: #70858b !important;
+}
+
+.landing-production .testimonial-initials,
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-initials {
+  display: inline-grid !important;
+  flex: 0 0 56px !important;
+  place-items: center !important;
+  background: linear-gradient(145deg, #16a7b0, #48c9c4) !important;
+  color: #073b42 !important;
+  font-size: 15px !important;
+  font-weight: 850 !important;
+  letter-spacing: .02em !important;
+  line-height: 1 !important;
+}
+
+@media (max-width: 640px) {
+  .landing-production .testimonial-initials,
+  .landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-initials {
+    flex-basis: 54px !important;
+  }
+}
+
+/* User request: keep the landing page statistics strip white */
+.social-proof-strip{background:#fff!important;border-top:1px solid rgba(11,143,163,.18)!important;border-bottom:1px solid rgba(11,143,163,.18)!important}.social-proof-strip .proof-number,.social-proof-strip .counter-number{color:#153d3b!important}.social-proof-strip .proof-label{color:#55727b!important}.social-proof-strip .proof-icon-wrap{background:#e7f7f7!important;border-color:rgba(11,143,163,.24)!important}.social-proof-strip .proof-icon{color:#078fa3!important}
+
+/* Keep the social-proof strip and explore navigation pill clean white. */
+.landing-production .social-proof-strip{background:#fff!important;border-top-color:rgba(11,143,163,.18)!important;border-bottom-color:rgba(11,143,163,.18)!important}.landing-production .social-proof-strip .proof-number,.landing-production .social-proof-strip .counter-number{color:#153d3b!important}.landing-production .social-proof-strip .proof-label{color:#55727b!important}.landing-production .social-proof-strip .proof-icon-wrap{background:#e7f7f7!important;border-color:rgba(11,143,163,.24)!important}.landing-production .social-proof-strip .proof-icon{color:#078fa3!important}.landing-production .nav-menu-production .nav-link-explore,.landing-production .nav-menu-production .nav-link-explore:hover,.landing-production .nav-menu-production .nav-link-explore:focus-visible{background:#fff!important}
+
+/* Dark teal navigation text and primary CTA. */
+.landing-production .nav-menu-production .nav-explore-title{color:#153d3b!important}.landing-production .nav-menu-production .nav-explore-hint{color:#153d3b!important}.landing-production .cta-nav-button{background:#153d3b!important;border-color:#153d3b!important;color:#fff!important}.landing-production .cta-nav-button:hover,.landing-production .cta-nav-button:focus-visible{background:#0f302e!important;border-color:#0f302e!important;color:#fff!important}

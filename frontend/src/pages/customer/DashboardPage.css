@@ -4625,6 +4625,29 @@ a:focus-visible {
   }
 }
 
+/* The dashboard brand uses an image element, so size it explicitly (the old SVG rule missed it). */
+.dashboard-page.dashboard-page--topnav .dashboard-home-brand__mark {
+  display: block !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  max-width: 38px !important;
+  flex: 0 0 38px !important;
+  object-fit: cover !important;
+  border-radius: 50% !important;
+  background: #fff !important;
+}
+
+@media (max-width: 420px) {
+  .dashboard-page.dashboard-page--topnav .dashboard-home-brand__mark {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    flex-basis: 32px !important;
+  }
+}
+
 /* Final mobile-specific overrides for the live customer dashboard route. */
 @media (max-width: 767px) {
   .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav {
@@ -5530,3 +5553,7 @@ a:focus-visible {
   .customer-feedback-form-footer { flex-wrap: wrap; }
   .customer-feedback-submit { min-height: 42px; padding: 0 16px; }
 }
+
+/* Keep the customer brand/tagline clear of the bell and profile controls on phones. */
+@media (max-width:480px){.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__top{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;column-gap:7px!important;row-gap:0!important;align-items:center!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand{min-width:0!important;width:auto!important;gap:6px!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy strong,.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__actions{gap:5px!important;justify-self:end!important}}
+@media (max-width:380px){.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__top{grid-template-columns:minmax(0,1fr) auto!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span{display:none!important}}

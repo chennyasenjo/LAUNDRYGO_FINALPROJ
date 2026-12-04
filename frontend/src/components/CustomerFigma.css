@@ -1430,6 +1430,14 @@
   white-space: nowrap !important;
 }
 
+.customer-portal--mobile-frame .customer-profile-hero__actions {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+}
+
 .customer-portal--mobile-frame .customer-profile-hero__notifications {
   position: relative !important;
   display: inline-flex !important;

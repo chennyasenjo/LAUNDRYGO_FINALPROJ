@@ -60,24 +60,26 @@ function ProfileHero({ customer, initials, memberSince, orders, activeOrders, co
     <section className="customer-profile-hero" aria-label="Customer profile summary">
       <div className="customer-profile-hero__top">
         <CustomerLogo className="customer-profile-hero__brand" />
-        <button
-          type="button"
-          className="customer-profile-hero__notifications"
-          onClick={onFeedback}
-          aria-label="Give feedback"
-          title="Give feedback"
-        >
-          <PictureIcon name="message-square" size={18} />
-        </button>
-        <button
-          type="button"
-          className="customer-profile-hero__notifications"
-          onClick={() => navigate("/alerts")}
-          aria-label="Notifications"
-        >
-          <PictureIcon name="bell" size={18} />
-          {unreadCount > 0 && <span aria-hidden="true" />}
-        </button>
+        <div className="customer-profile-hero__actions">
+          <button
+            type="button"
+            className="customer-profile-hero__notifications"
+            onClick={onFeedback}
+            aria-label="Give feedback"
+            title="Give feedback"
+          >
+            <PictureIcon name="message-square" size={18} />
+          </button>
+          <button
+            type="button"
+            className="customer-profile-hero__notifications"
+            onClick={() => navigate("/alerts")}
+            aria-label="Notifications"
+          >
+            <PictureIcon name="bell" size={18} />
+            {unreadCount > 0 && <span aria-hidden="true" />}
+          </button>
+        </div>
       </div>
 
       <div className="customer-profile-hero__identity">
