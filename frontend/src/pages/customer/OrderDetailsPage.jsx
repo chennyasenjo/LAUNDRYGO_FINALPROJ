@@ -61,7 +61,7 @@ const STATUS_MESSAGES = {
   },
   ready: {
     title: "Your laundry is ready for pickup",
-    message: "Show your pickup code at the store.",
+    message: "Open My Orders and show the active pickup QR to staff. You do not need a separate text pickup code.",
   },
   released: {
     title: "Order completed",

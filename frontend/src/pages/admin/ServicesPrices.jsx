@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AdminPage, ConfirmModal, EmptyState, Field, Icon, Modal, Pill, getServicePicture, useStore, useToastState } from "./AdminUI";
+import AddOnCards from "../../components/shared/AddOnCards.jsx";
 import { EST_OPTIONS, currentAccount, getServices, peso, saveService, setServiceActive, validateServiceForm } from "../../services/adminService";
 import { apiRequest, resolveApiUrl } from "../../services/api.js";
 
@@ -34,18 +35,33 @@ function toAdminService(service) {
   };
 }
 
+function toAdminAddOn(addOn) {
+  return {
+    id: addOn.id,
+    code: addOn.code,
+    name: addOn.name,
+    description: addOn.description || "",
+    pricePerLoad: Number(addOn.pricePerLoad),
+    isActive: addOn.isActive !== false,
+  };
+}
+
 export default function ServicesPrices() {
   const localServices = useStore(getServices);
   const isServerOwner = Boolean(currentAccount()?.role === "owner" && currentAccount()?.serverAuth);
   const [serverServices, setServerServices] = useState([]);
   const [servicesLoading, setServicesLoading] = useState(isServerOwner);
   const [servicesError, setServicesError] = useState("");
+  const [addOns, setAddOns] = useState([]);
+  const [addOnsLoading, setAddOnsLoading] = useState(true);
+  const [addOnsError, setAddOnsError] = useState("");
   const services = isServerOwner ? serverServices : localServices;
   const [toastEl, toast] = useToastState();
 
   const [filter,  setFilter]  = useState("all");
   const [modal,   setModal]   = useState(null); // { service } — service is null when adding
   const [confirm, setConfirm] = useState(null); // { type: "deactivate", service }
+  const [addOnModal, setAddOnModal] = useState(null);
 
   useEffect(() => {
     if (!isServerOwner) return undefined;
@@ -74,6 +90,38 @@ export default function ServicesPrices() {
       active = false;
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
+    };
+  }, [isServerOwner]);
+
+  useEffect(() => {
+    let active = true;
+    let inFlight = false;
+    const refresh = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const path = isServerOwner ? "/api/owner/add-ons" : "/api/add-ons";
+        const items = await apiRequest(path, { cache: "no-store" });
+        if (active) {
+          setAddOns(items.map(toAdminAddOn));
+          setAddOnsError("");
+        }
+      } catch (error) {
+        if (active) setAddOnsError(error.message || "Add-ons could not be loaded.");
+      } finally {
+        inFlight = false;
+        if (active) setAddOnsLoading(false);
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("lg-catalog-updated", refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("lg-catalog-updated", refresh);
     };
   }, [isServerOwner]);
 
@@ -132,6 +180,61 @@ export default function ServicesPrices() {
     setServerServices(current => current.map(existing => existing.id === next.id ? next : existing));
     setServicesError("");
     notifyCustomerCatalogChanged();
+  }
+
+  async function saveAddOnRecord(form, addOn) {
+    if (!isServerOwner) {
+      return { ok: false, errors: { _form: "Sign in with an owner account to manage add-ons." } };
+    }
+
+    try {
+      const item = await apiRequest(
+        addOn ? `/api/owner/add-ons/${addOn.id}` : "/api/owner/add-ons",
+        {
+          method: addOn ? "PATCH" : "POST",
+          body: JSON.stringify({
+            name: form.name.trim(),
+            description: form.description.trim() || null,
+            pricePerLoad: Number(form.pricePerLoad),
+            isActive: form.isActive,
+          }),
+        },
+      );
+      const next = toAdminAddOn(item);
+      setAddOns(current => addOn
+        ? current.map(existing => existing.id === next.id ? next : existing)
+        : [...current, next].sort((a, b) => a.name.localeCompare(b.name)));
+      setAddOnsError("");
+      notifyCustomerCatalogChanged();
+      return { ok: true };
+    } catch (error) {
+      const fieldErrors = Object.fromEntries(
+        Object.entries(error.fieldErrors || {}).map(([field, messages]) => [
+          field,
+          Array.isArray(messages) ? messages.join(" ") : messages,
+        ]),
+      );
+      if (Object.keys(fieldErrors).length === 0) fieldErrors._form = error.message || "Add-on could not be saved.";
+      return { ok: false, errors: fieldErrors };
+    }
+  }
+
+  async function setOwnerAddOnActive(addOn, isActive) {
+    if (!isServerOwner) throw new Error("Sign in with an owner account to manage add-ons.");
+    const item = await apiRequest(`/api/owner/add-ons/${addOn.id}/active`, {
+      method: "PATCH",
+      body: JSON.stringify({ isActive }),
+    });
+    const next = toAdminAddOn(item);
+    setAddOns(current => current.map(existing => existing.id === next.id ? next : existing));
+    setAddOnsError("");
+    notifyCustomerCatalogChanged();
+  }
+
+  function toggleAddOn(addOn, isActive) {
+    setOwnerAddOnActive(addOn, isActive)
+      .then(() => toast(`${addOn.name} is ${isActive ? "active" : "now inactive"}.`))
+      .catch(error => toast(error.message || "Add-on could not be updated.", "error"));
   }
 
   function activate(service) {
@@ -256,6 +359,42 @@ export default function ServicesPrices() {
         </div>
       )}
 
+      <section className="ad-addon-section" aria-labelledby="admin-addons-heading">
+        <div className="ad-addon-section-heading">
+          <div>
+            <h2 id="admin-addons-heading">Add-ons</h2>
+            <p>Optional laundry extras and their per-load prices.</p>
+          </div>
+          <button
+            type="button"
+            className="ad-btn primary ad-addon-add-btn"
+            onClick={() => setAddOnModal({ addOn: null })}
+            disabled={!isServerOwner}
+            title={!isServerOwner ? "Sign in with an owner account to manage add-ons." : undefined}
+          >
+            <Icon name="plus" /> + Add add-on
+          </button>
+        </div>
+
+        {!isServerOwner && (
+          <p className="ad-notice" role="note">Sign in with an owner account to create or manage add-ons.</p>
+        )}
+        {addOnsError && <p className="ad-notice error" role="alert">{addOnsError}</p>}
+        {addOnsLoading ? (
+          <p className="ad-notice" role="status">Loading add-ons…</p>
+        ) : addOns.length ? (
+          <AddOnCards
+            items={addOns}
+            onEdit={isServerOwner ? addOn => setAddOnModal({ addOn }) : undefined}
+            onToggle={isServerOwner ? toggleAddOn : undefined}
+          />
+        ) : addOnsError ? null : (
+          <div style={{ marginTop: 14 }}>
+            <EmptyState title="No add-ons yet" text="Add an optional extra for your laundry customers." />
+          </div>
+        )}
+      </section>
+
       {/* Add / Edit modal */}
       {modal && (
         <ServiceModal
@@ -266,6 +405,18 @@ export default function ServicesPrices() {
           onClose={() => setModal(null)}
           onDone={(message) => {
             setModal(null);
+            toast(message);
+          }}
+        />
+      )}
+
+      {addOnModal && (
+        <AddOnModal
+          addOn={addOnModal.addOn}
+          onSave={saveAddOnRecord}
+          onClose={() => setAddOnModal(null)}
+          onDone={message => {
+            setAddOnModal(null);
             toast(message);
           }}
         />
@@ -286,6 +437,144 @@ export default function ServicesPrices() {
       {toastEl}
     </AdminPage>
   );
+}
+
+function AddOnModal({ addOn, onSave, onClose, onDone }) {
+  const isEdit = Boolean(addOn);
+  const [form, setForm] = useState(addOn
+    ? {
+        name: addOn.name,
+        description: addOn.description || "",
+        pricePerLoad: String(addOn.pricePerLoad),
+        isActive: addOn.isActive,
+      }
+    : { name: "", description: "", pricePerLoad: "", isActive: true });
+  const [errors, setErrors] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  function update(field, value) {
+    setForm(current => ({ ...current, [field]: value }));
+    setErrors(current => ({ ...current, [field]: undefined, _form: undefined }));
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    setSubmitted(true);
+    const validation = validateAddOnForm(form);
+    if (Object.keys(validation).length) {
+      setErrors(validation);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const result = await onSave(form, addOn);
+      if (!result.ok) {
+        setErrors(result.errors || {});
+        return;
+      }
+      onDone(isEdit ? "Add-on updated." : "Add-on added.");
+    } catch (error) {
+      setErrors({ _form: error.message || "Add-on could not be saved." });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const nameError = submitted && form.name.trim().length < 2
+    ? "Enter an add-on name with at least 2 characters."
+    : errors.name;
+  const descriptionError = submitted && form.description.trim().length > 500
+    ? "Description must be 500 characters or fewer."
+    : errors.description;
+  const priceError = submitted && !/^\d+(\.\d{1,2})?$/.test(form.pricePerLoad.trim())
+    ? "Enter a price with up to 2 decimal places."
+    : errors.pricePerLoad;
+
+  return (
+    <Modal
+      title={isEdit ? "Edit add-on" : "Add add-on"}
+      onClose={onClose}
+      footer={(
+        <>
+          <button type="button" className="ad-btn ghost" onClick={onClose}>Cancel</button>
+          <button type="submit" form="addon-form" className="ad-btn primary" disabled={saving}>
+            {saving ? "Saving…" : "Save add-on"}
+          </button>
+        </>
+      )}
+    >
+      <form id="addon-form" onSubmit={submit} noValidate>
+        <div className="ad-form-grid">
+          {errors._form && <p className="ad-error full" role="alert">{errors._form}</p>}
+          <div className="full">
+            <Field
+              id="addon-name"
+              label="Add-on name"
+              placeholder="e.g. Fabric conditioner"
+              maxLength={100}
+              autoComplete="off"
+              value={form.name}
+              error={nameError}
+              onChange={event => update("name", event.target.value)}
+            />
+          </div>
+          <div className="full">
+            <Field
+              id="addon-description"
+              as="textarea"
+              rows={3}
+              label="Short description"
+              placeholder="Describe this optional extra."
+              maxLength={500}
+              value={form.description}
+              error={descriptionError}
+              onChange={event => update("description", event.target.value)}
+            />
+          </div>
+          <Field
+            id="addon-price"
+            label="Price per load (₱)"
+            inputMode="decimal"
+            maxLength={9}
+            value={form.pricePerLoad}
+            error={priceError}
+            onChange={event => update("pricePerLoad", event.target.value.replace(/[^\d.]/g, ""))}
+          />
+          <div className="ad-field">
+            <span className="ad-field-label">Availability</span>
+            <label className="ad-addon-active-field" htmlFor="addon-active">
+              <input
+                id="addon-active"
+                type="checkbox"
+                checked={form.isActive}
+                onChange={event => update("isActive", event.target.checked)}
+              />
+              Active
+            </label>
+            <p className="ad-addon-active-hint">Inactive add-ons stay visible to staff but are hidden from customers.</p>
+          </div>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function validateAddOnForm(form) {
+  const errors = {};
+  const name = form.name.trim();
+  if (name.length < 2 || name.length > 100) {
+    errors.name = "Enter an add-on name between 2 and 100 characters.";
+  }
+  if (form.description.trim().length > 500) {
+    errors.description = "Description must be 500 characters or fewer.";
+  }
+  const price = form.pricePerLoad.trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(price) || Number(price) > 100000) {
+    errors.pricePerLoad = "Enter a price from ₱0 to ₱100,000, with up to 2 decimal places.";
+  }
+  return errors;
 }
 
 /* ---------- Service photo ---------- */

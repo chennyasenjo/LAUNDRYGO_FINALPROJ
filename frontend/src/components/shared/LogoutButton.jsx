@@ -1,6 +1,7 @@
 import { Icon as PictureIcon } from "./PortalIcon";
-import { useNavigate } from 'react-router-dom';
+import { useState } from "react";
 import { layout } from '../../theme/tokens';
+import LogoutConfirmModal from "./LogoutConfirmModal.jsx";
 
 /**
  * LogoutButton Component
@@ -25,25 +26,30 @@ export default function LogoutButton({
   fullWidth = false,
   className = '',
   bareIcon = false,
-  onLogout 
+  onLogout,
 }) {
-  const navigate = useNavigate();
-  
-  const handleLogout = () => {
-    // Clear user data
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    localStorage.removeItem('userRole');
-    
-    // Call custom logout handler if provided
-    if (onLogout) {
-      onLogout();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function confirmLogout() {
+    if (!onLogout) {
+      setError("Sign out is unavailable. Please try again.");
+      return;
     }
-    
-    // Redirect to login
-    navigate('/login');
-  };
-  
+
+    setPending(true);
+    setError("");
+    try {
+      await onLogout();
+      setConfirmOpen(false);
+    } catch (logoutError) {
+      setError(logoutError instanceof Error ? logoutError.message : "Unable to log out. Please try again.");
+    } finally {
+      setPending(false);
+    }
+  }
+
   const isDark = variant === 'dark';
   
   const baseClasses = `
@@ -58,31 +64,44 @@ export default function LogoutButton({
     : 'text-text-muted hover:bg-hover-bg hover:text-hover-text hover:border hover:border-border-default';
   
   return (
-    <button
-      onClick={handleLogout}
-      className={`${baseClasses} ${variantClasses}`}
-      style={{ 
-        height: `${layout.navItemHeight}px`,
-        fontSize: '13px',
-        fontWeight: 500,
-        borderRadius: 0,
-      }}
-      aria-label="Logout"
-    >
-      {fullWidth && isDark && !bareIcon ? (
-        <span className="portal-sidebar-logout-icon">
-          <PictureIcon name="logout" size={16} />
-        </span>
-      ) : (
-        <PictureIcon
-          name="logout"
-          size={16}
-          strokeWidth={1.8}
-          className={bareIcon ? 'w-4 h-4 shrink-0 text-current' : ''}
-          style={bareIcon ? { flexShrink: 0 } : undefined}
-        />
-      )}
-      <span>Log Out</span>
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setError("");
+          setConfirmOpen(true);
+        }}
+        className={`${baseClasses} ${variantClasses}`}
+        style={{
+          height: `${layout.navItemHeight}px`,
+          fontSize: '13px',
+          fontWeight: 500,
+          borderRadius: 0,
+        }}
+        aria-label="Log out"
+      >
+        {fullWidth && isDark && !bareIcon ? (
+          <span className="portal-sidebar-logout-icon">
+            <PictureIcon name="logout" size={16} />
+          </span>
+        ) : (
+          <PictureIcon
+            name="logout"
+            size={16}
+            strokeWidth={1.8}
+            className={bareIcon ? 'w-4 h-4 shrink-0 text-current' : ''}
+            style={bareIcon ? { flexShrink: 0 } : undefined}
+          />
+        )}
+        <span>Log Out</span>
+      </button>
+      <LogoutConfirmModal
+        open={confirmOpen}
+        pending={pending}
+        error={error}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={confirmLogout}
+      />
+    </>
   );
 }

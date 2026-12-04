@@ -10,11 +10,12 @@ export function resolveApiUrl(path) {
 }
 
 export class ApiError extends Error {
-  constructor(message, status, fieldErrors = {}) {
+  constructor(message, status, fieldErrors = {}, details = null) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.fieldErrors = fieldErrors;
+    this.details = details;
   }
 }
 
@@ -66,7 +67,7 @@ export async function apiRequest(path, options = {}) {
       ? "We couldn't load this information right now. Please try again in a moment."
       : serverMessage;
 
-    throw new ApiError(message, response.status, fieldErrors);
+    throw new ApiError(message, response.status, fieldErrors, payload);
   }
   return payload;
 }

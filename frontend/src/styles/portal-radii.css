@@ -1,0 +1,58 @@
+/* Shared soft corners for the active Customer, Staff, and Admin portals. */
+.customer-portal :is([class*="card"], [class*="surface"], .promo-banner):not(:is(p, span, h1, h2, h3, h4, h5, h6, label, time, li, button, a)):not([class*="icon"]):not([class*="image"]):not([class*="header"]):not([class*="footer"]):not([class*="title"]):not([class*="content"]):not([class*="text"]):not([class*="body"]):not([class*="description"]):not([class*="heading"]):not([class*="label"]):not([class*="message"]):not([class*="subtitle"]):not([class*="meta"]):not([class*="time"]) {
+  border-radius: var(--radius-card) !important;
+}
+
+.st :is([class*="card"], [class*="surface"]):not(:is(p, span, h1, h2, h3, h4, h5, h6, label, time, li, button, a)):not([class*="icon"]):not([class*="image"]):not([class*="header"]):not([class*="footer"]):not([class*="title"]):not([class*="content"]):not([class*="text"]):not([class*="body"]):not([class*="description"]):not([class*="heading"]):not([class*="label"]):not([class*="message"]):not([class*="subtitle"]):not([class*="meta"]):not([class*="time"]) {
+  border-radius: var(--radius-card) !important;
+}
+
+.ad .ad-page :is([class*="card"], [class*="surface"], .ad-dash-tile):not(:is(p, span, h1, h2, h3, h4, h5, h6, label, time, li, button, a)):not([class*="icon"]):not([class*="image"]):not([class*="header"]):not([class*="footer"]):not([class*="title"]):not([class*="content"]):not([class*="text"]):not([class*="body"]):not([class*="description"]):not([class*="heading"]):not([class*="label"]):not([class*="message"]):not([class*="subtitle"]):not([class*="meta"]):not([class*="time"]) {
+  border-radius: var(--radius-card) !important;
+}
+
+.customer-portal :is([class*="panel"], .customer-quick-actions),
+.st :is([class*="panel"], .st-portal-header),
+.ad :is([class*="panel"], .ad-page-header) {
+  border-radius: var(--radius-panel) !important;
+}
+
+.customer-portal :is(button, a[class*="button"], a[class*="btn"], input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea),
+.st :is(button, a[class*="button"], a[class*="btn"], input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea),
+.ad :is(button, a[class*="button"], a[class*="btn"], input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) {
+  border-radius: var(--radius-control) !important;
+}
+
+.customer-portal :is(button[class*="filter"], button[class*="tab"], button[class*="pill"], button[class*="chip"], [class*="badge"], [class*="status-chip"], [class*="__status"], [class$="-status"], [class*="pill"], [class*="chip"]),
+.st :is(button[class*="filter"], button[class*="tab"], button[class*="pill"], button[class*="chip"], [class*="badge"], [class*="status-chip"], [class*="__status"], [class$="-status"], [class*="pill"], [class*="chip"]),
+.ad :is(button[class*="filter"], button[class*="tab"], button[class*="pill"], button[class*="chip"], [class*="badge"], [class*="status-chip"], [class*="__status"], [class$="-status"], [class*="pill"], [class*="chip"]) {
+  border-radius: var(--radius-pill) !important;
+}
+
+.customer-portal :is([class*="avatar"], [class$="-dot"], .customer-header-icon),
+.st :is([class*="avatar"], [class$="-dot"]),
+.ad :is([class*="avatar"], [class$="-dot"]) {
+  border-radius: 50% !important;
+}
+
+.customer-portal .profile-shortcut,
+.ad .ad-page .ad-dash-tile {
+  border-radius: var(--radius-card) !important;
+}
+
+.st .st-portal-header,
+.ad .ad-page-header {
+  border-radius: var(--radius-panel) !important;
+}
+
+body :is([role="dialog"], [class$="-modal"], [class$="-dialog"], [class~="modal"], [class~="dialog"]):not([class*="backdrop"]):not([class*="overlay"]):not([class*="header"]):not([class*="content"]):not([class*="actions"]):not([class*="footer"]):not(button):not(input):not(select):not(textarea):not(.logout-confirm-dialog) {
+  border-radius: var(--radius-card) !important;
+}
+
+body :is([role="dialog"], [class$="-modal"], [class$="-dialog"], [class~="modal"], [class~="dialog"]):not([class*="backdrop"]):not([class*="overlay"]) :is(button, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) {
+  border-radius: var(--radius-control) !important;
+}
+
+.dashboard-page .focus-order-stepper .focus-step {
+  border-radius: var(--radius-step) !important;
+}

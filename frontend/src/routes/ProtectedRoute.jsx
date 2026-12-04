@@ -48,6 +48,25 @@ export default function ProtectedRoute({ allow, children }) {
 
   if (!state.ready) return <p role="status" style={{ padding: 24 }}>Checking your session…</p>;
   if (state.error) return <p role="alert" style={{ padding: 24 }}>{state.error}</p>;
-  if (!state.ok) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!state.ok) {
+    const loginPath = allow === "staff"
+      ? "/login?role=staff"
+      : allow === "owner"
+        ? "/login?role=owner"
+        : "/login";
+    return (
+      <Navigate
+        to={loginPath}
+        replace
+        state={{
+          from: {
+            pathname: location.pathname,
+            search: location.search,
+            hash: location.hash,
+          },
+        }}
+      />
+    );
+  }
   return children;
 }

@@ -232,7 +232,7 @@
 .notif-list-panel {
   min-width: 0;
   background: transparent;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .notif-table-wrap {
@@ -412,6 +412,7 @@
   align-items: center;
   gap: 6px;
   font-size: 15px;
+  line-height: 1.4;
   color: #0F2A33;
   margin-bottom: 4px;
 }
@@ -430,18 +431,17 @@
 
 .notif-card-subtitle {
   font-size: 13px;
+  line-height: 1.5;
   color: #7A929B;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .notif-order-cell {
   color: #3B5560 !important;
   font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .notif-row-status,
@@ -474,6 +474,7 @@
 .notif-table-time {
   color: #607880;
   font-size: 12px;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
@@ -1174,9 +1175,16 @@
   gap: 18px;
 }
 
+.customer-portal .notif-list-panel {
+  overflow: visible;
+}
+
+.customer-portal .notif-detail-panel {
+  overflow-y: auto;
+}
+
 .customer-portal .notif-list-panel,
 .customer-portal .notif-detail-panel {
-  overflow: hidden;
   border: 1px solid rgba(143, 190, 195, 0.4);
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.93);

@@ -5,6 +5,7 @@ import {
   validatePasswordChange,
   validateProfile,
 } from '../../services/adminService.js';
+import ProfilePhotoControl from '../../components/profile/ProfilePhotoControl.jsx';
 import Icon from './Icon.jsx';
 
 const SECTIONS = [
@@ -96,7 +97,11 @@ export default function StaffProfile({ me, flash, onSignOut }) {
       <div className="st-account-layout portal-profile__layout">
         <aside className="st-account-sidebar">
           <section className="st-card st-account-summary portal-profile__hero">
-            <span className="st-account-avatar portal-profile__avatar">{me?.name?.trim().charAt(0).toUpperCase() || '?'}</span>
+            <ProfilePhotoControl
+              name={me?.name || 'Staff member'}
+              profilePhoto={me?.profilePhoto}
+              avatarClassName="st-account-avatar portal-profile__avatar"
+            />
             <h2 className="portal-profile__name">{me?.name || 'Staff member'}</h2>
             <p>{me?.role === 'owner' ? 'Owner' : 'Counter staff'}{me?.staffId ? ` · ${me.staffId}` : ''}</p>
             {me?.email && <small>{me.email}</small>}

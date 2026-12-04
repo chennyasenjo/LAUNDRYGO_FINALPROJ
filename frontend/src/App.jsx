@@ -1,6 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
-import { currentAccount } from "./services/adminService.js";
 import "./styles/portal.css";
 
 // ── Shared pages ─────────────────────────────────────
@@ -37,17 +36,17 @@ import ShopSettings       from "./pages/admin/ShopSettings.jsx";
 import AdminProfile       from "./pages/admin/AdminProfile.jsx";
 import "./styles/business-ui.css";
 import "./components/CustomerFigma.css";
+import "./styles/portal-radii.css";
 
 function StaffRoute() {
-  const account = currentAccount();
-  if (!account) return <Navigate to="/login?role=staff" replace />;
-  if (!["staff", "owner"].includes(account.role)) return <Navigate to="/login?role=staff" replace />;
-  return <StaffLayout />;
+  return (
+    <ProtectedRoute allow="staff">
+      <StaffLayout />
+    </ProtectedRoute>
+  );
 }
 
 function AdminRoute({ children }) {
-  const account = currentAccount();
-  if (account?.role === "staff") return <Navigate to="/staff" replace />;
   return <ProtectedRoute allow="owner">{children}</ProtectedRoute>;
 }
 

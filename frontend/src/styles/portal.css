@@ -53,7 +53,7 @@
   --tbl-hover-bg:     #F1F8F9;
   --tbl-frame:        1px solid #8CC3C9;
   --tbl-frame-top:    2px solid #2B7F8A;
-  --tbl-radius:       0px;
+  --tbl-radius:       var(--radius-panel);
   --tbl-selected-bg:  #E3F1F3;
 
   /* ── Status color map (single source of truth) ── */

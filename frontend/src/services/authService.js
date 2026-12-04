@@ -1,4 +1,5 @@
 import { ApiError, apiRequest } from "./api.js";
+import { clearAuthState, isExplicitlySignedOut, updateAuthState } from "./authState.js";
 
 const CUSTOMER_KEY = {
   customers: "laundrygo_customers",
@@ -41,6 +42,7 @@ function mapAccount(account) {
     phone: profile.phone || account.phone || "",
     address: profile.address || account.address || "",
     preferences: profile.preferences || {},
+    profilePhoto: account.profilePhoto || null,
   };
 }
 
@@ -68,10 +70,13 @@ export async function loginCustomer(identifier, password, rememberMe = false) {
   });
   const mapped = mapAccount(account);
   rememberAccount(mapped, true);
+  updateAuthState(mapped);
   return mapped;
 }
 
 export async function getCurrentCustomer() {
+  if (isExplicitlySignedOut()) return null;
+
   let account;
   try {
     account = await apiRequest("/api/auth/me");
@@ -83,6 +88,7 @@ export async function getCurrentCustomer() {
   if (account.role !== "customer") return null;
   const mapped = mapAccount(account);
   rememberAccount(mapped);
+  updateAuthState(mapped);
   return mapped;
 }
 
@@ -97,37 +103,48 @@ export async function updateCurrentCustomerProfile(profile) {
   if (!/^09\d{9}$/.test(phone)) errors.phone = "Enter a valid Philippine mobile number (09XXXXXXXXX).";
   if (Object.keys(errors).length) return { ok: false, errors };
 
+  let account;
   try {
-    const account = await apiRequest("/api/auth/customer/profile", {
+    account = await apiRequest("/api/auth/customer/profile", {
       method: "PATCH",
       body: { name, phone, address: String(profile.address || "").trim() || null },
     });
-    const profiles = readProfiles();
-    const updatedProfile = {
-      name: account.name,
-      email: account.email || String(profile.email || ""),
-      phone: account.phone || "",
-      address: account.address || "",
-      preferences: profile.preferences || {},
-    };
-    profiles[id] = updatedProfile;
-    localStorage.setItem(CUSTOMER_KEY.profiles, JSON.stringify(profiles));
-    window.dispatchEvent(new Event(CUSTOMER_UPDATED_EVENT));
-    return { ok: true, customer: { ...updatedProfile, id: String(account.id) } };
   } catch (error) {
     if (error instanceof ApiError) return { ok: false, error: error.message, errors: error.fieldErrors };
     throw error;
   }
+
+  const profiles = readProfiles();
+  const existingProfile = profiles[id] || {};
+  // The profile API persists contact fields only; preferences remain in this client-side cache.
+  const updatedProfile = {
+    name: account.name,
+    email: account.email || String(profile.email || existingProfile.email || ""),
+    phone: account.phone || "",
+    address: account.address || "",
+    preferences: profile.preferences ?? existingProfile.preferences ?? {},
+  };
+  const customer = { ...updatedProfile, id: String(account.id) };
+  profiles[id] = updatedProfile;
+  try {
+    localStorage.setItem(CUSTOMER_KEY.profiles, JSON.stringify(profiles));
+  } catch {
+    window.dispatchEvent(new Event(CUSTOMER_UPDATED_EVENT));
+    return {
+      ok: true,
+      customer,
+      warning: "Profile saved, but your preferences could not be saved on this device.",
+    };
+  }
+  window.dispatchEvent(new Event(CUSTOMER_UPDATED_EVENT));
+  return { ok: true, customer };
 }
 
 export async function logout() {
   try {
     await apiRequest("/api/auth/logout", { method: "POST" });
   } finally {
-    localStorage.removeItem(CUSTOMER_KEY.currentId);
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("userRole");
+    clearAuthState();
     window.dispatchEvent(new Event(CUSTOMER_UPDATED_EVENT));
   }
 

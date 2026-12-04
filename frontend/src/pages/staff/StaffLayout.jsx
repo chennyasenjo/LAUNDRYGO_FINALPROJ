@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Icon as PortalIcon, useStore } from '../admin/AdminUI.jsx';
 import LaundryMark from '../../components/shared/LaundryMark.jsx';
+import LogoutConfirmModal from '../../components/shared/LogoutConfirmModal.jsx';
+import { AUTH_STATE_CHANGED_EVENT } from '../../services/authState.js';
 import {
   claimReward,
   currentAccount,
@@ -62,7 +64,7 @@ const TITLES = {
 };
 const SUBTITLES = {
   dashboard: 'Overview of today’s shop operations.',
-  scan: 'Verify secure pickup codes and complete customer handoffs.',
+  scan: 'Scan active customer pickup QRs and complete customer handoffs.',
   customers: 'View contact details and order history. Customer information is view only.',
   notifications: 'Review order updates and items that need attention.',
   services: 'View active services and pricing. Service changes are managed by an admin.',
@@ -102,16 +104,22 @@ export default function StaffLayout() {
   const customerAccounts = useStore(getCustomerAccounts);
   const rewardClaims = useStore(getRewardClaims);
   const [notice, setNotice] = useState('');
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [logoutPending, setLogoutPending] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
   const [selectedWalkInCustomer, setSelectedWalkInCustomer] = useState(null);
   const [staffPermissions, setStaffPermissions] = useState(null);
   const [staffPermissionError, setStaffPermissionError] = useState('');
 
   useEffect(() => {
     const refreshAccount = () => setMe(currentAccount());
+    const refreshAuthState = event => setMe(event.detail ? currentAccount() : null);
     window.addEventListener('lg-admin-change', refreshAccount);
+    window.addEventListener(AUTH_STATE_CHANGED_EVENT, refreshAuthState);
     window.addEventListener('storage', refreshAccount);
     return () => {
       window.removeEventListener('lg-admin-change', refreshAccount);
+      window.removeEventListener(AUTH_STATE_CHANGED_EVENT, refreshAuthState);
       window.removeEventListener('storage', refreshAccount);
     };
   }, []);
@@ -318,11 +326,11 @@ export default function StaffLayout() {
       return { ok: false, error };
     }
     try {
-      await updateStaffOrder(id, changes);
+      const actionResult = await updateStaffOrder(id, changes);
       await refreshOrders();
       const updated = await getStaffOrder(id);
       setSelectedOrderDetails(updated);
-      return { ok: true, order: updated };
+      return { ok: true, order: updated, message: actionResult?.message };
     } catch (error) {
       return { ok: false, error: error.message || 'The order could not be updated.', errors: error.fieldErrors };
     }
@@ -388,12 +396,25 @@ export default function StaffLayout() {
     return result;
   }
 
-  async function handleSignOut() {
+  function handleSignOut() {
+    setLogoutError('');
+    setLogoutConfirmOpen(true);
+  }
+
+  async function confirmSignOut() {
+    setLogoutPending(true);
+    let logoutWarning = '';
     try {
       await logout();
-      navigate('/login?role=staff');
     } catch (error) {
-      flash(error.message || 'Unable to sign out from the server.');
+      logoutWarning = error.message || 'You were signed out on this device, but the server could not confirm logout.';
+    } finally {
+      setMe(null);
+      navigate('/login?role=staff', {
+        replace: true,
+        state: logoutWarning ? { logoutWarning } : undefined,
+      });
+      setLogoutPending(false);
     }
   }
 
@@ -456,6 +477,9 @@ export default function StaffLayout() {
             unreadCount={unreadCount}
             notificationsPage={section === 'notifications'}
             onNotifications={showHeaderNotifications ? () => go('notifications') : undefined}
+            profileName={me.name}
+            profilePhoto={me.profilePhoto}
+            onProfile={() => go('profile')}
             quickScan={section === 'dashboard' ? () => go('scan') : undefined}
             shopStatus={section === 'dashboard' ? 'Live updates' : undefined}
             action={section === 'dashboard' ? 'New Order' : section === 'orders' ? 'New walk-in' : undefined}
@@ -486,6 +510,13 @@ export default function StaffLayout() {
       {notice && <div className="st-toast" role="status" aria-live="polite">{notice}</div>}
       <LiveUpdateToast />
     </div>
+    <LogoutConfirmModal
+      open={logoutConfirmOpen}
+      pending={logoutPending}
+      error={logoutError}
+      onCancel={() => setLogoutConfirmOpen(false)}
+      onConfirm={confirmSignOut}
+    />
     </DeviceFrame>
   );
 }

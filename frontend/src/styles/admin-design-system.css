@@ -88,6 +88,28 @@
   transition: all 200ms ease;
 }
 
+.ad .ad-page-header__profile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  color: #16383a;
+  background: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ad .ad-page-header__profile:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 3px;
+}
+
 .ad .ad-page-header__badge {
   position: absolute;
   top: -7px;

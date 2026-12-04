@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   completePasswordReset,
   getCurrentCustomer,
@@ -11,6 +11,8 @@ import {
 } from "../services/authService.js";
 import { loginAdmin } from "../services/adminService.js";
 import LaundryMark from "../components/shared/LaundryMark.jsx";
+import LogoutConfirmModal from "../components/shared/LogoutConfirmModal.jsx";
+import { AUTH_STATE_CHANGED_EVENT } from "../services/authState.js";
 
 /* =========================================================
    LAUNDRYGO — PROFESSIONAL UNIFIED LOGIN
@@ -48,6 +50,80 @@ function validateForm(raw, password, role) {
   return e;
 }
 
+function defaultPortalPath(role) {
+  if (role === "customer") return "/dashboard";
+  if (role === "staff") return "/staff/dashboard";
+  if (role === "owner") return "/admin/dashboard";
+  return "/";
+}
+
+function hasControlCharacters(value) {
+  return Array.from(value).some((character) => {
+    const code = character.charCodeAt(0);
+    return code < 32 || code === 127;
+  });
+}
+
+function getPostLoginPath(from, role) {
+  const fallback = defaultPortalPath(role);
+  let destination = from;
+
+  if (typeof from === "string") {
+    const hashIndex = from.indexOf("#");
+    const hash = hashIndex >= 0 ? from.slice(hashIndex) : "";
+    const withoutHash = hashIndex >= 0 ? from.slice(0, hashIndex) : from;
+    const queryIndex = withoutHash.indexOf("?");
+    destination = {
+      pathname: queryIndex >= 0 ? withoutHash.slice(0, queryIndex) : withoutHash,
+      search: queryIndex >= 0 ? withoutHash.slice(queryIndex) : "",
+      hash,
+    };
+  }
+
+  const pathname = destination?.pathname;
+  if (
+    typeof pathname !== "string" ||
+    !pathname.startsWith("/") ||
+    pathname.startsWith("//") ||
+    pathname.includes("\\") ||
+    /%2f|%5c/i.test(pathname) ||
+    /(^|\/)\.{1,2}(\/|$)/.test(pathname) ||
+    hasControlCharacters(pathname)
+  ) {
+    return fallback;
+  }
+
+  const path = pathname.toLowerCase();
+  const isCustomerPath = new Set([
+    "/dashboard", "/services", "/book", "/booking", "/orders",
+    "/alerts", "/profile", "/payment-history",
+  ]).has(path) || /^\/orders\/[^/]+$/.test(path);
+  const isStaffPath = /^\/staff(?:\/[^/]+){0,2}$/.test(path);
+  const isOwnerPath = new Set([
+    "/admin/dashboard", "/admin/orders", "/admin/pickup",
+    "/admin/payments", "/admin/notifications", "/admin/audit-log",
+    "/admin/users", "/admin/services", "/admin/reports",
+    "/admin/profile", "/admin/settings",
+  ]).has(path) || /^\/admin\/orders\/[^/]+$/.test(path);
+  const allowed = role === "customer"
+    ? isCustomerPath
+    : role === "staff"
+      ? isStaffPath
+      : role === "owner"
+        ? isOwnerPath || isStaffPath
+        : false;
+
+  if (!allowed) return fallback;
+
+  const search = typeof destination.search === "string" && destination.search.startsWith("?")
+    ? destination.search
+    : "";
+  const hash = typeof destination.hash === "string" && destination.hash.startsWith("#")
+    ? destination.hash
+    : "";
+  return `${pathname}${search}${hash}`;
+}
+
 export default function LoginPage({ onLogin }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -62,9 +138,13 @@ export default function LoginPage({ onLogin }) {
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [notice, setNotice] = useState(null);
+  const [notice, setNotice] = useState(() => location.state?.logoutWarning
+    ? { type: "error", text: location.state.logoutWarning }
+    : null);
   const [heroFailed, setHeroFailed] = useState(false);
   const [user, setUser] = useState(null);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   const [forgotStep, setForgotStep] = useState(null);
   const [resetForm, setResetForm] = useState({
@@ -82,10 +162,18 @@ export default function LoginPage({ onLogin }) {
 
   useEffect(() => {
     let active = true;
+    let authStateChanged = false;
+    const handleAuthStateChange = (event) => {
+      authStateChanged = true;
+      const account = event.detail;
+      setUser(account?.role === "customer" ? account : null);
+    };
+
+    window.addEventListener(AUTH_STATE_CHANGED_EVENT, handleAuthStateChange);
 
     getCurrentCustomer()
       .then((acct) => {
-        if (active && acct) setUser(acct);
+        if (active && !authStateChanged && acct) setUser(acct);
       })
       .catch((error) => {
         if (active) setNotice({ type: "error", text: error.message || "Unable to verify the server session." });
@@ -93,6 +181,7 @@ export default function LoginPage({ onLogin }) {
 
     return () => {
       active = false;
+      window.removeEventListener(AUTH_STATE_CHANGED_EVENT, handleAuthStateChange);
     };
   }, []);
 
@@ -128,7 +217,7 @@ export default function LoginPage({ onLogin }) {
 
         setUser(customer);
         if (onLogin) onLogin(customer);
-        navigate("/dashboard");
+        navigate(getPostLoginPath(location.state?.from, account.role), { replace: true });
       } else {
         const result = await loginAdmin(id, form.password, remember);
 
@@ -140,11 +229,7 @@ export default function LoginPage({ onLogin }) {
         } else {
           const accountRole = result.account?.role;
 
-          navigate(
-            accountRole === "owner"
-              ? "/admin/dashboard"
-              : "/staff/dashboard"
-          );
+          navigate(getPostLoginPath(location.state?.from, accountRole), { replace: true });
         }
       }
     } catch (err) {
@@ -159,14 +244,17 @@ export default function LoginPage({ onLogin }) {
 
   async function handleLogout() {
     setLoading(true);
-    setNotice(null);
+    setLogoutError("");
 
     try {
       await logout();
     } catch (err) {
-      setNotice({ type: "error", text: err.message || "Unable to log out. Please try again." });
+      const message = err.message || "You were signed out on this device, but the server could not confirm logout.";
+      setLogoutError(message);
+      setNotice({ type: "error", text: message });
     } finally {
       setUser(null);
+      setLogoutConfirmOpen(false);
       setLoading(false);
     }
   }
@@ -419,11 +507,6 @@ export default function LoginPage({ onLogin }) {
 
         {/* RIGHT LOGIN AREA */}
         <div className="lg-right">
-
-          <Link className="lg-home-link" to="/">
-            <span aria-hidden="true">←</span> Back to Home
-          </Link>
-
           <div className="lg-logo-card">
             <LogoIcon />
           </div>
@@ -458,7 +541,10 @@ export default function LoginPage({ onLogin }) {
               <button
                 type="button"
                 className="btn-ghost"
-                onClick={handleLogout}
+                onClick={() => {
+                  setLogoutError("");
+                  setLogoutConfirmOpen(true);
+                }}
                 disabled={loading}
               >
                 {loading ? "Please wait…" : "Sign out"}
@@ -867,6 +953,13 @@ export default function LoginPage({ onLogin }) {
           )}
         </div>
       </div>
+      <LogoutConfirmModal
+        open={logoutConfirmOpen}
+        pending={loading}
+        error={logoutError}
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={handleLogout}
+      />
     </div>
   );
 }
@@ -1167,23 +1260,6 @@ const css = `
   align-items: center;
   justify-content: center;
   overflow-y: auto;
-}
-
-.lg-home-link {
-  display: inline-flex;
-  width: min(100%, 520px);
-  align-items: center;
-  gap: 6px;
-  margin: 0 auto 12px;
-  color: #71839d;
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: color .18s ease;
-}
-
-.lg-home-link:hover {
-  color: #178a98;
 }
 
 /* LOGO */

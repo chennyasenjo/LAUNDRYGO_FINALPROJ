@@ -1,0 +1,156 @@
+.logout-confirm-backdrop {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 0 max(16px, env(safe-area-inset-bottom));
+  background: rgba(8, 29, 34, 0.58);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  animation: logout-confirm-backdrop-in 150ms ease-out both;
+}
+
+.logout-confirm-dialog {
+  box-sizing: border-box;
+  width: calc(100% - 72px);
+  max-width: 250px;
+  padding: 20px 18px;
+  border: 1px solid #d8e8e7;
+  border-radius: 18px;
+  color: #173b3b;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(8, 29, 34, 0.28);
+  animation: logout-confirm-dialog-in 180ms ease-out both;
+  text-align: center;
+}
+
+.logout-confirm-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  margin: 0 auto 12px;
+  place-items: center;
+  border-radius: 12px;
+  color: #0f766e;
+  background: #e7f7f4;
+}
+
+.logout-confirm-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.logout-confirm-dialog h2 {
+  margin: 0;
+  color: #173b3b;
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.logout-confirm-dialog > p {
+  margin: 8px 0 0;
+  color: #607575;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.logout-confirm-dialog .logout-confirm-error {
+  padding: 9px 10px;
+  border: 1px solid #f1c8c4;
+  border-radius: 10px;
+  color: #9c3029;
+  background: #fff4f2;
+  font-size: 13px;
+}
+
+.logout-confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 18px;
+}
+
+.logout-confirm-actions button {
+  min-width: 78px;
+  min-height: 40px;
+  padding: 8px 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.logout-confirm-actions button:focus-visible {
+  outline: 3px solid rgba(15, 118, 110, 0.32);
+  outline-offset: 2px;
+}
+
+.logout-confirm-actions button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.logout-confirm-actions button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.logout-confirm-cancel {
+  border-color: #d7e3e3 !important;
+  color: #385555;
+  background: #fff;
+}
+
+.logout-confirm-cancel:hover:not(:disabled) {
+  background: #f5f9f9;
+}
+
+.logout-confirm-submit {
+  color: #fff;
+  background: #0f766e;
+}
+
+.logout-confirm-submit:hover:not(:disabled) {
+  background: #0b625c;
+}
+
+@keyframes logout-confirm-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes logout-confirm-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 480px) {
+  .logout-confirm-dialog {
+    padding: 20px 18px;
+    border-radius: 18px;
+  }
+
+  .logout-confirm-dialog h2 {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logout-confirm-backdrop,
+  .logout-confirm-dialog {
+    animation: none;
+  }
+
+  .logout-confirm-actions button {
+    transition: none;
+  }
+}
