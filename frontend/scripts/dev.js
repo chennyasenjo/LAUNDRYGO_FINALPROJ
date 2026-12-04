@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import process from "node:process";
 import { setTimeout as delay } from "node:timers/promises";
 import { dirname, resolve } from "node:path";
@@ -6,7 +7,9 @@ import { fileURLToPath } from "node:url";
 
 const frontendDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repositoryDirectory = resolve(frontendDirectory, "..");
-const apiProject = resolve(repositoryDirectory, "backend", "LaundryGo.Api", "LaundryGo.Api.csproj");
+const apiDirectory = resolve(repositoryDirectory, "backend", "LaundryGo.Api");
+const apiProject = resolve(apiDirectory, "LaundryGo.Api.csproj");
+const apiAssembly = resolve(apiDirectory, "bin", "Release", "net8.0", "LaundryGo.Api.dll");
 const apiHealthUrl = "http://127.0.0.1:5148/api/health";
 const viteUrl = "http://127.0.0.1:5173";
 const viteCli = resolve(frontendDirectory, "node_modules", "vite", "bin", "vite.js");
@@ -86,19 +89,25 @@ async function main() {
   if (await isApiHealthy()) {
     console.log("Using the already-running API at http://127.0.0.1:5148.");
   } else {
-    console.log("API not healthy; starting the ASP.NET Core API.");
+    const hasPrebuiltApi = existsSync(apiAssembly);
+    console.log(hasPrebuiltApi
+      ? "API not healthy; starting the existing .NET 8 build."
+      : "API not healthy; building and starting the ASP.NET Core API.");
     apiProcess = spawn(
       "dotnet",
-      [
-        "run",
-        "--no-launch-profile",
-        "--project",
-        apiProject,
-        "--urls",
-        "http://127.0.0.1:5148",
-      ],
+      hasPrebuiltApi
+        ? [apiAssembly, "--urls", "http://127.0.0.1:5148"]
+        : [
+            "run",
+            "--no-restore",
+            "--no-launch-profile",
+            "--project",
+            apiProject,
+            "--urls",
+            "http://127.0.0.1:5148",
+          ],
       {
-        cwd: repositoryDirectory,
+        cwd: hasPrebuiltApi ? apiDirectory : repositoryDirectory,
         env: {
           ...process.env,
           ASPNETCORE_ENVIRONMENT: process.env.ASPNETCORE_ENVIRONMENT || "Development",

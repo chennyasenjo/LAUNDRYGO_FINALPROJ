@@ -7,6 +7,7 @@
    3. SLIM ORDER IN FOCUS card (120px tall)
    ═══════════════════════════════════════════════════ */
 
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 
 /* ═══════════════════════════════════════════════════

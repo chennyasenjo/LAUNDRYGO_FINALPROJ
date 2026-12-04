@@ -35,6 +35,10 @@ namespace LaundryGo.Api.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -62,6 +66,7 @@ namespace LaundryGo.Api.Migrations
                         {
                             AddOnId = 1,
                             Code = "downy",
+                            Description = "Softens fabrics and leaves a fresh, lasting scent.",
                             IsActive = true,
                             Name = "Fabric conditioner / Downy",
                             PricePerLoad = 15m
@@ -70,6 +75,7 @@ namespace LaundryGo.Api.Migrations
                         {
                             AddOnId = 2,
                             Code = "rinse",
+                            Description = "A thorough second rinse for sensitive skin or heavy loads.",
                             IsActive = true,
                             Name = "Extra rinse",
                             PricePerLoad = 10m
@@ -78,6 +84,7 @@ namespace LaundryGo.Api.Migrations
                         {
                             AddOnId = 3,
                             Code = "stain",
+                            Description = "Targeted pre-wash treatment for tough stains.",
                             IsActive = true,
                             Name = "Stain treatment",
                             PricePerLoad = 20m
@@ -212,6 +219,18 @@ namespace LaundryGo.Api.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<decimal>("PromotionDiscountAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal?>("PromotionDiscountPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("PromotionTitleSnapshot")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
                     b.Property<decimal>("EstimatedWeightKg")
                         .HasPrecision(8, 3)
                         .HasColumnType("decimal(8,3)");
@@ -271,6 +290,10 @@ namespace LaundryGo.Api.Migrations
 
                     b.HasIndex("OrderCode")
                         .IsUnique();
+
+                    b.HasIndex("RequestedAt")
+                        .HasDatabaseName("IX_Orders_RequestedAt")
+                        .HasFilter("[RequestedAt] IS NOT NULL");
 
                     b.HasIndex("ServiceId");
 
@@ -574,6 +597,11 @@ namespace LaundryGo.Api.Migrations
                         .IsUnique()
                         .HasFilter("[Status] = 'confirmed'");
 
+                    b.HasIndex("Reference")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Payments_ConfirmedGcashReference")
+                        .HasFilter("[Status] = 'confirmed' AND [Method] = 'GCash' AND [Reference] IS NOT NULL");
+
                     b.HasIndex("OrderId", "CreatedAt");
 
                     b.ToTable("Payments", null, t =>
@@ -805,6 +833,13 @@ namespace LaundryGo.Api.Migrations
                         .HasColumnType("nvarchar(512)");
 
                     b.Property<string>("Phone")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<byte[]>("ProfilePhoto")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ProfilePhotoContentType")
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 

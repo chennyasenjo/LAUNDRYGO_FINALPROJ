@@ -19,13 +19,6 @@ const ICON_MAP = {
   "comforter-curtains": "blanket",
 };
 
-const PROCESS_STEPS = [
-  { label: "Book", icon: "calendar" },
-  { label: "We pick up and weigh", icon: "scale" },
-  { label: "We clean", icon: "wash-machine" },
-  { label: "Pick up or delivery", icon: "package" },
-];
-
 function defaultServiceIcon(service) {
   const name = service.name.toLowerCase();
   if (name.includes("comforter") || name.includes("curtain")) return "blanket";
@@ -37,7 +30,7 @@ function defaultServiceIcon(service) {
 function ServiceCard({ service, index, navigate }) {
   return (
     <motion.article
-      className="service-card"
+      className="service-card service-card--compact"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay: index * 0.06 }}
@@ -74,10 +67,6 @@ function ServiceCard({ service, index, navigate }) {
               Minimum {service.minWeight} kg
             </p>
           </div>
-          <span className="service-card__turnaround">
-            <PictureIcon name="clock" size={15} />
-            {service.turnaround}
-          </span>
         </div>
 
         <div className="service-card__included">
@@ -100,7 +89,6 @@ function ServiceCard({ service, index, navigate }) {
           }
         >
           <span>Book this service</span>
-          <PictureIcon name="arrowright" size={17} />
         </button>
       </div>
     </motion.article>
@@ -122,7 +110,6 @@ export default function ServicesNew() {
       ...service,
       id: service.code,
       pricePerKg: Number(service.pricePerKg),
-      est: service.turnaroundHours ? `${service.turnaroundHours} hours` : "",
     };
     const icon = defaultServiceIcon(record);
     const photo = service.photoUrl
@@ -135,7 +122,6 @@ export default function ServicesNew() {
       price: service.pricePerKg,
       priceLabel: `${peso(service.pricePerKg)}/kg`,
       minWeight: minimumWeight,
-      turnaround: record.est || "Turnaround varies",
       included: [service.description].filter(Boolean),
     };
   }), [minimumWeight, serviceRecords]);
@@ -174,20 +160,6 @@ export default function ServicesNew() {
             change after weighing.
           </p>
 
-          <section
-            className="services-process"
-            aria-labelledby="services-process-title"
-          >
-            <h2 id="services-process-title">How it works</h2>
-            <ol>
-              {PROCESS_STEPS.map(({ label, icon }) => (
-                <li key={label}>
-                  <PictureIcon name={icon} size={18} className="services-process__icon" />
-                  <span>{label}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
         </main>
       </div>
     </CustomerLayout>

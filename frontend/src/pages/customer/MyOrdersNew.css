@@ -1,5 +1,5 @@
 .customer-orders-content {
-  padding-bottom: 104px;
+  padding-bottom: 84px;
 }
 
 .customer-order-card {
@@ -691,7 +691,7 @@
 
 .customer-orders-content {
   width: min(100%, 1360px);
-  padding: 24px clamp(14px, 2.5vw, 34px) 118px;
+  padding: 24px clamp(14px, 2.5vw, 34px) 84px;
 }
 
 .customer-orders-tabs {
@@ -827,7 +827,7 @@
   gap: 10px;
   width: 100%;
   max-width: 393px;
-  padding: 12px 14px calc(118px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 14px 84px;
 }
 .customer-portal--mobile-frame .customer-orders-tabs {
   grid-column: 1;
@@ -1062,7 +1062,7 @@
 
 @media (max-width: 700px) {
   .customer-orders-content {
-    padding: 18px 12px 32px;
+    padding: 18px 12px 84px;
   }
 
   .customer-orders-list {
@@ -1126,5 +1126,77 @@
 @media (prefers-reduced-motion: reduce) {
   .customer-order-card {
     transition-duration: 0.01ms;
+  }
+}
+
+/* Match the flat, underlined filter row used on the customer Notifications page. */
+.customer-portal--mobile-frame .customer-orders-filter-row {
+  display: flex !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 0 0 4px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.customer-portal--mobile-frame .customer-orders-filter {
+  display: inline-flex !important;
+  min-width: 0 !important;
+  min-height: 38px !important;
+  flex: 1 1 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 0 4px !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #768a9f !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+
+.customer-portal--mobile-frame .customer-orders-filter.is-active {
+  border-bottom-color: #22aebd !important;
+  background: transparent !important;
+  color: #158b9b !important;
+  box-shadow: none !important;
+}
+
+.customer-portal--mobile-frame .customer-orders-filter__count {
+  display: inline-flex !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 4px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: #e6f5f4 !important;
+  color: #168c99 !important;
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  line-height: 18px !important;
+}
+
+@media (max-width: 360px) {
+  .customer-portal--mobile-frame .customer-orders-filter-row {
+    gap: 4px !important;
+  }
+
+  .customer-portal--mobile-frame .customer-orders-filter {
+    gap: 4px !important;
+    padding-inline: 2px !important;
+    font-size: 10px !important;
   }
 }

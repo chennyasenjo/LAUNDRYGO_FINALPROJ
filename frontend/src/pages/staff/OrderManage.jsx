@@ -50,7 +50,7 @@ export default function OrderManage({ order, onClose, onUpdate, flash, canApprov
     }
     if (result?.ok) {
       setServerErrors({});
-      if (message) flash(message);
+      if (message) flash(result.message || message);
     } else if (result?.errors) {
       setServerErrors(result.errors);
     } else {

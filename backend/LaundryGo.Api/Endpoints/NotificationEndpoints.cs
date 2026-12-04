@@ -73,7 +73,7 @@ public static class NotificationEndpoints
                 ? null
                 : weight is decimal actualWeight
                     ? decimal.Round(
-                        order.PricePerKgSnapshot * actualWeight
+                        order.PricePerKgSnapshot * actualWeight * (1m - (order.PromotionDiscountPercent ?? 0m) / 100m)
                             + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
                         2,
                         MidpointRounding.AwayFromZero)

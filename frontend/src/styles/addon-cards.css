@@ -1,0 +1,269 @@
+.laundry-addon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.laundry-addon-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px;
+  border: 1.5px solid #99f6e4;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.laundry-addon-card:hover {
+  transform: translateY(-2px);
+  border-color: #0f766e;
+  box-shadow: 0 8px 18px rgba(19, 52, 52, 0.1);
+}
+
+.laundry-addon-card.is-inactive {
+  border-color: #d6e3e3;
+  background: #fbfdfd;
+}
+
+.laundry-addon-card-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.laundry-addon-card-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 12px;
+  color: #0f766e;
+  background: #e9f8f6;
+}
+
+.laundry-addon-card-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.laundry-addon-card-copy h4 {
+  margin: 0;
+  color: #173b3b;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.laundry-addon-card-copy p {
+  margin: 6px 0 0;
+  color: #647777;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.laundry-addon-card-status {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border-radius: 999px;
+  color: #647777;
+  background: #edf1f1;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.laundry-addon-card-status.is-active {
+  color: #0f766e;
+  background: #e5f7f2;
+}
+
+.laundry-addon-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.laundry-addon-card-price {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.laundry-addon-card-price strong {
+  color: #0f766e;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.laundry-addon-card-price span {
+  color: #647777;
+  font-size: 12px;
+}
+
+.laundry-addon-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.laundry-addon-action {
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid #cfe4e1;
+  border-radius: 8px;
+  color: #176f69;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.laundry-addon-action:hover {
+  border-color: #0f766e;
+  background: #f0faf8;
+}
+
+.laundry-addon-action.is-danger {
+  border-color: #f2d6d3;
+  color: #a33b32;
+}
+
+.laundry-addon-action.is-danger:hover {
+  background: #fff4f2;
+}
+
+.laundry-addon-action.is-primary {
+  color: #fff;
+  border-color: #0f766e;
+  background: #0f766e;
+}
+
+.laundry-addon-action.is-primary:hover {
+  background: #0b625c;
+}
+
+.ad-addon-section {
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid #e4eeee;
+}
+
+.ad-addon-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ad-addon-section-heading h2 {
+  margin: 0;
+  color: #173b3b;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.ad-addon-section-heading p {
+  margin: 5px 0 0;
+  color: #647777;
+  font-size: 13px;
+}
+
+.ad-addon-add-btn {
+  flex: 0 0 auto;
+}
+
+.ad-addon-active-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #173b3b;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ad-addon-active-field input {
+  width: 17px;
+  height: 17px;
+  accent-color: #0f766e;
+}
+
+.ad-addon-active-hint {
+  margin: 6px 0 0 26px;
+  color: #647777;
+  font-size: 12px;
+}
+
+.st-addon-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 28px 0 14px;
+}
+
+.st-addon-heading h3 {
+  margin: 0;
+  color: var(--st-ink, #173b3b);
+  font-size: 18px;
+}
+
+.st-addon-heading p {
+  margin: 5px 0 0;
+  color: var(--st-muted, #647777);
+  font-size: 13px;
+}
+
+.st-addon-view-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border: 1px solid #d5e9e7;
+  border-radius: 999px;
+  color: #176f69;
+  background: #f3fbfa;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@media (max-width: 520px) {
+  .laundry-addon-card {
+    padding: 15px;
+  }
+
+  .laundry-addon-card-heading {
+    flex-wrap: wrap;
+  }
+
+  .laundry-addon-card-status {
+    margin-left: 52px;
+  }
+
+  .laundry-addon-card-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .laundry-addon-card-actions {
+    justify-content: flex-start;
+  }
+
+  .ad-addon-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .st-addon-heading {
+    align-items: flex-start;
+  }
+}

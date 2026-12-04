@@ -1591,3 +1591,24 @@
     margin-left: 0;
   }
 }
+
+.st:not(.st--dashboard) .st-portal-header--notifications .st-portal-header__eyebrow-row {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .st:not(.st--dashboard) .st-portal-header--notifications {
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .st:not(.st--dashboard) .st-portal-header--notifications .st-portal-header__copy {
+    flex-basis: auto;
+  }
+
+  .st:not(.st--dashboard) .st-portal-header--notifications .st-portal-header__actions {
+    width: auto;
+    justify-content: flex-end;
+    margin-left: auto;
+  }
+}

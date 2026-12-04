@@ -2,10 +2,10 @@
  * LaundryGo Design System Base Styles
  * 
  * Professional, enterprise-grade, calm aesthetic.
- * Flat, structured, slim, information-dense.
+ * Structured, information-dense, with soft consistent corners.
  * 
  * Key principles:
- * - Border radius is 0 everywhere (strict)
+ * - Use semantic soft-corner radius tokens
  * - Inter font only
  * - Base 13px, labels 12px
  * - Muted colors, teal accent only
@@ -35,6 +35,13 @@
   --color-table-hover: #F3F8F8;
   --color-focus: #0F5C66;
   --color-shadow: rgba(0, 0, 0, 0.04);
+
+  /* Shape */
+  --radius-card: 20px;
+  --radius-panel: 16px;
+  --radius-control: 12px;
+  --radius-pill: 999px;
+  --radius-step: 7px;
   
   /* Layout */
   --sidebar-width: 220px;
@@ -56,8 +63,8 @@
   --letter-spacing-tight: -0.01em;
   --letter-spacing-section: 0.02em;
   
-  /* Shape */
-  --radius: 0;
+  /* Compatibility alias for existing component styles */
+  --radius: var(--radius-control);
   --border-width: 1px;
   --focus-width: 2px;
   
@@ -92,11 +99,6 @@ body {
   color: var(--color-text);
   background-color: var(--color-page-bg);
   line-height: 1.5;
-}
-
-/* Remove all border radius globally */
-* {
-  border-radius: 0 !important;
 }
 
 /* Typography */

@@ -21,6 +21,8 @@ export default function NotificationTable({
   onDoubleClick,
   getSummary,
   onDismiss,
+  showNeedsActionIndicator = true,
+  openDetailsOnKeyboard = true,
 }) {
   const hasNotifications = groups.some(([, items]) => items.length > 0);
 
@@ -59,7 +61,7 @@ export default function NotificationTable({
               return (
                 <tr
                   key={item.id}
-                  className={`notif-table-row${item.id === selectedId ? " selected" : ""}${!isRead ? " unread" : ""}${needsAction ? " urgent" : ""}`}
+                  className={`notif-table-row${item.id === selectedId ? " selected" : ""}${!isRead ? " unread" : ""}${needsAction && showNeedsActionIndicator ? " urgent" : ""}`}
                   onDoubleClick={() => onDoubleClick?.(item)}
                 >
                   <td>
@@ -69,7 +71,9 @@ export default function NotificationTable({
                         className="notif-row-select"
                         onClick={() => onSelect(item)}
                         onKeyDown={event => {
-                          if (event.key === "Enter" || event.key === " ") onDoubleClick?.(item);
+                          if (openDetailsOnKeyboard && (event.key === "Enter" || event.key === " ")) {
+                            onDoubleClick?.(item);
+                          }
                         }}
                         aria-pressed={item.id === selectedId}
                       >
@@ -86,7 +90,7 @@ export default function NotificationTable({
                             <span>{item.orderId ? `#${item.orderId}` : "No linked order"}</span>
                             <span>{dateTime ? <time dateTime={dateTime}>{dateTimeLabel(item)}</time> : ""}</span>
                           </span>
-                          {needsAction && <span className="notif-row-action">Needs action</span>}
+                          {needsAction && showNeedsActionIndicator && <span className="notif-row-action">Needs action</span>}
                         </span>
                       </button>
                       {onDismiss && (

@@ -1,6 +1,8 @@
+import { useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon as PortalIcon } from "./shared/PortalIcon";
-import Logo from "./shared/Logo.jsx";
+import CustomerLogo from "./CustomerLogo.jsx";
+import { CustomerUnreadCountContext } from "./CustomerLayout.jsx";
 import "./CustomerPageHeader.css";
 
 export default function CustomerPageHeader({
@@ -8,11 +10,12 @@ export default function CustomerPageHeader({
   subtitle,
   actions = null,
   showBookNow = true,
-  showBackButton = false,
   userName = "",
-  unreadCount = 0,
+  unreadCount,
 }) {
   const navigate = useNavigate();
+  const contextUnreadCount = useContext(CustomerUnreadCountContext);
+  const visibleUnreadCount = unreadCount ?? contextUnreadCount;
   const initials = userName.trim()
     .split(/\s+/)
     .slice(0, 2)
@@ -23,19 +26,8 @@ export default function CustomerPageHeader({
     <header className="customer-page-header">
       <div className="customer-page-header__inner">
         <div className="customer-page-header__top-row">
-          {showBackButton && (
-            <button
-              type="button"
-              className="customer-page-header__back"
-              onClick={() => navigate("/profile")}
-              aria-label="Back to profile"
-            >
-              <PortalIcon name="chevron-left" size={20} />
-            </button>
-          )}
           <div className="customer-page-header__brand">
-            <Logo
-              variant="teal"
+            <CustomerLogo
               to="/dashboard"
               className="customer-page-header__logo"
             />
@@ -51,7 +43,7 @@ export default function CustomerPageHeader({
                   aria-label="Notifications"
                 >
                   <PortalIcon name="bell" size={19} />
-                  {unreadCount > 0 && <span className="customer-page-header__unread" />}
+                  {visibleUnreadCount > 0 && <span className="customer-page-header__unread" />}
                 </button>
                 <button
                   type="button"

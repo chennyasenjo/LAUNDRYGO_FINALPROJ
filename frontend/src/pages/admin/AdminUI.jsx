@@ -310,20 +310,22 @@ function LogoMark({ size = 28 }) {
   return <LaundryMark size={size} color="#0F766E" />;
 }
 
+async function signOutAdmin(navigate) {
+  try {
+    await logout();
+  } catch (error) {
+    // The local session is cleared even when the API cannot be reached.
+    console.warn("Admin sign-out request failed; completing local sign-out.", error);
+  } finally {
+    navigate("/login", { replace: true });
+  }
+}
+
 function SidebarNav() {
   const navigate = useNavigate();
   const me = currentAccount();
   const notes = getNotifications();
   const unread = notes.filter((n) => !n.read).length;
-
-  async function handleLogout() {
-    try {
-      await logout();
-      navigate("/login");
-    } catch (error) {
-      window.alert(error.message || "Unable to sign out from the server.");
-    }
-  }
 
   /* ── dark sidebar colour tokens (staff-portal palette) ── */
   const SB = {
@@ -398,7 +400,7 @@ function SidebarNav() {
           type="button"
           className="ad-sidebar-logout"
           style={{ color: SB.logoutFg, background: "transparent", borderColor: "rgba(239,68,68,0.3)" }}
-          onClick={handleLogout}
+          onClick={() => signOutAdmin(navigate)}
         >
           <Icon name="logout" size={16} strokeWidth={1.8} className="w-4 h-4 shrink-0 text-current" />
           Log Out
@@ -435,14 +437,7 @@ function MobileNav() {
         <button
           type="button"
           className="ad-mobile-nav-item"
-          onClick={async () => {
-            try {
-              await logout();
-              navigate("/login");
-            } catch (error) {
-              window.alert(error.message || "Unable to sign out from the server.");
-            }
-          }}
+          onClick={() => signOutAdmin(navigate)}
           style={{ color: "#fca5a5" }}
         >
           <Icon name="logout" size={22} />

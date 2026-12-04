@@ -1,9 +1,10 @@
-import { createContext, useEffect, useLayoutEffect, useState } from "react";
+import { createContext, useLayoutEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Sidebar } from "./shared";
-import Logo from "./shared/Logo.jsx";
+import CustomerLogo from "./CustomerLogo.jsx";
 import { Icon as PortalIcon } from "./shared/PortalIcon.jsx";
 import DeviceFrame from "./DeviceFrame.jsx";
+import CustomerAssistant from "./CustomerAssistant.jsx";
 import { logoutCustomer } from "../services/authService.js";
 import useNotificationFeed from "../hooks/useNotificationFeed.js";
 import LiveUpdateToast from "./LiveUpdateToast.jsx";
@@ -23,10 +24,17 @@ const NAV_GROUPS = [
       { to: "/dashboard", label: "Home", icon: "home" },
       { to: "/orders", label: "Orders", icon: "orders" },
       { to: "/services", label: "Services", icon: "services" },
-      { to: "/alerts", label: "Alerts", icon: "bell", badge: true },
+      { to: "/alerts", label: "Notifications", icon: "bell", badge: true },
       { to: "/profile", label: "Profile", icon: "profile" },
     ],
   },
+];
+
+const ALLOWED_CUSTOMER_CHATBOT_ROUTES = [
+  "/dashboard",
+  "/orders",
+  "/services",
+  "/alerts",
 ];
 
 export const CustomerUnreadCountContext = createContext(0);
@@ -35,10 +43,10 @@ function CustomerBrandLink({
   className,
   dashboardUser,
   unreadCount = 0,
+  isDetached = false,
   onNotifications,
   onProfile,
 }) {
-  const isDetached = className.includes("brand--detached");
   const name = dashboardUser?.name?.trim() || "";
   const initials = name
     .split(/\s+/)
@@ -48,8 +56,7 @@ function CustomerBrandLink({
 
   return (
     <div className={className}>
-      <Logo
-        variant={isDetached ? "light" : "teal"}
+      <CustomerLogo
         to="/dashboard"
         className="customer-mobile-nav__brand-logo"
       />
@@ -92,6 +99,8 @@ export default function CustomerLayout({
 }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const normalizedPathname = pathname.replace(/\/+$/, "") || "/";
+  const chatbotVisible = ALLOWED_CUSTOMER_CHATBOT_ROUTES.includes(normalizedPathname);
   const notificationFeed = useNotificationFeed();
   const liveUnreadCount = unreadCount ?? notificationFeed.unreadCount;
   const isDashboard = pathname === "/dashboard";
@@ -132,8 +141,8 @@ export default function CustomerLayout({
     <CustomerUnreadCountContext.Provider value={liveUnreadCount}>
       <DeviceFrame mode="customer" enabled={mobileFrame}>
             <div
-              className={`customer-portal min-h-screen${
-                mobileFrame ? " customer-portal--mobile-frame relative md:z-10" : ""
+              className={`customer-portal min-h-screen relative${
+                mobileFrame ? " customer-portal--mobile-frame md:z-10" : ""
               }`}
             >
               {/* Desktop Sidebar */}
@@ -148,13 +157,8 @@ export default function CustomerLayout({
               {/* Main Content — offset only by the Tailwind sidebar class, never by both */}
               <main
                 className="lg:pl-sidebar min-h-screen"
-                style={{ backgroundColor: "#F8FAFA" }}
+                style={{ backgroundColor: "#F8FAFA", top: 0, marginTop: 0, paddingTop: 0 }}
               >
-                {notificationFeed.error && (
-                  <p role="alert" className="mx-6 mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
-                    {notificationFeed.error}
-                  </p>
-                )}
                 {children}
               </main>
 
@@ -163,6 +167,7 @@ export default function CustomerLayout({
                   className="customer-mobile-nav__brand customer-mobile-nav__brand--detached"
                   dashboardUser={dashboardUser}
                   unreadCount={liveUnreadCount}
+                  isDetached
                   onNotifications={() => navigate("/alerts")}
                   onProfile={() => navigate("/profile")}
                 />
@@ -245,12 +250,9 @@ export default function CustomerLayout({
                 </p>
               )}
 
-              {mobileFrame && (
-                <div
-                  className="customer-assistant-mount"
-                  data-customer-assistant-mount
-                />
-              )}
+              <div className="customer-assistant-mount">
+                <CustomerAssistant visible={chatbotVisible} />
+              </div>
 
               <LiveUpdateToast />
             </div>

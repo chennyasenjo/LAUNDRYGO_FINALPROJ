@@ -46,7 +46,7 @@ const navItems = [
   { label: "Home", icon: "home", path: "/dashboard" },
   { label: "Orders", icon: "orders", path: "/orders" },
   { label: "Services", icon: "services", path: "/services" },
-  { label: "Alerts", icon: "alerts", path: "/alerts" },
+  { label: "Notifications", icon: "alerts", path: "/alerts" },
   { label: "Profile", icon: "profile", path: "/profile" },
 ];
 

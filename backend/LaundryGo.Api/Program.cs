@@ -11,10 +11,27 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+var frontendOrigins = builder.Configuration.GetSection("Frontend:Origins")
+    .Get<string[]>()?
+    .Where(origin => !string.IsNullOrWhiteSpace(origin))
+    .Select(origin => origin.Trim().TrimEnd('/'))
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray() ?? [];
+
 // Avoid Windows Event Log provider failures under non-elevated/dev processes;
 // console logging keeps database and request diagnostics available in the terminal.
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
+
+if (frontendOrigins.Length > 0)
+{
+    builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+        policy
+            .WithOrigins(frontendOrigins)
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials()));
+}
 
 if (OperatingSystem.IsWindows())
 {
@@ -49,7 +66,31 @@ builder.Services.AddHttpClient("customer-alerts", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
 });
-builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+var emailSettingsSection = builder.Configuration.GetSection("EmailSettings");
+var legacyEmailSection = builder.Configuration.GetSection("Email");
+builder.Services.Configure<EmailSettings>(emailSettingsSection);
+builder.Services.PostConfigure<EmailSettings>(settings =>
+{
+    // Keep the older Email:* user-secrets names working while the app uses EmailSettings:*.
+    if (string.IsNullOrWhiteSpace(emailSettingsSection["SmtpServer"]))
+        settings.SmtpServer = legacyEmailSection["SmtpHost"] ?? settings.SmtpServer;
+
+    if (string.IsNullOrWhiteSpace(emailSettingsSection["SenderEmail"]))
+    {
+        var legacySender = legacyEmailSection["FromAddress"];
+        if (string.IsNullOrWhiteSpace(legacySender))
+            legacySender = legacyEmailSection["SmtpUsername"];
+        if (!string.IsNullOrWhiteSpace(legacySender))
+            settings.SenderEmail = legacySender;
+    }
+
+    if (string.IsNullOrWhiteSpace(emailSettingsSection["AppPassword"]))
+        settings.AppPassword = legacyEmailSection["SmtpPassword"] ?? settings.AppPassword;
+
+    if (!int.TryParse(emailSettingsSection["Port"], out _)
+        && int.TryParse(legacyEmailSection["SmtpPort"], out var legacyPort))
+        settings.Port = legacyPort;
+});
 builder.Services.AddScoped<IPasswordResetDelivery, PasswordResetDelivery>();
 builder.Services.AddScoped<IEmailReceiptService, GmailReceiptService>();
 builder.Services.AddScoped<ICustomerAlertService, CustomerAlertService>();
@@ -151,6 +192,10 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 app.UseRouting();
+if (frontendOrigins.Length > 0)
+{
+    app.UseCors();
+}
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -160,6 +205,7 @@ app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }))
     .WithOpenApi();
 
 app.MapAuthEndpoints();
+app.MapAddOnEndpoints();
 app.MapOrderEndpoints();
 app.MapStaffOrderEndpoints();
 app.MapAccountProvisioningEndpoints();

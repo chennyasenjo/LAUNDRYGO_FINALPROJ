@@ -69,7 +69,8 @@ public static class OwnerDataEndpoints
                 OrderTotal = order.Payments.Where(payment => payment.Status == "confirmed")
                     .Select(payment => (decimal?)payment.Amount).Sum()
                     ?? (order.ActualWeightKg.HasValue
-                        ? order.PricePerKgSnapshot * order.ActualWeightKg.Value + order.AddOns.Sum(addOn => addOn.PriceSnapshot)
+                        ? decimal.Round(order.PricePerKgSnapshot * order.ActualWeightKg.Value * (1m - (order.PromotionDiscountPercent ?? 0m) / 100m)
+                            + order.AddOns.Sum(addOn => addOn.PriceSnapshot), 2, MidpointRounding.AwayFromZero)
                         : order.EstimatedTotal),
             })
             .ToListAsync(cancellationToken);
@@ -197,8 +198,6 @@ public static class OwnerDataEndpoints
                 item.PricePerKg,
                 item.TurnaroundHours,
                 item.IsActive,
-                HasPhoto = item.PhotoData != null && item.PhotoData.Length > 0,
-                item.PhotoVersion,
             })
             .ToListAsync(cancellationToken);
         var items = records.Select(item => new ServiceItem(
@@ -209,7 +208,7 @@ public static class OwnerDataEndpoints
             item.PricePerKg,
             item.TurnaroundHours,
             item.IsActive,
-            item.HasPhoto ? ServicePhotoUrl(item.ServiceId, item.PhotoVersion) : null));
+            null));
         return Results.Ok(items);
     }
 

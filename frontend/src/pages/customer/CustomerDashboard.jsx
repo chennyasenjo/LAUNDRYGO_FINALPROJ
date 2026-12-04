@@ -825,7 +825,7 @@ const TABS = [
   { key: "home", label: "Home", Icon: HomeIcon },
   { key: "orders", label: "Orders", Icon: OrdersIcon },
   { key: "services", label: "Services", Icon: ServicesIcon },
-  { key: "alerts", label: "Alerts", Icon: BellIcon },
+  { key: "alerts", label: "Notifications", Icon: BellIcon },
   { key: "profile", label: "Profile", Icon: ProfileIcon },
 ];
 
@@ -945,7 +945,7 @@ const TIPS = [
 const PICKUP_STEPS = [
   {
     title: 'Wait for the "Ready for Pickup" notification',
-    text: "You'll be notified in the Alerts tab when your order is ready.",
+    text: "You'll be notified in the Notifications tab when your order is ready.",
   },
   {
     title: "Show your QR code at the counter",

@@ -10,11 +10,12 @@ export function resolveApiUrl(path) {
 }
 
 export class ApiError extends Error {
-  constructor(message, status, fieldErrors = {}) {
+  constructor(message, status, fieldErrors = {}, details = null) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.fieldErrors = fieldErrors;
+    this.details = details;
   }
 }
 
@@ -59,11 +60,14 @@ export async function apiRequest(path, options = {}) {
 
     const serverMessage = validationMessage || payload?.error || payload?.detail || payload?.title || `Request failed (${response.status}).`;
     const containsServerDiagnostics = /SqlException|Invalid column name|stack trace|(?:^|\n)\s*at (?:System|Microsoft)\.|EntityFrameworkCore|0x[0-9a-f]{8}/i.test(String(serverMessage));
-    const message = response.status >= 500 || containsServerDiagnostics
+    const safeServiceUnavailable = response.status === 503
+      && typeof payload?.detail === "string"
+      && !containsServerDiagnostics;
+    const message = (response.status >= 500 && !safeServiceUnavailable) || containsServerDiagnostics
       ? "We couldn't load this information right now. Please try again in a moment."
       : serverMessage;
 
-    throw new ApiError(message, response.status, fieldErrors);
+    throw new ApiError(message, response.status, fieldErrors, payload);
   }
   return payload;
 }

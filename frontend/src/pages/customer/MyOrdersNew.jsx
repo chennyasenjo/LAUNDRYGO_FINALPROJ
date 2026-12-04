@@ -41,7 +41,7 @@ export default function MyOrdersNew() {
   const [activeTab, setActiveTab] = useState('all');
   const [qrOrder, setQrOrder] = useState(null);
   const [detailOrderId, setDetailOrderId] = useState(null);
-  const [qrResult, setQrResult] = useState({ orderId: '', image: '', error: '' });
+  const [qrResult, setQrResult] = useState({ key: '', image: '', error: '' });
 
   useEffect(() => {
     let active = true;
@@ -55,15 +55,22 @@ export default function MyOrdersNew() {
   const completedOrders = orders.filter(isComplete);
   const shown = activeTab === 'active' ? activeOrders : activeTab === 'completed' ? completedOrders : orders;
   const selectedQrOrder = qrOrder && orders.find(order => order.id === qrOrder.id);
+  const selectedQrOrderId = selectedQrOrder?.id;
+  const selectedQrStatus = selectedQrOrder?.status;
+  const selectedQrIsComplete = selectedQrOrder ? isComplete(selectedQrOrder) : true;
+  const selectedQrKey = selectedQrOrderId
+    ? `${selectedQrOrderId}:${selectedQrStatus}:${selectedQrOrder.payment?.state || ''}:${selectedQrOrder.updatedAt || selectedQrOrder.createdAt}`
+    : '';
   const selectedDetailOrder = detailOrderId && orders.find(order => order.id === detailOrderId);
 
   useEffect(() => {
-    if (!selectedQrOrder || isComplete(selectedQrOrder)) return undefined;
+    if (!selectedQrOrderId || selectedQrIsComplete) return undefined;
 
     let active = true;
-    const orderId = selectedQrOrder.id;
+    const orderId = selectedQrOrderId;
+    const key = selectedQrKey;
     const makeQr = async () => {
-      const qrValue = selectedQrOrder.status === 'Ready for Pickup'
+      const qrValue = selectedQrStatus === 'Ready for Pickup'
         ? (await getMyPickupQr(orderId)).token
         : `${window.location.origin}/orders/${encodeURIComponent(orderId)}`;
       const image = await QRCode.toDataURL(qrValue, {
@@ -72,12 +79,12 @@ export default function MyOrdersNew() {
         width: 240,
         color: { dark: '#092A30', light: '#FFFFFF' },
       });
-      if (active) setQrResult({ orderId, image, error: '' });
+      if (active) setQrResult({ key, image, error: '' });
     };
     makeQr().catch(error => {
       if (active) {
         setQrResult({
-          orderId,
+          key,
           image: '',
           error: error instanceof Error ? error.message : 'QR code could not be generated.',
         });
@@ -87,10 +94,12 @@ export default function MyOrdersNew() {
     return () => {
       active = false;
     };
-  }, [selectedQrOrder]);
+  }, [selectedQrIsComplete, selectedQrKey, selectedQrOrderId, selectedQrStatus]);
 
-  const qrImage = selectedQrOrder && qrResult.orderId === selectedQrOrder.id ? qrResult.image : '';
-  const qrError = selectedQrOrder && qrResult.orderId === selectedQrOrder.id ? qrResult.error : '';
+  const qrImage = selectedQrOrder && qrResult.key === selectedQrKey ? qrResult.image : '';
+  const qrError = selectedQrOrder && qrResult.key === selectedQrKey ? qrResult.error : '';
+  const isActivePickupQr = selectedQrOrder?.status === 'Ready for Pickup'
+    && selectedQrOrder.payment?.state === 'paid';
 
   useEffect(() => {
     if (!selectedQrOrder) return undefined;
@@ -119,16 +128,20 @@ export default function MyOrdersNew() {
         showBookNow={false}
       />
       <main className="customer-orders-content mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <div className="customer-orders-tabs mb-6 flex flex-wrap gap-2" role="group" aria-label="Filter orders">
-          {[['all', `All (${orders.length})`], ['active', `Active (${activeOrders.length})`], ['completed', `Completed (${completedOrders.length})`]].map(([key, label]) => (
+        <div className="customer-orders-filter-row" role="group" aria-label="Filter orders">
+          {[
+            { key: 'all', label: 'All', count: orders.length },
+            { key: 'active', label: 'Active', count: activeOrders.length },
+            { key: 'completed', label: 'Completed', count: completedOrders.length },
+          ].map(({ key, label, count }) => (
             <button
               type="button"
               aria-pressed={activeTab === key}
               key={key}
               onClick={() => setActiveTab(key)}
-              className={`customer-orders-tab border px-4 py-2 text-sm font-semibold ${activeTab === key ? 'border-[#0E7490] bg-[#0E7490] text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-[#F0F9FA]'}`}
+              className={`customer-orders-filter${activeTab === key ? ' is-active' : ''}`}
             >
-              {label}
+              {label}<span className="customer-orders-filter__count">{count}</span>
             </button>
           ))}
         </div>
@@ -188,9 +201,10 @@ export default function MyOrdersNew() {
                           className="customer-order-card__qr"
                           onClick={event => {
                             event.stopPropagation();
+                            setQrResult({ key: '', image: '', error: '' });
                             setQrOrder(order);
                           }}
-                          aria-label={`Show tracking QR code for order ${order.id}`}
+                          aria-label={`Show ${isReady && order.payment?.state === 'paid' ? 'pickup' : 'tracking'} QR code for order ${order.id}`}
                         >
                           <QrCode size={22} aria-hidden="true" />
                           <span>QR</span>
@@ -221,7 +235,7 @@ export default function MyOrdersNew() {
           >
             <div className="customer-qr-dialog__header">
               <div>
-                <h2 id="customer-qr-title">Order tracking QR</h2>
+                <h2 id="customer-qr-title">{isActivePickupQr ? 'Active pickup QR' : 'Order tracking QR'}</h2>
                 <p>#{selectedQrOrder.id}</p>
               </div>
               <button type="button" onClick={() => setQrOrder(null)} aria-label="Close QR code">
@@ -229,7 +243,9 @@ export default function MyOrdersNew() {
               </button>
             </div>
             <div className="customer-qr-image">
-              {qrImage ? <img src={qrImage} alt={`Order tracking QR code for ${selectedQrOrder.id}`} />
+              {selectedQrIsComplete
+                ? <p role="status">This completed order no longer has an active QR code.</p>
+                : qrImage ? <img src={qrImage} alt={`${isActivePickupQr ? 'Active pickup' : 'Order tracking'} QR code for ${selectedQrOrder.id}`} />
                 : qrError ? <p role="alert">QR code could not be generated. {qrError}</p>
                   : <p role="status">Generating QR code…</p>}
             </div>
@@ -246,8 +262,8 @@ export default function MyOrdersNew() {
                 ? 'This order has been released. Its QR code can no longer be used for pickup.'
                 : selectedQrOrder.status === 'Rejected'
                   ? 'This booking was rejected. Its QR code can no longer be used for pickup.'
-                : selectedQrOrder.status === 'Ready for Pickup' && selectedQrOrder.payment?.state === 'paid'
-                ? 'Present this QR code when claiming your laundry.'
+                : isActivePickupQr
+                ? 'This is your active pickup QR. Show it to staff; scanning it reads the secure token automatically.'
                 : selectedQrOrder.status === 'Ready for Pickup'
                   ? 'A staff member can scan this secure pickup QR after payment is confirmed.'
                   : 'Use this code to identify your order. Pickup is available once the order is ready and paid.'}

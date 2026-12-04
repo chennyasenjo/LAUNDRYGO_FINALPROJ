@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
-import CustomerLayout from "../../components/CustomerLayout.jsx";
+import CustomerLayout, { CustomerUnreadCountContext } from "../../components/CustomerLayout.jsx";
 import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
+import CustomerLogo from "../../components/CustomerLogo.jsx";
 import { FeedbackDialog } from "./DashboardPage.jsx";
 import useCustomerSession from "../../hooks/useCustomerSession.js";
 import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
@@ -16,18 +17,15 @@ import {
   getStatusColors,
 } from "../../services/customerPortalData.js";
 import { peso } from "../../services/adminService.js";
-import { changeCustomerPassword, updateCurrentCustomerProfile } from "../../services/authService.js";
-
-const MORE_ITEMS = [
-  { id: "help", title: "Help & support", icon: "alert-circle" },
-  { id: "legal", title: "Terms & privacy", icon: "audit" },
-];
+import { changeCustomerPassword, logout, updateCurrentCustomerProfile } from "../../services/authService.js";
 
 const PROFILE_SHORTCUTS = [
   { id: "addresses", title: "Saved Addresses", description: "Home, work, and other locations", icon: "map-pin" },
   { id: "payment", title: "Payment History", description: "View past transactions", icon: "credit-card" },
   { id: "notifications", title: "Notifications", description: "Order updates, promos, reminders", icon: "bell" },
   { id: "security", title: "Account Security", description: "Manage your account safety", icon: "shield-check" },
+  { id: "help", title: "Help & support", description: "Get help with your account or orders", icon: "alert-circle" },
+  { id: "legal", title: "Terms & privacy", description: "Review LaundryGo policies", icon: "audit" },
 ];
 
 function formFromCustomer(customer) {
@@ -54,12 +52,57 @@ function profileTransactionDate(value) {
     : date.toLocaleDateString("en-PH", { month: "short", day: "numeric" });
 }
 
-function SectionTitle({ children }) {
+function ProfileHero({ customer, initials, memberSince, orders, activeOrders, completedOrders, onEdit, onFeedback }) {
+  const navigate = useNavigate();
+  const unreadCount = useContext(CustomerUnreadCountContext);
+
   return (
-    <div className="profile-section-title">
-      <span aria-hidden="true" />
-      <h4>{children}</h4>
-    </div>
+    <section className="customer-profile-hero" aria-label="Customer profile summary">
+      <div className="customer-profile-hero__top">
+        <CustomerLogo className="customer-profile-hero__brand" />
+        <button
+          type="button"
+          className="customer-profile-hero__notifications"
+          onClick={onFeedback}
+          aria-label="Give feedback"
+          title="Give feedback"
+        >
+          <PictureIcon name="message-square" size={18} />
+        </button>
+        <button
+          type="button"
+          className="customer-profile-hero__notifications"
+          onClick={() => navigate("/alerts")}
+          aria-label="Notifications"
+        >
+          <PictureIcon name="bell" size={18} />
+          {unreadCount > 0 && <span aria-hidden="true" />}
+        </button>
+      </div>
+
+      <div className="customer-profile-hero__identity">
+        <div className="customer-profile-hero__avatar-wrap">
+          <div className="customer-profile-hero__avatar" aria-hidden="true">{initials || "JA"}</div>
+          <button type="button" onClick={onEdit} aria-label="Edit profile details">
+            <PictureIcon name="edit" size={13} />
+          </button>
+        </div>
+        <h1>{customer.name}</h1>
+        {(customer.address || customer.email || customer.phone) && (
+          <p className="customer-profile-hero__location">
+            {customer.address ? <><PictureIcon name="map-pin" size={12} /> {customer.address}</> : customer.email || customer.phone}
+          </p>
+        )}
+        {memberSince && <p className="customer-profile-hero__member">Customer since {memberSince}</p>}
+      </div>
+
+      <div className="customer-profile-hero__stats" aria-busy={!orders.available}>
+        <div><strong>{orders.available ? orders.total : "—"}</strong><span>Orders</span></div>
+        <div><strong>{orders.available ? activeOrders : "—"}</strong><span>Active</span></div>
+        <div><strong>{orders.available ? completedOrders : "—"}</strong><span>Done</span></div>
+        <div><strong>{orders.spent === null ? "—" : peso(orders.spent)}</strong><span>Spent</span></div>
+      </div>
+    </section>
   );
 }
 
@@ -117,6 +160,8 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
   const [securityValues, setSecurityValues] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
   const [securitySaving, setSecuritySaving] = useState(false);
   const [securityError, setSecurityError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   const isDirty = JSON.stringify(formData) !== JSON.stringify(savedForm);
   const errors = useMemo(() => {
@@ -287,6 +332,20 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
     }
   }
 
+  async function handleLogout() {
+    setLoggingOut(true);
+    setLogoutError("");
+
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : "Unable to log out. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
   const memberSince = customer.createdAt
     ? new Date(customer.createdAt).toLocaleDateString("en-PH", { month: "long", year: "numeric" })
     : "";
@@ -295,82 +354,29 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
   return (
     <CustomerLayout>
       <div className="portal-profile portal-profile--customer">
-        <CustomerPageHeader
-          title="My Profile"
-          subtitle="Manage your personal information"
-          userName={customer.name}
-          showBookNow={false}
-          actions={(
-            <>
-              <button type="button" className="customer-page-header__icon" onClick={() => setFeedbackOpen(true)} aria-label="Give feedback" title="Give feedback">
-                <PictureIcon name="message-square" size={19} />
-              </button>
-              <button type="button" className="customer-page-header__icon" onClick={() => navigate("/alerts")} aria-label="Notifications" title="Notifications">
-                <PictureIcon name="bell" size={19} />
-              </button>
-              <button type="button" className="customer-page-header__avatar" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Your profile">
-                {initials || "?"}
-              </button>
-            </>
-          )}
+        <ProfileHero
+          customer={customer}
+          initials={initials}
+          memberSince={memberSince}
+          orders={{ available: ordersAvailable, total: orders.length, spent: totalSpent }}
+          activeOrders={activeOrders}
+          completedOrders={completedOrders}
+          onEdit={() => openProfileEditor()}
+          onFeedback={() => setFeedbackOpen(true)}
         />
         {feedbackOpen && <FeedbackDialog customerName={customer.name} onClose={() => setFeedbackOpen(false)} />}
-        {(memberSince || customer.id) && (
-          <div className="profile-member-line">
-            {memberSince && <span className="profile-member-line__date">Customer since {memberSince}</span>}
-            {customer.id && <span className="profile-member-line__id">Customer ID {customer.id}</span>}
-          </div>
-        )}
 
         <div className="portal-profile__container">
-          <section className="portal-profile__surface">
-            <div className="portal-profile__cover" aria-hidden="true" />
-            <div className="portal-profile__identity-row">
-              <div className="portal-profile__avatar-wrap">
-                <div className="portal-profile__avatar" aria-hidden="true">{initials || "JA"}</div>
-                <button
-                  type="button"
-                  className="portal-profile__avatar-edit"
-                  aria-label="Edit profile details"
-                  onClick={() => openProfileEditor()}
-                >
-                  <PictureIcon name="edit" size={14} />
-                </button>
-              </div>
-              <div className="portal-profile__identity">
-                <h2 className="portal-profile__name">{customer.name}</h2>
-                <p className="portal-profile__meta">
-                  {customer.address ? (
-                    <><PictureIcon name="map-pin" size={13} /> {customer.address}</>
-                  ) : customer.email || customer.phone}
-                </p>
-                {customer.address && customer.email && (
-                  <p className="portal-profile__meta portal-profile__email">{customer.email}</p>
-                )}
-                {memberSince && (
-                  <p className="portal-profile__meta portal-profile__member-since">
-                    Customer since {memberSince}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="portal-profile__stats-wrap" aria-busy={ordersLoading}>
-              <div className="portal-profile__stats">
-                <div className="portal-profile__stat"><strong>{ordersAvailable ? orders.length : "—"}</strong><span>Orders</span></div>
-                <div className="portal-profile__stat"><strong>{ordersAvailable ? activeOrders : "—"}</strong><span>Active</span></div>
-                <div className="portal-profile__stat"><strong>{ordersAvailable ? completedOrders : "—"}</strong><span>Done</span></div>
-                <div className="portal-profile__stat portal-profile__stat--highlight"><strong>{totalSpent === null ? "—" : peso(totalSpent)}</strong><span>Spent</span></div>
-              </div>
-            </div>
+          <div className={`portal-profile__content${viewportWidth < 1024 ? " profile-content--single" : ""}`}>
             {ordersError && <p className="profile-page-state profile-page-state--error" role="alert">{ordersError}</p>}
-
-            <div className={`portal-profile__content${viewportWidth < 1024 ? " profile-content--single" : ""}`}>
               <section className="portal-profile__highlight profile-loyalty-card">
                 <div className="profile-loyalty-header">
                   <div className="profile-highlight-title">
                     <span className="profile-loyalty-icon"><PictureIcon name="sparkles" size={18} /></span>
-                    <span className="profile-loyalty-title">Loyalty Rewards</span>
+                    <span className="profile-loyalty-copy">
+                      <span className="profile-loyalty-title">Loyalty Rewards</span>
+                      {loyalty.enabled && <small>{loyalty.target} orders = {loyalty.reward}</small>}
+                    </span>
                   </div>
                   {loyalty.enabled && (
                     <div className="profile-loyalty-count">
@@ -412,26 +418,8 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
                 ))}
               </section>
 
-              <section className={`portal-profile__card profile-personal-card${isDirty ? " has-unsaved" : ""}`} aria-label="Personal details">
-                <div className="profile-section">
-                  <SectionTitle>Default payment method</SectionTitle>
-                  <div className="profile-payment-options" role="group" aria-label="Default payment method">
-                    {availablePayments.map((method) => (
-                      <button
-                        key={method.id}
-                        type="button"
-                        aria-pressed={formData.defaultPaymentMethod === method.id}
-                        className={`profile-payment-card profile-payment-card--${method.id.toLowerCase()}${formData.defaultPaymentMethod === method.id ? " is-selected" : ""}`}
-                        onClick={() => updateField("defaultPaymentMethod", method.id)}
-                      >
-                        <PictureIcon name={method.icon} size={19} />
-                        <span>{method.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {isDirty && (
+              {isDirty && (
+                <section className="portal-profile__card profile-personal-card has-unsaved" aria-label="Unsaved profile changes">
                   <div className="profile-save-bar">
                     <span>Unsaved changes</span>
                     <div>
@@ -441,28 +429,23 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
                       </button>
                     </div>
                   </div>
-                )}
-              </section>
-
-                           <aside className="portal-profile__side">
-                <section className="portal-profile__card profile-more-card">
-                  <SectionTitle>More</SectionTitle>
-                  <div className="profile-more-list">
-                    {MORE_ITEMS.map((item) => (
-                      <button type="button" key={item.id} onClick={() => handleMoreClick(item.id)}>
-                        <span className="profile-more-icon"><PictureIcon name={item.icon} size={17} /></span>
-                        <span>{item.title}</span>
-                        <PictureIcon name="chevron" size={16} />
-                      </button>
-                    ))}
-                  </div>
                 </section>
+              )}
 
+              <aside className="portal-profile__side">
                 {/* LOG OUT BUTTON */}
-                <ProfileLogoutSection />
+                <ProfileLogoutSection
+                  onLogout={handleLogout}
+                  disabled={loggingOut}
+                  loggingOut={loggingOut}
+                />
+                {logoutError && (
+                  <p className="px-6 py-2 text-sm text-red-600" role="alert">
+                    {logoutError}
+                  </p>
+                )}
               </aside>
-            </div>
-          </section>
+          </div>
         </div>
       </div>
       {profileEditorOpen && (

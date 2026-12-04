@@ -7,18 +7,10 @@ import {
   validatePasswordChange,
   validateProfile,
 } from "../../services/adminService";
+import ProfilePhotoControl from "../../components/profile/ProfilePhotoControl.jsx";
 import { AdminPage, useToastState } from "./AdminUI";
 
 const EMPTY_PASSWORD = { current: "", next: "", confirm: "" };
-
-function initials(name) {
-  return String(name || "")
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || "")
-    .join("") || "OW";
-}
 
 export default function AdminProfile() {
   const me = currentAccount();
@@ -109,7 +101,11 @@ export default function AdminProfile() {
     >
       <section className="portal-profile portal-profile--admin">
         <header className="portal-profile__hero">
-          <span className="portal-profile__avatar" aria-hidden="true">{initials(me.name)}</span>
+          <ProfilePhotoControl
+            name={me.name}
+            profilePhoto={me.profilePhoto}
+            avatarClassName="portal-profile__avatar"
+          />
           <div className="portal-profile__identity">
             <p className="portal-profile__eyebrow">ADMINISTRATOR ACCOUNT</p>
             <h2 className="portal-profile__name">{me.name}</h2>

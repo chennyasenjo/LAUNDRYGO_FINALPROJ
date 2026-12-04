@@ -43,7 +43,8 @@ public static partial class AuthEndpoints
         auth.MapGet("/me", GetCurrentUser).RequireAuthorization();
         auth.MapPatch("/profile", UpdateOwnProfileAsync)
             .RequireAuthorization(policy => policy.RequireRole("owner", "staff"));
-        auth.MapPost("/logout", LogoutAsync).RequireAuthorization();
+        // Logout must also clear expired or unreadable auth cookies.
+        auth.MapPost("/logout", LogoutAsync).AllowAnonymous();
         auth.MapGet("/customer/profile", GetCustomerProfile)
             .RequireAuthorization(policy => policy.RequireRole("customer"));
         auth.MapPatch("/customer/profile", UpdateCustomerProfileAsync)
@@ -609,8 +610,11 @@ public static partial class AuthEndpoints
     private static async Task<IResult> LogoutAsync(
         HttpContext httpContext,
         LaundryGoDbContext db,
+        ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
+        await httpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
         var actorId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (long.TryParse(actorId, out var userId))
         {
@@ -622,10 +626,19 @@ public static partial class AuthEndpoints
                 EntityId = userId.ToString(),
                 CreatedAt = DateTimeOffset.UtcNow,
             });
-            await db.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception)
+            {
+                // Auditing failure must not prevent the browser from receiving the expired cookie.
+                loggerFactory.CreateLogger("AuthLogout").LogWarning(
+                    exception,
+                    "Could not write the audit record for a logout request.");
+            }
         }
 
-        await httpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return Results.NoContent();
     }
 

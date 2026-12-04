@@ -69,7 +69,6 @@ const SERVICES = [
     name: "Wash, Dry & Fold",
     price: "₱30/kg",
     desc: "Everyday clothes washed, dried, and neatly folded.",
-    est: "Est. 24 hours",
     gallery: [
       {
         url: "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?w=500&h=400&fit=crop&q=85",
@@ -106,7 +105,6 @@ const SERVICES = [
     minWeight: 1,
     badge: "Popular for Workwear",
     desc: "Clothes washed, dried, and neatly pressed for a crisp, ready-to-wear finish.",
-    est: "Est. 24–48 hours",
     highlights: [
       "Gentle wash & controlled tumble dry",
       "Steam pressing for shirts, slacks & uniforms",
@@ -146,7 +144,6 @@ const SERVICES = [
     name: "Heavy Laundry",
     price: "₱40/kg",
     desc: "For bedsheets, towels, tablecloths, and other heavier household laundry.",
-    est: "Est. 24–48 hours",
     gallery: [
       {
         url: "https://images.unsplash.com/photo-1631679706909-1844bbd07221?w=500&h=400&fit=crop&q=85",
@@ -420,20 +417,11 @@ function WashDryPressCard({ service, onBook }) {
             paddingTop: "4px",
           }}
         >
-          <span
-            style={{
-              fontSize: "13px",
-              fontWeight: 700,
-              color: "#08575f",
-            }}
-          >
-            {service.est}
-          </span>
-
           <button
             type="button"
             onClick={() => onBook?.(service)}
             style={{
+              marginLeft: "auto",
               height: "44px",
               padding: "0 18px",
               border: "1px solid #074e55",

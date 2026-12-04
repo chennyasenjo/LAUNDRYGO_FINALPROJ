@@ -1,0 +1,86 @@
+.profile-photo-control {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.profile-photo-control--expanded {
+  align-items: flex-start;
+}
+
+.profile-photo-control__avatar-wrap {
+  position: relative;
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+}
+
+.profile-photo-control__avatar {
+  overflow: hidden;
+}
+
+.profile-avatar-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.profile-photo-control__edit {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #0e8791;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgb(15 42 51 / 20%);
+}
+
+.profile-photo-control__edit:disabled,
+.profile-photo-control__remove:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.profile-photo-control__input {
+  display: none;
+}
+
+.profile-photo-control__remove {
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: #117d8d;
+  font: inherit;
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.profile-photo-control__hint,
+.profile-photo-control__message {
+  max-width: 180px;
+  color: #66808d;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.profile-photo-control__message.is-error {
+  color: #b42332;
+}
+
+.portal-profile__avatar-edit.profile-photo-control__edit {
+  right: -3px;
+  bottom: -3px;
+}

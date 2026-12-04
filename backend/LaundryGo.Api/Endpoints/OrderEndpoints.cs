@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -9,6 +10,7 @@ using LaundryGo.Api.Models;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace LaundryGo.Api.Endpoints;
@@ -16,6 +18,8 @@ namespace LaundryGo.Api.Endpoints;
 public static class OrderEndpoints
 {
     private const string PendingStatusCode = "pending_approval";
+    private const int BookingWindowDays = 15;
+    private static readonly TimeSpan ShopUtcOffset = TimeSpan.FromHours(8);
 
     public static IEndpointRouteBuilder MapOrderEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -59,8 +63,6 @@ public static class OrderEndpoints
                 service.Description,
                 service.PricePerKg,
                 service.TurnaroundHours,
-                HasPhoto = service.PhotoData != null && service.PhotoData.Length > 0,
-                service.PhotoVersion,
             })
             .ToListAsync(cancellationToken);
 
@@ -71,7 +73,7 @@ public static class OrderEndpoints
             service.Description,
             service.PricePerKg,
             service.TurnaroundHours,
-            service.HasPhoto ? $"/api/services/{service.ServiceId}/photo?v={service.PhotoVersion?.ToString("N") ?? "legacy"}" : null));
+            null));
         return Results.Ok(services);
     }
 
@@ -101,7 +103,9 @@ public static class OrderEndpoints
                 addOn.AddOnId,
                 addOn.Code,
                 addOn.Name,
-                addOn.PricePerLoad))
+                addOn.PricePerLoad,
+                addOn.Description,
+                addOn.IsActive))
             .ToListAsync(cancellationToken);
 
         return Results.Ok(addOns);
@@ -121,7 +125,14 @@ public static class OrderEndpoints
         var bookingRules = shopSettings.BookingRules ?? defaultBookingRules;
         var minimumWeightKg = bookingRules.MinimumOrderKg ?? defaultBookingRules.MinimumOrderKg ?? 0.5m;
         var maximumWeightKg = bookingRules.MaximumWeightKg ?? defaultBookingRules.MaximumWeightKg ?? 50m;
-        var errors = ValidateOrder(request, minimumWeightKg, maximumWeightKg);
+        var now = DateTimeOffset.UtcNow;
+        var errors = ValidateOrder(request, minimumWeightKg, maximumWeightKg, now);
+        if (request.RequestedAt is { } scheduledAt)
+        {
+            var scheduleError = ValidateBookingSchedule(scheduledAt, shopSettings, bookingRules, now);
+            if (scheduleError is not null)
+                errors["requestedAt"] = [scheduleError];
+        }
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
         if (request.PreferredPaymentMethod!.Equals("gcash", StringComparison.OrdinalIgnoreCase))
@@ -175,16 +186,45 @@ public static class OrderEndpoints
             });
         }
 
+        var todayInManila = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow,
+            TimeZoneInfo.FindSystemTimeZoneById("Asia/Manila")).DateTime);
+        var promotion = SeasonalPromotionCatalog.Find(request.PromotionCode);
+        if (request.PromotionCode is not null && promotion is null)
+            return Results.Conflict(new { error = "This promotion is not available." });
+        var promotionSelected = promotion is not null;
+        if (promotion is not null && (promotion.StartsOn > todayInManila || promotion.EndsOn < todayInManila))
+        {
+            return Results.Conflict(new { error = "This promotion has ended or is no longer available. Refresh and review your booking total." });
+        }
+        if (promotion?.MinimumBags is int minimumBags && request.BagsCount.GetValueOrDefault() < minimumBags)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["bagsCount"] = [$"{promotion.Title} needs at least {minimumBags} bags/items."],
+            });
+        }
+        if (promotion?.ServiceCode is { } requiredServiceCode
+            && !string.Equals(service.Code, requiredServiceCode, StringComparison.OrdinalIgnoreCase))
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["serviceCode"] = [$"{promotion.Title} applies to Heavy Laundry service only."],
+            });
+        }
+        var discountPercent = promotion?.DiscountPercent ?? 0m;
+        var discountAmount = promotionSelected
+            ? decimal.Round(service.PricePerKg * request.EstimatedWeightKg * discountPercent / 100m, 2, MidpointRounding.AwayFromZero)
+            : 0m;
+
         var pendingStatus = await db.OrderStatuses.AsNoTracking()
             .SingleOrDefaultAsync(status => status.Code == PendingStatusCode, cancellationToken);
         if (pendingStatus is null)
             return Results.Problem("Order statuses are not configured.", statusCode: StatusCodes.Status500InternalServerError);
 
         var estimatedTotal = decimal.Round(
-            (service.PricePerKg * request.EstimatedWeightKg) + addOns.Sum(addOn => addOn.PricePerLoad),
+            (service.PricePerKg * request.EstimatedWeightKg) - discountAmount + addOns.Sum(addOn => addOn.PricePerLoad),
             2,
             MidpointRounding.AwayFromZero);
-        var now = DateTimeOffset.UtcNow;
         var requestedAt = request.RequestedAt!.Value;
         var order = new Order
         {
@@ -199,6 +239,9 @@ public static class OrderEndpoints
             PricePerKgSnapshot = service.PricePerKg,
             EstimatedWeightKg = request.EstimatedWeightKg,
             EstimatedTotal = estimatedTotal,
+            PromotionTitleSnapshot = promotionSelected ? promotion!.Title.Trim() : null,
+            PromotionDiscountPercent = promotionSelected ? discountPercent : null,
+            PromotionDiscountAmount = discountAmount,
             BagsCount = request.BagsCount,
             PreferredPaymentMethod = NormalizePaymentMethod(request.PreferredPaymentMethod!),
             Source = "online",
@@ -221,6 +264,36 @@ public static class OrderEndpoints
             .ToListAsync(cancellationToken);
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (bookingRules.OrdersPerDay is int ordersPerDay)
+        {
+            var requestedDate = DateOnly.FromDateTime(requestedAt.ToOffset(ShopUtcOffset).DateTime);
+            var lockResource = $"LaundryGo.OrderCapacity.{requestedDate:yyyyMMdd}";
+            var lockResultParameter = new SqlParameter("@LockResult", System.Data.SqlDbType.Int)
+            {
+                Direction = System.Data.ParameterDirection.Output,
+            };
+            await db.Database.ExecuteSqlRawAsync(
+                "DECLARE @ReturnCode int; EXEC @ReturnCode = sys.sp_getapplock @Resource = @Resource, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000; SET @LockResult = @ReturnCode;",
+                [new SqlParameter("@Resource", lockResource), lockResultParameter],
+                cancellationToken);
+            var lockResult = Convert.ToInt32(lockResultParameter.Value);
+            if (lockResult < 0)
+                return Results.Conflict(new { error = "Booking capacity for the selected date is busy. Please try again." });
+
+            var dayStart = new DateTimeOffset(requestedDate.ToDateTime(TimeOnly.MinValue), ShopUtcOffset);
+            var dayEnd = dayStart.AddDays(1);
+            var existingBookings = await db.Orders.CountAsync(order =>
+                order.RequestedAt >= dayStart
+                && order.RequestedAt < dayEnd
+                && order.Status.Code != "rejected",
+                cancellationToken);
+            if (existingBookings >= ordersPerDay)
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["requestedAt"] = [$"The shop has reached its limit of {ordersPerDay} bookings for this date. Choose another date."],
+                });
+        }
+
         db.Orders.Add(order);
         await db.SaveChangesAsync(cancellationToken);
 
@@ -247,6 +320,9 @@ public static class OrderEndpoints
                 order.RequestedAt,
                 order.PreferredPaymentMethod,
                 estimatedTotal,
+                order.PromotionTitleSnapshot,
+                order.PromotionDiscountPercent,
+                order.PromotionDiscountAmount,
             }),
             CreatedAt = now,
         });
@@ -282,7 +358,6 @@ public static class OrderEndpoints
 
         var orders = await db.Orders.AsNoTracking()
             .Where(order => order.CustomerUserId == userId)
-            .Include(order => order.Service)
             .Include(order => order.Status)
             .Include(order => order.AddOns).ThenInclude(orderAddOn => orderAddOn.AddOn)
             .Include(order => order.PickupTokens)
@@ -321,7 +396,7 @@ public static class OrderEndpoints
         LaundryGoDbContext db,
         CancellationToken cancellationToken)
     {
-        var reference = request.ReferenceNumber?.Trim();
+        var reference = request.ReferenceNumber?.Trim().ToUpperInvariant();
         var senderPhone = NormalizeSenderPhone(request.SenderPhone);
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         var errors = new Dictionary<string, string[]>();
@@ -355,9 +430,18 @@ public static class OrderEndpoints
             return Results.Conflict(new { error = "The final laundry weight must be recorded before submitting payment." });
         if (order.Payments.Any(payment => payment.Status == "confirmed"))
             return Results.Conflict(new { error = "Payment for this order is already confirmed." });
+        if (await db.Payments.AnyAsync(payment =>
+                payment.OrderId != order.OrderId
+                && payment.Method == "GCash"
+                && payment.Status == "confirmed"
+                && payment.Reference != null
+                && payment.Reference.ToUpper() == reference,
+                cancellationToken))
+            return Results.Conflict(new { error = "This GCash reference has already been confirmed for another order." });
 
         var amount = decimal.Round(
-            order.PricePerKgSnapshot * order.ActualWeightKg.Value + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+            order.PricePerKgSnapshot * order.ActualWeightKg.Value * (1m - (order.PromotionDiscountPercent ?? 0m) / 100m)
+                + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
             2,
             MidpointRounding.AwayFromZero);
         var now = DateTimeOffset.UtcNow;
@@ -530,7 +614,8 @@ public static class OrderEndpoints
             .Sum(payment => payment.Amount);
         decimal? finalTotal = order.ActualWeightKg is { } actualWeight
             ? decimal.Round(
-                order.PricePerKgSnapshot * actualWeight + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+                order.PricePerKgSnapshot * actualWeight * (1m - (order.PromotionDiscountPercent ?? 0m) / 100m)
+                    + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
                 2,
                 MidpointRounding.AwayFromZero)
             : null;
@@ -570,7 +655,10 @@ public static class OrderEndpoints
             latestPayment?.Amount,
             latestPayment?.CreatedAt,
             latestPayment?.SenderPhone,
-            latestPayment?.SubmissionNote);
+            latestPayment?.SubmissionNote,
+            order.PromotionTitleSnapshot,
+            order.PromotionDiscountPercent,
+            order.PromotionDiscountAmount);
     }
 
     private static string? ActivePickupQrValue(Order order, IDataProtector protector)
@@ -595,7 +683,8 @@ public static class OrderEndpoints
     private static Dictionary<string, string[]> ValidateOrder(
         CreateOrderRequest request,
         decimal minimumWeightKg,
-        decimal maximumWeightKg)
+        decimal maximumWeightKg,
+        DateTimeOffset now)
     {
         var errors = new Dictionary<string, string[]>();
         void Add(string key, string message) => errors[key] = [message];
@@ -606,7 +695,7 @@ public static class OrderEndpoints
             Add("estimatedWeightKg", $"Estimated weight must be between {minimumWeightKg} and {maximumWeightKg} kg.");
         if (request.RequestedAt is null)
             Add("requestedAt", "Choose a drop-off date and time.");
-        else if (request.RequestedAt <= DateTimeOffset.UtcNow)
+        else if (request.RequestedAt <= now)
             Add("requestedAt", "Choose a future drop-off date and time.");
         if (request.BagsCount is < 0)
             Add("bagsCount", "Bag or item count cannot be negative.");
@@ -620,6 +709,48 @@ public static class OrderEndpoints
             Add("addOnCodes", "Add-on codes must be valid.");
 
         return errors;
+    }
+
+    private static string? ValidateBookingSchedule(
+        DateTimeOffset requestedAt,
+        ShopSettingsDocument settings,
+        BookingRulesSettings bookingRules,
+        DateTimeOffset now)
+    {
+        var shopNow = now.ToOffset(ShopUtcOffset);
+        var shopRequestedAt = requestedAt.ToOffset(ShopUtcOffset);
+        var today = DateOnly.FromDateTime(shopNow.DateTime);
+        var requestedDate = DateOnly.FromDateTime(shopRequestedAt.DateTime);
+
+        if (requestedDate < today || requestedDate >= today.AddDays(BookingWindowDays))
+            return $"Choose a date within the next {BookingWindowDays} calendar days.";
+
+        if (settings.Closures.Any(closure => closure.Date == requestedDate))
+            return "The shop is closed on the selected date.";
+
+        var day = shopRequestedAt.DayOfWeek.ToString();
+        var schedule = settings.Schedule.FirstOrDefault(item =>
+            string.Equals(item.Day, day, StringComparison.OrdinalIgnoreCase));
+        if (schedule is null || schedule.IsClosed)
+            return "The shop is closed on the selected day.";
+
+        if (!TimeOnly.TryParseExact(schedule.OpensAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var opensAt)
+            || !TimeOnly.TryParseExact(schedule.ClosesAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var closesAt))
+            return "The shop's opening hours are not configured correctly for the selected day.";
+
+        var requestedTime = TimeOnly.FromDateTime(shopRequestedAt.DateTime);
+        if (requestedTime < opensAt || requestedTime >= closesAt)
+            return $"Choose a drop-off time between {schedule.OpensAt} and {schedule.ClosesAt}.";
+
+        if (requestedDate == today && !string.IsNullOrWhiteSpace(bookingRules.SameDayCutoff))
+        {
+            if (!TimeOnly.TryParseExact(bookingRules.SameDayCutoff, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var cutoff))
+                return "The shop's same-day booking cutoff is not configured correctly.";
+            if (TimeOnly.FromDateTime(shopNow.DateTime) >= cutoff)
+                return "The same-day booking cutoff has passed. Choose another date.";
+        }
+
+        return null;
     }
 
     private static bool IsPaymentMethod(string? value) =>

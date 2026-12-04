@@ -1,5 +1,6 @@
 
 import Icon from './Icon';
+import ProfileAvatar from '../../components/profile/ProfileAvatar.jsx';
 
 export default function StaffAreaHeader({
   title,
@@ -8,12 +9,16 @@ export default function StaffAreaHeader({
   onAction,
   quickScan,
   onNotifications,
+  profileName = '',
+  profilePhoto = null,
+  onProfile,
   unreadCount = 0,
   shopStatus,
   dashboard = false,
+  notificationsPage = false,
 }) {
   return (
-    <header className={`st-portal-header${dashboard ? ' st-portal-header--dashboard' : ''}`}>
+    <header className={`st-portal-header${dashboard ? ' st-portal-header--dashboard' : ''}${notificationsPage ? ' st-portal-header--notifications' : ''}`}>
       <div className="st-portal-header__copy">
         <div className="st-portal-header__eyebrow-row">
           <p className="st-portal-header__eyebrow">STAFF WORKSPACE</p>
@@ -60,6 +65,17 @@ export default function StaffAreaHeader({
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
+          </button>
+        )}
+        {onProfile && (
+          <button
+            type="button"
+            className="st-portal-header__button st-portal-header__button--icon st-portal-header__button--profile"
+            aria-label="Open profile"
+            title="Open profile"
+            onClick={onProfile}
+          >
+            <ProfileAvatar name={profileName} profilePhoto={profilePhoto} />
           </button>
         )}
       </div>

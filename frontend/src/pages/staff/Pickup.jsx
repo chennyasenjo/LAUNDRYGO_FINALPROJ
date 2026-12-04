@@ -1,8 +1,46 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Html5Qrcode } from 'html5-qrcode';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
 import Icon from './Icon';
 
+const CAMERA_START_TIMEOUT_MS = 15000;
 let scannerInstance = 0;
+
+function waitForCameraStart(startPromise) {
+  let timeoutId;
+  const timeoutPromise = new Promise((_, reject) => {
+    timeoutId = window.setTimeout(() => {
+      const error = new Error('Camera startup timed out.');
+      error.name = 'CameraStartTimeoutError';
+      reject(error);
+    }, CAMERA_START_TIMEOUT_MS);
+  });
+  return Promise.race([startPromise, timeoutPromise])
+    .finally(() => window.clearTimeout(timeoutId));
+}
+
+function stopPreviewTracks(scannerElement) {
+  scannerElement?.querySelectorAll('video').forEach(video => {
+    const stream = video.srcObject;
+    if (stream && typeof stream.getTracks === 'function') {
+      stream.getTracks().forEach(track => track.stop());
+    }
+    video.pause();
+    video.srcObject = null;
+  });
+}
+
+async function stopAndClearScanner(scanner, scannerElement) {
+  try {
+    if (scanner.getState() !== Html5QrcodeScannerState.NOT_STARTED) await scanner.stop();
+  } finally {
+    try {
+      stopPreviewTracks(scannerElement);
+      scanner.clear();
+    } finally {
+      scannerElement?.remove();
+    }
+  }
+}
 
 function formatTime(value) {
   const date = new Date(value);
@@ -19,11 +57,15 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
   const [candidate, setCandidate] = useState(null);
   const [result, setResult] = useState(null);
   const [cameraOn, setCameraOn] = useState(false);
+  const [cameraStarting, setCameraStarting] = useState(false);
   const [cameraError, setCameraError] = useState('');
+  const [imageDecoding, setImageDecoding] = useState(false);
   const [busyOrderId, setBusyOrderId] = useState('');
   const [showAllRecentReleases, setShowAllRecentReleases] = useState(false);
   const scannerRef = useRef(null);
-  const scannerId = useRef(`staff-pickup-qr-${++scannerInstance}`).current;
+  const scannerCleanupRef = useRef(Promise.resolve());
+  const cameraContainerId = `staff-pickup-qr-${useId().replace(/:/g, '')}`;
+  const imageScannerId = `${cameraContainerId}-image`;
 
   const readyOrders = useMemo(() => orders
     .filter(order => order.status === 'Ready for Pickup' && order.payment?.state === 'paid')
@@ -65,9 +107,19 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
 
   const verify = useCallback(async rawCode => {
     const token = String(rawCode || '').trim();
+    setCandidate(null);
+    setResult(null);
     if (!token || token.length > 256 || /^https?:\/\//i.test(token)) {
-      setCandidate(null);
-      setResult({ ok: false, result: 'invalid', message: 'Scan or enter the secure pickup QR token shown on the customer order.' });
+      setResult({ ok: false, result: 'invalid', message: 'Scan the customer’s active pickup QR or enter its raw token payload.' });
+      return;
+    }
+    if (!onVerify) {
+      setCode(token);
+      setResult({
+        ok: false,
+        result: 'unavailable',
+        message: 'Token captured. QR verification requires a server-backed staff account.',
+      });
       return;
     }
     setBusyOrderId('verify');
@@ -77,11 +129,54 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
       setResult({ ok: true, result: 'verified', order, message: 'Paid order verified. Confirm the handoff to release it.' });
     } catch (error) {
       setCandidate(null);
-      setResult({ ok: false, result: 'invalid', message: error.message || 'This pickup QR could not be verified.' });
+      setResult({
+        ok: false,
+        result: error.name === 'PickupTokenUsedError' ? 'used' : 'invalid',
+        order: error.name === 'PickupTokenUsedError' ? error.order : undefined,
+        message: error.message || 'This pickup QR could not be verified.',
+      });
     } finally {
       setBusyOrderId('');
     }
   }, [onVerify]);
+
+  const handleDecodedCode = useCallback(rawCode => {
+    const token = String(rawCode || '').trim();
+    setCode(token);
+    setCandidate(null);
+    setResult(null);
+    setCameraError('');
+    void verify(token);
+  }, [verify]);
+
+  async function decodeQrImage(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setCode('');
+    setCandidate(null);
+    setResult(null);
+    setCameraError('');
+    setImageDecoding(true);
+    let decoder;
+    try {
+      decoder = new Html5Qrcode(imageScannerId, { verbose: false });
+      const decodedCode = await decoder.scanFile(file, false);
+      handleDecodedCode(decodedCode);
+    } catch {
+      setCameraError('No QR code could be read from that image. Choose a clear image of the customer’s active pickup QR or paste its raw token.');
+    } finally {
+      if (decoder) {
+        try {
+          decoder.clear();
+        } catch {
+          setCameraError('The QR image decoder could not be reset. Please try another image.');
+        }
+      }
+      setImageDecoding(false);
+    }
+  }
 
   const release = useCallback(async order => {
     if (!order || busyOrderId) return;
@@ -102,68 +197,175 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
     if (!cameraOn) return undefined;
     let cancelled = false;
     let decoded = false;
-    let scanner;
+    let scanner = null;
+    let scannerElement = null;
+    let startPromise = null;
+    let startSettled = true;
+    let disposePromise = null;
+
+    function disposeScanner() {
+      if (!scanner) return Promise.resolve();
+      if (!disposePromise) {
+        const activeScanner = scanner;
+        const activeElement = scannerElement;
+        const pendingStart = startPromise;
+        const startWasPending = Boolean(pendingStart && !startSettled);
+        const cleanup = stopAndClearScanner(activeScanner, activeElement)
+          .finally(() => {
+            if (scannerRef.current?.scanner === activeScanner) scannerRef.current = null;
+          });
+        disposePromise = cleanup.catch(error => {
+          disposePromise = null;
+          throw error;
+        });
+        if (startWasPending) {
+          pendingStart.then(
+            () => stopAndClearScanner(activeScanner, activeElement),
+            () => stopAndClearScanner(activeScanner, activeElement),
+          ).catch(error => {
+            console.error('Could not finish cleaning up the pickup QR camera.', error);
+          });
+        }
+      }
+      return disposePromise;
+    }
 
     async function startCamera() {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraError('Camera access is unavailable. Open LaundryGo over HTTPS or localhost, then enter the pickup code manually.');
-        setCameraOn(false);
-        return;
-      }
+      setCameraError('');
+      setCameraStarting(true);
       try {
-        scanner = new Html5Qrcode(scannerId, { verbose: false });
-        scannerRef.current = scanner;
-        await scanner.start(
-          { facingMode: 'environment' },
-          {
-            fps: 10,
-            aspectRatio: 1.777,
-            qrbox: (width, height) => {
-              const size = Math.floor(Math.min(width, height) * 0.72);
-              return { width: size, height: size };
-            },
+        await scannerCleanupRef.current;
+        if (cancelled) return;
+        if (scannerRef.current) {
+          await stopAndClearScanner(scannerRef.current.scanner, scannerRef.current.element);
+          scannerRef.current = null;
+        }
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Camera access is unavailable in this browser or page context.');
+        }
+
+        await new Promise(resolve => window.requestAnimationFrame(resolve));
+        if (cancelled) return;
+
+        const cameraContainer = document.getElementById(cameraContainerId);
+        const scannerBounds = cameraContainer?.getBoundingClientRect();
+        if (!cameraContainer?.isConnected || !scannerBounds?.width || !scannerBounds.height) {
+          throw new Error('The camera preview is not visible. Try opening the pickup scanner again.');
+        }
+
+        let cameras = [];
+        try {
+          cameras = await Html5Qrcode.getCameras();
+        } catch {
+          cameras = [];
+        }
+        if (cancelled) return;
+
+        const preferredCamera = cameras.find(camera => /back|rear|environment|world/i.test(camera.label))
+          || cameras[0];
+        const cameraSources = [];
+        if (preferredCamera?.id) cameraSources.push(preferredCamera.id);
+        const alternateCamera = cameras.find(camera => camera.id !== preferredCamera?.id);
+        if (alternateCamera?.id) cameraSources.push(alternateCamera.id);
+        cameraSources.push({ facingMode: 'environment' }, { facingMode: 'user' });
+
+        const scanConfig = {
+          fps: 10,
+          qrbox: (width, height) => {
+            const size = Math.floor(Math.min(width, height) * 0.72);
+            return { width: size, height: size };
           },
-          scannedCode => {
-            if (cancelled || decoded) return;
-            decoded = true;
-            setCode(scannedCode);
-            setCameraOn(false);
-            void verify(scannedCode);
-          },
-          () => {},
-        );
-        if (cancelled) await scanner.stop();
+        };
+        let lastError = null;
+        for (const cameraSource of cameraSources) {
+          if (cancelled) return;
+          scannerElement = document.createElement('div');
+          scannerElement.id = `${cameraContainerId}-run-${++scannerInstance}`;
+          scannerElement.className = 'st-camera-view__instance';
+          cameraContainer.appendChild(scannerElement);
+          scanner = new Html5Qrcode(scannerElement.id, { verbose: false });
+          scannerRef.current = { scanner, element: scannerElement };
+          startSettled = false;
+          try {
+            startPromise = scanner.start(
+              cameraSource,
+              scanConfig,
+              scannedCode => {
+                if (cancelled || decoded) return;
+                decoded = true;
+                setCameraStarting(false);
+                setCameraOn(false);
+                handleDecodedCode(scannedCode);
+              },
+              () => {},
+            );
+            startPromise.then(
+              () => { startSettled = true; },
+              () => { startSettled = true; },
+            );
+            await waitForCameraStart(startPromise);
+            if (cancelled) {
+              await disposeScanner();
+              return;
+            }
+            setCameraStarting(false);
+            return;
+          } catch (error) {
+            lastError = error;
+            try {
+              await disposeScanner();
+            } catch (cleanupError) {
+              console.error('Could not clean up a failed pickup QR camera attempt.', cleanupError);
+            }
+            scanner = null;
+            scannerElement = null;
+            startPromise = null;
+            startSettled = true;
+            disposePromise = null;
+            if (['NotAllowedError', 'SecurityError', 'CameraStartTimeoutError'].includes(error?.name)) break;
+          }
+        }
+        throw lastError || new Error('No camera could be started.');
       } catch (error) {
         const name = error?.name || '';
-        const message = name === 'NotAllowedError' || /permission|denied/i.test(error?.message || '')
+        const message = !window.isSecureContext
+          ? 'Camera access requires a secure HTTPS connection or localhost. You can still decode an image or paste the raw token.'
+          : name === 'NotAllowedError' || name === 'SecurityError' || /permission|denied/i.test(error?.message || '')
           ? 'Camera permission was blocked. Allow camera access for this site, then try again.'
           : name === 'NotFoundError'
-            ? 'No camera was found on this device. Enter the pickup code manually.'
+            ? 'No camera was found on this device. Decode a QR image or paste the raw token instead.'
             : name === 'NotReadableError'
               ? 'The camera is being used by another app. Close it there and try again.'
-              : 'Could not start the camera. Check browser permission and use HTTPS or localhost.';
-        setCameraError(message);
-        setCameraOn(false);
+              : name === 'CameraStartTimeoutError'
+                ? 'Camera startup took too long. The camera stream was stopped; try again or decode an image QR.'
+              : !navigator.mediaDevices?.getUserMedia
+                ? 'Camera access is unavailable in this browser. Decode a QR image or paste the raw token instead.'
+                : 'Could not start the camera. Check browser permission and camera availability, then try again.';
+        if (!cancelled) {
+          setCameraError(message);
+          setCameraStarting(false);
+          setCameraOn(false);
+        }
       }
     }
 
-    setCameraError('');
     void startCamera();
     return () => {
       cancelled = true;
-      const activeScanner = scannerRef.current;
-      scannerRef.current = null;
-      if (activeScanner) {
-        const stop = activeScanner.isScanning ? activeScanner.stop() : Promise.resolve();
-        void stop.then(() => activeScanner.clear()).catch(() => {});
-      }
+      const cleanup = disposeScanner();
+      scannerCleanupRef.current = cleanup;
+      void cleanup.catch(error => {
+        console.error('Could not cleanly stop the pickup QR camera.', error);
+      });
     };
-  }, [cameraOn, scannerId, verify]);
+  }, [cameraOn, cameraContainerId, handleDecodedCode]);
 
   function submitCode(event) {
     event.preventDefault();
     verify(code);
   }
+
+  const cameraActive = cameraOn && !cameraStarting;
 
   return (
     <section className={`st-page st-scan-page${embedded ? ' st-scan-page--embedded' : ''}`}>
@@ -180,32 +382,58 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
             <Icon name="scan" size={22} />
           </div>
 
-          <div className={`st-camera-box${cameraOn ? ' is-live' : ''}`}>
-            {cameraOn && <div id={scannerId} className="st-camera-view" aria-label="Camera QR scanner" />}
-            <span className={`st-camera-status${cameraOn ? ' is-live' : ''}`} aria-live="polite">
+          <div className={`st-camera-box${cameraActive ? ' is-live' : ''}`}>
+            <div id={cameraContainerId} className="st-camera-view" aria-label="Camera QR scanner" />
+            <span className={`st-camera-status${cameraActive ? ' is-live' : ''}`} aria-live="polite">
               <i aria-hidden="true" />
-              {cameraOn ? 'Camera is on' : 'Camera is off'}
+              {cameraStarting ? 'Starting camera…' : cameraOn ? 'Camera is on' : 'Camera is off'}
             </span>
             <div className="st-camera-reticle" aria-hidden="true">
               <i /><i /><i /><i />
             </div>
-            <p className="st-camera-helper">
-              {cameraOn
-                ? 'Center the pickup QR within the guide to scan.'
-                : 'Enable the camera or enter your secure pickup token below.'}
-            </p>
+            {!cameraOn && (
+              <p className="st-camera-helper">
+                Use the camera, decode a QR image, or enter the raw token from the customer’s active pickup QR.
+              </p>
+            )}
           </div>
-          {cameraError && <p className="st-error" role="status">{cameraError}</p>}
+          {cameraError && <p className="st-error" role="alert">{cameraError}</p>}
 
           <div className="st-scan-camera-actions">
             <button
               type="button"
               className="st-button st-button--primary st-scan-camera-button"
-              onClick={() => { setCameraError(''); setCameraOn(value => !value); }}
+              disabled={imageDecoding}
+              onClick={() => {
+                if (cameraOn) {
+                  setCameraStarting(false);
+                  setCameraOn(false);
+                } else {
+                  setCameraError('');
+                  setCameraOn(true);
+                }
+              }}
             >
-              {cameraOn ? 'Stop camera' : 'Use camera'}
+              {cameraOn ? cameraStarting ? 'Cancel camera' : 'Stop camera' : 'Use camera'}
+            </button>
+            <button
+              type="button"
+              className="st-button st-scan-image-button"
+              disabled={cameraOn || imageDecoding || Boolean(busyOrderId)}
+              onClick={() => document.getElementById(`${imageScannerId}-input`)?.click()}
+            >
+              {imageDecoding ? 'Decoding image…' : 'Decode QR image'}
             </button>
           </div>
+          <input
+            id={`${imageScannerId}-input`}
+            className="st-qr-image-input"
+            type="file"
+            accept="image/*"
+            aria-label="Choose a customer pickup QR image"
+            onChange={decodeQrImage}
+          />
+          <div id={imageScannerId} className="st-qr-image-decoder" aria-hidden="true" />
 
           <form className="st-scan-form" onSubmit={submitCode}>
             <label className="st-field">Secure pickup QR token
@@ -213,15 +441,16 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
                 autoComplete="off"
                 maxLength={300}
                 value={code}
+                disabled={Boolean(busyOrderId)}
                 onChange={event => { setCode(event.target.value); setCandidate(null); setResult(null); }}
-                placeholder="Scan or enter a pickup code"
+                placeholder="Scan or paste the raw QR token"
               />
             </label>
             <button type="submit" className="st-button st-button--primary" disabled={!code.trim() || Boolean(busyOrderId)}>
-              Verify
+              Verify token
             </button>
           </form>
-          <p className="st-scan-hint">Only the active secure QR displayed on the customer order can be redeemed.</p>
+          <p className="st-scan-hint">Scanning the customer’s active pickup QR fills and verifies this token automatically. You can also paste its raw payload or decode a saved QR image.</p>
 
           {candidateReady && (
             <div className="st-scan-result is-success" role="status">
@@ -239,9 +468,39 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
           )}
           {currentResult && !candidateReady && (
             <div className={`st-scan-result ${currentResult.ok ? 'is-success' : 'is-error'}`} role="status">
-              <b>{currentResult.ok ? 'Pickup complete' : currentResult.result === 'payment_required' ? 'Payment required' : 'Pickup not released'}</b>
+              <b>{currentResult.ok ? 'Pickup complete' : currentResult.result === 'used' ? 'Pickup QR already used' : currentResult.result === 'payment_required' ? 'Payment required' : 'Pickup not released'}</b>
               <span>{currentResult.message}</span>
-              {currentResult.order && <small>#{currentResult.order.id} · {currentResult.order.customer}</small>}
+              {currentResult.order && (
+                currentResult.ok ? (
+                  <small>
+                    {currentResult.order.status || 'Released'}
+                    {currentResult.order.releasedAt
+                      ? ` · ${new Date(currentResult.order.releasedAt).toLocaleString()}`
+                      : ''}
+                  </small>
+                ) : (
+                  <>
+                    <small>#{currentResult.order.id}{currentResult.order.customer ? ` · ${currentResult.order.customer}` : ''}</small>
+                    {currentResult.order.status && (
+                    <small>
+                      Status: {currentResult.order.status}
+                      {currentResult.order.releasedAt
+                        ? ` · Redeemed ${new Date(currentResult.order.releasedAt).toLocaleString()}`
+                        : ''}
+                    </small>
+                    )}
+                  </>
+                )
+              )}
+              {currentResult.result === 'used' && (
+                <button
+                  type="button"
+                  className="st-button"
+                  onClick={() => { setCode(''); setCandidate(null); setResult(null); }}
+                >
+                  Clear token
+                </button>
+              )}
             </div>
           )}
         </section>

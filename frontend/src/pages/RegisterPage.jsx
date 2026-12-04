@@ -53,10 +53,9 @@ export default function RegisterPage() {
 
     setForm((f) => ({ ...f, [field]: value }));
 
-    setServerErrors((s) => ({
-      ...s,
-      [field]: undefined,
-    }));
+    setServerErrors((s) => field === "email" || field === "phone"
+      ? { ...s, email: undefined, phone: undefined }
+      : { ...s, [field]: undefined });
 
     setNotice(null);
   };
@@ -102,6 +101,14 @@ export default function RegisterPage() {
 
       setDone(true);
     } catch (error) {
+      if (error.fieldErrors) {
+        setServerErrors(Object.fromEntries(
+          Object.entries(error.fieldErrors).map(([field, messages]) => [
+            field,
+            Array.isArray(messages) ? messages.join(" ") : String(messages),
+          ]),
+        ));
+      }
       setNotice({
         type: "error",
         text: error.message || "Registration failed. Please try again.",
@@ -201,7 +208,6 @@ export default function RegisterPage() {
               type="text"
               placeholder="Enter your full name"
               autoComplete="name"
-              maxLength={60}
               value={form.name}
               onChange={update("name")}
               onBlur={blur("name")}
@@ -209,13 +215,12 @@ export default function RegisterPage() {
 
             <Field
               id="phone"
-              label="Mobile Number"
+              label="Mobile Number (optional if email is provided)"
               error={errorFor("phone")}
               type="tel"
               inputMode="tel"
-              placeholder="09XX XXX XXXX"
+              placeholder="09XX XXX XXXX or +63..."
               autoComplete="tel"
-              maxLength={16}
               value={form.phone}
               onChange={update("phone")}
               onBlur={blur("phone")}
@@ -228,9 +233,8 @@ export default function RegisterPage() {
               type="email"
               inputMode="email"
               autoCapitalize="none"
-              placeholder="example@email.com"
+              placeholder="Email address (optional if phone is provided)"
               autoComplete="email"
-              maxLength={100}
               value={form.email}
               onChange={update("email")}
               onBlur={blur("email")}
@@ -243,7 +247,6 @@ export default function RegisterPage() {
               type="text"
               placeholder="House No., Street, City"
               autoComplete="street-address"
-              maxLength={120}
               value={form.address}
               onChange={update("address")}
               onBlur={blur("address")}
@@ -256,7 +259,7 @@ export default function RegisterPage() {
               type={showPassword ? "text" : "password"}
               placeholder="Create a strong password"
               autoComplete="new-password"
-              maxLength={64}
+              maxLength={128}
               value={form.password}
               onChange={update("password")}
               onBlur={blur("password")}
@@ -283,7 +286,7 @@ export default function RegisterPage() {
               type={showPassword ? "text" : "password"}
               placeholder="Re-enter your password"
               autoComplete="new-password"
-              maxLength={64}
+              maxLength={128}
               value={form.confirm}
               onChange={update("confirm")}
               onBlur={blur("confirm")}
@@ -294,7 +297,7 @@ export default function RegisterPage() {
           {!errorFor("password") && (
             <p className="reg-hint">
               <ShieldIcon />
-              Password must contain at least 8 characters,
+              Password must contain 8-128 characters,
               one uppercase letter, one lowercase letter, and one number.
             </p>
           )}
@@ -497,8 +500,7 @@ const LogoIcon = () => <LaundryMark size={32} color="#1b8a9f" />;
    VALIDATION AND HELPERS
    ============================================================ */
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_RE = /^09\d{9}$/;
+const PHONE_RE = /^\+?\d{7,16}$/;
 
 function normalizeEmail(value) {
   return value.trim().toLowerCase();
@@ -519,28 +521,28 @@ function validate(f) {
 
   if (!name) {
     e.name = "Enter your full name.";
-  } else if (name.length < 2) {
-    e.name = "Your name is too short.";
-  } else if (!/^[\p{L}\s.'-]+$/u.test(name)) {
-    e.name = "Use letters, spaces, . ' or - only.";
+  } else if (name.length > 120) {
+    e.name = "Name must be 120 characters or fewer.";
   }
 
-  if (!f.phone.trim()) {
-    e.phone = "Enter your mobile number.";
-  } else if (!PHONE_RE.test(normalizePhone(f.phone))) {
-    e.phone = "Enter a valid mobile number (09XX XXX XXXX).";
+  const phone = normalizePhone(f.phone);
+  if (phone && (phone.length > 32 || !PHONE_RE.test(phone))) {
+    e.phone = "Enter a valid phone number (7 to 16 digits, optionally starting with +).";
   }
 
-  if (!f.email.trim()) {
-    e.email = "Enter your email.";
-  } else if (!EMAIL_RE.test(normalizeEmail(f.email))) {
-    e.email = "Enter a valid email address.";
+  const email = normalizeEmail(f.email);
+  if (!email && !phone) {
+    e.email = "Enter an email address or phone number.";
+  } else if (email.length > 254) {
+    e.email = "Email address must be 254 characters or fewer.";
   }
 
   if (!f.password) {
     e.password = "Create a password.";
   } else if (f.password.length < 8) {
     e.password = "Password must be at least 8 characters.";
+  } else if (f.password.length > 128) {
+    e.password = "Password must be 128 characters or fewer.";
   } else if (
     !(
       /[a-z]/.test(f.password) &&
@@ -561,8 +563,8 @@ function validate(f) {
 
   if (!address) {
     e.address = "Enter your address.";
-  } else if (address.length < 5) {
-    e.address = "Please enter a fuller address.";
+  } else if (address.length > 500) {
+    e.address = "Address must be 500 characters or fewer.";
   }
 
   if (!f.agree) {

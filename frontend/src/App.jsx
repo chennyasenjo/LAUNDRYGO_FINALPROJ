@@ -1,7 +1,5 @@
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
-import { currentAccount } from "./services/adminService.js";
-import CustomerAssistant from "./components/CustomerAssistant.jsx";
 import "./styles/portal.css";
 
 // ── Shared pages ─────────────────────────────────────
@@ -38,36 +36,22 @@ import ShopSettings       from "./pages/admin/ShopSettings.jsx";
 import AdminProfile       from "./pages/admin/AdminProfile.jsx";
 import "./styles/business-ui.css";
 import "./components/CustomerFigma.css";
+import "./styles/portal-radii.css";
 
 function StaffRoute() {
-  const account = currentAccount();
-  if (!account) return <Navigate to="/login?role=staff" replace />;
-  if (!["staff", "owner"].includes(account.role)) return <Navigate to="/login?role=staff" replace />;
-  return <StaffLayout />;
+  return (
+    <ProtectedRoute allow="staff">
+      <StaffLayout />
+    </ProtectedRoute>
+  );
 }
 
 function AdminRoute({ children }) {
-  const account = currentAccount();
-  if (account?.role === "staff") return <Navigate to="/staff" replace />;
   return <ProtectedRoute allow="owner">{children}</ProtectedRoute>;
 }
 
 function CustomerRoute({ children }) {
   return <ProtectedRoute allow="customer">{children}</ProtectedRoute>;
-}
-
-function CustomerAssistantHost() {
-  const { pathname } = useLocation();
-  const isCustomerPage = pathname === "/dashboard"
-    || pathname === "/services"
-    || pathname === "/book"
-    || pathname === "/booking"
-    || pathname === "/orders"
-    || pathname.startsWith("/orders/")
-    || pathname === "/alerts"
-    || pathname === "/profile";
-
-  return isCustomerPage ? <CustomerAssistant /> : null;
 }
 
 export default function App() {
@@ -113,7 +97,6 @@ export default function App() {
       {/* ── Fallback ── */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-    <CustomerAssistantHost />
     </>
   );
 }

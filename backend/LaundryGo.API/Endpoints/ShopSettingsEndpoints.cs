@@ -77,7 +77,8 @@ public static partial class ShopSettingsEndpoints
         CancellationToken cancellationToken)
     {
         var settings = await ReadSettingsAsync(db, cancellationToken);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow,
+            TimeZoneInfo.FindSystemTimeZoneById("Asia/Manila")).DateTime);
         var promo = settings.Promotion.Enabled
             && settings.Promotion.StartsOn is { } startsOn
             && settings.Promotion.EndsOn is { } endsOn
@@ -103,7 +104,8 @@ public static partial class ShopSettingsEndpoints
             settings.Closures,
             settings.Loyalty,
             settings.BookingRules,
-            promo));
+            promo,
+            SeasonalPromotionCatalog.GetVisible(today)));
     }
 
     private static async Task<IResult> GetAdminSettingsAsync(

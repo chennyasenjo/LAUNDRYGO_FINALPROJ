@@ -426,16 +426,6 @@ export default function LandingPage() {
                   
                   <div 
                     style={{
-                      fontSize: typography.size.label,
-                      color: colors.textMuted,
-                      marginBottom: '8px',
-                    }}
-                  >
-                    {service.turnaround} turnaround
-                  </div>
-                  
-                  <div 
-                    style={{
                       fontSize: typography.size.base,
                       color: colors.text,
                     }}

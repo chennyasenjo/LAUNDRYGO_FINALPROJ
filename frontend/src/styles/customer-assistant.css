@@ -1,14 +1,31 @@
 .lg-customer-assistant {
-  --assistant-teal: #16797e;
-  --assistant-teal-bright: #1495a5;
-  --assistant-ink: #18343a;
-  --assistant-muted: #6c858a;
-  --assistant-line: #dce8e9;
+  --assistant-teal: #0f766e;
+  --assistant-teal-bright: #14b8a6;
+  --assistant-ink: #173b3c;
+  --assistant-muted: #6e8580;
+  --assistant-line: #dce8e5;
   position: absolute;
   inset: 0;
   z-index: 80;
   color: var(--assistant-ink);
   font-family: var(--font-family, Inter, system-ui, sans-serif);
+  pointer-events: none;
+  transform-origin: bottom right;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.lg-customer-assistant.is-visible {
+  animation: lg-assistant-route-enter 240ms ease-out both;
+}
+
+.lg-customer-assistant.is-hidden {
+  opacity: 0;
+  transform: scale(0.94);
+}
+
+.lg-customer-assistant.is-open .lg-assistant-launcher {
+  display: none !important;
+  visibility: hidden;
   pointer-events: none;
 }
 
@@ -32,48 +49,126 @@
 .lg-assistant-launcher {
   position: absolute;
   z-index: 30;
-  right: 16px;
+  right: calc(12px + env(safe-area-inset-right, 0px));
   bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-  min-width: 0;
-  min-height: 48px;
-  gap: 8px;
-  padding: 11px 16px;
-  border-radius: 999px;
-  background: #16797e;
-  box-shadow: 0 6px 16px rgba(15, 92, 102, 0.28);
-  color: #fff;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+  display: grid;
+  width: 72px;
+  height: 72px;
+  isolation: isolate;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  transition: transform 180ms ease;
+  animation: lg-assistant-float 3.6s ease-in-out infinite;
+  cursor: grab;
   touch-action: none;
   user-select: none;
   pointer-events: auto;
 }
 
-.lg-assistant-launcher svg {
-  width: 20px;
-  height: 20px;
+.lg-assistant-launcher::before {
+  position: absolute;
+  z-index: -1;
+  inset: -5px;
+  border: 2px solid rgba(15, 118, 110, 0.34);
+  border-radius: 50%;
+  content: "";
+  animation: lg-assistant-glow 3.6s ease-in-out infinite;
 }
 
-.lg-assistant-launcher:hover {
-  transform: translateY(-2px);
-  background: #13666b;
-  box-shadow: 0 13px 32px rgba(15, 92, 102, 0.34);
+.lg-assistant-mascot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 9px rgba(15, 67, 75, 0.3));
+  transition: filter 180ms ease;
+  animation: lg-assistant-mascot-bounce 4.8s ease-in-out infinite;
+}
+
+.lg-mascot-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lg-assistant-node-pulse 2.2s ease-in-out infinite;
+}
+
+.lg-mascot-node--right {
+  animation-delay: 1.1s;
+}
+
+.lg-mascot-drum {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lg-assistant-drum-tilt 4s ease-in-out infinite;
+}
+
+.lg-mascot-water {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lg-assistant-water-slosh 2.6s ease-in-out infinite;
+}
+
+.lg-assistant-tooltip {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 10px);
+  padding: 8px 12px;
+  border: 1px solid rgba(15, 118, 110, 0.14);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 5px 16px rgba(15, 45, 50, 0.16);
+  color: #115e59;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(5px, -50%);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.lg-assistant-launcher:hover,
+.lg-assistant-launcher:focus-visible {
+  z-index: 31;
+  animation-play-state: paused;
+  transform: scale(1.06);
+}
+
+.lg-assistant-launcher:hover .lg-assistant-mascot,
+.lg-assistant-launcher:focus-visible .lg-assistant-mascot {
+  filter: drop-shadow(0 10px 15px rgba(15, 67, 75, 0.4));
+}
+
+.lg-assistant-launcher:hover .lg-assistant-tooltip,
+.lg-assistant-launcher:focus-visible .lg-assistant-tooltip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+.lg-assistant-launcher:active {
+  transform: scale(0.95);
 }
 
 .lg-assistant-launcher.is-dragging {
   cursor: grabbing;
   transition: none;
+  animation: none;
   transform: none;
+  touch-action: none;
 }
 
 .lg-assistant-launcher:focus-visible,
 .lg-assistant-icon-button:focus-visible,
 .lg-assistant-compose button:focus-visible,
 .lg-assistant-prompts button:focus-visible,
+.lg-assistant-nav-action:focus-visible,
 .lg-assistant-compose input:focus-visible {
-  outline: 3px solid rgba(20, 149, 165, 0.34);
+  outline: 3px solid rgba(15, 118, 110, 0.34);
   outline-offset: 2px;
 }
 
@@ -100,7 +195,7 @@
   min-height: min(360px, calc(100% - 190px));
   max-height: calc(100% - 190px);
   overflow: hidden;
-  border: 1px solid rgba(15, 92, 102, 0.14);
+  border: 1px solid rgba(15, 118, 110, 0.18);
   border-radius: 20px;
   background: #fff;
   box-shadow: 0 22px 60px rgba(15, 45, 50, 0.2);
@@ -115,18 +210,32 @@
   min-height: 76px;
   padding: 13px 15px;
   color: #fff;
-  background: linear-gradient(115deg, #0f5c66, #1598a8);
+  background: linear-gradient(135deg, #133434 0%, #1b494c 65%, #1d5550 100%);
 }
 
-.lg-assistant-heading-icon {
+.lg-assistant-heading-avatar {
   display: grid;
   width: 42px;
   height: 42px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 50%;
+  background: #e6f2ef;
+}
+
+.lg-assistant-heading-avatar .lg-assistant-mascot--static,
+.lg-assistant-heading-avatar .lg-mascot-node,
+.lg-assistant-heading-avatar .lg-mascot-drum,
+.lg-assistant-heading-avatar .lg-mascot-water {
+  animation: none;
+}
+
+.lg-assistant-header-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
 }
 
 .lg-assistant-heading-copy {
@@ -194,7 +303,7 @@
   text-align: left;
   cursor: pointer;
 }
-.lg-assistant-prompts button:hover:not(:disabled) { background: #edf8f8; border-color: #9acfd3; }
+.lg-assistant-prompts button:hover:not(:disabled) { background: #e6f2ef; border-color: #a7d4ce; }
 .lg-assistant-prompts button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .lg-assistant-message {
@@ -207,10 +316,54 @@
   overflow-wrap: anywhere;
 }
 .lg-assistant-message--user { align-self: flex-end; border-bottom-right-radius: 5px; color: #fff; background: var(--assistant-teal); }
-.lg-assistant-message--assistant { align-self: flex-start; border: 1px solid #e1e9ea; border-bottom-left-radius: 5px; color: #243f44; background: #f5f8f8; }
+.lg-assistant-message--assistant { align-self: flex-start; border: 1px solid #dce8e5; border-bottom-left-radius: 5px; color: #173b3c; background: #f4f7f6; }
 .lg-assistant-loading { display: flex; align-items: center; gap: 7px; color: var(--assistant-muted); }
-.lg-assistant-loading svg { animation: lg-assistant-spin 1s linear infinite; }
+.lg-assistant-typing-dots { display: inline-flex; align-items: center; gap: 4px; height: 14px; }
+.lg-assistant-typing-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: lg-assistant-typing 1.1s ease-in-out infinite;
+}
+.lg-assistant-typing-dots i:nth-child(2) { animation-delay: 150ms; }
+.lg-assistant-typing-dots i:nth-child(3) { animation-delay: 300ms; }
 .lg-assistant-error { padding: 9px 11px; border: 1px solid #f2c7c4; border-radius: 10px; color: #a63832; background: #fff6f5; font-size: 12px; line-height: 1.45; }
+
+.lg-assistant-message-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+}
+
+.lg-assistant-followups {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  max-width: 92%;
+}
+
+.lg-assistant-followups .lg-assistant-prompts { gap: 6px; }
+.lg-assistant-followups .lg-assistant-prompts button { padding: 7px 9px; font-size: 10px; }
+
+.lg-assistant-nav-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 6px 11px;
+  border: 1px solid #a7d4ce;
+  border-radius: 999px;
+  color: #115e59;
+  background: #e6f2ef;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.lg-assistant-nav-action:hover { border-color: #80bdb2; background: #dcebe6; }
 
 .lg-assistant-compose {
   display: flex;
@@ -222,17 +375,33 @@
   border-radius: 14px;
   background: #fff;
 }
-.lg-assistant-compose:focus-within { border-color: #78c5cd; box-shadow: 0 0 0 3px rgba(20, 149, 165, 0.1); }
+.lg-assistant-compose:focus-within { border-color: #80bdb2; box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1); }
 .lg-assistant-compose input { width: 100%; min-width: 0; padding: 8px 9px; border: 0; outline: 0; color: var(--assistant-ink); background: transparent; font: inherit; font-size: 13px; }
 .lg-assistant-compose input::placeholder { color: #90a4a8; }
 .lg-assistant-compose button { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 13px; color: #fff; background: var(--assistant-teal); }
 .lg-assistant-compose button svg { width: 22px; height: 22px; }
 .lg-assistant-compose button:disabled { cursor: not-allowed; opacity: 0.45; }
-.lg-assistant-privacy { margin: 8px 15px 12px; color: #82969a; font-size: 10px; line-height: 1.45; text-align: center; }
+.lg-assistant-privacy {
+  margin: 8px 15px 12px;
+  overflow: hidden;
+  color: #82969a;
+  font-size: 10px;
+  line-height: 1.45;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .lg-assistant-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 @keyframes lg-assistant-enter { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes lg-assistant-spin { to { transform: rotate(360deg); } }
+@keyframes lg-assistant-route-enter { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
+@keyframes lg-assistant-typing { 0%, 60%, 100% { opacity: 0.42; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+@keyframes lg-assistant-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes lg-assistant-glow { 0%, 100% { opacity: 0.24; transform: scale(0.98); } 50% { opacity: 0.7; transform: scale(1.08); } }
+@keyframes lg-assistant-mascot-bounce { 0%, 83%, 100% { transform: translateY(0); } 86% { transform: translateY(-2px); } 89% { transform: translateY(0); } 92% { transform: translateY(-1px); } 95% { transform: translateY(0); } }
+@keyframes lg-assistant-node-pulse { 0%, 100% { opacity: 0.82; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes lg-assistant-drum-tilt { 0%, 100% { transform: rotate(0); } 45%, 55% { transform: rotate(3deg); } }
+@keyframes lg-assistant-water-slosh { 0%, 100% { transform: translateX(-1px) rotate(-2deg); } 50% { transform: translateX(1px) rotate(2deg); } }
 
 @media (max-width: 640px) {
   .lg-assistant-panel {
@@ -246,11 +415,28 @@
   }
 
   .lg-assistant-launcher {
-    right: 14px;
+    right: calc(12px + env(safe-area-inset-right, 0px));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lg-assistant-launcher, .lg-assistant-panel { animation: none; transition: none; }
-  .lg-assistant-loading svg { animation-duration: 2s; }
+  .lg-customer-assistant,
+  .lg-assistant-launcher,
+  .lg-assistant-launcher::before,
+  .lg-assistant-mascot,
+  .lg-mascot-node,
+  .lg-mascot-drum,
+  .lg-mascot-water {
+    animation: none;
+  }
+
+  .lg-customer-assistant,
+  .lg-assistant-launcher,
+  .lg-assistant-tooltip,
+  .lg-assistant-mascot {
+    transition: opacity 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  }
+
+  .lg-assistant-panel { animation: none; }
+  .lg-assistant-typing-dots i { animation: none; }
 }

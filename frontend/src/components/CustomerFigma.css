@@ -12,16 +12,11 @@
   background: #f5f8fa !important;
 }
 
-.customer-portal--mobile-frame .laundrygo-logo-image {
+.customer-portal--mobile-frame .customer-brand-logo__mark {
   display: block;
   width: 30px;
   height: 30px;
   flex: 0 0 30px;
-  object-fit: cover;
-  object-position: center;
-  border: 1px solid rgba(16, 84, 130, .12);
-  border-radius: 8px;
-  background: #fff;
 }
 
 .customer-portal--mobile-frame .customer-page-header {
@@ -32,7 +27,19 @@
 }
 .customer-portal--mobile-frame .customer-page-header__inner { padding: 20px 20px 22px; gap: 16px; }
 .customer-portal--mobile-frame .customer-page-header__logo { gap: 7px; height: 32px !important; }
-.customer-portal--mobile-frame .customer-page-header__logo .laundrygo-logo-image { width: 30px; height: 30px; }
+.customer-portal--mobile-frame .customer-page-header__logo .customer-brand-logo__mark { width: 30px; height: 30px; }
+.customer-portal--mobile-frame .customer-page-header__logo .customer-brand-logo__mark,
+.customer-portal--mobile-frame .customer-mobile-nav__brand-logo .customer-brand-logo__mark {
+  width: 30px !important;
+  height: 30px !important;
+  flex: 0 0 30px !important;
+}
+
+.customer-portal:not(.customer-portal--mobile-frame) .customer-mobile-nav__brand-logo .customer-brand-logo__mark {
+  width: 30px !important;
+  height: 30px !important;
+  flex: 0 0 30px !important;
+}
 .customer-portal--mobile-frame .customer-page-header__logo span { font-size: 15px !important; }
 .customer-portal--mobile-frame .customer-page-header__tagline { font-size: 9px; letter-spacing: .01em; }
 .customer-portal--mobile-frame .customer-page-header h1 { font-size: 21px; font-weight: 800; letter-spacing: -.025em; }
@@ -81,7 +88,7 @@
 .customer-portal--mobile-frame .profile-shortcut { min-height: 64px; }
 
 @media (min-width: 600px) {
-  .customer-portal--mobile-frame .customer-page-header { border-radius: 42px 42px 22px 22px; }
+  .customer-portal--mobile-frame .customer-page-header { border-radius: 0 0 22px 22px; }
   .customer-portal--mobile-frame .customer-mobile-nav { border-radius: 0 0 44px 44px !important; }
 }
 
@@ -93,7 +100,7 @@
   width: 100% !important;
   max-width: 100% !important;
   min-width: 0 !important;
-  padding: 14px 14px calc(164px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 14px 14px 20px !important;
 }
 .customer-portal--mobile-frame .services-page .services-grid { width: 100%; min-width: 0; }
 .customer-portal--mobile-frame .services-page .service-card {
@@ -196,7 +203,7 @@
   display: inline-flex !important;
   grid-column: 1 / -1 !important;
   grid-row: 3 !important;
-  justify-self: start !important;
+  justify-self: center !important;
   min-width: 0 !important;
   min-height: 0 !important;
   gap: 5px !important;
@@ -270,7 +277,7 @@
   width: calc(100% - 32px) !important;
   max-width: 430px !important;
   min-width: 0 !important;
-  padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: 20px !important;
 }
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .service-card {
   display: flex !important;
@@ -333,7 +340,7 @@
   -webkit-line-clamp: 2 !important;
 }
 .customer-portal--mobile-frame .dashboard-page .service-turnaround { white-space: nowrap !important; }
-.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header { padding-top: 48px !important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header { padding-top: 50px !important; }
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .customer-quick-actions {
   min-height: 70px !important;
   padding: 5px !important;
@@ -344,11 +351,11 @@
 
 @media (min-width: 768px) {
   .customer-device-showcase--customer .customer-page-header__inner {
-    padding-top: 52px !important;
+    padding-top: 50px !important;
   }
 }
 
-/* Anchor the floating Ask Us control to the visible mobile viewport, not the full page height. */
+/* Anchor the floating Ask AI mascot to the visible mobile viewport, not the full page height. */
 @media (max-width: 767px) {
   .customer-portal--mobile-frame .customer-assistant-mount,
   .customer-portal--mobile-frame .lg-customer-assistant {
@@ -534,7 +541,7 @@
 @media (max-width: 767px) {
   .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container {
     width: 100% !important; max-width: none !important; margin: 0 !important;
-    padding: 0 12px calc(150px + env(safe-area-inset-bottom, 0px)) !important; box-sizing: border-box !important;
+    padding: 0 12px calc(84px + env(safe-area-inset-bottom, 0px)) !important; box-sizing: border-box !important;
   }
   .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-content-grid {
     width: 100% !important; max-width: none !important; min-width: 0 !important; margin: 0 !important; gap: 14px !important;
@@ -725,7 +732,7 @@
 /* Phone-frame overrides: these do not depend on the outer browser window width. */
 .customer-portal--mobile-frame .services-page .service-card__book { min-height:42px!important; height:42px!important; margin-top:6px!important; padding:0 10px!important; border-radius:11px!important; font-size:12px!important; font-weight:700!important; justify-content:space-between!important; }
 .customer-portal--mobile-frame .services-page .service-card__book svg { width:18px!important; height:18px!important; }
-.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container { width:100%!important; max-width:none!important; margin:0!important; padding:0 12px calc(150px + env(safe-area-inset-bottom,0px))!important; box-sizing:border-box!important; }
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container { width:100%!important; max-width:none!important; margin:0!important; padding:0 12px 20px!important; box-sizing:border-box!important; }
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-content-grid { width:100%!important; max-width:none!important; min-width:0!important; margin:0!important; gap:14px!important; }
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner { width:100%!important; max-width:none!important; height:170px!important; min-height:170px!important; overflow:hidden!important; }
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-image,.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-fallback { left:45%!important; width:55%!important; height:100%!important; }
@@ -819,18 +826,13 @@
   font-size: 14px !important;
 }
 
-/* Reserve the top status/notch area because this header hides its brand row. */
-.customer-portal--mobile-frame:has(.services-page) > main > .customer-page-header .customer-page-header__inner {
-  padding-top: calc(58px + env(safe-area-inset-top, 0px)) !important;
-}
-
 /* Let Home offers size to their complete copy and leave room below overlays. */
 .customer-portal--mobile-frame > main {
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 }
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container {
-  padding-bottom: calc(210px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: 20px !important;
 }
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .services-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -872,7 +874,7 @@
   overflow-wrap: anywhere !important;
 }
 .customer-portal--mobile-frame .services-page__content {
-  padding-bottom: calc(190px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: 20px !important;
 }
 
 /* Keep two-column Home offer rows natural-height; let siblings stretch to the row. */
@@ -883,6 +885,7 @@
   height: auto !important;
   align-self: stretch !important;
 }
+
 .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-section .service-content {
   flex: 0 0 auto !important;
   justify-content: flex-start !important;
@@ -1087,4 +1090,1592 @@
   color: #117d8d !important;
   font-size: 10px !important;
   line-height: 1 !important;
+}
+
+@media (min-width: 768px) {
+  .customer-portal--mobile-frame .customer-page-header__inner {
+    padding-top: 50px !important;
+  }
+
+  .customer-portal--mobile-frame .bk-header {
+    padding-top: 50px !important;
+  }
+
+  .customer-portal--mobile-frame .order-header {
+    padding-top: 50px !important;
+  }
+}
+
+@media (min-width: 600px) {
+  .customer-portal--mobile-frame > main {
+    padding-bottom: 0 !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container {
+    padding-bottom: 20px !important;
+  }
+
+  .customer-portal--mobile-frame :is(
+    .dashboard-page,
+    .services-page,
+    .order-page,
+    .notif-customer-page,
+    .portal-profile--customer,
+    .bk-app
+  ) {
+    min-height: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .customer-portal--mobile-frame :is(
+    .dashboard-page .dashboard-container,
+    .services-page__content,
+    .notif-customer-page,
+    .portal-profile--customer .portal-profile__container,
+    .order-page .order-container,
+    .bk-app .bk-content
+  ) {
+    padding-bottom: 20px !important;
+  }
+
+  .customer-portal--mobile-frame .customer-orders-content {
+    padding-bottom: 84px !important;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 767px) {
+  .customer-portal.customer-portal--mobile-frame:has(.bk-app) .bk-app:has(.bk-summary) .bk-content {
+    padding-bottom: 220px !important;
+  }
+}
+
+@media (max-width: 599px) {
+  .customer-portal--mobile-frame > main {
+    padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container {
+    padding-bottom: 0 !important;
+  }
+
+  .customer-portal--mobile-frame :is(
+    .dashboard-page,
+    .services-page,
+    .order-page,
+    .notif-customer-page,
+    .portal-profile--customer,
+    .bk-app
+  ) {
+    min-height: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .customer-portal--mobile-frame :is(
+    .dashboard-page .dashboard-container,
+    .services-page__content,
+    .notif-customer-page,
+    .portal-profile--customer .portal-profile__container,
+    .order-page .order-container
+  ) {
+    padding-bottom: 0 !important;
+  }
+
+  .customer-portal--mobile-frame .customer-orders-content {
+    padding-bottom: 84px !important;
+  }
+
+  .customer-portal--mobile-frame .bk-app:not(:has(.bk-summary)) .bk-content {
+    padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+.customer-portal--mobile-frame:has(.bk-app) .bk-header {
+  padding-top: 50px !important;
+}
+
+.customer-portal.customer-portal--mobile-frame .order-header {
+  padding-top: 50px !important;
+}
+
+/* Final dashboard spacing overrides: this stylesheet loads after page-level CSS. */
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-top-region {
+  padding-bottom: 0 !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .customer-quick-actions {
+  margin-top: 14px !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .quick-action {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  font-size: 7px !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container {
+  margin-top: 0 !important;
+  padding-top: 18px !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner {
+  height: 174px !important;
+  min-height: 174px !important;
+  aspect-ratio: auto !important;
+}
+
+@media (max-width: 360px) {
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .quick-action {
+    font-size: 6px !important;
+  }
+}
+
+/* Shared non-dashboard customer header based on the Orders reference. */
+.customer-portal--mobile-frame .customer-page-header {
+  width: 100% !important;
+  max-width: none !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 0 0 22px 22px !important;
+  background:
+    radial-gradient(circle at 88% 4%, rgba(255,255,255,.16), transparent 13rem),
+    linear-gradient(120deg, #31b6c5 0%, #27a8b9 100%) !important;
+  box-shadow: 0 7px 18px rgba(24,151,164,.14) !important;
+  color: #fff !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__inner {
+  display: flex !important;
+  min-height: 0 !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+  padding: 50px 22px 18px !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__top-row {
+  display: flex !important;
+  min-width: 0 !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__brand {
+  display: flex !important;
+  min-width: 0 !important;
+  align-items: center !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__logo {
+  height: 32px !important;
+  gap: 8px !important;
+  color: #fff !important;
+  text-decoration: none !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__logo span {
+  color: #fff !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  letter-spacing: -.02em !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__tagline {
+  display: none !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__actions {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__icon,
+.customer-portal--mobile-frame .customer-page-header__avatar {
+  width: 36px !important;
+  height: 36px !important;
+  flex: 0 0 36px !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__icon {
+  position: relative !important;
+  border: 1px solid rgba(255,255,255,.2) !important;
+  background: rgba(255,255,255,.16) !important;
+  color: #fff !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__avatar {
+  border: 0 !important;
+  background: #e9fbfc !important;
+  color: #2296a6 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__heading-row {
+  display: flex !important;
+  min-width: 0 !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__copy {
+  min-width: 0 !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header h1 {
+  color: #fff !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -.02em !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__copy p {
+  margin-top: 4px !important;
+  color: rgba(255,255,255,.8) !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+
+@media (max-width: 360px) {
+  .customer-portal--mobile-frame .customer-page-header__inner {
+    padding-right: 16px !important;
+    padding-left: 16px !important;
+  }
+}
+
+/* Profile summary follows the centered customer card shown in the reference. */
+.customer-portal--mobile-frame .portal-profile--customer {
+  width: 100% !important;
+  max-width: 393px !important;
+  min-height: 100vh !important;
+  margin: 0 auto !important;
+  padding: 0 0 calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  overflow: hidden !important;
+  background: #f1f8f9 !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero {
+  position: relative !important;
+  isolation: isolate !important;
+  display: flex !important;
+  width: 100% !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  overflow: hidden !important;
+  padding: 46px 16px 24px !important;
+  border-radius: 0 0 0 0 !important;
+  background: linear-gradient(125deg, #159eaa 0%, #29b1bd 58%, #55c7ce 100%) !important;
+  color: #102f4d !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero::before,
+.customer-portal--mobile-frame .customer-profile-hero::after {
+  position: absolute !important;
+  z-index: -1 !important;
+  display: block !important;
+  border-radius: 50% !important;
+  background: rgba(255,255,255,.12) !important;
+  content: "" !important;
+  pointer-events: none !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero::before {
+  top: 18px !important;
+  right: 40px !important;
+  width: 54px !important;
+  height: 54px !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero::after {
+  right: -28px !important;
+  bottom: -40px !important;
+  width: 150px !important;
+  height: 150px !important;
+  background: rgba(255,255,255,.09) !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__top {
+  position: relative !important;
+  z-index: 1 !important;
+  display: flex !important;
+  min-width: 0 !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__brand {
+  display: inline-flex !important;
+  min-width: 0 !important;
+  height: 34px !important;
+  align-items: center !important;
+  gap: 8px !important;
+  color: #103657 !important;
+  text-decoration: none !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__brand .customer-brand-logo__mark {
+  width: 32px !important;
+  height: 32px !important;
+  flex: 0 0 32px !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__brand span {
+  color: #103657 !important;
+  font-size: 13px !important;
+  font-weight: 850 !important;
+  white-space: nowrap !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__notifications {
+  position: relative !important;
+  display: inline-flex !important;
+  width: 36px !important;
+  height: 36px !important;
+  flex: 0 0 36px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  border: 1px solid rgba(255,255,255,.2) !important;
+  border-radius: 50% !important;
+  background: rgba(255,255,255,.18) !important;
+  color: #fff !important;
+  cursor: pointer !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__notifications > span {
+  position: absolute !important;
+  top: 4px !important;
+  right: 4px !important;
+  width: 7px !important;
+  height: 7px !important;
+  border: 1px solid #fff !important;
+  border-radius: 50% !important;
+  background: #ef5350 !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__identity {
+  position: relative !important;
+  z-index: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  margin-top: 14px !important;
+  text-align: center !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__avatar-wrap {
+  position: relative !important;
+  width: 66px !important;
+  height: 66px !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__avatar {
+  display: grid !important;
+  width: 66px !important;
+  height: 66px !important;
+  place-items: center !important;
+  border: 2px solid rgba(255,255,255,.74) !important;
+  border-radius: 50% !important;
+  background: rgba(255,255,255,.2) !important;
+  color: #fff !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 3px 12px rgba(9,95,113,.12) !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__avatar-wrap > button {
+  position: absolute !important;
+  right: -2px !important;
+  bottom: 0 !important;
+  display: grid !important;
+  width: 23px !important;
+  height: 23px !important;
+  place-items: center !important;
+  padding: 0 !important;
+  border: 1px solid #fff !important;
+  border-radius: 50% !important;
+  background: #1597a5 !important;
+  color: #fff !important;
+  cursor: pointer !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__identity h1 {
+  max-width: 100% !important;
+  margin: 7px 0 0 !important;
+  overflow-wrap: anywhere !important;
+  color: #103657 !important;
+  font-size: 16px !important;
+  font-weight: 850 !important;
+  line-height: 1.2 !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__location,
+.customer-portal--mobile-frame .customer-profile-hero__member {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  margin: 4px 0 0 !important;
+  color: rgba(16,54,87,.9) !important;
+  font-size: 10px !important;
+  line-height: 1.25 !important;
+  text-align: center !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__member {
+  margin-top: 3px !important;
+  color: rgba(16,54,87,.74) !important;
+  font-size: 9px !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__stats {
+  position: relative !important;
+  z-index: 1 !important;
+  display: grid !important;
+  width: calc(100% - 12px) !important;
+  max-width: 350px !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  gap: 4px !important;
+  margin: 21px auto 0 !important;
+  padding: 11px 7px !important;
+  border: 1px solid rgba(229,244,246,.9) !important;
+  border-radius: 19px !important;
+  background: #fff !important;
+  box-shadow: 0 5px 14px rgba(12,83,102,.12) !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__stats > div {
+  display: flex !important;
+  min-width: 0 !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 2px !important;
+  text-align: center !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__stats strong {
+  max-width: 100% !important;
+  overflow: hidden !important;
+  color: #20a8b7 !important;
+  font-size: 12px !important;
+  font-weight: 850 !important;
+  line-height: 1.2 !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__stats > div:nth-child(2) strong { color: #ed6b34 !important; }
+.customer-portal--mobile-frame .customer-profile-hero__stats > div:nth-child(3) strong { color: #22a45a !important; }
+.customer-portal--mobile-frame .customer-profile-hero__stats > div:nth-child(4) strong { color: #8b55df !important; }
+
+.customer-portal--mobile-frame .customer-profile-hero__stats span {
+  color: #8295a9 !important;
+  font-size: 8px !important;
+  line-height: 1.2 !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .portal-profile__container {
+  width: 100% !important;
+  max-width: 393px !important;
+  margin: 0 auto !important;
+  padding: 12px 14px 20px !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .portal-profile__content {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 12px !important;
+  padding: 0 !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-card {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 14px !important;
+  border: 1px solid #e2edf0 !important;
+  border-radius: 18px !important;
+  background: #fff !important;
+  color: #18364f !important;
+  box-shadow: 0 4px 12px rgba(18,48,74,.07) !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin-bottom: 8px !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-highlight-title {
+  min-width: 0 !important;
+  gap: 8px !important;
+  color: #193750 !important;
+  font-size: 12px !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-highlight-title > .profile-loyalty-icon {
+  display: grid !important;
+  width: 30px !important;
+  height: 30px !important;
+  flex: 0 0 30px !important;
+  place-items: center !important;
+  border-radius: 10px !important;
+  background: #20aebd !important;
+  color: #fff !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-title {
+  min-width: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  background: transparent !important;
+  color: #193750 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-copy {
+  display: flex !important;
+  min-width: 0 !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-copy > small {
+  color: #8194a5 !important;
+  font-size: 8px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-count {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: #18364f !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-count strong {
+  color: #193750 !important;
+  font-size: 14px !important;
+  font-weight: 850 !important;
+  line-height: 1.05 !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-count span {
+  color: #23a65a !important;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-track {
+  height: 7px !important;
+  margin-top: 7px !important;
+  border-radius: 999px !important;
+  background: #dceee3 !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-track > span {
+  border-radius: inherit !important;
+  background: #1b8e4b !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-message,
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-card > p {
+  margin: 7px 0 0 !important;
+  color: #239653 !important;
+  font-size: 9px !important;
+  line-height: 1.35 !important;
+}
+
+@media (max-width: 360px) {
+  .customer-portal--mobile-frame .customer-profile-hero {
+    padding-right: 12px !important;
+    padding-left: 12px !important;
+  }
+
+  .customer-portal--mobile-frame .customer-profile-hero__stats {
+    width: 100% !important;
+    gap: 2px !important;
+  }
+
+  .customer-portal--mobile-frame .customer-profile-hero__stats strong {
+    font-size: 11px !important;
+  }
+}
+
+/* Keep the loyalty copy at its natural width so it cannot collide with the bar. */
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-card {
+  min-height: 0 !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-header {
+  min-height: 34px !important;
+  align-items: center !important;
+  margin: 0 0 8px !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-highlight-title {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-highlight-title > .profile-loyalty-copy {
+  display: flex !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 2px !important;
+  overflow: visible !important;
+  background: transparent !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-copy > .profile-loyalty-title {
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  flex: 0 0 auto !important;
+  background: transparent !important;
+  white-space: nowrap !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-copy > small {
+  display: block !important;
+  width: auto !important;
+  max-width: 100% !important;
+  height: auto !important;
+  overflow: visible !important;
+  white-space: nowrap !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-count {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-track,
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-message {
+  position: static !important;
+  display: block !important;
+  width: 100% !important;
+  float: none !important;
+  clear: both !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-track {
+  margin: 0 !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-message {
+  margin: 7px 0 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-shortcut--help .profile-shortcut__icon {
+  background: #fff1e8 !important;
+  color: #dd6c2f !important;
+}
+
+.customer-portal--mobile-frame .portal-profile--customer .profile-shortcut--legal .profile-shortcut__icon {
+  background: #edf2f7 !important;
+  color: #587187 !important;
+}
+
+.customer-portal--mobile-frame .profile-logout-container {
+  border-radius: 18px !important;
+}
+
+.customer-portal--mobile-frame .profile-logout-button {
+  min-height: 48px !important;
+  justify-content: center !important;
+  border-radius: 16px !important;
+  text-align: center !important;
+}
+
+/* Remove the nested card and pill boxes from the customer alert filters. */
+.customer-portal--mobile-frame .notif-customer-page .notif-tabs {
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 0 0 14px !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.customer-portal--mobile-frame .notif-customer-page .notif-tab {
+  display: inline-flex !important;
+  min-width: 0 !important;
+  min-height: 38px !important;
+  flex: 1 1 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 0 4px !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #768a9f !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+.customer-portal--mobile-frame .notif-customer-page .notif-tab.active {
+  border-bottom-color: #22aebd !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #158b9b !important;
+  box-shadow: none !important;
+}
+
+.customer-portal--mobile-frame .notif-customer-page .notif-tab-badge,
+.customer-portal--mobile-frame .notif-customer-page .notif-tab.active .notif-tab-badge {
+  min-width: 17px !important;
+  height: 17px !important;
+  padding: 0 4px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: #e6f5f4 !important;
+  color: #168c99 !important;
+  font-size: 9px !important;
+  line-height: 17px !important;
+}
+
+/* Keep service rows slim and fully inside their list container. */
+.customer-portal--mobile-frame .services-page .service-card--compact {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 112px !important;
+  min-height: 112px !important;
+  grid-template-columns: 92px minmax(0, 1fr) !important;
+  align-items: stretch !important;
+  border-radius: 16px !important;
+}
+
+.customer-portal--mobile-frame .services-page .service-card--compact .service-card__media {
+  width: 92px !important;
+  min-width: 92px !important;
+  height: 110px !important;
+  min-height: 110px !important;
+}
+
+.customer-portal--mobile-frame .services-page .service-card--compact .service-card__image {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  object-fit: fill !important;
+  object-position: center !important;
+  transform: none !important;
+}
+
+.customer-portal--mobile-frame .services-page .service-card--compact .service-card__body {
+  min-height: 0 !important;
+  grid-template-rows: auto auto auto 25px !important;
+  gap: 2px 5px !important;
+  padding: 5px 8px !important;
+}
+
+.customer-portal--mobile-frame .services-page .service-card--compact .service-card__book {
+  width: fit-content !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  grid-column: 1 / -1 !important;
+  height: 25px !important;
+  min-height: 25px !important;
+  justify-self: center !important;
+  align-self: center !important;
+  padding: 0 11px !important;
+  gap: 0 !important;
+  border-radius: 8px !important;
+  font-size: 9px !important;
+}
+
+/* Use the notification page's teal gradient on every customer page header. */
+.customer-portal--mobile-frame .customer-page-header,
+.customer-portal--mobile-frame .order-page .order-header,
+.customer-portal--mobile-frame .bk-app .bk-header {
+  background: linear-gradient(115deg, #1d9eae 0%, #168e9b 58%, #0e7c87 100%) !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__copy h1,
+.customer-portal--mobile-frame .customer-page-header__copy p {
+  color: #0b2d4a !important;
+}
+
+.customer-portal.customer-portal--mobile-frame:has(.customer-orders-content) > main > header.customer-page-header .customer-page-header__inner .customer-page-header__copy :is(h1, p) {
+  color: #0b2d4a !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-container {
+  margin: 8px auto 0 !important;
+  padding-top: 0 !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-carousel-wrap {
+  position: relative !important;
+  display: flex !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  margin-inline: auto !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner {
+  width: 100% !important;
+  align-self: stretch !important;
+  margin-inline: auto !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-dots {
+  position: static !important;
+  display: flex !important;
+  width: 100% !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 8px auto 0 !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header {
+  padding: 24px 20px 14px !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand > svg {
+  width: 36px !important;
+  height: 36px !important;
+  flex-basis: 36px !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy strong {
+  font-size: 14px !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span {
+  font-size: 9px !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-greeting {
+  margin-top: 16px !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-greeting > p {
+  font-size: 13px !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-greeting h1 {
+  font-size: 21px !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-location {
+  font-size: 11px !important;
+}
+
+@media (min-width: 768px) {
+  .customer-device-showcase--customer .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header {
+    padding-top: 62px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .customer-portal--mobile-frame .services-page .service-card--compact {
+    grid-template-columns: 82px minmax(0, 1fr) !important;
+  }
+
+  .customer-portal--mobile-frame .services-page .service-card--compact .service-card__media {
+    width: 82px !important;
+    min-width: 82px !important;
+  }
+}
+
+/* Customer palette aligned with the admin and staff forest-teal theme. */
+.customer-portal.customer-portal--mobile-frame {
+  --customer-teal: #0f766e;
+  --customer-teal-dark: #115e59;
+  --mobile-teal: #0f766e;
+  --mobile-teal-dark: #115e59;
+  --mobile-teal-soft: #e6f2ef;
+  --mobile-border: #dce8e5;
+  --mobile-divider: #e6eeec;
+  --customer-page-background: #f4f7f6;
+  --mobile-page: #f4f7f6;
+  background: #f4f7f6 !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header,
+.customer-portal--mobile-frame .order-page .order-header,
+.customer-portal--mobile-frame .bk-app .bk-header {
+  background: linear-gradient(135deg, #133434 0%, #1b494c 65%, #1d5550 100%) !important;
+}
+
+.customer-portal--mobile-frame .customer-page-header__copy h1,
+.customer-portal--mobile-frame .customer-page-header__copy p {
+  color: #fff !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-top-region {
+  background: linear-gradient(135deg, #133434 0%, #1b494c 65%, #1d5550 100%) !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header {
+  color: #fff !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy strong,
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span,
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-greeting > p,
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-greeting h1,
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-location {
+  color: #fff !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner {
+  background: #0f766e !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-overlay {
+  background: linear-gradient(90deg, #0f766e 0%, #0f766e 46%, rgba(15,118,110,.78) 60%, rgba(15,118,110,0) 84%) !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .customer-quick-icon.teal {
+  background: #0f766e !important;
+}
+
+.customer-portal--mobile-frame .customer-mobile-nav__item.is-active {
+  color: #0f766e !important;
+}
+
+.customer-portal--mobile-frame :is(
+  .service-card__book,
+  .bk-next,
+  .focus-order-footer button,
+  .customer-order-empty button,
+  .profile-save,
+  .profile-edit-dialog__save,
+  .notif-action-btn.primary,
+  .dialog-btn-primary,
+  .download-btn,
+  .contact-btn,
+  button[type="submit"]
+) {
+  background: linear-gradient(115deg, #0f766e 0%, #115e59 100%) !important;
+}
+
+.customer-portal--mobile-frame :is(
+  .service-card__book,
+  .bk-next,
+  .focus-order-footer button,
+  .customer-order-empty button,
+  .profile-save,
+  .profile-edit-dialog__save,
+  .notif-action-btn.primary,
+  .dialog-btn-primary,
+  .download-btn,
+  .contact-btn,
+  button[type="submit"]
+):hover:not(:disabled) {
+  background: #14b8a6 !important;
+}
+
+/* Share the admin/staff palette across every customer layout and action. */
+.customer-portal {
+  --customer-teal: #0f766e;
+  --customer-teal-dark: #115e59;
+  --mobile-teal: #0f766e;
+  --mobile-teal-dark: #115e59;
+  --mobile-teal-soft: #e6f2ef;
+  --mobile-border: #dce8e5;
+  --mobile-divider: #e6eeec;
+  --customer-page-background: #f4f7f6;
+  --mobile-page: #f4f7f6;
+  color: #173b3c;
+  background-color: #f4f7f6 !important;
+}
+
+.customer-portal .customer-page-header,
+.customer-portal .order-page .order-header,
+.customer-portal .bk-app .bk-header {
+  background: linear-gradient(135deg, #133434 0%, #1b494c 65%, #1d5550 100%) !important;
+}
+
+.customer-portal .customer-page-header__copy h1,
+.customer-portal .customer-page-header__copy p {
+  color: #fff !important;
+}
+
+.customer-portal .dashboard-page.dashboard-page--topnav .dashboard-top-region {
+  background: linear-gradient(135deg, #133434 0%, #1b494c 65%, #1d5550 100%) !important;
+}
+
+.customer-portal :is(
+  .service-card__book,
+  .services-page__book-cta,
+  .promo-banner-cta,
+  .bk-next,
+  .bk-submit,
+  .focus-order-footer button,
+  .customer-order-empty button,
+  .customer-orders-empty button,
+  .profile-save,
+  .profile-edit-dialog__save,
+  .notif-action-btn.primary,
+  .dialog-btn-primary,
+  .download-btn,
+  .contact-btn,
+  button[type="submit"]
+) {
+  border-color: transparent !important;
+  color: #fff !important;
+  background: linear-gradient(115deg, #0f766e 0%, #115e59 100%) !important;
+}
+
+.customer-portal :is(
+  .service-card__book,
+  .services-page__book-cta,
+  .promo-banner-cta,
+  .bk-next,
+  .bk-submit,
+  .focus-order-footer button,
+  .customer-order-empty button,
+  .customer-orders-empty button,
+  .profile-save,
+  .profile-edit-dialog__save,
+  .notif-action-btn.primary,
+  .dialog-btn-primary,
+  .download-btn,
+  .contact-btn,
+  button[type="submit"]
+):hover:not(:disabled) {
+  color: #fff !important;
+  background: #14b8a6 !important;
+}
+
+.customer-portal :is(
+  .services-see-all,
+  .active-orders-see-all,
+  .profile-payment-view-all,
+  .notif-action-btn.secondary,
+  .dialog-btn-secondary,
+  .report-link,
+  .profile-discard,
+  .customer-qr-done,
+  .bk-back,
+  .bk-counter button,
+  .bk-calendar-nav button
+) {
+  border-color: #a7d4ce !important;
+  color: #115e59 !important;
+  background: #e6f2ef !important;
+}
+
+.customer-portal .notif-tab.active {
+  border-bottom-color: #0f766e !important;
+  color: #0f766e !important;
+}
+
+.customer-portal .customer-orders-tab.active {
+  border-color: #0f766e !important;
+  color: #115e59 !important;
+  background: #e6f2ef !important;
+}
+
+.customer-portal :is(
+  .dashboard-page,
+  .services-page,
+  .notif-customer-page,
+  .customer-orders-content,
+  .order-page,
+  .portal-profile--customer,
+  .bk-app,
+  .customer-payment-history
+) {
+  background: #f4f7f6 !important;
+}
+
+.customer-portal :is(
+  .customer-order-card,
+  .order-card-slim,
+  .active-orders-card,
+  .services-section,
+  .shop-info-card,
+  .helpful-tips-section,
+  .preparation-card,
+  .pickup-steps-card,
+  .dashboard-help-card,
+  .customer-empty-focus,
+  .service-card,
+  .status-card,
+  .activity-card,
+  .details-card,
+  .payment-card,
+  .help-card,
+  .notif-list-panel,
+  .notif-detail-panel,
+  .notif-mobile-card,
+  .notif-detail,
+  .portal-profile__surface,
+  .portal-profile__card,
+  .portal-profile__highlight,
+  .profile-shortcut,
+  .profile-more-card,
+  .bk-surface,
+  .bk-summary,
+  .bk-calendar-card,
+  .bk-svc,
+  .customer-payment-history__card
+) {
+  border-color: #dce8e5 !important;
+  background-color: #fff !important;
+  box-shadow: 0 3px 12px rgba(19, 52, 52, .07) !important;
+}
+
+.customer-portal :is(
+  .service-card__price,
+  .profile-loyalty-count,
+  .profile-section-title,
+  .customer-payment-history__amount,
+  .bk-svc-price,
+  .bk-summary-price,
+  .customer-section-kicker,
+  .customer-section-heading h2
+) {
+  color: #0f766e !important;
+}
+
+.customer-portal :is(.bk-svc.selected, .bk-time.selected, .bk-calendar-day.selected) {
+  border-color: #0f766e !important;
+  background: #e6f2ef !important;
+  color: #115e59 !important;
+}
+
+.customer-portal :is(
+  .profile-edit-dialog__cancel,
+  .profile-edit-dialog__back,
+  .customer-payment-history__filter,
+  .customer-orders-tab,
+  .notif-tab,
+  .bk-back
+) {
+  border-color: #a7d4ce !important;
+  color: #115e59 !important;
+}
+
+.customer-portal :is(.customer-payment-history__filter.is-active, .customer-orders-tab.active) {
+  border-color: #0f766e !important;
+  color: #115e59 !important;
+  background: #e6f2ef !important;
+}
+
+/* Override page-level !important color rules with the shared customer theme. */
+.customer-portal.customer-portal--mobile-frame {
+  background: #f4f7f6 !important;
+}
+
+.customer-portal.customer-portal--mobile-frame .customer-page-header,
+.customer-portal.customer-portal--mobile-frame .order-page .order-header,
+.customer-portal.customer-portal--mobile-frame .bk-app .bk-header {
+  background: linear-gradient(135deg, #133434 0%, #1b494c 65%, #1d5550 100%) !important;
+}
+
+.customer-portal.customer-portal--mobile-frame .customer-page-header .customer-page-header__copy :is(h1, p) {
+  color: #fff !important;
+}
+
+.customer-portal.customer-portal--mobile-frame .services-page {
+  background: #f4f7f6 !important;
+}
+
+.customer-portal.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-top-region {
+  background: linear-gradient(135deg, #133434 0%, #1b494c 65%, #1d5550 100%) !important;
+}
+
+.customer-portal.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header :is(strong, span, p, h1, .dashboard-home-location) {
+  color: #fff !important;
+}
+
+.customer-portal.customer-portal--mobile-frame .services-page .service-card,
+.customer-portal.customer-portal--mobile-frame .services-page .service-card.service-card--compact,
+.customer-portal.customer-portal--mobile-frame .customer-order-card,
+.customer-portal.customer-portal--mobile-frame .notif-mobile-card,
+.customer-portal.customer-portal--mobile-frame .notif-list-panel,
+.customer-portal.customer-portal--mobile-frame .notif-detail-panel,
+.customer-portal.customer-portal--mobile-frame .portal-profile__surface,
+.customer-portal.customer-portal--mobile-frame .portal-profile__card,
+.customer-portal.customer-portal--mobile-frame .profile-shortcut,
+.customer-portal.customer-portal--mobile-frame .customer-payment-history__card,
+.customer-portal.customer-portal--mobile-frame .order-page .payment-card,
+.customer-portal.customer-portal--mobile-frame .order-page .details-card,
+.customer-portal.customer-portal--mobile-frame .order-page .status-card,
+.customer-portal.customer-portal--mobile-frame .order-page .activity-card,
+.customer-portal.customer-portal--mobile-frame .bk-app .bk-surface,
+.customer-portal.customer-portal--mobile-frame .bk-app .bk-summary,
+.customer-portal.customer-portal--mobile-frame .bk-app .bk-calendar-card,
+.customer-portal.customer-portal--mobile-frame .bk-app .bk-svc {
+  border-color: #dce8e5 !important;
+  background-color: #fff !important;
+  box-shadow: 0 3px 12px rgba(19, 52, 52, .07) !important;
+}
+
+.customer-portal.customer-portal--mobile-frame .services-page .service-card--compact .service-card__heading h2 {
+  color: #173b3c !important;
+}
+
+.customer-portal.customer-portal--mobile-frame .services-page .service-card--compact .service-card__price,
+.customer-portal.customer-portal--mobile-frame .bk-app .bk-svc-price,
+.customer-portal.customer-portal--mobile-frame .profile-loyalty-count,
+.customer-portal.customer-portal--mobile-frame .customer-payment-history__amount {
+  color: #0f766e !important;
+}
+
+.customer-portal.customer-portal--mobile-frame .services-page .service-card--compact .service-card__book,
+.customer-portal.customer-portal--mobile-frame .services-page .services-page__book-cta,
+.customer-portal.customer-portal--mobile-frame .bk-app .bk-next,
+.customer-portal.customer-portal--mobile-frame .bk-app .bk-submit,
+.customer-portal.customer-portal--mobile-frame .order-page .download-btn,
+.customer-portal.customer-portal--mobile-frame .profile-save,
+.customer-portal.customer-portal--mobile-frame .profile-edit-dialog__save,
+.customer-portal.customer-portal--mobile-frame .notif-action-btn.primary,
+.customer-portal.customer-portal--mobile-frame .customer-orders-empty button,
+.customer-portal.customer-portal--mobile-frame .customer-order-empty button,
+.customer-portal.customer-portal--mobile-frame .focus-order-footer button,
+.customer-portal.customer-portal--mobile-frame button[type="submit"] {
+  border-color: transparent !important;
+  color: #fff !important;
+  background: linear-gradient(115deg, #0f766e 0%, #115e59 100%) !important;
+}
+
+.customer-portal.customer-portal--mobile-frame .customer-quick-icon.teal,
+.customer-portal.customer-portal--mobile-frame .bk-app .bk-svc.selected,
+.customer-portal.customer-portal--mobile-frame .bk-app .bk-time.selected,
+.customer-portal.customer-portal--mobile-frame .bk-app .bk-calendar-day.selected {
+  border-color: #0f766e !important;
+  color: #115e59 !important;
+  background: #e6f2ef !important;
+}
+
+.customer-portal.customer-portal--mobile-frame .customer-quick-icon.teal {
+  color: #fff !important;
+  background: #0f766e !important;
+}
+
+.customer-portal.customer-portal--mobile-frame .customer-mobile-nav__item.is-active,
+.customer-portal.customer-portal--mobile-frame .notif-tab.active {
+  border-bottom-color: #0f766e !important;
+  color: #0f766e !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame :is(
+  .customer-page-header__copy h1,
+  .customer-page-header__copy p,
+  .order-header h1,
+  .order-header p,
+  .bk-header h1,
+  .bk-header p
+) {
+  color: #fff !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .customer-profile-hero {
+  background: linear-gradient(135deg, #133434 0%, #1b494c 65%, #1d5550 100%) !important;
+  color: #fff !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .customer-profile-hero__brand,
+#root .customer-portal.customer-portal--mobile-frame .customer-profile-hero__brand span,
+#root .customer-portal.customer-portal--mobile-frame .customer-profile-hero__identity h1,
+#root .customer-portal.customer-portal--mobile-frame .customer-profile-hero__location,
+#root .customer-portal.customer-portal--mobile-frame .customer-profile-hero__member {
+  color: #fff !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .customer-profile-hero__stats strong {
+  color: #0f766e !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .portal-profile--customer .profile-highlight-title > .profile-loyalty-icon,
+#root .customer-portal.customer-portal--mobile-frame .portal-profile--customer .profile-shortcut__icon {
+  border-color: #d2e8e2 !important;
+  color: #0f766e !important;
+  background: #e6f2ef !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-track {
+  background: #dcebe6 !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-track > span {
+  background: #0f766e !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .portal-profile--customer .profile-loyalty-message {
+  color: #0f766e !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .customer-order-card__track,
+#root .customer-portal.customer-portal--mobile-frame .notif-mobile-card-action,
+#root .customer-portal.customer-portal--mobile-frame .notif-action-btn.primary {
+  border-color: transparent !important;
+  color: #fff !important;
+  background: linear-gradient(115deg, #0f766e 0%, #115e59 100%) !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .customer-order-card__track.ready {
+  border-color: #b8ddcf !important;
+  color: #115e59 !important;
+  background: #e6f2ef !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .customer-orders-tab.active,
+#root .customer-portal.customer-portal--mobile-frame .notif-tab.active {
+  border-color: #0f766e !important;
+  border-bottom-color: #0f766e !important;
+  color: #0f766e !important;
+  background: #e6f2ef !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .notif-tab-badge,
+#root .customer-portal.customer-portal--mobile-frame .notif-tab.active .notif-tab-badge {
+  border-color: #d2e8e2 !important;
+  color: #0f766e !important;
+  background: #e6f2ef !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .notif-mobile-card-icon {
+  border-color: #d2e8e2 !important;
+  color: #0f766e !important;
+  background: #e6f2ef !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .customer-mobile-nav__item.is-active {
+  border-color: #d2e8e2 !important;
+  color: #0f766e !important;
+  background: #e6f2ef !important;
+}
+
+/* Booking, payment, and account actions use the same theme at every step. */
+#root .customer-portal.customer-portal--mobile-frame :is(
+  .customer-page-header__action,
+  .promo-banner-cta,
+  .customer-order-card__track:not(.ready),
+  .customer-payment-history__card > button,
+  .notif-mobile-card-action,
+  .notif-action-btn.primary,
+  .bk-next,
+  .bk-submit,
+  .profile-save,
+  .profile-edit-dialog__save,
+  .download-btn,
+  .service-card__book,
+  .services-page__book-cta
+) {
+  border-color: transparent !important;
+  color: #fff !important;
+  background: linear-gradient(115deg, #0f766e 0%, #115e59 100%) !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame :is(
+  .customer-page-header__action,
+  .promo-banner-cta,
+  .customer-order-card__track:not(.ready),
+  .customer-payment-history__card > button,
+  .notif-mobile-card-action,
+  .notif-action-btn.primary,
+  .bk-next,
+  .bk-submit,
+  .profile-save,
+  .profile-edit-dialog__save,
+  .download-btn,
+  .service-card__book,
+  .services-page__book-cta
+):hover:not(:disabled) {
+  color: #fff !important;
+  background: #14b8a6 !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame :is(
+  .customer-order-card__qr,
+  .customer-orders-tab,
+  .notif-tab,
+  .notif-mobile-back,
+  .notif-filter,
+  .notif-action-btn.secondary,
+  .notif-mark-all,
+  .profile-discard,
+  .profile-edit-dialog__cancel,
+  .profile-edit-dialog__back,
+  .customer-payment-history__filters button,
+  .bk-back,
+  .bk-calendar-nav button,
+  .bk-counter button
+) {
+  border-color: #a7d4ce !important;
+  color: #115e59 !important;
+  background: #e6f2ef !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .profile-edit-dialog__header button {
+  border-color: #a7d4ce !important;
+  color: #115e59 !important;
+  background: #e6f2ef !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .bk-app :is(.bk-svc, .bk-addon, .bk-pay, .bk-time, .bk-calendar-day) {
+  border-color: #dce8e5 !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame :is(
+  .bk-svc.selected,
+  .bk-addon.selected,
+  .bk-pay.selected,
+  .bk-time.selected,
+  .bk-calendar-day.selected,
+  .notif-filter.is-active,
+  .customer-payment-history__filters button.active,
+  .customer-orders-tab.active
+) {
+  border-color: #0f766e !important;
+  color: #115e59 !important;
+  background: #e6f2ef !important;
+  box-shadow: inset 0 0 0 1px rgba(15, 118, 110, .16) !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .customer-quick-icon:is(.teal, .blue, .purple, .orange) {
+  border-color: #d2e8e2 !important;
+  color: #0f766e !important;
+  background: #e6f2ef !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .customer-quick-icon.teal {
+  color: #fff !important;
+  background: #0f766e !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .profile-logout-button {
+  border-color: #b8ddcf !important;
+  color: #115e59 !important;
+  background: #e6f2ef !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .customer-profile-hero__avatar-wrap > button {
+  border-color: #fff !important;
+  color: #fff !important;
+  background: #0f766e !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame :is(.bk-next, .bk-submit, .profile-save, .profile-edit-dialog__save):disabled {
+  border-color: #dce8e5 !important;
+  color: #768a87 !important;
+  background: #e6eeec !important;
+  box-shadow: none !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame :is(
+  .customer-order-card__track,
+  .customer-payment-history__card > button,
+  .notif-mobile-card-action,
+  .bk-next,
+  .bk-submit,
+  .profile-save,
+  .profile-edit-dialog__save,
+  .download-btn,
+  .service-card__book
+):focus-visible {
+  outline-color: #0f766e !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav :is(.service-photo-header .card-title, .services-header .card-title) {
+  color: #1b494c !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-see-all {
+  display: inline-flex !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: #0f766e !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .services-see-all:hover:not(:disabled) {
+  color: #115e59 !important;
+  background: transparent !important;
+  text-decoration: underline;
+  box-shadow: none !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame :is(
+  .customer-page-header,
+  .dashboard-home-header,
+  .customer-profile-hero,
+  .order-header,
+  .bk-header
+)::before,
+#root .customer-portal.customer-portal--mobile-frame :is(
+  .customer-page-header,
+  .dashboard-home-header,
+  .customer-profile-hero,
+  .order-header,
+  .bk-header
+)::after {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+}
+#root .customer-portal.customer-portal--mobile-frame .notif-customer-page .notif-filter-row {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .notif-customer-page .notif-filter,
+#root .customer-portal.customer-portal--mobile-frame .notif-customer-page .notif-filter.is-active {
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame .notif-customer-page .notif-filter.is-active {
+  border-bottom-color: #22aebd !important;
+  color: #158b9b !important;
 }

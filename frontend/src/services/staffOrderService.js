@@ -1,4 +1,4 @@
-import { apiRequest } from "./api.js";
+import { ApiError, apiRequest } from "./api.js";
 
 function toStaffOrder(order) {
   const latestRejection = [...(order.statusHistory || [])]
@@ -148,10 +148,26 @@ export async function updateStaffOrder(orderCode, changes) {
 }
 
 export async function verifyStaffPickupToken(token) {
-  const result = await apiRequest("/api/staff/pickup/verify", {
-    method: "POST",
-    body: JSON.stringify({ token }),
-  });
+  let result;
+  try {
+    result = await apiRequest("/api/staff/pickup/verify", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.details?.tokenUsed) {
+      const usedError = new Error(error.message);
+      usedError.name = "PickupTokenUsedError";
+      usedError.order = {
+        id: error.details.orderCode,
+        customer: error.details.customerName,
+        status: error.details.status,
+        releasedAt: error.details.releasedAt,
+      };
+      throw usedError;
+    }
+    throw error;
+  }
   return {
     token,
     id: result.orderCode,

@@ -27,7 +27,7 @@ export default function ServicesPrices({ services: localServices = [], me }) {
         <div>
           <p className="st-eyebrow">CURRENT RATE SHEET</p>
           <h2>Active services and add-ons</h2>
-          <p>Check current rates and turnaround estimates for counter inquiries.</p>
+          <p>Check current rates for counter inquiries.</p>
         </div>
         <span className="st-services-view-only"><Icon name="eye" size={15} />View only</span>
       </div>
@@ -72,9 +72,7 @@ export default function ServicesPrices({ services: localServices = [], me }) {
                           </div>
                           <div className="ad-service-price-row">
                             <span className="ad-service-price">{peso(service.pricePerKg)}/kg</span>
-                            <span className="ad-service-minimum">
-                              Min {settingsLoading ? '…' : minimumWeightKg ?? 0.5} kg · {(service.est || (service.turnaroundHours != null ? `${service.turnaroundHours} hours` : 'Turnaround varies')).replace(/\s*hours?/i, 'h').replace(/\s*days?/i, 'd')}
-                            </span>
+                            <span className="ad-service-minimum">Min {settingsLoading ? '…' : minimumWeightKg ?? 0.5} kg</span>
                           </div>
                           <p className="ad-service-description">{service.description}</p>
                         </div>

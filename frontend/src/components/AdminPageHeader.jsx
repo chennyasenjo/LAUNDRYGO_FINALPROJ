@@ -1,11 +1,14 @@
 import { Bell } from "lucide-react";
 import { Link } from "react-router-dom";
+import ProfileAvatar from "./profile/ProfileAvatar.jsx";
 
 export default function AdminPageHeader({
   title,
   subtitle,
   unreadCount,
   actions,
+  profileName = "Owner",
+  profilePhoto = null,
   showNotifications = true,
 }) {
   return (
@@ -31,6 +34,14 @@ export default function AdminPageHeader({
             )}
           </Link>
         )}
+        <Link
+          to="/admin/profile"
+          className="ad-page-header__profile"
+          aria-label="Open profile"
+          title="My profile"
+        >
+          <ProfileAvatar name={profileName} profilePhoto={profilePhoto} />
+        </Link>
         {actions && <div className="ad-page-header__page-actions">{actions}</div>}
       </div>
     </header>

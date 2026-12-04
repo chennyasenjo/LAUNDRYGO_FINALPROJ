@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout from "../../components/CustomerLayout.jsx";
+import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
 import { FLOW, peso } from "../../services/adminService.js";
 import { getCurrentCustomer } from "../../services/authService.js";
 import {
@@ -60,7 +61,7 @@ const STATUS_MESSAGES = {
   },
   ready: {
     title: "Your laundry is ready for pickup",
-    message: "Show your pickup code at the store.",
+    message: "Open My Orders and show the active pickup QR to staff. You do not need a separate text pickup code.",
   },
   released: {
     title: "Order completed",
@@ -219,49 +220,20 @@ export default function OrderDetailsPage() {
     ? { title: "Booking awaiting approval", message: "The shop will review your booking shortly." }
     : order && STATUS_MESSAGES[order.status];
   const stepIcon = order ? STEP_CONFIG[order.currentStep]?.icon || "package" : "package";
-  if (customerError || ordersError) return <CustomerLayout><div className="order-page"><div className="order-container"><p role="alert">{customerError || ordersError}</p></div></div></CustomerLayout>;
-  if (!customer || ordersLoading) return <CustomerLayout><div className="order-page"><div className="order-container"><p role="status">Loading order details…</p></div></div></CustomerLayout>;
-  if (!storedOrder) return <CustomerLayout><div className="order-page"><div className="order-container"><section className="details-card"><h1>Order not found</h1><p>This order is not linked to your customer account.</p><button type="button" className="dialog-btn-secondary" onClick={() => navigate("/orders")}>Back to my orders</button></section></div></div></CustomerLayout>;
-  if (!ownsOrder) return <CustomerLayout><div className="order-page"><div className="order-container"><section className="details-card"><h1>Order not found</h1><p>This order is not linked to your customer account.</p><button type="button" className="dialog-btn-secondary" onClick={() => navigate("/orders")}>Back to my orders</button></section></div></div></CustomerLayout>;
+  if (customerError || ordersError) return <CustomerLayout><div className="order-page"><CustomerPageHeader title="Order Details" subtitle="We couldn't load this order" userName={customer?.name || ""} showBookNow={false} /><div className="order-container"><p role="alert">{customerError || ordersError}</p></div></div></CustomerLayout>;
+  if (!customer || ordersLoading) return <CustomerLayout><div className="order-page"><CustomerPageHeader title="Order Details" subtitle="Loading your order" userName={customer?.name || ""} showBookNow={false} /><div className="order-container"><p role="status">Loading order details…</p></div></div></CustomerLayout>;
+  if (!storedOrder) return <CustomerLayout><div className="order-page"><CustomerPageHeader title="Order not found" subtitle="This order isn't linked to your account" userName={customer.name} showBookNow={false} /><div className="order-container"><section className="details-card"><h1>Order not found</h1><p>This order is not linked to your customer account.</p><button type="button" className="dialog-btn-secondary" onClick={() => navigate("/orders")}>Back to my orders</button></section></div></div></CustomerLayout>;
+  if (!ownsOrder) return <CustomerLayout><div className="order-page"><CustomerPageHeader title="Order not found" subtitle="This order isn't linked to your account" userName={customer.name} showBookNow={false} /><div className="order-container"><section className="details-card"><h1>Order not found</h1><p>This order is not linked to your customer account.</p><button type="button" className="dialog-btn-secondary" onClick={() => navigate("/orders")}>Back to my orders</button></section></div></div></CustomerLayout>;
 
   return (
     <CustomerLayout>
     <div className="order-page">
-      {/* Slim header */}
-      <header className="order-header">
-        <button
-          type="button"
-          className="header-back-btn"
-          onClick={() => navigate("/orders")}
-          aria-label="Go back"
-        >
-          <PictureIcon name="arrow-left" size={18} />
-        </button>
-        <div className="header-title-group">
-          <h1 className="header-title">
-            {order.isBooking ? "Booking Details" : "Order Details"}
-          </h1>
-          <p className="header-subtitle">#{order.id} · {order.service}</p>
-        </div>
-        <div className="header-actions">
-          <button
-            type="button"
-            className="header-icon-btn"
-            onClick={() => navigate("/alerts")}
-            aria-label="Notifications"
-          >
-            <PictureIcon name="bell" size={18} />
-          </button>
-          <button
-            type="button"
-            className="header-avatar"
-            onClick={() => navigate("/profile")}
-            aria-label="Profile"
-          >
-            {customer.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "JA"}
-          </button>
-        </div>
-      </header>
+      <CustomerPageHeader
+        title={order.isBooking ? "Booking Details" : "Order Details"}
+        subtitle={`#${order.id} · ${order.service}`}
+        userName={customer.name}
+        showBookNow={false}
+      />
 
       {/* Main two-column layout */}
       <div className="order-container">
@@ -291,6 +263,9 @@ export default function OrderDetailsPage() {
             bags={order.bags}
             pricePerKg={order.pricePerKg}
             total={order.total}
+            promotionTitle={order.promotionTitle}
+            promotionDiscountPercent={order.promotionDiscountPercent}
+            promotionDiscountAmount={order.promotionDiscountAmount}
             paidAmount={order.payment.amount}
             specialInstructions={order.specialInstructions}
             paymentMethod={order.paymentMethod}
@@ -345,11 +320,6 @@ export default function OrderDetailsPage() {
             />
           )}
 
-          <HelpCard
-            shopName={order.shopName}
-            shopAddress={order.shopAddress}
-            shopHours={order.shopHours}
-          />
 
         </aside>
       </div>
@@ -357,7 +327,6 @@ export default function OrderDetailsPage() {
     </CustomerLayout>
   );
 }
-
 /* =====================================================================
    STATUS CARD
    ===================================================================== */
@@ -472,6 +441,9 @@ function OrderDetailsCard({
   bags,
   pricePerKg,
   total,
+  promotionTitle,
+  promotionDiscountPercent,
+  promotionDiscountAmount,
   paidAmount,
   specialInstructions,
   paymentMethod,
@@ -502,6 +474,7 @@ function OrderDetailsCard({
             {!isBooking && <tr><th scope="row">Rate</th><td>{peso(pricePerKg)}/kg</td></tr>}
             <tr><th scope="row">{isBooking ? "Actual weight" : "Actual weight"}</th><td>{finalWeight > 0 ? `${finalWeight} kg` : "Pending"}</td></tr>
             <tr><th scope="row">Bags / items</th><td>{bags || "Not specified"}</td></tr>
+            {promotionTitle && <tr><th scope="row">Promotion applied</th><td>{promotionTitle} ({promotionDiscountPercent}% off, estimated save {peso(promotionDiscountAmount)})</td></tr>}
             <tr className="order-detail-total"><th scope="row">{isBooking ? "Estimated total" : "Total amount"}</th><td>{peso(numericTotal)}</td></tr>
             {!isBooking && <tr className="order-detail-balance"><th scope="row">Remaining balance</th><td>{peso(remainingBalance)}</td></tr>}
             <tr><th scope="row">Preferred payment</th><td>{paymentMethod || "Not specified"}</td></tr>
@@ -865,31 +838,6 @@ function PaymentSummary({
           Download receipt
         </button>
       )}
-    </section>
-  );
-}
-
-/* =====================================================================
-   HELP CARD (Sidebar)
-   ===================================================================== */
-function HelpCard({ shopName, shopAddress, shopHours }) {
-  return (
-    <section className="help-card">
-      <h2 className="card-heading">Need help?</h2>
-      <div className="help-content">
-        <p className="help-shop-name">{shopName}</p>
-        <p className="help-shop-address">{shopAddress}</p>
-        <p className="help-shop-hours">{shopHours}</p>
-
-        <button type="button" className="contact-btn">
-          <PictureIcon name="phone" size={16} />
-          Contact shop
-        </button>
-
-        <button type="button" className="report-link">
-          Report a problem
-        </button>
-      </div>
     </section>
   );
 }

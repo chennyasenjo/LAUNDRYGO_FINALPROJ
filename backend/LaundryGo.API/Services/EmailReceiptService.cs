@@ -11,7 +11,7 @@ namespace LaundryGo.Api.Services;
 
 public interface IEmailReceiptService
 {
-    Task SendGcashReceiptAsync(Order order, Payment payment, CancellationToken cancellationToken);
+    Task<bool> SendGcashReceiptAsync(Order order, Payment payment, CancellationToken cancellationToken);
 }
 
 public sealed class GmailReceiptService(
@@ -19,8 +19,14 @@ public sealed class GmailReceiptService(
     LaundryGoDbContext db,
     ILogger<GmailReceiptService> logger) : IEmailReceiptService
 {
-    public async Task SendGcashReceiptAsync(Order order, Payment payment, CancellationToken cancellationToken)
+    public async Task<bool> SendGcashReceiptAsync(Order order, Payment payment, CancellationToken cancellationToken)
     {
+        if (payment.SubmissionNote?.StartsWith("SANDBOX DEMO", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            logger.LogInformation("GCash receipt email skipped for sandbox payment on order {OrderCode}.", order.OrderCode);
+            return false;
+        }
+
         var settings = emailSettings.Value;
         var senderEmail = settings.SenderEmail?.Trim() ?? string.Empty;
         var appPassword = string.Concat((settings.AppPassword ?? string.Empty)
@@ -38,13 +44,13 @@ public sealed class GmailReceiptService(
             }
             if (string.IsNullOrWhiteSpace(customerEmail))
             {
-                logger.LogWarning("GCash receipt email skipped for {OrderCode}: the customer's registered email is missing.", order.OrderCode);
-                return;
+                logger.LogError("GCash receipt email could not be delivered for {OrderCode}: the customer's registered email is missing.", order.OrderCode);
+                return false;
             }
             if (string.IsNullOrWhiteSpace(senderEmail) || string.IsNullOrWhiteSpace(appPassword))
             {
-                logger.LogWarning("GCash receipt email skipped for {OrderCode}: configure EmailSettings:SenderEmail and EmailSettings:AppPassword using .NET User Secrets or environment variables.", order.OrderCode);
-                return;
+                logger.LogError("GCash receipt email could not be delivered for {OrderCode}: configure EmailSettings:SenderEmail and EmailSettings:AppPassword using .NET User Secrets or environment variables.", order.OrderCode);
+                return false;
             }
 
             var senderName = settings.SenderName.Trim();
@@ -112,10 +118,12 @@ public sealed class GmailReceiptService(
             await client.SendAsync(new SendRequest(message), cancellationToken);
             await client.DisconnectAsync(true, cancellationToken);
             logger.LogInformation("Gmail GCash receipt sent for order {OrderCode} to the customer's registered address.", order.OrderCode);
+            return true;
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Gmail receipt delivery failed for order {OrderCode} to the customer's registered address; database payment remains committed.", order.OrderCode);
+            logger.LogError(exception, "GCash receipt email delivery failed for order {OrderCode}; the database payment remains confirmed.", order.OrderCode);
+            return false;
         }
     }
 }
