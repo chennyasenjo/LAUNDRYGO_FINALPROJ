@@ -5557,3 +5557,22 @@ a:focus-visible {
 /* Keep the customer brand/tagline clear of the bell and profile controls on phones. */
 @media (max-width:480px){.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__top{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;column-gap:7px!important;row-gap:0!important;align-items:center!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand{min-width:0!important;width:auto!important;gap:6px!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy strong,.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__actions{gap:5px!important;justify-self:end!important}}
 @media (max-width:380px){.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__top{grid-template-columns:minmax(0,1fr) auto!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span{display:none!important}}
+
+.customer-feedback-public-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 14px 0 4px;
+  color: #536e76;
+  font-size: 12px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.customer-feedback-public-consent input {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  margin: 1px 0 0;
+  accent-color: #0a8d8b;
+}

@@ -1477,14 +1477,19 @@
 
 .customer-portal--mobile-frame .customer-profile-hero__avatar-wrap {
   position: relative !important;
+  flex: 0 0 66px !important;
   width: 66px !important;
   height: 66px !important;
+  margin-bottom: 3px !important;
 }
 
 .customer-portal--mobile-frame .customer-profile-hero__avatar {
+  position: relative !important;
   display: grid !important;
   width: 66px !important;
   height: 66px !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
   place-items: center !important;
   border: 2px solid rgba(255,255,255,.74) !important;
   border-radius: 50% !important;
@@ -1493,6 +1498,17 @@
   font-size: 20px !important;
   font-weight: 800 !important;
   box-shadow: 0 3px 12px rgba(9,95,113,.12) !important;
+}
+
+.customer-portal--mobile-frame .customer-profile-hero__avatar > img {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: inherit !important;
+  object-fit: cover !important;
+  object-position: center 35% !important;
 }
 
 .customer-portal--mobile-frame .customer-profile-hero__avatar-wrap > button {

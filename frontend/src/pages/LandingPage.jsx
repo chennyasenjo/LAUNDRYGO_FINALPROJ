@@ -444,6 +444,7 @@ export default function LandingPage() {
     ...customerTestimonials.map((feedback) => ({
       name: feedback.name || 'LaundryGO customer',
       role: 'Customer feedback',
+      photo: feedback.photo || '',
       rating: Math.max(1, Math.min(5, Number(feedback.rating) || 5)),
       text: feedback.text.trim(),
     })),

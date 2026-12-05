@@ -5322,3 +5322,892 @@ border-color: rgba(80, 190, 205, 0.35);
 
 /* Dark teal navigation text and primary CTA. */
 .landing-production .nav-menu-production .nav-explore-title{color:#153d3b!important}.landing-production .nav-menu-production .nav-explore-hint{color:#153d3b!important}.landing-production .cta-nav-button{background:#153d3b!important;border-color:#153d3b!important;color:#fff!important}.landing-production .cta-nav-button:hover,.landing-production .cta-nav-button:focus-visible{background:#0f302e!important;border-color:#0f302e!important;color:#fff!important}
+
+/* Calm alternating lower-page surfaces; hero and video styles remain untouched. */
+.landing-production .social-proof-strip,
+.landing-experience-shell > .features-section:not([hidden]),
+.landing-experience-shell > .showcase-section:not([hidden]),
+.landing-experience-shell > .testimonials-section:not([hidden]),
+.landing-production > .features-section,
+.landing-production > .showcase-section,
+.landing-production > .testimonials-section {
+  background: #ffffff !important;
+  background-image: none !important;
+}
+
+.landing-experience-shell > .how-it-works-section:not([hidden]),
+.landing-experience-shell > .pricing-section:not([hidden]),
+.landing-experience-shell > .faq-section:not([hidden]),
+.landing-production > .how-it-works-section,
+.landing-production > .pricing-section,
+.landing-production > .faq-section,
+.landing-experience-shell > .landing-section-hub {
+  background: #153d3b !important;
+  background-image: none !important;
+}
+
+.landing-production > .final-cta-section,
+.landing-experience-shell > .final-cta-section {
+  background: #153d3b !important;
+  background-image: none !important;
+}
+
+.landing-production > .footer-production {
+  background: #ffffff !important;
+  background-image: none !important;
+  border-top: 1px solid #dcebe8;
+  color: #173c46 !important;
+}
+
+/* Remove decorative section glows while preserving all content and motion. */
+.landing-production .features-section::before,
+.landing-production .features-section::after,
+.landing-production .how-it-works-section::before,
+.landing-production .how-it-works-section::after,
+.landing-production .showcase-section::before,
+.landing-production .showcase-section::after,
+.landing-production .pricing-section::before,
+.landing-production .pricing-section::after,
+.landing-production .testimonials-section::before,
+.landing-production .testimonials-section::after,
+.landing-production .faq-section::before,
+.landing-production .faq-section::after,
+.landing-production .final-cta-decoration {
+  display: none !important;
+}
+
+/* Section heading colors follow each surface. */
+.landing-experience-shell > .features-section:not([hidden]) .section-eyebrow,
+.landing-experience-shell > .showcase-section:not([hidden]) .section-eyebrow,
+.landing-experience-shell > .testimonials-section:not([hidden]) .section-eyebrow,
+.landing-production > .features-section .section-eyebrow,
+.landing-production > .showcase-section .section-eyebrow,
+.landing-production > .testimonials-section .section-eyebrow {
+  border-color: #c8e5df !important;
+  background: #eaf5f2 !important;
+  color: #176e66 !important;
+}
+
+.landing-experience-shell > .features-section:not([hidden]) .section-heading,
+.landing-experience-shell > .features-section:not([hidden]) .section-subheading,
+.landing-experience-shell > .showcase-section:not([hidden]) .section-heading,
+.landing-experience-shell > .showcase-section:not([hidden]) .section-subheading,
+.landing-experience-shell > .testimonials-section:not([hidden]) .section-heading,
+.landing-experience-shell > .testimonials-section:not([hidden]) .section-subheading,
+.landing-production > .features-section .section-heading,
+.landing-production > .features-section .section-subheading,
+.landing-production > .showcase-section .section-heading,
+.landing-production > .showcase-section .section-subheading,
+.landing-production > .testimonials-section .section-heading,
+.landing-production > .testimonials-section .section-subheading {
+  color: #173c46 !important;
+}
+
+.landing-experience-shell > .features-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .showcase-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .testimonials-section:not([hidden]) .heading-accent,
+.landing-production > .features-section .heading-accent,
+.landing-production > .showcase-section .heading-accent,
+.landing-production > .testimonials-section .heading-accent {
+  color: #168b7f !important;
+}
+
+.landing-experience-shell > .how-it-works-section:not([hidden]) .section-eyebrow,
+.landing-experience-shell > .pricing-section:not([hidden]) .section-eyebrow,
+.landing-experience-shell > .faq-section:not([hidden]) .section-eyebrow,
+.landing-production > .how-it-works-section .section-eyebrow,
+.landing-production > .pricing-section .section-eyebrow,
+.landing-production > .faq-section .section-eyebrow {
+  border-color: rgba(211, 244, 237, .28) !important;
+  background: rgba(211, 244, 237, .09) !important;
+  color: #c8eee6 !important;
+}
+
+.landing-experience-shell > .how-it-works-section:not([hidden]) .section-heading,
+.landing-experience-shell > .how-it-works-section:not([hidden]) .section-subheading,
+.landing-experience-shell > .pricing-section:not([hidden]) .section-heading,
+.landing-experience-shell > .pricing-section:not([hidden]) .section-subheading,
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-note,
+.landing-experience-shell > .faq-section:not([hidden]) .section-heading,
+.landing-experience-shell > .faq-section:not([hidden]) .section-subheading,
+.landing-production > .how-it-works-section .section-heading,
+.landing-production > .how-it-works-section .section-subheading,
+.landing-production > .pricing-section .section-heading,
+.landing-production > .pricing-section .section-subheading,
+.landing-production > .pricing-section .pricing-note,
+.landing-production > .faq-section .section-heading,
+.landing-production > .faq-section .section-subheading {
+  color: #f2faf8 !important;
+}
+
+.landing-experience-shell > .how-it-works-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .pricing-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .faq-section:not([hidden]) .heading-accent,
+.landing-production > .how-it-works-section .heading-accent,
+.landing-production > .pricing-section .heading-accent,
+.landing-production > .faq-section .heading-accent {
+  color: #8ed9cb !important;
+}
+
+/* Matching aqua containers on both light and dark sections. */
+.landing-production .feature-card,
+.landing-production .timeline-step,
+.landing-production .pricing-card,
+.landing-production .testimonial-card,
+.landing-production .faq-accordion-item,
+.landing-experience-shell .feature-card,
+.landing-experience-shell .timeline-step,
+.landing-experience-shell .pricing-card,
+.landing-experience-shell .testimonial-card,
+.landing-experience-shell .faq-accordion-item {
+  border: 1px solid #c7e5df !important;
+  border-radius: 18px !important;
+  background: #eaf5f2 !important;
+  box-shadow: 0 8px 22px rgba(10, 47, 49, .08) !important;
+}
+
+.landing-production .feature-card:hover,
+.landing-production .timeline-step:hover,
+.landing-production .pricing-card:hover,
+.landing-production .testimonial-card:hover,
+.landing-production .faq-accordion-item:hover,
+.landing-experience-shell .feature-card:hover,
+.landing-experience-shell .timeline-step:hover,
+.landing-experience-shell .pricing-card:hover,
+.landing-experience-shell .testimonial-card:hover,
+.landing-experience-shell .faq-accordion-item:hover {
+  border-color: #9bcfc4 !important;
+  background: #e2f1ed !important;
+  box-shadow: 0 12px 26px rgba(10, 47, 49, .12) !important;
+}
+
+.landing-production .feature-card::before,
+.landing-production .timeline-step::before {
+  background: #53b8a8 !important;
+}
+
+.landing-production .feature-card::after {
+  display: none !important;
+}
+
+.landing-production .feature-icon-wrapper {
+  border: 0 !important;
+  border-radius: 13px !important;
+  background: #168b7f !important;
+  box-shadow: none !important;
+}
+
+.landing-production .feature-title,
+.landing-production .feature-description,
+.landing-production .step-title,
+.landing-production .step-description,
+.landing-production .pricing-card,
+.landing-production .testimonial-text,
+.landing-production .testimonial-name,
+.landing-production .faq-question-button,
+.landing-production .faq-answer-content,
+.landing-experience-shell .feature-title,
+.landing-experience-shell .feature-description,
+.landing-experience-shell .step-title,
+.landing-experience-shell .step-description,
+.landing-experience-shell .pricing-card,
+.landing-experience-shell .testimonial-text,
+.landing-experience-shell .testimonial-name,
+.landing-experience-shell .faq-question-button,
+.landing-experience-shell .faq-answer-content {
+  color: #234b50 !important;
+}
+
+.landing-production .faq-question-button:hover,
+.landing-experience-shell .faq-question-button:hover {
+  color: #087d72 !important;
+}
+
+.landing-production .faq-chevron,
+.landing-experience-shell .faq-chevron {
+  color: #168b7f !important;
+}
+
+.landing-production .faq-accordion-item.open,
+.landing-experience-shell .faq-accordion-item.open {
+  background: #e3f2ee !important;
+  border-color: #9bcfc4 !important;
+}
+
+/* The technology imagery remains intact; its callouts use the same aqua surface. */
+.landing-production .showcase-floating-card,
+.landing-experience-shell .showcase-floating-card {
+  border: 1px solid #c7e5df !important;
+  border-radius: 16px !important;
+  background: #eaf5f2 !important;
+  color: #234b50 !important;
+  box-shadow: 0 8px 22px rgba(10, 47, 49, .10) !important;
+}
+
+.landing-production .showcase-floating-card strong,
+.landing-production .showcase-floating-card small,
+.landing-experience-shell .showcase-floating-card strong,
+.landing-experience-shell .showcase-floating-card small {
+  color: #234b50 !important;
+}
+
+.landing-production .showcase-floating-icon,
+.landing-experience-shell .showcase-floating-icon {
+  background: #dcefe9 !important;
+  color: #14796f !important;
+}
+
+/* Restrained closing CTA and a light footer complete the surface rhythm. */
+.landing-production .final-cta-kicker {
+  border-color: rgba(211, 244, 237, .24) !important;
+  background: rgba(211, 244, 237, .08) !important;
+  color: #c8eee6 !important;
+}
+
+.landing-production .final-cta-content h2 {
+  color: #f6fbfa !important;
+}
+
+.landing-production .final-cta-content p {
+  color: #d3e6e2 !important;
+}
+
+.landing-production .footer-logo .logo-text-production,
+.landing-production .footer-heading {
+  color: #173c46 !important;
+}
+
+.landing-production .footer-description,
+.landing-production .footer-brand-tagline,
+.landing-production .footer-links a,
+.landing-production .footer-links button,
+.landing-production .footer-contact li,
+.landing-production .footer-copyright,
+.landing-production .footer-made-for {
+  color: #587178 !important;
+}
+
+.landing-production .footer-logo .navbar-brand-mark,
+.landing-production .footer-contact li svg {
+  color: #168b7f !important;
+}
+
+.landing-production .footer-bottom {
+  border-top-color: #dcebe8 !important;
+}
+
+
+/* Technology is the white stop in the lower-page alternating rhythm. */
+.landing-production .showcase-section:not([hidden]),
+.landing-experience-shell .showcase-section:not([hidden]) {
+  background: #ffffff !important;
+  background-image: none !important;
+  color: #173c46 !important;
+}
+
+.landing-production .showcase-section:not([hidden]) .section-eyebrow,
+.landing-experience-shell .showcase-section:not([hidden]) .section-eyebrow {
+  border-color: #c8e5df !important;
+  background: #eaf5f2 !important;
+  color: #176e66 !important;
+}
+
+.landing-production .showcase-section:not([hidden]) .section-heading,
+.landing-production .showcase-section:not([hidden]) .section-subheading,
+.landing-experience-shell .showcase-section:not([hidden]) .section-heading,
+.landing-experience-shell .showcase-section:not([hidden]) .section-subheading {
+  color: #173c46 !important;
+}
+
+.landing-production .showcase-section:not([hidden]) .heading-accent,
+.landing-experience-shell .showcase-section:not([hidden]) .heading-accent {
+  color: #168b7f !important;
+}
+
+
+/* Blend the dark CTA gently into the light footer surface. */
+.landing-production > .final-cta-section {
+  background: linear-gradient(180deg, #153d3b 0%, #153d3b 58%, #eaf5f2 100%) !important;
+}
+
+.landing-production > .footer-production {
+  background: linear-gradient(180deg, #eaf5f2 0%, #ffffff 150px, #ffffff 100%) !important;
+  border-top-color: transparent !important;
+}
+
+/* Keep the CTA/footer transition crisp and simple. */
+.landing-production > .final-cta-section {
+  background: #153d3b !important;
+}
+
+.landing-production > .footer-production {
+  position: relative;
+  border-top: 0 !important;
+  background: #ffffff !important;
+  background-image: none !important;
+}
+
+.landing-production > .footer-production::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, #153d3b 0%, #38aa9b 50%, #d7eee9 100%);
+}
+
+/* Keep section headings readable on the dark-teal content views. */
+.landing-production > .features-section:not([hidden]),
+.landing-production > .how-it-works-section:not([hidden]),
+.landing-production > .showcase-section:not([hidden]),
+.landing-production > .pricing-section:not([hidden]),
+.landing-production > .testimonials-section:not([hidden]),
+.landing-production > .faq-section:not([hidden]),
+.landing-experience-shell > .features-section:not([hidden]),
+.landing-experience-shell > .how-it-works-section:not([hidden]),
+.landing-experience-shell > .showcase-section:not([hidden]),
+.landing-experience-shell > .pricing-section:not([hidden]),
+.landing-experience-shell > .testimonials-section:not([hidden]),
+.landing-experience-shell > .faq-section:not([hidden]) {
+  background: #153d3b !important;
+  background-image: none !important;
+}
+
+.landing-production > .features-section:not([hidden]) .section-heading,
+.landing-production > .how-it-works-section:not([hidden]) .section-heading,
+.landing-production > .showcase-section:not([hidden]) .section-heading,
+.landing-production > .pricing-section:not([hidden]) .section-heading,
+.landing-production > .testimonials-section:not([hidden]) .section-heading,
+.landing-production > .faq-section:not([hidden]) .section-heading,
+.landing-experience-shell > .features-section:not([hidden]) .section-heading,
+.landing-experience-shell > .how-it-works-section:not([hidden]) .section-heading,
+.landing-experience-shell > .showcase-section:not([hidden]) .section-heading,
+.landing-experience-shell > .pricing-section:not([hidden]) .section-heading,
+.landing-experience-shell > .testimonials-section:not([hidden]) .section-heading,
+.landing-experience-shell > .faq-section:not([hidden]) .section-heading {
+  color: #f5fbfa !important;
+}
+
+.landing-production > .features-section:not([hidden]) .section-subheading,
+.landing-production > .how-it-works-section:not([hidden]) .section-subheading,
+.landing-production > .showcase-section:not([hidden]) .section-subheading,
+.landing-production > .pricing-section:not([hidden]) .section-subheading,
+.landing-production > .testimonials-section:not([hidden]) .section-subheading,
+.landing-production > .faq-section:not([hidden]) .section-subheading,
+.landing-production > .pricing-section:not([hidden]) .pricing-note,
+.landing-experience-shell > .features-section:not([hidden]) .section-subheading,
+.landing-experience-shell > .how-it-works-section:not([hidden]) .section-subheading,
+.landing-experience-shell > .showcase-section:not([hidden]) .section-subheading,
+.landing-experience-shell > .pricing-section:not([hidden]) .section-subheading,
+.landing-experience-shell > .testimonials-section:not([hidden]) .section-subheading,
+.landing-experience-shell > .faq-section:not([hidden]) .section-subheading,
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-note {
+  color: #d4e9e5 !important;
+}
+
+.landing-production > .features-section:not([hidden]) .heading-accent,
+.landing-production > .how-it-works-section:not([hidden]) .heading-accent,
+.landing-production > .showcase-section:not([hidden]) .heading-accent,
+.landing-production > .pricing-section:not([hidden]) .heading-accent,
+.landing-production > .testimonials-section:not([hidden]) .heading-accent,
+.landing-production > .faq-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .features-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .how-it-works-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .showcase-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .pricing-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .testimonials-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .faq-section:not([hidden]) .heading-accent {
+  color: #8ed9cb !important;
+}
+
+/* Distinct text cards keep every footer line easy to scan. */
+.landing-production .footer-description,
+.landing-production .footer-brand-tagline {
+  width: min(100%, 330px);
+  margin: 0 0 9px;
+  padding: 9px 12px;
+  border: 1px solid #d4e8e3;
+  border-radius: 10px;
+  background: #f5faf9;
+  color: #587178 !important;
+  line-height: 1.55;
+}
+
+.landing-production .footer-links {
+  gap: 8px;
+}
+
+.landing-production .footer-links li {
+  min-width: 0;
+}
+
+.landing-production .footer-links a,
+.landing-production .footer-links button {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid #d4e8e3;
+  border-radius: 10px;
+  background: #f5faf9;
+  color: #587178 !important;
+  line-height: 1.35;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.landing-production .footer-links a:hover,
+.landing-production .footer-links button:hover {
+  transform: translateY(-1px);
+  border-color: #9bcfc4;
+  background: #eaf5f2;
+  color: #176e66 !important;
+}
+
+.landing-production .footer-links a:focus-visible,
+.landing-production .footer-links button:focus-visible {
+  outline: 3px solid #58bfb1;
+  outline-offset: 2px;
+}
+
+.landing-production .footer-contact li {
+  min-height: 38px;
+  padding: 8px 11px;
+  align-items: center;
+  border: 1px solid #d4e8e3;
+  border-radius: 10px;
+  background: #f5faf9;
+  color: #587178 !important;
+  line-height: 1.4;
+}
+
+.landing-production .footer-contact li svg {
+  margin-top: 0;
+  color: #168b7f !important;
+}
+
+.landing-production .footer-bottom {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.landing-production .footer-copyright,
+.landing-production .footer-made-for {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid #d4e8e3;
+  border-radius: 10px;
+  background: #f5faf9;
+  color: #587178 !important;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+@media (max-width: 560px) {
+  .landing-production .footer-description,
+  .landing-production .footer-brand-tagline {
+    width: 100%;
+  }
+
+  .landing-production .footer-copyright,
+  .landing-production .footer-made-for {
+    justify-content: center;
+    width: 100%;
+    text-align: center;
+  }
+}
+
+/* Let footer line cards size to their content instead of filling each column. */
+.landing-production .footer-description,
+.landing-production .footer-brand-tagline {
+  width: fit-content;
+  max-width: min(100%, 330px);
+}
+
+.landing-production .footer-links li {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.landing-production .footer-links a,
+.landing-production .footer-links button {
+  width: fit-content;
+  max-width: 100%;
+  white-space: normal;
+}
+
+.landing-production .footer-contact li {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.landing-production .footer-copyright,
+.landing-production .footer-made-for {
+  width: fit-content;
+  max-width: 100%;
+}
+
+@media (max-width: 560px) {
+  .landing-production .footer-description,
+  .landing-production .footer-brand-tagline,
+  .landing-production .footer-copyright,
+  .landing-production .footer-made-for {
+    width: fit-content;
+    max-width: 100%;
+  }
+}
+
+/* Darken footer card copy for clear contrast on the light card surfaces. */
+.landing-production .footer-description,
+.landing-production .footer-brand-tagline,
+.landing-production .footer-links a,
+.landing-production .footer-links button,
+.landing-production .footer-contact li,
+.landing-production .footer-copyright,
+.landing-production .footer-made-for {
+  color: #172a2e !important;
+}
+
+
+/* Echo the CTA's dark teal in restrained footer-card accents. */
+.landing-production .footer-description,
+.landing-production .footer-brand-tagline,
+.landing-production .footer-links a,
+.landing-production .footer-links button,
+.landing-production .footer-contact li,
+.landing-production .footer-copyright,
+.landing-production .footer-made-for {
+  border-color: #b8d8d2;
+  box-shadow: inset 0 2px 0 rgba(21, 61, 59, 0.48);
+}
+
+.landing-production .footer-links a:hover,
+.landing-production .footer-links button:hover {
+  border-color: #6eaaa0;
+  box-shadow: inset 0 2px 0 #153d3b, 0 5px 14px rgba(21, 61, 59, 0.08);
+}
+
+/* Landing page finish: consistent rhythm, surfaces, and responsive cards. */
+.landing-production {
+  --lg-ink: #153d3b;
+  --lg-muted: #5d7478;
+  --lg-aqua: #168b7f;
+  --lg-line: #c9e4df;
+  --lg-surface: #f4faf8;
+}
+
+/* A clear, compact section chooser that fits the viewport more comfortably. */
+.landing-experience-shell > .landing-section-hub:not(.has-active-section) {
+  padding: clamp(18px, 3vh, 30px) 0 34px !important;
+}
+
+.landing-experience-shell > .landing-section-hub:not(.has-active-section) .landing-hub-container {
+  width: min(100% - 48px, 1260px) !important;
+  margin-inline: auto !important;
+}
+
+.landing-experience-shell .landing-hub-heading {
+  max-width: 720px;
+  margin: 0 auto clamp(22px, 3vh, 34px) !important;
+  text-align: center;
+}
+
+.landing-experience-shell .landing-hub-heading h2 {
+  margin: 12px 0 8px;
+  color: #f7fcfb;
+  font-size: clamp(30px, 3vw, 44px);
+  font-weight: 800;
+  letter-spacing: -.04em;
+  line-height: 1.08;
+}
+
+.landing-experience-shell .landing-hub-heading p {
+  max-width: 620px;
+  margin: 0 auto;
+  color: rgba(239, 250, 248, .8);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.landing-experience-shell .landing-section-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.landing-experience-shell .landing-section-card {
+  min-width: 0;
+  min-height: 126px;
+  padding: 20px 22px;
+  border: 1px solid rgba(196, 229, 222, .92);
+  border-top: 3px solid #6bcfc5;
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, #ffffff 0%, #edf8f6 100%);
+  box-shadow: 0 8px 20px rgba(0, 20, 27, .12);
+  color: var(--lg-ink);
+  text-align: left;
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.landing-experience-shell .landing-section-card:hover {
+  transform: translateY(-3px);
+  border-color: #8acdc1;
+  border-top-color: #1da99c;
+  background: #fff;
+  box-shadow: 0 14px 26px rgba(0, 20, 27, .18);
+}
+
+.landing-experience-shell .landing-section-card:focus-visible {
+  outline: 3px solid #8ee2d8;
+  outline-offset: 3px;
+}
+
+.landing-experience-shell .landing-section-card-icon {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  background: #138e88;
+  box-shadow: none;
+}
+
+.landing-experience-shell .landing-section-card-copy strong {
+  color: #173c46;
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.landing-experience-shell .landing-section-card-copy small {
+  color: #60787d;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.landing-experience-shell .landing-section-card-arrow { color: #078c91; }
+
+/* Shared section header and content width. */
+.landing-experience-shell > [role="region"]:not([hidden]) .section-container {
+  width: min(100% - 56px, 1240px) !important;
+  max-width: 1240px !important;
+  margin-inline: auto !important;
+  padding: clamp(24px, 4vh, 40px) 0 38px !important;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .section-header {
+  max-width: 760px;
+  margin: 0 auto 28px !important;
+  text-align: center;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .section-heading {
+  margin: 12px 0 10px;
+  font-size: clamp(30px, 3vw, 42px);
+  font-weight: 800;
+  letter-spacing: -.04em;
+  line-height: 1.08;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) .section-subheading {
+  max-width: 660px;
+  margin-inline: auto;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* Cohesive card geometry and clear hover/focus feedback. */
+.landing-experience-shell > [role="region"]:not([hidden]) :is(
+  .feature-card, .timeline-step, .pricing-card, .testimonial-card, .faq-accordion-item
+) {
+  border: 1px solid #cce5e0 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 22px rgba(0, 24, 31, .14) !important;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease !important;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) :is(
+  .feature-card, .timeline-step, .pricing-card, .testimonial-card, .faq-accordion-item
+):hover {
+  transform: translateY(-2px);
+  border-color: #82c8bd !important;
+  box-shadow: 0 13px 28px rgba(0, 24, 31, .19) !important;
+}
+
+.landing-experience-shell > [role="region"]:not([hidden]) :is(
+  button, a
+):focus-visible {
+  outline: 3px solid #8ee2d8;
+  outline-offset: 3px;
+}
+
+.landing-experience-shell > .features-section:not([hidden]) .features-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.landing-experience-shell > .features-section:not([hidden]) .feature-card {
+  min-height: 170px;
+  padding: 22px;
+}
+
+.landing-experience-shell > .how-it-works-section:not([hidden]) .timeline-steps {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.landing-experience-shell > .how-it-works-section:not([hidden]) .timeline-step {
+  min-width: 0;
+  padding: 0 16px 18px;
+}
+
+.landing-experience-shell > .how-it-works-section:not([hidden]) .step-photo {
+  height: clamp(112px, 14vw, 170px);
+  margin: 0 -16px 16px;
+  overflow: hidden;
+}
+
+.landing-experience-shell > .how-it-works-section:not([hidden]) .step-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.landing-experience-shell > .pricing-section:not([hidden]) .pricing-card {
+  min-width: 0;
+  padding: 20px;
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonials-carousel {
+  max-width: 1000px;
+  margin-inline: auto;
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-card {
+  min-height: 0;
+  padding: clamp(22px, 3vw, 34px);
+}
+
+.landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-text {
+  font-size: clamp(16px, 1.5vw, 19px);
+  line-height: 1.7;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-accordion {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-accordion-item {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.landing-experience-shell > .faq-section:not([hidden]) .faq-question-button {
+  min-height: 68px;
+  padding: 16px 18px;
+  text-align: left;
+  line-height: 1.4;
+}
+
+/* The closing action and footer stay calm, aligned, and easy to scan. */
+.landing-production > .final-cta-section .final-cta-content {
+  width: min(100%, 760px);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.landing-production > .footer-production .footer-container {
+  width: min(100% - 56px, 1320px);
+  margin-inline: auto;
+}
+
+.landing-production > .footer-production .footer-grid {
+  grid-template-columns: 1.2fr .8fr .9fr 1.1fr;
+  gap: clamp(24px, 4vw, 56px);
+}
+
+.landing-production > .footer-production .footer-column { min-width: 0; }
+
+.landing-production > .footer-production .footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 1000px) {
+  .landing-experience-shell > .how-it-works-section:not([hidden]) .timeline-steps,
+  .landing-experience-shell > .pricing-section:not([hidden]) .pricing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .landing-production > .footer-production .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .landing-experience-shell > .landing-section-hub:not(.has-active-section) .landing-hub-container {
+    width: min(100% - 32px, 520px) !important;
+  }
+
+  .landing-experience-shell .landing-hub-heading { margin-bottom: 20px !important; }
+  .landing-experience-shell .landing-hub-heading h2 { font-size: clamp(28px, 8vw, 36px); }
+  .landing-experience-shell .landing-hub-heading p { font-size: 14px; }
+  .landing-experience-shell .landing-section-cards { grid-template-columns: minmax(0, 1fr); gap: 11px; }
+  .landing-experience-shell .landing-section-card { min-height: 92px; padding: 14px 15px; }
+  .landing-experience-shell .landing-section-card-icon { flex-basis: 44px; width: 44px; height: 44px; }
+
+  .landing-experience-shell > [role="region"]:not([hidden]) .section-container {
+    width: min(100% - 32px, 560px) !important;
+    padding: 20px 0 28px !important;
+  }
+
+  .landing-experience-shell > [role="region"]:not([hidden]) .section-header { margin-bottom: 20px !important; }
+  .landing-experience-shell > [role="region"]:not([hidden]) .section-heading { font-size: clamp(27px, 7.5vw, 34px); }
+  .landing-experience-shell > [role="region"]:not([hidden]) .section-subheading { font-size: 14px; }
+  .landing-experience-shell > .features-section:not([hidden]) .features-grid,
+  .landing-experience-shell > .how-it-works-section:not([hidden]) .timeline-steps,
+  .landing-experience-shell > .pricing-section:not([hidden]) .pricing-grid,
+  .landing-experience-shell > .faq-section:not([hidden]) .faq-accordion {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+
+  .landing-experience-shell > .features-section:not([hidden]) .feature-card { min-height: 0; padding: 18px; }
+  .landing-experience-shell > .how-it-works-section:not([hidden]) .step-photo { height: clamp(120px, 42vw, 180px); }
+  .landing-experience-shell > .pricing-section:not([hidden]) .pricing-card { padding: 18px; }
+  .landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-card { padding: 21px 18px; }
+  .landing-experience-shell > .faq-section:not([hidden]) .faq-question-button { min-height: 62px; padding: 14px 16px; }
+
+  .landing-production > .footer-production .footer-container { width: min(100% - 36px, 560px); }
+  .landing-production > .footer-production .footer-grid { gap: 24px 18px; }
+  .landing-production > .footer-production .footer-bottom { justify-content: center; text-align: center; }
+}
+
+@media (max-width: 420px) {
+  .landing-experience-shell > .landing-section-hub:not(.has-active-section) .landing-hub-container,
+  .landing-experience-shell > [role="region"]:not([hidden]) .section-container {
+    width: calc(100% - 24px) !important;
+  }
+
+  .landing-experience-shell .landing-section-card-copy strong { font-size: 14px; }
+  .landing-experience-shell .landing-section-card-copy small { font-size: 12px; }
+  .landing-production > .footer-production .footer-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-experience-shell .landing-section-card,
+  .landing-experience-shell > [role="region"]:not([hidden]) :is(.feature-card, .timeline-step, .pricing-card, .testimonial-card, .faq-accordion-item) {
+    transition-duration: .01ms !important;
+    transform: none !important;
+  }
+}

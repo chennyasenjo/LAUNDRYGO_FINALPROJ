@@ -40,10 +40,11 @@ const PROMO_IMAGES = [
 
 const CUSTOMER_FEEDBACK_KEY = "laundrygo_customer_feedback_v1";
 
-export function FeedbackDialog({ customerName, onClose }) {
+export function FeedbackDialog({ customerId = "", customerName, customerPhoto = "", onClose }) {
   const [rating, setRating] = useState(5);
   const [message, setMessage] = useState("");
   const [notice, setNotice] = useState("");
+  const [publicConsent, setPublicConsent] = useState(false);
 
   const submitFeedback = (event) => {
     event.preventDefault();
@@ -52,12 +53,18 @@ export function FeedbackDialog({ customerName, onClose }) {
       setNotice("Please write a short comment before submitting.");
       return;
     }
+    if (!publicConsent) {
+      setNotice("Please confirm if you want your name and profile photo shown with your feedback.");
+      return;
+    }
     try {
       const existing = JSON.parse(window.localStorage.getItem(CUSTOMER_FEEDBACK_KEY) || "[]");
       const entries = Array.isArray(existing) ? existing : [];
       entries.push({
         id: window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        customerId: customerId != null ? String(customerId) : "",
         name: customerName || "LaundryGO customer",
+        photo: customerPhoto || "",
         rating,
         text,
         createdAt: new Date().toISOString(),
@@ -91,6 +98,10 @@ export function FeedbackDialog({ customerName, onClose }) {
           </fieldset>
           <label className="customer-feedback-label" htmlFor="customer-feedback-message">Your comments</label>
           <textarea id="customer-feedback-message" value={message} onChange={(event) => setMessage(event.target.value.slice(0, 500))} maxLength={500} rows={4} placeholder="What went well? What could be better?" required />
+          <label className="customer-feedback-public-consent">
+            <input type="checkbox" checked={publicConsent} onChange={(event) => setPublicConsent(event.target.checked)} />
+            <span>Show my name, profile photo, and feedback on this browser’s LaundryGO landing page.</span>
+          </label>
           <div className="customer-feedback-form-footer">
             <span>{message.length}/500</span>
             <button type="submit" className="customer-feedback-submit">Submit feedback</button>

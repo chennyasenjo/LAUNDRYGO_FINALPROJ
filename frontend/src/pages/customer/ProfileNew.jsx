@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout, { CustomerUnreadCountContext } from "../../components/CustomerLayout.jsx";
@@ -28,6 +28,66 @@ const PROFILE_SHORTCUTS = [
   { id: "legal", title: "Terms & privacy", description: "Review LaundryGo policies", icon: "audit" },
 ];
 
+const PROFILE_PHOTO_KEY_PREFIX = "laundrygo_customer_profile_photo_v1_";
+const CUSTOMER_FEEDBACK_KEY = "laundrygo_customer_feedback_v1";
+
+function readSavedProfilePhoto(customerId) {
+  try {
+    return window.localStorage.getItem(`${PROFILE_PHOTO_KEY_PREFIX}${customerId}`) || "";
+  } catch {
+    return "";
+  }
+}
+
+function syncCustomerFeedbackProfile({ customerId, previousName, name, photo }) {
+  if (customerId == null) return;
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(CUSTOMER_FEEDBACK_KEY) || "[]");
+    if (!Array.isArray(stored)) return;
+    const id = String(customerId);
+    const previousNameKey = String(previousName || "").trim().toLocaleLowerCase();
+    let changed = false;
+    const nextEntries = stored.map((entry) => {
+      if (!entry || typeof entry !== "object") return entry;
+      const matchesId = entry.customerId != null && String(entry.customerId) === id;
+      const matchesLegacyName = !String(entry.customerId || "").trim() && previousNameKey &&
+        String(entry.name || "").trim().toLocaleLowerCase() === previousNameKey;
+      if (!matchesId && !matchesLegacyName) return entry;
+      const next = { ...entry, customerId: id };
+      if (name != null) next.name = name;
+      if (photo !== undefined) next.photo = photo || "";
+      if (next.name !== entry.name || next.photo !== entry.photo || String(entry.customerId || "") !== id) changed = true;
+      return next;
+    });
+    if (!changed) return;
+    window.localStorage.setItem(CUSTOMER_FEEDBACK_KEY, JSON.stringify(nextEntries));
+    window.dispatchEvent(new Event("laundrygo-feedback-updated"));
+  } catch {
+    // Keep profile saving independent if browser storage is unavailable.
+  }
+}
+async function optimizeProfilePhoto(file) {
+  if (!file?.type?.startsWith("image/")) throw new Error("Choose an image file.");
+  if (file.size > 8 * 1024 * 1024) throw new Error("Choose an image smaller than 8 MB.");
+  if (typeof createImageBitmap !== "function") throw new Error("Image uploads are not supported by this browser.");
+
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) {
+    bitmap.close();
+    throw new Error("Could not prepare that image. Try another file.");
+  }
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.84);
+}
+
 function formFromCustomer(customer) {
   const preferences = customer.preferences || {};
 
@@ -52,7 +112,7 @@ function profileTransactionDate(value) {
     : date.toLocaleDateString("en-PH", { month: "short", day: "numeric" });
 }
 
-function ProfileHero({ customer, initials, memberSince, orders, activeOrders, completedOrders, onEdit, onFeedback }) {
+function ProfileHero({ customer, initials, profilePhoto, memberSince, orders, activeOrders, completedOrders, onEdit, onFeedback }) {
   const navigate = useNavigate();
   const unreadCount = useContext(CustomerUnreadCountContext);
 
@@ -84,7 +144,11 @@ function ProfileHero({ customer, initials, memberSince, orders, activeOrders, co
 
       <div className="customer-profile-hero__identity">
         <div className="customer-profile-hero__avatar-wrap">
-          <div className="customer-profile-hero__avatar" aria-hidden="true">{initials || "JA"}</div>
+          <div className="customer-profile-hero__avatar">
+            {profilePhoto
+              ? <img src={profilePhoto} alt={`${customer.name || "Customer"} profile`} />
+              : <span aria-hidden="true">{initials || "JA"}</span>}
+          </div>
           <button type="button" onClick={onEdit} aria-label="Edit profile details">
             <PictureIcon name="edit" size={13} />
           </button>
@@ -148,6 +212,10 @@ export default function ProfileNew() {
 function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, settings, settingsError }) {
   const navigate = useNavigate();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const profilePhotoInputRef = useRef(null);
+  const [profilePhoto, setProfilePhoto] = useState(() => readSavedProfilePhoto(customer.id));
+  const [draftProfilePhoto, setDraftProfilePhoto] = useState(() => readSavedProfilePhoto(customer.id));
+  const [profilePhotoError, setProfilePhotoError] = useState("");
   const [formData, setFormData] = useState(() => formFromCustomer(customer));
   const [savedForm, setSavedForm] = useState(() => formFromCustomer(customer));
   const [touched, setTouched] = useState({});
@@ -165,7 +233,7 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
-  const isDirty = JSON.stringify(formData) !== JSON.stringify(savedForm);
+  const isDirty = JSON.stringify(formData) !== JSON.stringify(savedForm) || draftProfilePhoto !== profilePhoto;
   const errors = useMemo(() => {
     const result = {};
     if (!formData.name.trim()) result.name = "Name is required.";
@@ -227,6 +295,7 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
   const closeProfileEditor = useCallback(() => {
     if (profileSnapshot) {
       setFormData((previous) => ({ ...previous, ...profileSnapshot }));
+      setDraftProfilePhoto(profileSnapshot.profilePhoto || profilePhoto);
     }
     setTouched((previous) => {
       const next = { ...previous };
@@ -238,7 +307,7 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
     setProfileSnapshot(null);
     setProfileEditorOpen(false);
     setFocusAddressOnOpen(false);
-  }, [profileSnapshot]);
+  }, [profilePhoto, profileSnapshot]);
 
   useEffect(() => {
     if (!profileEditorOpen) return undefined;
@@ -255,51 +324,93 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
       phone: formData.phone,
       email: formData.email,
       address: formData.address,
+      profilePhoto: draftProfilePhoto,
     });
+    setProfilePhotoError("");
     setFocusAddressOnOpen(focusAddress);
     setProfileEditorOpen(true);
   }
 
   function discardChanges() {
     setFormData(savedForm);
+    setDraftProfilePhoto(profilePhoto);
+    setProfilePhotoError("");
     setTouched({});
     setSubmitted(false);
   }
 
-  function saveChanges() {
+  async function handleProfilePhotoChange(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      setProfilePhotoError("");
+      setDraftProfilePhoto(await optimizeProfilePhoto(file));
+    } catch (error) {
+      setProfilePhotoError(error instanceof Error ? error.message : "Could not load that image.");
+    }
+  }
+
+  async function saveChanges() {
     setSubmitted(true);
-    if (Object.keys(errors).length) return;
+    if (Object.keys(errors).length || saving) return;
 
-    setSaving(true);
-    const result = updateCurrentCustomerProfile({
-      name: formData.name,
-      email: formData.email,
-      phone: normalizedPhone(formData.phone),
-      address: formData.address,
-      preferences: {
-        ...(customer.preferences || {}),
-        defaultPaymentMethod: validSavedPayment ? formData.defaultPaymentMethod : "",
-      },
-    });
-    setSaving(false);
-
-    if (!result.ok) {
-      if (result.errors) {
-        setTouched((previous) => ({ ...previous, ...Object.fromEntries(Object.keys(result.errors).map((field) => [field, true])) }));
-      } else {
-        setToast(result.error || "Could not save your profile.");
+    const hasPhotoChanges = draftProfilePhoto !== profilePhoto;
+    if (hasPhotoChanges) {
+      try {
+        const photoKey = `${PROFILE_PHOTO_KEY_PREFIX}${customer.id}`;
+        if (draftProfilePhoto) window.localStorage.setItem(photoKey, draftProfilePhoto);
+        else window.localStorage.removeItem(photoKey);
+        syncCustomerFeedbackProfile({ customerId: customer.id, previousName: customer.name, photo: draftProfilePhoto });
+        setProfilePhoto(draftProfilePhoto);
+        setProfileSnapshot((previous) => previous ? { ...previous, profilePhoto: draftProfilePhoto } : previous);
+      } catch {
+        setProfilePhotoError("The photo could not be saved on this device. Try a smaller image.");
+        return;
       }
-      return;
     }
 
-    const nextForm = formFromCustomer(result.customer);
-    setFormData(nextForm);
-    setSavedForm(nextForm);
-    setTouched({});
-    setSubmitted(false);
-    setProfileSnapshot(null);
-    setProfileEditorOpen(false);
-    setToast("Profile saved");
+    setSaving(true);
+    try {
+      const result = await updateCurrentCustomerProfile({
+        name: formData.name,
+        email: formData.email,
+        phone: normalizedPhone(formData.phone),
+        address: formData.address,
+        preferences: {
+          ...(customer.preferences || {}),
+          defaultPaymentMethod: validSavedPayment ? formData.defaultPaymentMethod : "",
+        },
+      });
+
+      if (!result.ok) {
+        if (result.errors) {
+          setTouched((previous) => ({ ...previous, ...Object.fromEntries(Object.keys(result.errors).map((field) => [field, true])) }));
+        } else {
+          setToast(hasPhotoChanges
+            ? "Your photo was saved on this device, but your profile details could not be updated."
+            : result.error || "Could not save your profile.");
+        }
+        return;
+      }
+
+      const nextForm = formFromCustomer(result.customer);
+      syncCustomerFeedbackProfile({ customerId: customer.id, previousName: customer.name, name: nextForm.name, photo: draftProfilePhoto });
+      setFormData(nextForm);
+      setSavedForm(nextForm);
+      setDraftProfilePhoto(draftProfilePhoto);
+      setTouched({});
+      setSubmitted(false);
+      setProfileSnapshot(null);
+      setProfileEditorOpen(false);
+      setToast("Profile saved");
+    } catch (error) {
+      setToast(hasPhotoChanges
+        ? "Your photo was saved on this device, but your profile details could not be updated."
+        : error instanceof Error ? error.message : "Could not save your profile.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function handleMoreClick(id) {
@@ -359,6 +470,7 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
         <ProfileHero
           customer={customer}
           initials={initials}
+          profilePhoto={profilePhoto}
           memberSince={memberSince}
           orders={{ available: ordersAvailable, total: orders.length, spent: totalSpent }}
           activeOrders={activeOrders}
@@ -366,7 +478,7 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
           onEdit={() => openProfileEditor()}
           onFeedback={() => setFeedbackOpen(true)}
         />
-        {feedbackOpen && <FeedbackDialog customerName={customer.name} onClose={() => setFeedbackOpen(false)} />}
+        {feedbackOpen && <FeedbackDialog customerId={customer.id} customerName={customer.name} customerPhoto={profilePhoto} onClose={() => setFeedbackOpen(false)} />}
 
         <div className="portal-profile__container">
           <div className={`portal-profile__content${viewportWidth < 1024 ? " profile-content--single" : ""}`}>
@@ -474,6 +586,23 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
               <button type="button" aria-label="Close profile editor" onClick={closeProfileEditor}>×</button>
             </header>
             <div className="profile-edit-dialog__fields">
+              <div className="profile-photo-field">
+                <label>Profile photo</label>
+                <div className="profile-photo-field__control">
+                  <div className="profile-photo-field__preview" aria-label="Profile photo preview">
+                    {draftProfilePhoto
+                      ? <img src={draftProfilePhoto} alt="Profile photo preview" />
+                      : <span aria-hidden="true">{initials || "JA"}</span>}
+                  </div>
+                  <div className="profile-photo-field__actions">
+                    <p>Choose a clear photo. It will appear on your profile and with feedback you choose to share.</p>
+                    <button type="button" className="profile-photo-field__choose" onClick={() => profilePhotoInputRef.current?.click()}>Choose photo</button>
+                    {draftProfilePhoto && <button type="button" className="profile-photo-field__remove" onClick={() => { setDraftProfilePhoto(""); setProfilePhotoError(""); }}>Remove photo</button>}
+                    <input ref={profilePhotoInputRef} type="file" accept="image/*" aria-label="Choose a profile photo" tabIndex={-1} onChange={handleProfilePhotoChange} />
+                  </div>
+                </div>
+                {profilePhotoError && <p className="profile-photo-field__error" role="alert">{profilePhotoError}</p>}
+              </div>
               <div className="portal-profile__field">
                 <label htmlFor="profile-name">Full name</label>
                 <input
