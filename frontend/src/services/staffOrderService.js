@@ -1,6 +1,14 @@
 import { ApiError, apiRequest } from "./api.js";
 
 function toStaffOrder(order) {
+  const confirmedPayments = (order.payments || []).filter(payment => payment.status === "confirmed");
+  const pendingPayments = (order.payments || []).filter(payment => payment.status === "pending");
+  const confirmedPayment = confirmedPayments
+    .slice()
+    .sort((a, b) => new Date(b.confirmedAt || b.createdAt) - new Date(a.confirmedAt || a.createdAt))[0];
+  const pendingPayment = pendingPayments
+    .slice()
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
   const latestRejection = [...(order.statusHistory || [])]
     .reverse()
     .find((entry) => entry.toStatus === "Rejected");
@@ -19,22 +27,19 @@ function toStaffOrder(order) {
     status: order.status,
     rejectReason: latestRejection?.reason || "",
     payment: {
-      method: order.payments?.find((payment) => payment.status === "confirmed")?.method
-        || order.payments?.find((payment) => payment.status === "pending")?.method
+      method: confirmedPayment?.method
+        || pendingPayment?.method
         || order.preferredPaymentMethod,
-      state: order.payments?.some((payment) => payment.status === "confirmed") ? "paid"
-        : order.payments?.some((payment) => payment.status === "pending") ? "pending" : "unpaid",
-      amount: order.payments?.find((payment) => payment.status === "confirmed")?.amount || 0,
-      reference: [...(order.payments || [])].reverse().find((payment) => payment.status === "pending")?.reference
-        || [...(order.payments || [])].reverse().find((payment) => payment.status === "confirmed")?.reference
-        || "",
-      senderPhone: [...(order.payments || [])].reverse().find((payment) => payment.status === "pending")?.senderPhone || "",
-      note: [...(order.payments || [])].reverse().find((payment) => payment.status === "pending")?.submissionNote || "",
-      submittedAt: [...(order.payments || [])].reverse().find((payment) => payment.status === "pending")?.createdAt || null,
-      paidAt: order.payments?.find((payment) => payment.status === "confirmed")?.confirmedAt || null,
+      state: confirmedPayments.length ? "paid" : pendingPayments.length ? "pending" : "unpaid",
+      amount: confirmedPayments.reduce((total, payment) => total + Number(payment.amount || 0), 0),
+      reference: confirmedPayment?.reference || pendingPayment?.reference || "",
+      senderPhone: pendingPayment?.senderPhone || "",
+      note: pendingPayment?.submissionNote || "",
+      submittedAt: pendingPayment?.createdAt || null,
+      paidAt: confirmedPayment?.confirmedAt || null,
     },
     createdAt: order.createdAt,
-    updatedAt: order.createdAt,
+    updatedAt: order.updatedAt || order.createdAt,
     receivedAt: null,
     releasedAt: order.releasedAt,
     scheduledAt: order.requestedAt,
@@ -82,6 +87,7 @@ function fromQueueItem(order) {
       }]
       : order.isPaid ? [{ status: "confirmed", method: order.paymentMethod || order.preferredPaymentMethod, amount: order.paymentAmount, reference: order.paymentReference, confirmedAt: order.paymentConfirmedAt }] : [],
     createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
   });
 }
 
@@ -112,7 +118,13 @@ export async function getStaffOrder(orderCode) {
 }
 
 export function createStaffWalkInOrder(order) {
-  return apiRequest("/api/staff/orders/walk-in", { method: "POST", body: order });
+  return apiRequest("/api/staff/orders/walk-in", { method: "POST", body: order })
+    .then(result => {
+      window.dispatchEvent(new CustomEvent("lg-order-updated", {
+        detail: { orderCode: result.orderCode },
+      }));
+      return result;
+    });
 }
 
 export async function updateStaffOrder(orderCode, changes) {

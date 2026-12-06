@@ -35,6 +35,7 @@ export async function apiRequest(path, options = {}) {
   try {
     response = await fetch(resolveApiUrl(path), {
       ...options,
+      cache: options.cache || "no-store",
       headers,
       credentials: "include",
       body: hasBody && !isFormData && typeof options.body !== "string"

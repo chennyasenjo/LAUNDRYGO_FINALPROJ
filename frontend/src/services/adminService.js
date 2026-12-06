@@ -5,11 +5,8 @@ import { roleCodeFor, roleIdFor } from "../constants/roles.js";
 
    All admin data, rules and checks live in this one file.
 
-   Right now the data is saved in the browser (localStorage)
-   so you can test without a backend. When your backend is
-   ready, replace the functions in PART 2 with calls to your
-   api.js / orderService.js. The pages do not need changes
-   as long as the functions keep the same names and results.
+   Authentication state is cached locally; operational data is
+   read from the API by the portal pages.
 
    PART 1  Settings and small helpers
    PART 2  Checks (validation)
@@ -73,7 +70,7 @@ export function groupOf(status) {
 
 /* ---------- Saving and reading ---------- */
 
-// Read a list. If it was never saved, save the sample data first.
+// Read legacy client state without introducing demo records.
 function ensure(key, makeSeed) {
   let raw;
   try {
@@ -402,21 +399,18 @@ const publicAccount = (account) => Object.fromEntries(
   Object.entries(account).filter(([key]) => !["salt", "hash", "iterations"].includes(key)),
 );
 export async function getTeam() {
-  if (currentAccount()?.serverAuth) {
-    const accounts = await apiRequest("/api/owner/accounts");
-    return accounts.map((account) => ({
-      id: String(account.id),
-      accountId: String(account.id),
-      name: account.name || "",
-      email: account.email || "",
-      phone: account.phone || "",
-      role: account.role || roleCodeFor(account.roleId),
-      roleId: Number(account.roleId) || roleIdFor(account.role),
-      active: Boolean(account.isActive),
-      createdAt: account.createdAt,
-    }));
-  }
-  return getAccounts().map(publicAccount);
+  const accounts = await apiRequest("/api/owner/accounts");
+  return accounts.map((account) => ({
+    id: String(account.id),
+    accountId: String(account.id),
+    name: account.name || "",
+    email: account.email || "",
+    phone: account.phone || "",
+    role: account.role || roleCodeFor(account.roleId),
+    roleId: Number(account.roleId) || roleIdFor(account.role),
+    active: Boolean(account.isActive),
+    createdAt: account.createdAt,
+  }));
 }
 
 /* ---------- Session ---------- */
@@ -562,7 +556,7 @@ export function log(action, target = "", detail = "", actorOverride) {
 }
 
 /* ---------- Notifications ---------- */
-export const getNotifications = () => ensure(KEY.notes, seedNotifications);
+export const getNotifications = () => ensure(KEY.notes, () => []);
 
 export function notify(title, text, link = "") {
   const list = getNotifications();
@@ -635,112 +629,51 @@ export async function loginAdmin(identifier, password, remember) {
 }
 
 /* ---------- User management ---------- */
-const activeOwners = (accounts) => accounts.filter((a) => a.role === "owner" && a.active);
-
 export async function addStaff({ name, email, role, password }) {
-  if (currentAccount()?.serverAuth) {
-    if (role !== "staff") return fail("Only staff accounts can be created here.");
-    await apiRequest("/api/owner/staff", {
-      method: "POST",
-      body: { name: name.trim(), email: normalizeEmail(email), phone: null, password },
-    });
-    return OK;
-  }
-
-  const accounts = getAccounts();
-  const cred = await hashPassword(password);
-  const prefix = role === "owner" ? "OW" : "ST";
-  const count = accounts.filter((a) => a.staffId.startsWith(prefix)).length + 1;
-  const account = {
-    id: uid("U"),
-    staffId: prefix + "-" + String(count).padStart(3, "0"),
-    name: name.trim(),
-    email: normalizeEmail(email),
-    phone: "",
-    role,
-    active: true,
-    createdAt: nowIso(),
-    lastLoginAt: null,
-    ...cred,
-  };
-  write(KEY.accounts, [...accounts, account]);
-  log("Account added", account.staffId, account.name + " as " + role);
+  if (role !== "staff") return fail("Only staff accounts can be created here.");
+  await apiRequest("/api/owner/staff", {
+    method: "POST",
+    body: { name: name.trim(), email: normalizeEmail(email), phone: null, password },
+  });
   return OK;
 }
 
 export async function setRole(id, role) {
-  if (currentAccount()?.serverAuth) {
-    try {
-      await apiRequest(`/api/owner/accounts/${encodeURIComponent(id)}/role`, {
-        method: "PATCH",
-        body: { role },
-      });
-      return OK;
-    } catch (error) {
-      return fail(error.message || "Could not update the account role.");
-    }
+  try {
+    await apiRequest(`/api/owner/accounts/${encodeURIComponent(id)}/role`, {
+      method: "PATCH",
+      body: { role },
+    });
+    return OK;
+  } catch (error) {
+    return fail(error.message || "Could not update the account role.");
   }
-
-  const accounts = getAccounts();
-  const target = accounts.find((a) => a.id === id);
-  const me = currentAccount();
-  if (!target) return fail("Account not found.");
-  if (me && me.id === id) return fail("You cannot change your own role.");
-  if (!["owner", "staff"].includes(role)) return fail("Choose a valid role.");
-  if (target.role === "owner" && role !== "owner" && activeOwners(accounts).length <= 1) return fail("There must be at least one active owner.");
-  write(KEY.accounts, accounts.map((a) => (a.id === id ? { ...a, role } : a)));
-  log("Role changed", target.staffId, target.name + ": " + target.role + " → " + role);
-  return OK;
 }
 
 export async function setActive(id, active) {
-  if (currentAccount()?.serverAuth) {
-    try {
-      await apiRequest(`/api/owner/accounts/${encodeURIComponent(id)}/active`, {
-        method: "PATCH",
-        body: { isActive: active },
-      });
-      return OK;
-    } catch (error) {
-      return fail(error.message || "Could not update the account status.");
-    }
+  try {
+    await apiRequest(`/api/owner/accounts/${encodeURIComponent(id)}/active`, {
+      method: "PATCH",
+      body: { isActive: active },
+    });
+    return OK;
+  } catch (error) {
+    return fail(error.message || "Could not update the account status.");
   }
-
-  const accounts = getAccounts();
-  const target = accounts.find((a) => a.id === id);
-  const me = currentAccount();
-  if (!target) return fail("Account not found.");
-  if (me && me.id === id && !active) return fail("You cannot deactivate your own account.");
-  if (!active && target.role === "owner" && activeOwners(accounts).length <= 1) return fail("There must be at least one active owner.");
-  write(KEY.accounts, accounts.map((a) => (a.id === id ? { ...a, active } : a)));
-  log(active ? "Account activated" : "Account deactivated", target.staffId, target.name);
-  return OK;
 }
 
 export async function resetPassword(id, password) {
-  if (currentAccount()?.serverAuth) {
-    const error = passwordError(password);
-    if (error) return fail(error);
-    try {
-      await apiRequest(`/api/owner/accounts/${encodeURIComponent(id)}/reset-password`, {
-        method: "POST",
-        body: { password },
-      });
-      return OK;
-    } catch (requestError) {
-      return fail(requestError.message || "Could not reset the account password.");
-    }
-  }
-
-  const accounts = getAccounts();
-  const target = accounts.find((a) => a.id === id);
-  if (!target) return fail("Account not found.");
   const error = passwordError(password);
   if (error) return fail(error);
-  const cred = await hashPassword(password);
-  write(KEY.accounts, accounts.map((a) => (a.id === id ? { ...a, ...cred } : a)));
-  log("Password reset", target.staffId, target.name);
-  return OK;
+  try {
+    await apiRequest(`/api/owner/accounts/${encodeURIComponent(id)}/reset-password`, {
+      method: "POST",
+      body: { password },
+    });
+    return OK;
+  } catch (requestError) {
+    return fail(requestError.message || "Could not reset the account password.");
+  }
 }
 
 /* ---------- Own profile ---------- */
@@ -798,7 +731,7 @@ export async function changeOwnPassword(current, next) {
    ╚═══════════════════════════════════════════════════╝ */
 
 /* ---------- Orders ---------- */
-export const getOrders = () => ensure(KEY.orders, seedOrders);
+export const getOrders = () => ensure(KEY.orders, () => []);
 export const getOrder = (id) => getOrders().find((o) => o.id === id) || null;
 
 function createOrderRecord(form, source) {
@@ -1149,7 +1082,7 @@ export function undoPayment(id, reason) {
 }
 
 /* ---------- Services and prices ---------- */
-export const getServices = () => ensure(KEY.services, seedServices);
+export const getServices = () => ensure(KEY.services, () => []);
 
 export function saveService(form, editingId) {
   const services = getServices();
@@ -1214,146 +1147,22 @@ export function saveSettings(form) {
   return OK;
 }
 
-/* ---------- Sample data (used the first time only) ---------- */
+/* ---------- Empty configuration defaults ---------- */
 function defaultSettings() {
   return {
-    businessName: "LaundryGo Laundry Shop",
-    phone: "09171234567",
-    email: "owner@laundrygo.com",
-    address: "Cebu City, Philippines",
+    businessName: "",
+    phone: "",
+    email: "",
+    address: "",
     open: "08:00",
     close: "19:00",
-    acceptingBookings: true,
+    acceptingBookings: false,
     gcashNumber: "",
     gcashAccountName: "",
     notifyNewOrder: true,
     notifyPayment: true,
     notifyReady: true,
   };
-}
-
-function seedServices() {
-  return [
-    {
-      id: "S1",
-      name: "Wash, dry & fold",
-      pricePerKg: 30,
-      description: "Everyday clothes washed, dried, and neatly folded.",
-      est: "24 hours",
-      active: true,
-      photo: "/images/service-wash-fold.jpg"
-    },
-    {
-      id: "S2",
-      name: "Wash, dry & press",
-      pricePerKg: 50,
-      description: "Clothes washed, dried, and pressed for a ready-to-wear finish.",
-      est: "24–48 hours",
-      active: true,
-      photo: "/images/service-wash-press.jpg"
-    },
-    {
-      id: "S3",
-      name: "Heavy laundry",
-      pricePerKg: 40,
-      description: "For bedsheets, towels, tablecloths, and other heavier household laundry.",
-      est: "24–48 hours",
-      active: true,
-      photo: "/images/service-heavy-laundry.jpg"
-    },
-    {
-      id: "S4",
-      name: "Comforters & curtains",
-      pricePerKg: 70,
-      description: "Special care for bulky bedding and curtains.",
-      est: "48–72 hours",
-      active: true,
-      photo: "/images/service-comforters-curtains.jpg"
-    },
-  ];
-}
-
-function seedOrders() {
-  const services = seedServices();
-  const people = [
-    ["Maria Santos", "09171234567"], ["Juan Dela Cruz", "09281234567"], ["Ana Reyes", "09351234567"],
-    ["Pedro Santos", "09451234567"], ["Carlo Bautista", "09551234567"], ["Liza Ramos", "09181230001"],
-    ["Sofia Villanueva", "09191230002"], ["Dante Mercado", "09201230003"], ["Rina Castillo", "09211230004"],
-    ["Marco Aquino", "09221230005"], ["Maricel Delos Reyes", "09231230006"], ["Rosa Manalo", "09241230007"],
-    ["Ben Torres", "09251230008"], ["Camille Garcia", "09261230009"],
-  ];
-  // [status, days ago, service number, weight, payment method, payment state]
-  const rows = [
-    [PENDING, 0, 0, 3, "GCash", "unpaid"],
-    [PENDING, 0, 1, 4, "Cash", "unpaid"],
-    ["Received", 0, 0, 5, "GCash", "unpaid"],
-    ["Weighed", 0, 2, 4.5, "GCash", "pending"],
-    ["Paid", 0, 0, 6.2, "GCash", "paid"],
-    ["Washing", 0, 0, 5.2, "Cash", "paid"],
-    ["Drying", 1, 1, 3, "GCash", "paid"],
-    ["Folding", 2, 0, 7, "GCash", "paid"],
-    ["Ready for Pickup", 2, 2, 5.5, "Cash", "paid"],
-    ["Ready for Pickup", 3, 0, 4, "GCash", "paid"],
-    ["Released", 3, 0, 4.5, "GCash", "paid"],
-    ["Released", 4, 3, 4, "Cash", "paid"],
-    ["Released", 6, 1, 3.5, "GCash", "paid"],
-    ["Released", 8, 0, 6, "GCash", "paid"],
-    ["Released", 11, 2, 5, "Cash", "paid"],
-    ["Released", 15, 0, 8, "GCash", "paid"],
-    ["Released", 19, 1, 4.2, "GCash", "paid"],
-    ["Released", 26, 0, 5.5, "Cash", "paid"],
-    [REJECTED, 5, 3, 3, "GCash", "unpaid"],
-    ["Released", 33, 0, 6.5, "GCash", "paid"],
-  ];
-  const now = Date.now();
-  const H = 3600000;
-  return rows.map(([status, daysAgo, si, weight, method, payState], i) => {
-    const [customer, phone] = people[i % people.length];
-    const svc = services[si];
-    const created = now - daysAgo * 24 * H - (i % 5) * H;
-    const idx = FLOW.indexOf(status);
-    const weighed = idx >= 1;
-    const total = round2(weight * svc.pricePerKg);
-    const receivedMs = idx >= 0 ? created + H : null;
-    const paidMs = payState === "paid" ? Math.min(now, created + 4 * H) : null;
-    const releasedMs = status === "Released" ? Math.min(now, receivedMs + (20 + (i % 4) * 6) * H) : null;
-    const history = [{ at: new Date(created).toISOString(), by: "Customer", text: "Booking placed" }];
-    if (receivedMs) history.push({ at: new Date(receivedMs).toISOString(), by: "System", text: "Booking accepted" });
-    return {
-      id: "LG-" + (2020 - i),
-      customer,
-      phone,
-      service: svc.name,
-      pricePerKg: svc.pricePerKg,
-      estWeight: weight,
-      weight: weighed ? weight : null,
-      total,
-      status,
-      rejectReason: status === REJECTED ? "Fully booked on that date" : "",
-      payment: {
-        method,
-        state: payState,
-        amount: payState === "paid" ? total : 0,
-        reference: payState !== "unpaid" && method !== "Cash" ? (method === "GCash" ? "GC" : "MY") + (100000 + i * 7919) : "",
-        paidAt: paidMs ? new Date(paidMs).toISOString() : null,
-      },
-      createdAt: new Date(created).toISOString(),
-      updatedAt: new Date(created).toISOString(),
-      receivedAt: receivedMs ? new Date(receivedMs).toISOString() : null,
-      releasedAt: releasedMs ? new Date(releasedMs).toISOString() : null,
-      history,
-    };
-  });
-}
-
-function seedNotifications() {
-  const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
-  return [
-    { id: "N1", at: ago(10), title: "New Order Received", text: "A new booking #LG-2020 was placed by Maria Santos.", read: false, link: "/admin/orders/LG-2020" },
-    { id: "N2", at: ago(55), title: "Payment Waiting", text: "Order #LG-2017 is waiting for payment confirmation.", read: false, link: "/admin/payments" },
-    { id: "N3", at: ago(300), title: "Order Ready for Pickup", text: "Order #LG-2012 for Rina Castillo is ready.", read: true, link: "/admin/orders/LG-2012" },
-    { id: "N4", at: ago(1500), title: "Order Released", text: "Order #LG-2010 was released to Carlo Bautista.", read: true, link: "/admin/orders/LG-2010" },
-  ];
 }
 
 /* ╔═══════════════════════════════════════════════════╗
@@ -1494,64 +1303,3 @@ export function downloadCsv(filename, rows) {
 }
 
 /* ---------- Owner reports (backend) ---------- */
-
-/* ╔═══════════════════════════════════════════════════╗
-   ║  PART 8 — DEFAULT DEMO ACCOUNTS (dev convenience) ║
-   ║                                                   ║
-   ║  On every page load this function checks whether  ║
-   ║  the two built-in accounts already exist and      ║
-   ║  creates them (hashed) if they do not.            ║
-   ║                                                   ║
-   ║  Owner : earl@laundry.owner  / Owner2006          ║
-   ║  Staff : earl@laundry.staff  / Staff2006          ║
-   ╚═══════════════════════════════════════════════════╝ */
-
-const DEFAULT_ACCOUNTS = [
-  {
-    id:      "DEMO-OW-001",
-    staffId: "OW-001",
-    name:    "Earl (Owner)",
-    email:   "earl@laundry.owner",
-    phone:   "",
-    role:    "owner",
-    active:  true,
-    password: "Owner2006",
-  },
-  {
-    id:      "DEMO-ST-001",
-    staffId: "ST-001",
-    name:    "Earl (Staff)",
-    email:   "earl@laundry.staff",
-    phone:   "",
-    role:    "staff",
-    active:  true,
-    password: "Staff2006",
-  },
-];
-
-async function seedDefaultAccounts() {
-  const accounts = getAccounts();
-  const toAdd = DEFAULT_ACCOUNTS.filter(
-    (d) => !accounts.some((a) => a.id === d.id || a.email === d.email)
-  );
-  if (toAdd.length === 0) return; // already seeded
-
-  const now = new Date().toISOString();
-  const hashed = await Promise.all(
-    toAdd.map(async ({ password, ...rest }) => {
-      const cred = await hashPassword(password);
-      return { ...rest, ...cred, createdAt: now, lastLoginAt: null };
-    })
-  );
-
-  const updated = [...accounts, ...hashed];
-  try {
-    localStorage.setItem(KEY.accounts, JSON.stringify(updated));
-  } catch {
-    /* storage might be unavailable */
-  }
-}
-
-// Run immediately when the module is imported.
-// Using .catch() so a WebCrypto unavailability never crashes the app.
-seedDefaultAccounts().catch(() => {});

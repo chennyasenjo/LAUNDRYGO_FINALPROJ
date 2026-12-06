@@ -1197,7 +1197,7 @@ table {
 
 .ad .ad-page.admin-services-page .ad-service-actions {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   margin-top: auto;
   padding-top: 8px;

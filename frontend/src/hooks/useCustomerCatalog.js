@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCustomerCatalog } from "../services/customerApiService.js";
+import useLiveRefresh from "./useLiveRefresh.js";
 
 export default function useCustomerCatalog() {
   const [catalog, setCatalog] = useState({
@@ -47,25 +48,12 @@ export default function useCustomerCatalog() {
       }
     }
   }, []);
+  useLiveRefresh(refresh, { eventNames: ["lg-catalog-updated"] });
 
   useEffect(() => {
     activeRef.current = true;
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-
-    void refresh();
-    const timer = window.setInterval(refresh, 5000);
-    window.addEventListener("focus", refresh);
-    window.addEventListener("lg-catalog-updated", refresh);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
-
     return () => {
       activeRef.current = false;
-      window.clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("lg-catalog-updated", refresh);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
   }, [refresh]);
 
