@@ -10,7 +10,8 @@ public sealed record RegisterRequest(
 public sealed record LoginRequest(
     string? Identifier,
     string? Password,
-    bool RememberMe = false);
+    bool RememberMe = false,
+    string? ExpectedRole = null);
 
 public sealed record AuthUserResponse(
     long Id,

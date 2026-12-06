@@ -110,7 +110,7 @@ function getPostLoginPath(from, role) {
     : role === "staff"
       ? isStaffPath
       : role === "owner"
-        ? isOwnerPath || isStaffPath
+      ? isOwnerPath
         : false;
 
   if (!allowed) return fallback;
@@ -219,7 +219,7 @@ export default function LoginPage({ onLogin }) {
         if (onLogin) onLogin(customer);
         navigate(getPostLoginPath(location.state?.from, account.role), { replace: true });
       } else {
-        const result = await loginAdmin(id, form.password, remember);
+        const result = await loginAdmin(id, form.password, remember, role);
 
         if (!result.ok) {
           setNotice({

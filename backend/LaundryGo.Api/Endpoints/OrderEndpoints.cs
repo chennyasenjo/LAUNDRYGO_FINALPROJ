@@ -63,6 +63,8 @@ public static class OrderEndpoints
                 service.Description,
                 service.PricePerKg,
                 service.TurnaroundHours,
+                service.PhotoVersion,
+                HasPhoto = service.PhotoData != null,
             })
             .ToListAsync(cancellationToken);
 
@@ -73,7 +75,9 @@ public static class OrderEndpoints
             service.Description,
             service.PricePerKg,
             service.TurnaroundHours,
-            null));
+            service.HasPhoto
+                ? $"/api/services/{service.ServiceId}/photo?v={service.PhotoVersion?.ToString("N") ?? "legacy"}"
+                : null));
         return Results.Ok(services);
     }
 

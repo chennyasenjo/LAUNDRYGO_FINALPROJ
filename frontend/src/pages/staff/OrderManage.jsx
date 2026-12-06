@@ -3,11 +3,14 @@ import { Icon as PictureIcon } from '../../components/shared/PortalIcon.jsx';
 import PaymentReferenceCallout from '../../components/shared/PaymentReferenceCallout.jsx';
 import OrderPickupBreakdown from '../../components/shared/OrderPickupBreakdown.jsx';
 import { fmtDateTime, peso, validatePaymentForm, validateReject, validateWeight } from '../../services/adminService.js';
+import usePublicShopSettings from '../../hooks/usePublicShopSettings.js';
 
 const FLOW = ['Received', 'Weighed', 'Paid', 'Washing', 'Drying', 'Folding', 'Ready for Pickup', 'Released'];
 const REASONS = ['Fully booked on that date', 'Service not available', 'Drop-off slot unavailable', 'Outside service area', 'Other'];
 
 export default function OrderManage({ order, onClose, onUpdate, flash, canApproveBookings }) {
+  const { settings } = usePublicShopSettings();
+  const maximumWeightKg = Number(settings?.bookingRules?.maximumWeightKg ?? 50);
   const [weight, setWeight] = useState(order.weight ? String(order.weight) : '');
   const [method, setMethod] = useState(order.payment?.method === 'Cash' ? 'Cash' : 'GCash');
   const [amount, setAmount] = useState(String(order.total));
@@ -25,7 +28,7 @@ export default function OrderManage({ order, onClose, onUpdate, flash, canApprov
   const canAdvance = Boolean(next)
     && next !== 'Released'
     && !['Pending Approval', 'Received', 'Weighed', 'Ready for Pickup'].includes(order.status);
-  const weightError = validateWeight(weight);
+  const weightError = validateWeight(weight, maximumWeightKg);
   const paymentErrors = validatePaymentForm({ method, amount, reference }, order, []);
   const rejectErrors = validateReject({ reason, note });
   const showError = (key, error) => ((touched[key] || submitted) && error) || serverErrors[key] || '';
@@ -190,7 +193,7 @@ export default function OrderManage({ order, onClose, onUpdate, flash, canApprov
                 <form onSubmit={saveWeight} noValidate>
                   <label className="st-field">Weight (kg)
                     <span className="st-order-input-suffix">
-                      <input inputMode="decimal" type="number" min="0.5" max="50" step="0.1" value={weight} onChange={event => setWeight(event.target.value)} onBlur={() => setTouched(state => ({ ...state, weight: true }))} />
+                      <input inputMode="decimal" type="number" min="0.5" max={maximumWeightKg} step="0.1" value={weight} onChange={event => setWeight(event.target.value)} onBlur={() => setTouched(state => ({ ...state, weight: true }))} />
                       <span aria-hidden="true">kg</span>
                     </span>
                     {showError('weight', weightError) && <small className="st-error">{showError('weight', weightError)}</small>}

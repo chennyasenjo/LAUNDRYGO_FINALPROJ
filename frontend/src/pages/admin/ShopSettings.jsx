@@ -635,10 +635,10 @@ export default function ShopSettings() {
                 <NumberField id="st-orders-per-day" label="Orders per day" min="1" step="1"
                   value={form.bookingRules.ordersPerDay} error={show("bookingRules.ordersPerDay")}
                   onChange={setNested("bookingRules", "ordersPerDay")} />
-                <NumberField id="st-max-weight" label="Maximum weight (kg)" min="0.01" step="0.01"
+                <NumberField id="st-max-weight" label="Maximum weight (kg)" min="0.5" max="50" step="0.01"
                   value={form.bookingRules.maximumWeightKg} error={show("bookingRules.maximumWeightKg")}
                   onChange={setNested("bookingRules", "maximumWeightKg")} />
-                <NumberField id="st-minimum-order" label="Minimum order (kg)" min="0.01" step="0.01"
+                <NumberField id="st-minimum-order" label="Minimum order (kg)" min="0.5" max="50" step="0.01"
                   value={form.bookingRules.minimumOrderKg} error={show("bookingRules.minimumOrderKg")}
                   onChange={setNested("bookingRules", "minimumOrderKg")} />
                 <div className="ss-field">
@@ -865,12 +865,12 @@ function Switch({ id, label, hint, checked, onChange }) {
   );
 }
 
-function NumberField({ id, label, min, step, value, error, onChange }) {
+function NumberField({ id, label, min, max, step, value, error, onChange }) {
   return (
     <div className="ss-field">
       <label htmlFor={id}>{label}</label>
       <input id={id} className={"ss-input" + (error ? " ss-input-err" : "")}
-        type="number" min={min} step={step} value={value} onChange={onChange} />
+        type="number" min={min} max={max} step={step} value={value} onChange={onChange} />
       {error && <p className="ss-err" role="alert">{error}</p>}
     </div>
   );
@@ -933,6 +933,10 @@ function validateForm(form) {
     if (!Number.isFinite(Number(value)) || Number(value) <= 0)
       errors[field] = "Enter a number greater than 0.";
   }
+  if (Number(form.bookingRules.maximumWeightKg) > 50)
+    errors["bookingRules.maximumWeightKg"] = "Maximum weight cannot exceed 50 kg.";
+  if (Number(form.bookingRules.minimumOrderKg) < 0.5)
+    errors["bookingRules.minimumOrderKg"] = "Minimum order must be at least 0.5 kg.";
   if (Number(form.bookingRules.minimumOrderKg) > Number(form.bookingRules.maximumWeightKg))
     errors["bookingRules.maximumWeightKg"] = "Maximum weight must be at least the minimum order.";
   if (form.loyalty.enabled) {

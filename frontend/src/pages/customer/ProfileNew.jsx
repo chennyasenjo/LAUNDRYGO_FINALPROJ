@@ -67,7 +67,10 @@ function syncCustomerFeedbackProfile({ customerId, previousName, name, photo }) 
   }
 }
 async function optimizeProfilePhoto(file) {
-  if (!file?.type?.startsWith("image/")) throw new Error("Choose an image file.");
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file?.type)) {
+    throw new Error("Choose a JPEG, PNG, or WebP image.");
+  }
+  if (file.size === 0) throw new Error("The selected image is empty.");
   if (file.size > 8 * 1024 * 1024) throw new Error("Choose an image smaller than 8 MB.");
   if (typeof createImageBitmap !== "function") throw new Error("Image uploads are not supported by this browser.");
 
@@ -598,7 +601,7 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
                     <p>Choose a clear photo. It will appear on your profile and with feedback you choose to share.</p>
                     <button type="button" className="profile-photo-field__choose" onClick={() => profilePhotoInputRef.current?.click()}>Choose photo</button>
                     {draftProfilePhoto && <button type="button" className="profile-photo-field__remove" onClick={() => { setDraftProfilePhoto(""); setProfilePhotoError(""); }}>Remove photo</button>}
-                    <input ref={profilePhotoInputRef} type="file" accept="image/*" aria-label="Choose a profile photo" tabIndex={-1} onChange={handleProfilePhotoChange} />
+                    <input ref={profilePhotoInputRef} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a profile photo" tabIndex={-1} onChange={handleProfilePhotoChange} />
                   </div>
                 </div>
                 {profilePhotoError && <p className="profile-photo-field__error" role="alert">{profilePhotoError}</p>}

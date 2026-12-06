@@ -228,10 +228,10 @@ public static partial class ShopSettingsEndpoints
 
         if (settings.BookingRules.OrdersPerDay is <= 0)
             Add("bookingRules.ordersPerDay", "Orders per day must be greater than 0.");
-        if (settings.BookingRules.MaximumWeightKg is <= 0)
-            Add("bookingRules.maximumWeightKg", "Maximum weight must be greater than 0.");
-        if (settings.BookingRules.MinimumOrderKg is <= 0)
-            Add("bookingRules.minimumOrderKg", "Minimum order must be greater than 0.");
+        if (settings.BookingRules.MaximumWeightKg is null or <= 0 or > 50)
+            Add("bookingRules.maximumWeightKg", "Maximum weight must be greater than 0 and no more than 50 kg.");
+        if (settings.BookingRules.MinimumOrderKg is null or < 0.5m)
+            Add("bookingRules.minimumOrderKg", "Minimum order must be at least 0.5 kg.");
         if (settings.BookingRules.MinimumOrderKg is { } minimum
             && settings.BookingRules.MaximumWeightKg is { } maximum
             && minimum > maximum)

@@ -286,12 +286,12 @@ export function validateSettingsForm(f) {
   return e;
 }
 
-export function validateWeight(value) {
+export function validateWeight(value, maximum = 50) {
   const v = String(value).trim();
   if (!v) return "Enter the weight in kg.";
   if (!/^\d+(\.\d{1,2})?$/.test(v)) return "Use a number like 4.5";
   if (Number(v) < 0.5) return "The weight must be at least 0.5 kg.";
-  if (Number(v) > 50) return "The weight must be 50 kg or less.";
+  if (Number(v) > maximum) return `The weight must be ${maximum} kg or less.`;
   return "";
 }
 
@@ -597,15 +597,20 @@ export async function createOwner({ name, email, password }) {
   return OK;
 }
 
-export async function loginAdmin(identifier, password, remember) {
+export async function loginAdmin(identifier, password, remember, expectedRole) {
+  if (!["staff", "owner"].includes(expectedRole)) {
+    return fail("Choose the matching Staff or Admin portal.");
+  }
+
   try {
     const user = await apiRequest("/api/auth/login", {
       method: "POST",
-      body: JSON.stringify({ identifier, password, rememberMe: remember }),
+      body: { identifier, password, rememberMe: remember, expectedRole },
     });
-    if (user.role !== "owner" && user.role !== "staff") {
-      await apiRequest("/api/auth/logout", { method: "POST" });
-      return fail("This account does not have staff or owner access.");
+    if (user.role !== expectedRole) {
+      await logout();
+      const portal = user.role === "owner" ? "Admin" : user.role === "staff" ? "Staff" : "Customer";
+      return fail(`This account belongs to the ${portal} portal. Sign in through the matching portal.`);
     }
     const account = {
       ...user,

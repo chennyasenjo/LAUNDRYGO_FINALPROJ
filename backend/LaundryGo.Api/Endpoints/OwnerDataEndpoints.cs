@@ -206,6 +206,8 @@ public static class OwnerDataEndpoints
                 item.PricePerKg,
                 item.TurnaroundHours,
                 item.IsActive,
+                item.PhotoVersion,
+                HasPhoto = item.PhotoData != null,
             })
             .ToListAsync(cancellationToken);
         var items = records.Select(item => new ServiceItem(
@@ -216,7 +218,7 @@ public static class OwnerDataEndpoints
             item.PricePerKg,
             item.TurnaroundHours,
             item.IsActive,
-            null));
+            item.HasPhoto ? ServicePhotoUrl(item.ServiceId, item.PhotoVersion) : null));
         return Results.Ok(items);
     }
 
