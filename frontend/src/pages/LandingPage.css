@@ -8166,3 +8166,22 @@ border-color: rgba(80, 190, 205, 0.35);
   .landing-production .landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-card { min-height: 310px; padding: 25px 22px 22px !important; }
   .landing-production .landing-experience-shell > .testimonials-section:not([hidden]) .testimonial-text { font-size: 16px; }
 }
+
+/* Quick Links duplicate the primary navigation, so keep them informational. */
+.landing-production > .footer-production .footer-static-link {
+  display: inline-flex;
+  width: auto;
+  min-height: 38px;
+  align-items: center;
+  gap: 15px;
+  padding: 3px 0;
+  color: #e0f3f3;
+  font-size: 15px;
+  cursor: default;
+  user-select: text;
+}
+.landing-production > .footer-production .footer-static-link svg {
+  flex: 0 0 24px;
+  color: #78d9dc;
+  stroke-width: 1.8;
+}

@@ -1024,11 +1024,11 @@ export default function LandingPage() {
             <div className="footer-column">
               <h4 className="footer-heading">Quick Links</h4>
               <ul className="footer-links">
-                <li><button onClick={() => navigateToLandingSection('features')}><PictureIcon name="shield-check" size={19} /><span>Features</span></button></li>
-                <li><button onClick={() => navigateToLandingSection('how-it-works')}><PictureIcon name="calendar" size={19} /><span>How It Works</span></button></li>
-                <li><button onClick={() => navigateToLandingSection('pricing')}><PictureIcon name="tag" size={19} /><span>Pricing</span></button></li>
-                <li><button onClick={() => navigateToLandingSection('faq')}><PictureIcon name="circle-help" size={19} /><span>FAQs</span></button></li>
-                <li><Link to="/login"><PictureIcon name="user" size={19} /><span>Sign In</span></Link></li>
+                <li><span className="footer-static-link"><PictureIcon name="shield-check" size={19} /><span>Features</span></span></li>
+                <li><span className="footer-static-link"><PictureIcon name="calendar" size={19} /><span>How It Works</span></span></li>
+                <li><span className="footer-static-link"><PictureIcon name="tag" size={19} /><span>Pricing</span></span></li>
+                <li><span className="footer-static-link"><PictureIcon name="circle-help" size={19} /><span>FAQs</span></span></li>
+                <li><span className="footer-static-link"><PictureIcon name="user" size={19} /><span>Sign In</span></span></li>
               </ul>
             </div>
 
@@ -1036,7 +1036,7 @@ export default function LandingPage() {
               <h4 className="footer-heading">Our Services</h4>
               <ul className="footer-links">
                 {pricingPlans.map((service) => (
-                  <li key={service.id}><Link to="/login"><PictureIcon name={service.icon} size={19} /><span>{service.name}</span></Link></li>
+                  <li key={service.id}><span className="footer-static-link"><PictureIcon name={service.icon} size={19} /><span>{service.name}</span></span></li>
                 ))}
               </ul>
             </div>
