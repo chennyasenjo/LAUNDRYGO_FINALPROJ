@@ -15,10 +15,14 @@
   display: inline-grid;
   flex: 0 0 auto;
   place-items: center;
+  isolation: isolate;
 }
 
 .profile-photo-control__avatar {
+  position: relative;
+  flex: 0 0 auto;
   overflow: hidden;
+  border-radius: 50%;
 }
 
 .profile-avatar-image {
@@ -27,6 +31,12 @@
   height: 100%;
   border-radius: inherit;
   object-fit: cover;
+  object-position: center 35%;
+}
+
+.profile-photo-control__avatar .profile-avatar-image {
+  position: absolute;
+  inset: 0;
 }
 
 .profile-photo-control__edit {
@@ -34,8 +44,8 @@
   right: -3px;
   bottom: -3px;
   display: inline-grid;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   place-items: center;
   padding: 0;
   border: 2px solid #fff;
@@ -81,6 +91,6 @@
 }
 
 .portal-profile__avatar-edit.profile-photo-control__edit {
-  right: -3px;
-  bottom: -3px;
+  right: -2px;
+  bottom: -2px;
 }

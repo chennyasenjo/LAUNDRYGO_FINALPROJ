@@ -446,16 +446,26 @@ function clearSession() {
 export function currentAccount() {
   const session = getSession();
   if (!session) return null;
+  const withSavedPhoto = (account) => {
+    if (!account) return account;
+    try {
+      const key = `laundrygo_profile_photo_v1_${account.role}_${account.id}`;
+      const profilePhoto = localStorage.getItem(key);
+      return profilePhoto ? { ...account, profilePhoto } : account;
+    } catch {
+      return account;
+    }
+  };
   if (session.serverAuth) {
     try {
       const cached = JSON.parse(localStorage.getItem("laundrygo_backend_staff_account") || "null");
-      return cached && cached.id === session.id ? cached : null;
+      return withSavedPhoto(cached && String(cached.id) === String(session.id) ? cached : null);
     } catch {
       return null;
     }
   }
   const account = getAccounts().find((a) => a.id === session.id);
-  return account && account.active ? publicAccount(account) : null;
+  return withSavedPhoto(account && account.active ? publicAccount(account) : null);
 }
 
 export async function getAuthenticatedAccount() {
