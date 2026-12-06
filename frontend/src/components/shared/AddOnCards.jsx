@@ -28,8 +28,10 @@ function getPresentation(addOn) {
   };
 }
 
-export default function AddOnCards({ items = [], onEdit, onToggle }) {
-  const canManage = typeof onEdit === 'function' && typeof onToggle === 'function';
+export default function AddOnCards({ items = [], onEdit, onToggle, onDelete }) {
+  const canManage = typeof onEdit === 'function'
+    && typeof onToggle === 'function'
+    && typeof onDelete === 'function';
 
   return (
     <div className="laundry-addon-grid">
@@ -66,6 +68,13 @@ export default function AddOnCards({ items = [], onEdit, onToggle }) {
                     onClick={() => onToggle(addOn, !isActive)}
                   >
                     {isActive ? 'Deactivate' : 'Activate'}
+                  </button>
+                  <button
+                    type="button"
+                    className="laundry-addon-action is-danger"
+                    onClick={() => onDelete(addOn)}
+                  >
+                    Delete
                   </button>
                 </div>
               )}

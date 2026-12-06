@@ -12,9 +12,12 @@ import {
 } from "recharts";
 import { AdminPage, Icon, useToastState } from "./AdminUI";
 import {
-  dayKey, downloadCsv, fmtDateTime, getOwnerReport,
+  downloadCsv, fmtDateTime, getOwnerReport,
   log, peso, validateDateRange,
 } from "../../services/adminService";
+import {
+  addShopDays, formatShopDate, SHOP_DAY_MS, shopDateKey, shopDateParts, shopDateStart, shopDayStart,
+} from "../../services/shopTime.js";
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — JSX                                     ║
@@ -29,7 +32,7 @@ export default function Reports() {
   const [reportLoading, setReportLoading] = useState(true);
   const [reportError, setReportError] = useState("");
 
-  const todayKey  = dayKey(new Date());
+  const todayKey = shopDateKey(new Date());
   const [form, setForm] = useState(() => ({
     from: daysAgoKey(27), to: todayKey, groupBy: "weekly",
   }));
@@ -77,16 +80,11 @@ export default function Reports() {
 
   const previousRange = useMemo(() => {
     if (Object.keys(errors).length) return null;
-    const start = new Date(`${form.from}T00:00:00`);
-    const end = new Date(start);
-    end.setDate(end.getDate() - 1);
-    const previousStart = new Date(end);
-    const rangeDays = Math.round((
-      Date.UTC(new Date(`${form.to}T00:00:00`).getFullYear(), new Date(`${form.to}T00:00:00`).getMonth(), new Date(`${form.to}T00:00:00`).getDate()) -
-      Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())
-    ) / 86400000) + 1;
-    previousStart.setDate(previousStart.getDate() - rangeDays + 1);
-    return { from: dayKey(previousStart), to: dayKey(end) };
+    const start = dateFromKey(form.from);
+    const end = addShopDays(start, -1);
+    const rangeDays = Math.round((dateFromKey(form.to) - start) / SHOP_DAY_MS) + 1;
+    const previousStart = addShopDays(end, -rangeDays + 1);
+    return { from: shopDateKey(previousStart), to: shopDateKey(end) };
   }, [form.from, form.to, errors]);
 
   useEffect(() => {
@@ -183,13 +181,10 @@ export default function Reports() {
   }, [report]);
 
   /* Flag the last (and potentially first) bucket as partial */
-  const today = new Date(); today.setHours(0, 0, 0, 0);
   function isBucketPartial(b, idx, all) {
     const lastIdx = all.length - 1;
     if (idx !== lastIdx) return false;
-    // Last bucket is partial if the range end is in the future
-    const rangeEnd = new Date(form.to + "T23:59:59");
-    return rangeEnd >= today;
+    return form.to >= shopDateKey(shopDayStart(new Date()));
   }
 
   const set = (field) => (e) => {
@@ -838,23 +833,28 @@ function BarChart({ title, buckets, valueOf, format, isPartial }) {
    ═══════════════════════════════════════════════════════ */
 
 function daysAgoKey(n) {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return dayKey(d);
+  return shopDateKey(addShopDays(shopDayStart(new Date()), -n));
+}
+
+function dateFromKey(key) {
+  const [year, month, day] = key.split("-").map(Number);
+  return shopDateStart(year, month, day);
 }
 
 function fmtDateShort(isoKey) {
   if (!isoKey) return "";
-  const d = new Date(isoKey + "T00:00:00");
-  return d.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" });
+  return formatShopDate(dateFromKey(isoKey), { month: "short", day: "numeric", year: "numeric" }, "en-PH");
 }
 
 const PRESETS = [
   { label: "Last 7 days",  from: () => daysAgoKey(6),  groupBy: "daily"  },
   { label: "Last 28 days", from: () => daysAgoKey(27), groupBy: "weekly" },
-  { label: "This month",   from: () => new Date().getFullYear() + "-" + String(new Date().getMonth() + 1).padStart(2,"0") + "-01", groupBy: "weekly" },
+  { label: "This month",   from: () => {
+    const { year, month } = shopDateParts(new Date());
+    return shopDateKey(shopDateStart(year, month, 1));
+  }, groupBy: "weekly" },
   { label: "3 months",     from: () => daysAgoKey(89), groupBy: "weekly" },
-  { label: "This year",    from: () => new Date().getFullYear() + "-01-01", groupBy: "weekly" },
+  { label: "This year",    from: () => `${shopDateParts(new Date()).year}-01-01`, groupBy: "weekly" },
 ];
 
 function compactPeso(value) {

@@ -4,7 +4,7 @@ import {
   cleanDisplayName, getInitials, useToastState,
 } from "./AdminUI";
 import {
-  addStaff, currentAccount, fmtDateTime, getAudit, getTeam,
+  addStaff, currentAccount, fmtDateTime, getOwnerAuditLogs, getTeam,
   passwordError, resetPassword, setActive, setRole, validateStaffForm,
 } from "../../services/adminService";
 
@@ -377,21 +377,26 @@ export default function UserManagement() {
 
 function ProfilePanel({ account: a, isMe, onRoleChange, onReset, onDeactivate, onActivate }) {
   const [avBg, avFg] = avatarStyle(a.id + a.email);
+  const [activity, setActivity] = useState([]);
+  const [activityError, setActivityError] = useState("");
 
-  /* Audit log entries for this user (last 5) */
-  const activity = useMemo(() => {
-    try {
-      const log = getAudit();
-      return log
-        .filter((e) => {
-          const actorName = cleanDisplayName(a.name).toLowerCase();
-          return (e.actor || "").toLowerCase().includes(actorName);
-        })
-        .slice(0, 5);
-    } catch {
-      return [];
-    }
-  }, [a]);
+  useEffect(() => {
+    let active = true;
+    getOwnerAuditLogs({ search: a.name, pageSize: 50 })
+      .then(({ items }) => {
+        if (!active) return;
+        const actorName = cleanDisplayName(a.name).toLowerCase();
+        setActivity(items
+          .filter((entry) => (entry.actor || "").toLowerCase().includes(actorName))
+          .slice(0, 5));
+        setActivityError("");
+      })
+      .catch((error) => {
+        if (!active) return;
+        setActivityError(error.message || "Recent activity could not be loaded.");
+      });
+    return () => { active = false; };
+  }, [a.name]);
 
   return (
     <div className="um-profile">
@@ -450,9 +455,10 @@ function ProfilePanel({ account: a, isMe, onRoleChange, onReset, onDeactivate, o
       </div>
 
       {/* 4. Recent activity (audit log) */}
-      {activity.length > 0 && (
+      {(activity.length > 0 || activityError) && (
         <div className="um-section">
           <h4 className="um-section-title">Recent activity</h4>
+          {activityError ? <p role="status">{activityError}</p> : null}
           <ul className="um-activity-list">
             {activity.map((e) => (
               <li key={e.id} className="um-activity-row">

@@ -1,55 +1,27 @@
-import { useCallback, useEffect, useState } from "react";
-import { AdminPage, useStore } from "./AdminUI";
-import { currentAccount, getOrders, releasePickupOrder } from "../../services/adminService";
+import { useCallback, useState } from "react";
+import { AdminPage } from "./AdminUI";
 import {
   getStaffOrders,
   redeemStaffPickupToken,
   verifyStaffPickupToken,
 } from "../../services/staffOrderService.js";
+import useLiveRefresh from "../../hooks/useLiveRefresh.js";
 import Pickup from "../staff/Pickup";
 
 export default function PickupVerification() {
-  const localOrders = useStore(getOrders);
-  const isServerOwner = Boolean(currentAccount()?.role === "owner" && currentAccount()?.serverAuth);
   const [serverOrders, setServerOrders] = useState([]);
   const [serverError, setServerError] = useState("");
-  const orders = isServerOwner ? serverOrders : localOrders;
+  const orders = serverOrders;
 
-  useEffect(() => {
-    if (!isServerOwner) return undefined;
-    let active = true;
-    let inFlight = false;
-    const refresh = async () => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const nextOrders = await getStaffOrders();
-        if (active) {
-          setServerOrders(nextOrders);
-          setServerError("");
-        }
-      } catch (error) {
-        if (active) setServerError(error.message || "Pickup orders could not be loaded.");
-      } finally {
-        inFlight = false;
-      }
-    };
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-    void refresh();
-    const timer = window.setInterval(refresh, 5000);
-    window.addEventListener("lg-order-updated", refresh);
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener("lg-order-updated", refresh);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
-    };
-  }, [isServerOwner]);
+  const refreshOrders = useCallback(async () => {
+    try {
+      setServerOrders(await getStaffOrders());
+      setServerError("");
+    } catch (error) {
+      setServerError(error.message || "Pickup orders could not be loaded.");
+    }
+  }, []);
+  useLiveRefresh(refreshOrders);
 
   const verify = useCallback(token => verifyStaffPickupToken(token), []);
   const release = useCallback(async token => {
@@ -77,8 +49,8 @@ export default function PickupVerification() {
       {serverError && <p className="ad-notice error" role="alert">{serverError}</p>}
       <Pickup
         orders={orders}
-        onScan={isServerOwner ? release : releasePickupOrder}
-        onVerify={isServerOwner ? verify : undefined}
+        onScan={release}
+        onVerify={verify}
         embedded
       />
     </AdminPage>

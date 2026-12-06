@@ -7,16 +7,12 @@ import { AUTH_STATE_CHANGED_EVENT } from '../../services/authState.js';
 import {
   claimReward,
   currentAccount,
-  getNotifications,
   getRewardClaims,
-  getServices,
   logout,
-  markAllRead,
-  markRead,
 } from '../../services/adminService.js';
-import { readCustomersForStaff as getCustomerAccounts } from '../../services/authService.js';
 import { apiRequest } from '../../services/api.js';
 import useNotificationFeed from '../../hooks/useNotificationFeed.js';
+import useLiveRefresh from '../../hooks/useLiveRefresh.js';
 import {
   getStaffOrder,
   getStaffCustomers,
@@ -90,18 +86,16 @@ export default function StaffLayout() {
   const [serverCustomersLoading, setServerCustomersLoading] = useState(false);
   const [serverCustomersError, setServerCustomersError] = useState('');
   const [selectedOrderDetails, setSelectedOrderDetails] = useState(null);
-  const services = useStore(getServices);
   const [walkInServices, setWalkInServices] = useState([]);
   const [walkInServicesLoading, setWalkInServicesLoading] = useState(false);
   const [walkInServicesError, setWalkInServicesError] = useState('');
-  const localNotifications = useStore(getNotifications);
   const {
     notifications: serverNotifications,
+    unreadCount: serverUnreadCount,
     error: notificationError,
     markRead: markRemoteNotificationRead,
     markAllRead: markAllRemoteNotificationsRead,
-  } = useNotificationFeed(Boolean(me?.serverAuth));
-  const customerAccounts = useStore(getCustomerAccounts);
+  } = useNotificationFeed();
   const rewardClaims = useStore(getRewardClaims);
   const [notice, setNotice] = useState('');
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -129,7 +123,7 @@ export default function StaffLayout() {
   const walkInCustomer = showWalkIn ? selectedWalkInCustomer : null;
   const Page = PAGES[section];
   useEffect(() => {
-    if (!me?.serverAuth || section !== 'customers') return undefined;
+    if (section !== 'customers') return undefined;
     let active = true;
     setServerCustomersLoading(true);
     setServerCustomersError('');
@@ -144,8 +138,8 @@ export default function StaffLayout() {
         if (active) setServerCustomersLoading(false);
       });
     return () => { active = false; };
-  }, [me?.serverAuth, section]);
-  const customerRecords = me?.serverAuth ? serverCustomers : customerAccounts;
+  }, [section]);
+  const customerRecords = serverCustomers;
   const customers = useMemo(() => customerRecords.map(customer => {
     const customerOrders = orders.filter(order =>
       order.customerId
@@ -163,8 +157,7 @@ export default function StaffLayout() {
       ? selectedOrderDetails
       : orders.find(order => order.id === orderId))
     : null;
-  const notifications = me?.serverAuth
-    ? serverNotifications.map(item => ({
+  const notifications = serverNotifications.map(item => ({
       id: item.id,
       at: item.createdAt,
       title: item.title,
@@ -176,9 +169,8 @@ export default function StaffLayout() {
       newStatus: item.newStatus || '',
       actor: item.actorName || '',
       read: Boolean(item.readAt),
-    }))
-    : localNotifications;
-    const unreadCount = notifications.filter(item => !item.read).length;
+    }));
+    const unreadCount = serverUnreadCount;
   const pendingCount = orders.filter(order => order.status === 'Pending Approval').length;
   const readyCount = orders.filter(order =>
     order.status === 'Ready for Pickup' && order.payment?.state === 'paid'
@@ -193,6 +185,9 @@ export default function StaffLayout() {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 2800);
   }, []);
+  useLiveRefresh(refreshOrders, {
+    onError: error => flash(error.message || 'Orders could not be refreshed.'),
+  });
   useEffect(() => {
     if (!showWalkIn) return undefined;
     let active = true;
@@ -223,79 +218,30 @@ export default function StaffLayout() {
   }, [showWalkIn, flash]);
   useEffect(() => {
     let active = true;
-    const load = async () => {
-      try {
-        const [permissions, nextOrders] = await Promise.all([
-          apiRequest('/api/staff/permissions'),
-          getStaffOrders(),
-        ]);
+    apiRequest('/api/staff/permissions')
+      .then(permissions => {
+        if (active) setStaffPermissions(permissions);
+      })
+      .catch(error => {
         if (active) {
-          setStaffPermissions(permissions);
-          setOrders(nextOrders);
+          setStaffPermissionError(error.message || 'Staff permissions could not be loaded.');
+          flash(error.message || 'Staff permissions could not be loaded.');
         }
-      } catch (error) {
-        if (active) {
-          setStaffPermissionError(error.message || 'Staff data could not be loaded.');
-          flash(error.message || 'Staff data could not be loaded.');
-        }
-      }
-    };
-    void load();
-    const refreshOnFocus = () => {
-      refreshOrders().catch(error => flash(error.message || 'Orders could not be refreshed.'));
-    };
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') refreshOnFocus();
-    };
-    const timer = window.setInterval(() => {
-      refreshOrders().catch(error => {
-        if (active) flash(error.message || 'Orders could not be refreshed.');
       });
-    }, 5000);
-    window.addEventListener('lg-order-updated', refreshOnFocus);
-    window.addEventListener('focus', refreshOnFocus);
-    document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
       active = false;
-      window.clearInterval(timer);
-      window.removeEventListener('lg-order-updated', refreshOnFocus);
-      window.removeEventListener('focus', refreshOnFocus);
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
-  }, [flash, refreshOrders]);
+  }, [flash]);
 
-  useEffect(() => {
-    let active = true;
-    if (!orderId) return () => { active = false; };
-    let inFlight = false;
-    const refresh = async () => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const order = await getStaffOrder(orderId);
-        if (active) setSelectedOrderDetails(order);
-      } catch (error) {
-        if (active) flash(error.message || 'Order details could not be loaded.');
-      } finally {
-        inFlight = false;
-      }
-    };
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') void refresh();
-    };
-    void refresh();
-    const timer = window.setInterval(refresh, 5000);
-    window.addEventListener('lg-order-updated', refresh);
-    window.addEventListener('focus', refresh);
-    document.addEventListener('visibilitychange', refreshWhenVisible);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener('lg-order-updated', refresh);
-      window.removeEventListener('focus', refresh);
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
-    };
+  const refreshSelectedOrder = useCallback(async () => {
+    if (!orderId) return;
+    try {
+      setSelectedOrderDetails(await getStaffOrder(orderId));
+    } catch (error) {
+      flash(error.message || 'Order details could not be loaded.');
+    }
   }, [orderId, flash]);
+  useLiveRefresh(refreshSelectedOrder, { enabled: Boolean(orderId) });
   const go = useCallback(key => {
     const sectionKey = key === 'pickup' ? 'scan' : key;
     navigate(`/staff/${sectionKey}`);
@@ -344,16 +290,14 @@ export default function StaffLayout() {
   }, [refreshOrders]);
   async function handleMarkNotificationRead(id) {
     try {
-      if (me?.serverAuth) await markRemoteNotificationRead(id);
-      else markRead(id);
+      await markRemoteNotificationRead(id);
     } catch (error) {
       flash(error.message || 'Notification could not be marked as read.');
     }
   }
   async function handleMarkAllNotificationsRead() {
     try {
-      if (me?.serverAuth) await markAllRemoteNotificationsRead();
-      else markAllRead();
+      await markAllRemoteNotificationsRead();
     } catch (error) {
       flash(error.message || 'Notifications could not be marked as read.');
     }
@@ -423,7 +367,6 @@ export default function StaffLayout() {
 
   const sharedProps = {
     orders,
-    services,
     customers,
     customersLoading: Boolean(me?.serverAuth && serverCustomersLoading),
     customersError: me?.serverAuth ? serverCustomersError : '',
@@ -487,7 +430,7 @@ export default function StaffLayout() {
           />
 
           <div className="st-page-content">
-            {me?.serverAuth && notificationError && (
+            {notificationError && (
               <p className="st-inline-error" role="alert">{notificationError}</p>
             )}
             {routeSection === 'walk-in' ? <Dashboard {...sharedProps} /> : Page && <Page {...sharedProps} />}

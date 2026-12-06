@@ -206,23 +206,52 @@ public static class StaffOrderEndpoints
                 order.ActualWeightKg,
                 order.EstimatedTotal,
                 order.ActualWeightKg.HasValue
-                    ? order.PricePerKgSnapshot * order.ActualWeightKg.Value
-                        * (1m - (order.PromotionDiscountPercent ?? 0m) / 100m)
-                        + order.AddOns.Sum(addOn => addOn.PriceSnapshot)
+                    ? decimal.Round(
+                        order.PricePerKgSnapshot * order.ActualWeightKg.Value
+                            * (1m - (order.PromotionDiscountPercent ?? 0m) / 100m)
+                            + order.AddOns.Sum(addOn => addOn.PriceSnapshot),
+                        2,
+                        MidpointRounding.AwayFromZero)
                     : (decimal?)null,
                 order.RequestedAt,
                 order.CreatedAt,
+                order.UpdatedAt,
                 order.Payments.Any(payment => payment.Status == "confirmed"),
                 order.PreferredPaymentMethod,
-                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.Method).FirstOrDefault(),
-                order.Payments.Any(payment => payment.Status == "pending") ? "pending"
-                    : order.Payments.Any(payment => payment.Status == "confirmed") ? "confirmed" : "unpaid",
-                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => (decimal?)payment.Amount).FirstOrDefault(),
-                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.Reference).FirstOrDefault(),
-                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.SenderPhone).FirstOrDefault(),
-                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.SubmissionNote).FirstOrDefault(),
-                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => (DateTimeOffset?)payment.CreatedAt).FirstOrDefault(),
-                order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.ConfirmedAt).FirstOrDefault(),
+                order.Payments.Where(payment => payment.Status == "confirmed")
+                    .OrderByDescending(payment => payment.ConfirmedAt ?? payment.CreatedAt)
+                    .Select(payment => payment.Method).FirstOrDefault()
+                    ?? order.Payments.Where(payment => payment.Status == "pending")
+                        .OrderByDescending(payment => payment.CreatedAt)
+                        .Select(payment => payment.Method).FirstOrDefault(),
+                order.Payments.Any(payment => payment.Status == "confirmed") ? "confirmed"
+                    : order.Payments.Any(payment => payment.Status == "pending") ? "pending" : "unpaid",
+                order.Payments.Where(payment => payment.Status == "confirmed")
+                    .Select(payment => (decimal?)payment.Amount).Sum()
+                    ?? order.Payments.Where(payment => payment.Status == "pending")
+                        .OrderByDescending(payment => payment.CreatedAt)
+                        .Select(payment => (decimal?)payment.Amount).FirstOrDefault(),
+                order.Payments.Where(payment => payment.Status == "confirmed")
+                    .OrderByDescending(payment => payment.ConfirmedAt ?? payment.CreatedAt)
+                    .Select(payment => payment.Reference).FirstOrDefault()
+                    ?? order.Payments.Where(payment => payment.Status == "pending")
+                        .OrderByDescending(payment => payment.CreatedAt)
+                        .Select(payment => payment.Reference).FirstOrDefault(),
+                order.Payments.Where(payment => payment.Status == "pending")
+                    .OrderByDescending(payment => payment.CreatedAt)
+                    .Select(payment => payment.SenderPhone).FirstOrDefault(),
+                order.Payments.Where(payment => payment.Status == "pending")
+                    .OrderByDescending(payment => payment.CreatedAt)
+                    .Select(payment => payment.SubmissionNote).FirstOrDefault(),
+                order.Payments.Where(payment => payment.Status == "confirmed")
+                    .OrderByDescending(payment => payment.ConfirmedAt ?? payment.CreatedAt)
+                    .Select(payment => (DateTimeOffset?)payment.CreatedAt).FirstOrDefault()
+                    ?? order.Payments.Where(payment => payment.Status == "pending")
+                        .OrderByDescending(payment => payment.CreatedAt)
+                        .Select(payment => (DateTimeOffset?)payment.CreatedAt).FirstOrDefault(),
+                order.Payments.Where(payment => payment.Status == "confirmed")
+                    .OrderByDescending(payment => payment.ConfirmedAt ?? payment.CreatedAt)
+                    .Select(payment => payment.ConfirmedAt).FirstOrDefault(),
                 order.ReleasedAt))
             .ToListAsync(cancellationToken);
 
@@ -522,9 +551,11 @@ public static class StaffOrderEndpoints
         }
 
         var receiptDelivered = true;
+        if (method == "GCash")
+            receiptDelivered = await emailReceiptService.SendGcashReceiptAsync(order, payment, cancellationToken);
+
         if (method == "GCash" && !isSandbox)
         {
-            receiptDelivered = await emailReceiptService.SendGcashReceiptAsync(order, payment, cancellationToken);
             var customerEmail = order.CustomerUserId is long customerId
                 ? await db.Users.AsNoTracking()
                     .Where(user => user.UserId == customerId)
@@ -544,7 +575,7 @@ public static class StaffOrderEndpoints
         var message = isSandbox
             ? "Sandbox payment completed; order advanced to washing."
             : "Payment confirmed; order advanced to washing.";
-        if (!isSandbox && method == "GCash" && !receiptDelivered)
+        if (method == "GCash" && !receiptDelivered)
             message += " Receipt email delivery failed; check the server logs and email configuration.";
 
         return Results.Ok(ActionResponse(

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using LaundryGo.Api.Data;
 using LaundryGo.Api.Models;
+using System.Text;
 
 namespace LaundryGo.Api.Services;
 
@@ -16,17 +17,12 @@ public interface IEmailReceiptService
 
 public sealed class GmailReceiptService(
     IOptions<EmailSettings> emailSettings,
+    IConfiguration configuration,
     LaundryGoDbContext db,
     ILogger<GmailReceiptService> logger) : IEmailReceiptService
 {
     public async Task<bool> SendGcashReceiptAsync(Order order, Payment payment, CancellationToken cancellationToken)
     {
-        if (payment.SubmissionNote?.StartsWith("SANDBOX DEMO", StringComparison.OrdinalIgnoreCase) == true)
-        {
-            logger.LogInformation("GCash receipt email skipped for sandbox payment on order {OrderCode}.", order.OrderCode);
-            return false;
-        }
-
         var settings = emailSettings.Value;
         var senderEmail = settings.SenderEmail?.Trim() ?? string.Empty;
         var appPassword = string.Concat((settings.AppPassword ?? string.Empty)
@@ -68,11 +64,20 @@ public sealed class GmailReceiptService(
             var orderCode = System.Net.WebUtility.HtmlEncode(order.OrderCode);
             var serviceName = System.Net.WebUtility.HtmlEncode(order.ServiceNameSnapshot);
             var reference = System.Net.WebUtility.HtmlEncode(payment.Reference ?? "");
+            var rawOrderUrl = GetOrderUrl(order.OrderCode);
+            var orderUrl = System.Net.WebUtility.HtmlEncode(rawOrderUrl);
             var weight = order.ActualWeightKg ?? order.EstimatedWeightKg;
             var weightLabel = order.ActualWeightKg is not null ? "Final Weight" : "Estimated Weight";
 
             var html = $"""
-            <div style="margin:0;padding:24px;background:#eef5f4;font-family:Arial,sans-serif;color:#17333a">
+            <!doctype html>
+            <html lang="en">
+            <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <title>LaundryGo GCash Receipt - {orderCode}</title>
+            </head>
+            <body style="margin:0;padding:24px;background:#eef5f4;font-family:Arial,sans-serif;color:#17333a">
               <div style="max-width:620px;margin:auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #d8e7e5">
                 <div style="background:#183d43;padding:24px;color:#fff">
                   <div style="font-size:20px;font-weight:700">LaundryGo</div>
@@ -93,19 +98,36 @@ public sealed class GmailReceiptService(
                   </table>
                   <p style="margin-top:24px;color:#60787d">Hello {customerName}, thank you for your GCash payment.</p>
                   <p style="margin-top:12px;padding:12px;background:#edf7f5;border-radius:10px;color:#36575d">
-                    Counter note: Present this digital receipt or your in-app GCash receipt pass to the assigned staff for verification.
+                    Your downloadable receipt is attached to this email.
                   </p>
+                  <a href="{orderUrl}" style="display:inline-block;margin-top:8px;padding:12px 20px;border-radius:10px;background:#183d43;color:#fff;text-decoration:none;font-weight:700">
+                    Open your LaundryGo order
+                  </a>
                 </div>
               </div>
-            </div>
+            </body>
+            </html>
             """;
 
             var paidAt = payment.ConfirmedAt ?? payment.CreatedAt;
-            var text = $"Successful Payment through GCash\nAmount Paid: ₱{payment.Amount:0.00}\nService Availed: {order.ServiceNameSnapshot}\nOrder ID: #{order.OrderCode}\n{weightLabel}: {weight:0.###} kg\nGCash Reference Number: {payment.Reference}\nDate/Time: {paidAt.ToLocalTime():MMMM d, yyyy h:mm tt}\nCounter note: Present this receipt or your in-app receipt pass to the assigned staff.";
-            message.Body = new Multipart("alternative")
+            var text = $"Successful Payment through GCash\nAmount Paid: ₱{payment.Amount:0.00}\nService Availed: {order.ServiceNameSnapshot}\nOrder ID: #{order.OrderCode}\n{weightLabel}: {weight:0.###} kg\nGCash Reference Number: {payment.Reference}\nDate/Time: {paidAt.ToLocalTime():MMMM d, yyyy h:mm tt}\nYour downloadable receipt is attached to this email.\nOpen your LaundryGo order: {rawOrderUrl}";
+            var safeOrderNumber = string.Concat(order.OrderCode.Select(character =>
+                char.IsLetterOrDigit(character) || character is '-' or '_' ? character : '_'));
+            var receiptAttachment = new MimePart("text", "html")
             {
-                new TextPart("plain") { Text = text },
-                new TextPart("html") { Text = html },
+                Content = new MimeContent(new MemoryStream(Encoding.UTF8.GetBytes(html))),
+                ContentDisposition = new ContentDisposition(ContentDisposition.Attachment),
+                ContentTransferEncoding = ContentEncoding.Base64,
+                FileName = $"LaundryGo-Receipt-{safeOrderNumber}.html",
+            };
+            message.Body = new Multipart("mixed")
+            {
+                new Multipart("alternative")
+                {
+                    new TextPart("plain") { Text = text },
+                    new TextPart("html") { Text = html },
+                },
+                receiptAttachment,
             };
 
             using var client = new SmtpClient();
@@ -122,8 +144,25 @@ public sealed class GmailReceiptService(
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "GCash receipt email delivery failed for order {OrderCode}; the database payment remains confirmed.", order.OrderCode);
+            logger.LogError(exception, "GCash receipt email delivery failed for order {OrderCode} via SMTP; the database payment remains confirmed.", order.OrderCode);
             return false;
         }
+    }
+
+    private string GetOrderUrl(string orderCode)
+    {
+        var frontendBaseUrl = configuration["Frontend:BaseUrl"];
+        if (string.IsNullOrWhiteSpace(frontendBaseUrl))
+        {
+            frontendBaseUrl = configuration.GetSection("Frontend:Origins").Get<string[]>()?
+                .FirstOrDefault(origin =>
+                    Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+                    && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps));
+        }
+
+        if (string.IsNullOrWhiteSpace(frontendBaseUrl))
+            frontendBaseUrl = "http://localhost:5173";
+
+        return $"{frontendBaseUrl.TrimEnd('/')}/orders/{Uri.EscapeDataString(orderCode)}";
     }
 }

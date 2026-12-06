@@ -12,6 +12,7 @@ namespace LaundryGo.Api.Endpoints;
 public static class OwnerDataEndpoints
 {
     private const int MaxServicePhotoBytes = 5 * 1024 * 1024;
+    private static readonly TimeSpan ShopTimeZoneOffset = TimeSpan.FromHours(8);
 
     public static IEndpointRouteBuilder MapOwnerDataEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -23,6 +24,7 @@ public static class OwnerDataEndpoints
         owner.MapGet("/audit-logs", GetAuditLogsAsync);
         owner.MapGet("/services", GetServicesAsync);
         owner.MapPost("/services", CreateServiceAsync);
+        owner.MapPut("/services/{serviceId:int}", UpdateServiceAsync);
         owner.MapPatch("/services/{serviceId:int}", UpdateServiceAsync);
         owner.MapPatch("/services/{serviceId:int}/active", SetServiceActiveAsync);
         owner.MapDelete("/services/{serviceId:int}", DeleteServiceAsync);
@@ -35,7 +37,7 @@ public static class OwnerDataEndpoints
         DateOnly? to,
         CancellationToken cancellationToken)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(ShopTimeZoneOffset).DateTime);
         var startDate = from ?? today.AddDays(-29);
         var endDate = to ?? today;
         if (endDate < startDate)
@@ -43,8 +45,8 @@ public static class OwnerDataEndpoints
         if (endDate.DayNumber - startDate.DayNumber > 365)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["range"] = ["Choose a date range of no more than 366 days."] });
 
-        var start = new DateTimeOffset(startDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
-        var endExclusive = new DateTimeOffset(endDate.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+        var start = new DateTimeOffset(startDate.ToDateTime(TimeOnly.MinValue), ShopTimeZoneOffset);
+        var endExclusive = new DateTimeOffset(endDate.AddDays(1).ToDateTime(TimeOnly.MinValue), ShopTimeZoneOffset);
         var orders = await db.Orders.AsNoTracking()
             .Where(order => order.CreatedAt >= start && order.CreatedAt < endExclusive)
             .Select(order => new
@@ -64,8 +66,14 @@ public static class OwnerDataEndpoints
                     .Select(history => (DateTimeOffset?)history.ChangedAt).FirstOrDefault(),
                 PaidAmount = order.Payments.Where(payment => payment.Status == "confirmed")
                     .Select(payment => (decimal?)payment.Amount).Sum() ?? 0m,
-                PaymentStatus = order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.Status).FirstOrDefault() ?? "unpaid",
-                PaymentReference = order.Payments.OrderByDescending(payment => payment.CreatedAt).Select(payment => payment.Reference).FirstOrDefault(),
+                PaymentStatus = order.Payments.Any(payment => payment.Status == "confirmed") ? "confirmed"
+                    : order.Payments.Any(payment => payment.Status == "pending") ? "pending" : "unpaid",
+                PaymentReference = order.Payments.Where(payment => payment.Status == "confirmed")
+                    .OrderByDescending(payment => payment.ConfirmedAt ?? payment.CreatedAt)
+                    .Select(payment => payment.Reference).FirstOrDefault()
+                    ?? order.Payments.Where(payment => payment.Status == "pending")
+                        .OrderByDescending(payment => payment.CreatedAt)
+                        .Select(payment => payment.Reference).FirstOrDefault(),
                 OrderTotal = order.Payments.Where(payment => payment.Status == "confirmed")
                     .Select(payment => (decimal?)payment.Amount).Sum()
                     ?? (order.ActualWeightKg.HasValue
@@ -75,7 +83,7 @@ public static class OwnerDataEndpoints
             })
             .ToListAsync(cancellationToken);
 
-        var daily = orders.GroupBy(order => DateOnly.FromDateTime(order.CreatedAt.UtcDateTime))
+        var daily = orders.GroupBy(order => DateOnly.FromDateTime(order.CreatedAt.ToOffset(ShopTimeZoneOffset).DateTime))
             .ToDictionary(group => group.Key, group => new
             {
                 Orders = group.Count(),
@@ -156,12 +164,12 @@ public static class OwnerDataEndpoints
         }
         if (from is not null)
         {
-            var start = new DateTimeOffset(from.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+            var start = new DateTimeOffset(from.Value.ToDateTime(TimeOnly.MinValue), ShopTimeZoneOffset);
             query = query.Where(item => item.CreatedAt >= start);
         }
         if (to is not null)
         {
-            var end = new DateTimeOffset(to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+            var end = new DateTimeOffset(to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue), ShopTimeZoneOffset);
             query = query.Where(item => item.CreatedAt < end);
         }
 
