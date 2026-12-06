@@ -620,7 +620,10 @@ public static class OrderEndpoints
                 MidpointRounding.AwayFromZero)
             : null;
 
-        var latestPayment = order.Payments.OrderByDescending(payment => payment.CreatedAt).FirstOrDefault();
+        var latestPayment = confirmedPayment
+            ?? order.Payments.Where(payment => payment.Status == "pending")
+                .OrderByDescending(payment => payment.CreatedAt)
+                .FirstOrDefault();
         var paymentStatus = confirmedPayment is not null
             ? "paid"
             : latestPayment?.Status == "pending" ? "pending" : "unpaid";
@@ -652,7 +655,7 @@ public static class OrderEndpoints
             order.Source,
             order.ReleasedAt,
             latestPayment?.Reference,
-            latestPayment?.Amount,
+            confirmedPayment is not null ? paidAmount : latestPayment?.Amount,
             latestPayment?.CreatedAt,
             latestPayment?.SenderPhone,
             latestPayment?.SubmissionNote,

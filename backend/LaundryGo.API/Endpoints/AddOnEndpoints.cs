@@ -23,8 +23,10 @@ public static class AddOnEndpoints
             .RequireAuthorization("Owner");
         owner.MapGet("", GetOwnerAddOnsAsync);
         owner.MapPost("", CreateAddOnAsync);
+        owner.MapPut("/{addOnId:int}", UpdateAddOnAsync);
         owner.MapPatch("/{addOnId:int}", UpdateAddOnAsync);
         owner.MapPatch("/{addOnId:int}/active", SetAddOnActiveAsync);
+        owner.MapDelete("/{addOnId:int}", DeleteAddOnAsync);
         return endpoints;
     }
 
@@ -163,6 +165,31 @@ public static class AddOnEndpoints
             JsonSerializer.Serialize(new { isActive = before }));
         await db.SaveChangesAsync(cancellationToken);
         return Results.Ok(ToItem(addOn));
+    }
+
+    private static async Task<IResult> DeleteAddOnAsync(
+        int addOnId,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var addOn = await db.AddOns.SingleOrDefaultAsync(item => item.AddOnId == addOnId, cancellationToken);
+        if (addOn is null) return Results.NotFound(new { error = "Add-on not found." });
+        if (await db.OrderAddOns.AnyAsync(item => item.AddOnId == addOnId, cancellationToken))
+            return Results.Conflict(new { error = "This add-on is used by existing orders. Deactivate it instead to preserve order history." });
+
+        var before = JsonSerializer.Serialize(new
+        {
+            addOn.Code,
+            addOn.Name,
+            addOn.Description,
+            addOn.PricePerLoad,
+            addOn.IsActive,
+        });
+        AddAudit(db, principal, addOn, "addon.deleted", before);
+        db.AddOns.Remove(addOn);
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.NoContent();
     }
 
     private static Dictionary<string, string[]> Validate(AddOnWriteRequest request)

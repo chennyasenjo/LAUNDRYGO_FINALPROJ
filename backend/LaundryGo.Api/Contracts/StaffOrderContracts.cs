@@ -14,6 +14,7 @@ public sealed record StaffOrderListItem(
     decimal? FinalTotal,
     DateTimeOffset? RequestedAt,
     DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt,
     bool IsPaid,
     string PreferredPaymentMethod,
     string? PaymentMethod,
