@@ -7,7 +7,7 @@ import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
 import { FLOW, peso } from "../../services/adminService.js";
 import { getCurrentCustomer } from "../../services/authService.js";
 import {
-  completeSandboxGcashPayment,
+  getMyPickupQr,
   submitCustomerGcashReference,
 } from "../../services/customerApiService.js";
 import useCustomerOrders from "../../hooks/useCustomerOrders.js";
@@ -87,60 +87,6 @@ function formatDateTime(timestamp) {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + `, ${time}`;
 }
 
-function formatReceiptDate(timestamp) {
-  if (!timestamp) return "—";
-  const date = new Date(timestamp);
-  if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-PH", {
-    timeZone: "Asia/Manila",
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
-
-function escapeReceiptHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    "\"": "&quot;",
-    "'": "&#39;",
-  })[character]);
-}
-
-function downloadGcashReceipt(receipt) {
-  const rows = [
-    ["Service Availed", receipt.service],
-    ["Order ID", receipt.orderId],
-    [receipt.weightLabel, receipt.weight ? `${receipt.weight} kg` : "—"],
-    ["GCash Reference", receipt.reference || "—"],
-    ["Date / Time", receipt.paidAt],
-  ].map(([label, value]) => (
-    `<tr><th>${escapeReceiptHtml(label)}</th><td>${escapeReceiptHtml(value)}</td></tr>`
-  )).join("");
-  const html = `<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LaundryGo GCash Receipt</title>
-<style>body{margin:0;padding:24px;background:#eef5f4;color:#17333a;font:15px Arial,sans-serif}.receipt{max-width:620px;margin:auto;padding:28px;background:#fff;border:1px solid #d8e7e5;border-radius:16px}.header{margin:-28px -28px 24px;padding:24px;background:#183d43;color:#fff}.header strong{display:block;font-size:20px}.header span{display:block;margin-top:6px;color:#b9dad5}.badge{display:inline-block;padding:8px 12px;border:1px solid #b9dfca;border-radius:999px;background:#e8f7ef;color:#13784d;font-weight:700}h1{margin:22px 0 4px;color:#183d43;font-size:30px}table{width:100%;margin-top:24px;border-collapse:collapse}th,td{padding:12px 0;border-bottom:1px solid #edf2f1;text-align:left;overflow-wrap:anywhere}td{text-align:right;font-weight:700}p{margin-top:24px;color:#60787d}</style></head>
-<body><main class="receipt"><header class="header"><strong>LaundryGo</strong><span>Digital GCash Receipt</span></header>
-<span class="badge">Successful Payment through GCash</span>
-<h1>₱${escapeReceiptHtml(receipt.amount)}</h1><div>Amount Paid</div>
-<table>${rows}</table>
-<p>Hello ${escapeReceiptHtml(receipt.customerName)}, thank you for your GCash payment.</p>
-<p>Counter note: Present this digital receipt or your in-app GCash receipt pass to the assigned staff for verification.</p>
-</main></body></html>`;
-  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  const safeOrderId = String(receipt.orderId || "order").replace(/[^A-Za-z0-9_-]/g, "_");
-  link.href = url;
-  link.download = `LaundryGo-GCash-Receipt-${safeOrderId}.html`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 function formatEstimatedReady(timestamp) {
   const date = new Date(timestamp);
   const now = new Date();
@@ -178,6 +124,8 @@ export default function OrderDetailsPage() {
   const [customer, setCustomer] = useState(null);
   const [customerError, setCustomerError] = useState("");
   const [showAllActivity, setShowAllActivity] = useState(false);
+  const [pickupQr, setPickupQr] = useState({ orderId: "", token: "", error: "", loading: false });
+  const [pickupQrRetry, setPickupQrRetry] = useState(0);
   const { orders, loading: ordersLoading, error: ordersError } = useCustomerOrders(customer);
   const { settings: shopSettings, error: shopSettingsError } = usePublicShopSettings();
   const storedOrder = orders.find((item) => item.id === id);
@@ -216,6 +164,30 @@ export default function OrderDetailsPage() {
     addOns: storedOrder.addOns || [],
     specialInstructions: storedOrder.notes || "",
   } : null;
+  const pickupQrOrderCode = order?.status === "ready" ? order.id : "";
+  useEffect(() => {
+    if (!pickupQrOrderCode) return undefined;
+
+    let active = true;
+    const orderCode = pickupQrOrderCode;
+    getMyPickupQr(orderCode)
+      .then(({ token }) => {
+        if (active) setPickupQr({ orderId: orderCode, token, error: "", loading: false });
+      })
+      .catch(error => {
+        if (active) {
+          setPickupQr({
+            orderId: orderCode,
+            token: "",
+            error: error.message || "The pickup QR could not be loaded.",
+            loading: false,
+          });
+        }
+      });
+
+    return () => { active = false; };
+  }, [pickupQrOrderCode, pickupQrRetry]);
+
   const statusInfo = storedOrder?.status === "Pending Approval"
     ? { title: "Booking awaiting approval", message: "The shop will review your booking shortly." }
     : order && STATUS_MESSAGES[order.status];
@@ -266,10 +238,12 @@ export default function OrderDetailsPage() {
             promotionTitle={order.promotionTitle}
             promotionDiscountPercent={order.promotionDiscountPercent}
             promotionDiscountAmount={order.promotionDiscountAmount}
+            addOns={order.addOns}
             paidAmount={order.payment.amount}
             specialInstructions={order.specialInstructions}
             paymentMethod={order.paymentMethod}
             paymentStatus={order.paymentStatus}
+            isGcashPaid={order.paymentStatus === "paid" && order.paymentMethod === "GCash"}
           />
 
           {/* Activity Timeline */}
@@ -283,15 +257,8 @@ export default function OrderDetailsPage() {
         {/* Sidebar */}
         <aside className="order-sidebar">
           {order.paymentStatus === "paid" && order.paymentMethod === "GCash" ? (
-            <GcashReceiptCard
-              customerName={order.customer}
-              serviceName={order.service}
-              orderCode={order.id}
-              finalWeight={order.finalWeight}
-              estimatedWeight={order.estimatedWeight}
+            <GcashPaymentConfirmationCard
               paidAmount={order.payment.amount}
-              total={order.total}
-              paymentDate={order.paymentDate}
               paymentReference={order.payment?.reference}
             />
           ) : (
@@ -307,11 +274,35 @@ export default function OrderDetailsPage() {
               paymentReference={order.payment?.reference}
             />
           )}
+
+          {order.status === "ready" && (
+            <PickupQrCard
+              orderCode={order.id}
+              pickupQr={pickupQr.orderId === order.id ? pickupQr : { loading: true }}
+              onRetry={() => {
+                setPickupQr({ orderId: order.id, token: "", error: "", loading: true });
+                setPickupQrRetry(retry => retry + 1);
+              }}
+            />
+          )}
+
+          {order.status === "released" && (
+            <section className="payment-card order-book-again-card">
+              <h2 className="card-heading">Need laundry care again?</h2>
+              <p>Start another laundry booking whenever you’re ready.</p>
+              <button
+                type="button"
+                className="order-book-again"
+                onClick={() => navigate("/book")}
+              >
+                Book Again
+              </button>
+            </section>
+          )}
        
           {order.status === "weighed" && order.paymentMethod === "GCash" && order.paymentStatus !== "paid" && (
             <GcashReferenceForm
               orderCode={order.id}
-              serviceName={order.service}
               // A submitted GCash reference is still pending, so it does not reduce the amount due.
               amount={order.total}
               settings={shopSettings}
@@ -444,10 +435,12 @@ function OrderDetailsCard({
   promotionTitle,
   promotionDiscountPercent,
   promotionDiscountAmount,
+  addOns = [],
   paidAmount,
   specialInstructions,
   paymentMethod,
   paymentStatus,
+  isGcashPaid,
 }) {
   const numericTotal = Number(total || 0);
   const numericPaid = Number(paidAmount || 0);
@@ -472,13 +465,27 @@ function OrderDetailsCard({
             <tr><th scope="row">Drop-off time</th><td>{dropOffTime || "Not specified"}</td></tr>
             {isBooking && <tr><th scope="row">Estimated weight</th><td>{estimatedWeight ? `${estimatedWeight} kg` : "Not available"}</td></tr>}
             {!isBooking && <tr><th scope="row">Rate</th><td>{peso(pricePerKg)}/kg</td></tr>}
+            {!isBooking && estimatedWeight > 0 && (finalWeight === 0 || estimatedWeight !== finalWeight) && (
+              <tr><th scope="row">Estimated weight</th><td>{estimatedWeight} kg</td></tr>
+            )}
             <tr><th scope="row">{isBooking ? "Actual weight" : "Actual weight"}</th><td>{finalWeight > 0 ? `${finalWeight} kg` : "Pending"}</td></tr>
             <tr><th scope="row">Bags / items</th><td>{bags || "Not specified"}</td></tr>
+            {!isBooking && (
+              <tr>
+                <th scope="row">Add-ons</th>
+                <td>{addOns.length > 0
+                  ? addOns.map(addOn => `${addOn.name} (${peso(addOn.price)})`).join(", ")
+                  : "None"}
+                </td>
+              </tr>
+            )}
             {promotionTitle && <tr><th scope="row">Promotion applied</th><td>{promotionTitle} ({promotionDiscountPercent}% off, estimated save {peso(promotionDiscountAmount)})</td></tr>}
-            <tr className="order-detail-total"><th scope="row">{isBooking ? "Estimated total" : "Total amount"}</th><td>{peso(numericTotal)}</td></tr>
-            {!isBooking && <tr className="order-detail-balance"><th scope="row">Remaining balance</th><td>{peso(remainingBalance)}</td></tr>}
-            <tr><th scope="row">Preferred payment</th><td>{paymentMethod || "Not specified"}</td></tr>
-            <tr><th scope="row">Payment status</th><td>{paymentStatus === "paid" ? `✓ PAID via ${paymentMethod || "payment method"}` : "Unpaid"}</td></tr>
+            {!isGcashPaid && (
+              <tr className="order-detail-total"><th scope="row">{isBooking ? "Estimated total" : "Total amount"}</th><td>{peso(numericTotal)}</td></tr>
+            )}
+            {!isBooking && !isGcashPaid && <tr className="order-detail-balance"><th scope="row">Remaining balance</th><td>{peso(remainingBalance)}</td></tr>}
+            {!isGcashPaid && <tr><th scope="row">Preferred payment</th><td>{paymentMethod || "Not specified"}</td></tr>}
+            {!isGcashPaid && <tr><th scope="row">Payment status</th><td>{paymentStatus === "paid" ? `✓ PAID via ${paymentMethod || "payment method"}` : "Unpaid"}</td></tr>}
             {specialInstructions && <tr><th scope="row">Special instructions</th><td>{specialInstructions}</td></tr>}
           </tbody>
         </table>
@@ -490,26 +497,15 @@ function OrderDetailsCard({
 /* =====================================================================
    GCASH REFERENCE SUBMISSION
    ===================================================================== */
-function GcashReferenceForm({ orderCode, serviceName, amount, settings, settingsError, payment }) {
+function GcashReferenceForm({ orderCode, amount, settings, settingsError, payment }) {
   const [form, setForm] = useState({ referenceNumber: "", senderPhone: "", note: "" });
   const [submitting, setSubmitting] = useState(false);
-  const [sandboxSubmitting, setSandboxSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [qrImageFailed, setQrImageFailed] = useState(false);
-  const sandboxMode = import.meta.env.DEV;
   const qrImageUrl = settings?.gcashQrImageUrl?.trim() || "";
   const amountDue = Number(amount || 0).toFixed(2);
   const hasCustomQr = Boolean(qrImageUrl) && !qrImageFailed;
-  const isSandboxPending = payment?.state === "pending"
-    && payment.note?.trim().toUpperCase().startsWith("SANDBOX DEMO");
-  const hasUnverifiedReference = payment?.state === "pending" && !isSandboxPending;
-  const demoQrValue = [
-    "LAUNDRYGO_GCASH_SANDBOX",
-    orderCode,
-    serviceName || "Laundry service",
-    `PHP ${amountDue}`,
-  ].join("|");
 
   useEffect(() => {
     setQrImageFailed(false);
@@ -524,21 +520,6 @@ function GcashReferenceForm({ orderCode, serviceName, amount, settings, settings
       });
     }
   }, [payment?.state, payment?.reference, payment?.senderPhone, payment?.note]);
-
-  async function completeSandboxPayment() {
-    if (!sandboxMode || hasUnverifiedReference || sandboxSubmitting) return;
-    setSandboxSubmitting(true);
-    setError("");
-    setSuccess("");
-    try {
-      const result = await completeSandboxGcashPayment(orderCode);
-      setSuccess(result.message || "Sandbox payment completed; order advanced to Washing.");
-    } catch (requestError) {
-      setError(requestError.message || "Unable to complete the sandbox GCash payment.");
-    } finally {
-      setSandboxSubmitting(false);
-    }
-  }
 
   async function submit(event) {
     event.preventDefault();
@@ -562,42 +543,10 @@ function GcashReferenceForm({ orderCode, serviceName, amount, settings, settings
   return (
     <section className="gcash-payment-card" aria-labelledby="gcash-payment-title">
       <h2 id="gcash-payment-title">Pay with GCash</h2>
-      {sandboxMode && (
-        <div className="gcash-sandbox-flow">
-          <span className="gcash-sandbox-badge">GCash Sandbox / Demo Mode</span>
-          <p className="gcash-sandbox-pay-amount">Pay exactly <strong>₱{amountDue}</strong></p>
-          <p className="gcash-sandbox-no-funds">No real funds will be charged</p>
-          <div className="gcash-sandbox-qr-box">
-            <QRCodeSVG
-              value={demoQrValue}
-              size={184}
-              level="H"
-              includeMargin
-              title={`Sandbox GCash payment QR for order ${orderCode}`}
-            />
-            <strong>Locked amount: ₱{amountDue}</strong>
-            <span>{serviceName || "Laundry service"} - {orderCode}</span>
-            <small>Demo QR only. It does not initiate a real GCash transfer.</small>
-          </div>
-          <button
-            className="gcash-demo-action"
-            type="button"
-            onClick={completeSandboxPayment}
-            disabled={sandboxSubmitting || hasUnverifiedReference}
-          >
-            {sandboxSubmitting ? "Completing sandbox payment…" : "Simulate / Complete GCash Scan"}
-          </button>
-          {hasUnverifiedReference && (
-            <p className="gcash-payment-pending" role="status">
-              A submitted reference is awaiting shop verification. Sandbox completion is unavailable for that payment.
-            </p>
-          )}
-        </div>
-      )}
       {error && <p className="gcash-payment-error" role="alert">{error}</p>}
       {success && <p className="gcash-payment-success" role="status">{success}</p>}
-      <details className="gcash-manual-payment" defaultOpen={!sandboxMode || payment?.state === "pending"}>
-        <summary>{sandboxMode ? "Submit a real GCash reference instead" : "Submit GCash reference"}</summary>
+      <details className="gcash-manual-payment" defaultOpen={payment?.state === "pending"}>
+        <summary>Submit GCash reference</summary>
         {settingsError ? (
           <p className="gcash-payment-error" role="alert">{settingsError}</p>
         ) : (
@@ -617,27 +566,14 @@ function GcashReferenceForm({ orderCode, serviceName, amount, settings, settings
                   onError={() => setQrImageFailed(true)}
                 />
               ) : (
-                <>
-                  <QRCodeSVG
-                    value={demoQrValue}
-                    size={176}
-                    level="H"
-                    includeMargin
-                    title="LaundryGo demo GCash QR preview"
-                  />
-                  <span className="gcash-qr-demo-badge">DEMO QR</span>
-                </>
+                <p className="gcash-qr-unconfigured">The shop has not configured a GCash QR image.</p>
               )}
             </div>
             <div className="gcash-qr-instructions">
               <span className="gcash-qr-amount-label">Exact amount due</span>
               <strong>₱{amountDue}</strong>
               <p>Scan QR or send to the shop GCash account, then enter your reference number below.</p>
-              {!hasCustomQr && (
-                <small>
-                  This generated QR is for preview only. Configure the shop’s real GCash QR image in Admin Shop Settings for scan-to-pay.
-                </small>
-              )}
+              {!hasCustomQr && <small>Pay using the shop details above, then submit your reference number.</small>}
             </div>
           </div>
         )}
@@ -688,65 +624,46 @@ function GcashReferenceForm({ orderCode, serviceName, amount, settings, settings
   );
 }
 
-function GcashReceiptCard({
-  customerName,
-  serviceName,
-  orderCode,
-  finalWeight,
-  estimatedWeight,
-  paidAmount,
-  total,
-  paymentDate,
-  paymentReference,
-}) {
-  const amountPaid = Number(paidAmount || total || 0);
-  const weightLabel = finalWeight > 0 ? "Final Weight" : "Estimated Weight";
-  const weight = finalWeight > 0 ? finalWeight : estimatedWeight;
-  const formattedDate = formatReceiptDate(paymentDate);
-
+function GcashPaymentConfirmationCard({ paidAmount, paymentReference }) {
   return (
-    <section className="payment-card gcash-receipt-state">
-      <div className="gcash-paid-banner" role="status">
-        <div className="gcash-paid-banner-copy">
-          <span aria-hidden="true">✓</span>
-          <div>
-            <strong>Paid via GCash</strong>
-            <small>{formattedDate}</small>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="download-btn gcash-receipt-download"
-          onClick={() => downloadGcashReceipt({
-            customerName,
-            service: serviceName || "Laundry service",
-            orderId: orderCode,
-            weightLabel,
-            weight,
-            amount: amountPaid.toFixed(2),
-            reference: paymentReference,
-            paidAt: formattedDate,
-          })}
-        >
-          <PictureIcon name="download" size={16} />
-          Download receipt
-        </button>
-      </div>
-      <section className="gcash-payment-receipt" aria-labelledby="gcash-receipt-title">
-        <h2 id="gcash-receipt-title">GCash Payment Receipt</h2>
-        <div className="gcash-receipt-badges">
-          <strong>✓ Successful Payment through GCash</strong>
-          <span>Counter Verified</span>
-        </div>
-        <p className="gcash-receipt-amount">₱{amountPaid.toFixed(2)}</p>
-        <dl className="gcash-receipt-details">
-          <div><dt>Service Availed</dt><dd>{serviceName || "—"}</dd></div>
-          <div><dt>Order ID</dt><dd>{orderCode}</dd></div>
-          <div><dt>{weightLabel}</dt><dd>{weight ? `${weight} kg` : "—"}</dd></div>
-          <div><dt>GCash Reference</dt><dd>{paymentReference || "—"}</dd></div>
-          <div><dt>Date / Time</dt><dd>{formattedDate}</dd></div>
-        </dl>
-      </section>
+    <section className="payment-card gcash-payment-confirmation" aria-labelledby="gcash-payment-confirmation-title">
+      <h2 id="gcash-payment-confirmation-title" className="card-heading">Payment confirmation</h2>
+      <dl className="gcash-payment-confirmation-details">
+        <div><dt>Payment</dt><dd>Paid via GCash</dd></div>
+        <div><dt>Amount</dt><dd>{peso(Number(paidAmount || 0))}</dd></div>
+        <div><dt>GCash Reference</dt><dd>{paymentReference || "—"}</dd></div>
+      </dl>
+      <p className="gcash-email-receipt-notice" role="status">
+        <PictureIcon name="mail" size={16} />
+        Receipt sent to your Gmail.
+      </p>
+    </section>
+  );
+}
+
+function PickupQrCard({ orderCode, pickupQr, onRetry }) {
+  return (
+    <section className="payment-card pickup-qr-card" aria-labelledby="pickup-qr-title">
+      <h2 id="pickup-qr-title" className="card-heading">Active Pickup QR</h2>
+      {pickupQr.loading ? (
+        <p role="status">Loading your pickup QR…</p>
+      ) : pickupQr.error ? (
+        <>
+          <p role="alert">{pickupQr.error}</p>
+          <button type="button" className="order-book-again" onClick={onRetry}>Try again</button>
+        </>
+      ) : (
+        <>
+          <QRCodeSVG
+            value={pickupQr.token}
+            size={176}
+            level="M"
+            includeMargin
+            title={`Active pickup QR code for order ${orderCode}`}
+          />
+          <p>Show this active QR to staff when you pick up your laundry.</p>
+        </>
+      )}
     </section>
   );
 }
@@ -832,12 +749,6 @@ function PaymentSummary({
         </div>
       )}
 
-      {paymentStatus === "paid" && (
-        <button type="button" className="download-btn">
-          <PictureIcon name="download" size={16} />
-          Download receipt
-        </button>
-      )}
     </section>
   );
 }

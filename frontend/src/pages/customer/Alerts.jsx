@@ -121,7 +121,7 @@ export default function Alerts() {
     () => notificationFeed.loading ? [] : notifications,
     [notificationFeed.loading, notifications],
   );
-  const unreadCount = displayedNotifications.filter(notification => !notification.isRead).length;
+  const unreadCount = notificationFeed.unreadCount;
   const actionCount = displayedNotifications.filter(needsCustomerAction).length;
 
   const filteredNotifications = useMemo(() => {

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import { AdminPage, ConfirmModal, EmptyState, Field, Icon, Modal, Pill, getServicePicture, useStore, useToastState } from "./AdminUI";
+import { useMemo, useState } from "react";
+import { AdminPage, ConfirmModal, EmptyState, Field, Icon, Modal, Pill, getServicePicture, useToastState } from "./AdminUI";
 import AddOnCards from "../../components/shared/AddOnCards.jsx";
-import { EST_OPTIONS, currentAccount, getServices, peso, saveService, setServiceActive, validateServiceForm } from "../../services/adminService";
+import { EST_OPTIONS, currentAccount, peso } from "../../services/adminService";
 import { apiRequest, resolveApiUrl } from "../../services/api.js";
+import useLiveRefresh from "../../hooks/useLiveRefresh.js";
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — JSX  (what you see on the screen)       ║
@@ -47,15 +48,14 @@ function toAdminAddOn(addOn) {
 }
 
 export default function ServicesPrices() {
-  const localServices = useStore(getServices);
   const isServerOwner = Boolean(currentAccount()?.role === "owner" && currentAccount()?.serverAuth);
   const [serverServices, setServerServices] = useState([]);
-  const [servicesLoading, setServicesLoading] = useState(isServerOwner);
+  const [servicesLoading, setServicesLoading] = useState(true);
   const [servicesError, setServicesError] = useState("");
   const [addOns, setAddOns] = useState([]);
   const [addOnsLoading, setAddOnsLoading] = useState(true);
   const [addOnsError, setAddOnsError] = useState("");
-  const services = isServerOwner ? serverServices : localServices;
+  const services = serverServices;
   const [toastEl, toast] = useToastState();
 
   const [filter,  setFilter]  = useState("all");
@@ -63,67 +63,31 @@ export default function ServicesPrices() {
   const [confirm, setConfirm] = useState(null); // { type: "deactivate", service }
   const [addOnModal, setAddOnModal] = useState(null);
 
-  useEffect(() => {
-    if (!isServerOwner) return undefined;
-    let active = true;
-    let inFlight = false;
-    const refresh = async () => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const items = await apiRequest("/api/owner/services");
-        if (active) {
-          setServerServices(items.map(toAdminService));
-          setServicesError("");
-        }
-      } catch (error) {
-        if (active) setServicesError(error.message || "Services could not be loaded.");
-      } finally {
-        inFlight = false;
-        if (active) setServicesLoading(false);
-      }
-    };
-    void refresh();
-    const timer = window.setInterval(refresh, 30000);
-    window.addEventListener("focus", refresh);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-    };
-  }, [isServerOwner]);
+  const refreshServices = async () => {
+    try {
+      const items = await apiRequest("/api/owner/services");
+      setServerServices(items.map(toAdminService));
+      setServicesError("");
+    } catch (error) {
+      setServicesError(error.message || "Services could not be loaded.");
+    } finally {
+      setServicesLoading(false);
+    }
+  };
+  useLiveRefresh(refreshServices, { eventNames: ["lg-catalog-updated"] });
 
-  useEffect(() => {
-    let active = true;
-    let inFlight = false;
-    const refresh = async () => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const path = isServerOwner ? "/api/owner/add-ons" : "/api/add-ons";
-        const items = await apiRequest(path, { cache: "no-store" });
-        if (active) {
-          setAddOns(items.map(toAdminAddOn));
-          setAddOnsError("");
-        }
-      } catch (error) {
-        if (active) setAddOnsError(error.message || "Add-ons could not be loaded.");
-      } finally {
-        inFlight = false;
-        if (active) setAddOnsLoading(false);
-      }
-    };
-    void refresh();
-    const timer = window.setInterval(refresh, 30000);
-    window.addEventListener("focus", refresh);
-    window.addEventListener("lg-catalog-updated", refresh);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("lg-catalog-updated", refresh);
-    };
-  }, [isServerOwner]);
+  const refreshAddOns = async () => {
+    try {
+      const items = await apiRequest("/api/owner/add-ons", { cache: "no-store" });
+      setAddOns(items.map(toAdminAddOn));
+      setAddOnsError("");
+    } catch (error) {
+      setAddOnsError(error.message || "Add-ons could not be loaded.");
+    } finally {
+      setAddOnsLoading(false);
+    }
+  };
+  useLiveRefresh(refreshAddOns, { eventNames: ["lg-catalog-updated"] });
 
   const activeCount = services.filter((s) => s.active).length;
   const counts = { all: services.length, active: activeCount, inactive: services.length - activeCount };
@@ -132,16 +96,11 @@ export default function ServicesPrices() {
   );
 
   async function saveServiceRecord(form, editingId, photoFile, removePhoto) {
-    if (!isServerOwner) {
-      const result = saveService(form, editingId);
-      if (result.ok) notifyCustomerCatalogChanged();
-      return result;
-    }
     try {
       const item = await apiRequest(
         editingId ? `/api/owner/services/${editingId}` : "/api/owner/services",
         {
-          method: editingId ? "PATCH" : "POST",
+          method: editingId ? "PUT" : "POST",
           body: JSON.stringify({
             name: form.name.trim(),
             description: form.description.trim() || null,
@@ -183,15 +142,11 @@ export default function ServicesPrices() {
   }
 
   async function saveAddOnRecord(form, addOn) {
-    if (!isServerOwner) {
-      return { ok: false, errors: { _form: "Sign in with an owner account to manage add-ons." } };
-    }
-
     try {
       const item = await apiRequest(
         addOn ? `/api/owner/add-ons/${addOn.id}` : "/api/owner/add-ons",
         {
-          method: addOn ? "PATCH" : "POST",
+          method: addOn ? "PUT" : "POST",
           body: JSON.stringify({
             name: form.name.trim(),
             description: form.description.trim() || null,
@@ -220,7 +175,6 @@ export default function ServicesPrices() {
   }
 
   async function setOwnerAddOnActive(addOn, isActive) {
-    if (!isServerOwner) throw new Error("Sign in with an owner account to manage add-ons.");
     const item = await apiRequest(`/api/owner/add-ons/${addOn.id}/active`, {
       method: "PATCH",
       body: JSON.stringify({ isActive }),
@@ -238,40 +192,38 @@ export default function ServicesPrices() {
   }
 
   function activate(service) {
-    if (isServerOwner) {
-      setOwnerServiceActive(service, true)
-        .then(() => toast(service.name + " is active."))
-        .catch(error => toast(error.message || "Service could not be activated.", "error"));
-      return;
-    }
-    const result = setServiceActive(service.id, true);
-    if (result.ok) {
-      notifyCustomerCatalogChanged();
-      toast(service.name + " is active.");
-    }
-    else toast(result.error, "error");
+    setOwnerServiceActive(service, true)
+      .then(() => toast(service.name + " is active."))
+      .catch(error => toast(error.message || "Service could not be activated.", "error"));
   }
 
   async function handleConfirm() {
     if (!confirm) return;
-    if (isServerOwner) {
-      try {
+    try {
+      if (confirm.type === "delete-service") {
+        await apiRequest(`/api/owner/services/${confirm.service.id}`, { method: "DELETE" });
+        setServerServices(current => current.filter(service => service.id !== confirm.service.id));
+        notifyCustomerCatalogChanged();
+        toast(`${confirm.service.name} was deleted.`);
+      } else {
         await setOwnerServiceActive(confirm.service, false);
         toast(confirm.service.name + " is now inactive.");
-        setConfirm(null);
-      } catch (error) {
-        toast(error.message || "Service could not be updated.", "error");
       }
-      return;
+      setConfirm(null);
+    } catch (error) {
+      toast(error.message || "Service could not be updated.", "error");
     }
+  }
 
-    const result = setServiceActive(confirm.service.id, false);
-    if (result.ok) {
+  async function deleteAddOn(addOn) {
+    try {
+      await apiRequest(`/api/owner/add-ons/${addOn.id}`, { method: "DELETE" });
+      setAddOns(current => current.filter(item => item.id !== addOn.id));
       notifyCustomerCatalogChanged();
-      toast(confirm.service.name + " is now inactive.");
+      toast(`${addOn.name} was deleted.`);
+    } catch (error) {
+      toast(error.message || "Add-on could not be deleted.", "error");
     }
-    else toast(result.error, "error");
-    setConfirm(null);
   }
 
   return (
@@ -281,9 +233,11 @@ export default function ServicesPrices() {
       className="admin-services-page"
       showNotifications={false}
       actions={
-        <button type="button" className="ad-btn primary ad-service-add-btn" onClick={() => setModal({ service: null })}>
-          <Icon name="plus" /> Add service
-        </button>
+        isServerOwner && (
+          <button type="button" className="ad-btn primary ad-service-add-btn" onClick={() => setModal({ service: null })}>
+            <Icon name="plus" /> Add service
+          </button>
+        )
       }
     >
       {/* Filter tabs */}
@@ -302,13 +256,13 @@ export default function ServicesPrices() {
         ))}
       </div>
 
-      {isServerOwner && servicesError && <p className="ad-notice error" role="alert">{servicesError}</p>}
+      {servicesError && <p className="ad-notice error" role="alert">{servicesError}</p>}
 
       {/* Service list */}
-      {isServerOwner && servicesLoading ? (
+      {servicesLoading ? (
         <p className="ad-notice" role="status">Loading services…</p>
       ) : list.length === 0 ? (
-        isServerOwner && servicesError ? null : <div style={{ marginTop: 14 }}>
+        servicesError ? null : <div style={{ marginTop: 14 }}>
           <EmptyState title="No services here" text="Add a service or change the filter." />
         </div>
       ) : (
@@ -339,20 +293,25 @@ export default function ServicesPrices() {
                     <span>{s.description}</span>
                   </div>
                 </div>
-                <div className="ad-service-actions">
-                  <button type="button" className="ad-btn ghost small" onClick={() => setModal({ service: s })}>
-                    <Icon name="edit" size={14} /> Edit
-                  </button>
-                  {s.active ? (
-                    <button type="button" className="ad-btn danger small" onClick={() => setConfirm({ type: "deactivate", service: s })}>
-                      Deactivate
+                {isServerOwner && (
+                  <div className="ad-service-actions">
+                    <button type="button" className="ad-btn ghost small" onClick={() => setModal({ service: s })}>
+                      <Icon name="edit" size={14} /> Edit
                     </button>
-                  ) : (
-                    <button type="button" className="ad-btn primary small" onClick={() => activate(s)}>
-                      Activate
+                    {s.active ? (
+                      <button type="button" className="ad-btn danger small" onClick={() => setConfirm({ type: "deactivate", service: s })}>
+                        Deactivate
+                      </button>
+                    ) : (
+                      <button type="button" className="ad-btn primary small" onClick={() => activate(s)}>
+                        Activate
+                      </button>
+                    )}
+                    <button type="button" className="ad-btn danger small" onClick={() => setConfirm({ type: "delete-service", service: s })}>
+                      Delete
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </article>
           ))}
@@ -365,19 +324,19 @@ export default function ServicesPrices() {
             <h2 id="admin-addons-heading">Add-ons</h2>
             <p>Optional laundry extras and their per-load prices.</p>
           </div>
-          <button
-            type="button"
-            className="ad-btn primary ad-addon-add-btn"
-            onClick={() => setAddOnModal({ addOn: null })}
-            disabled={!isServerOwner}
-            title={!isServerOwner ? "Sign in with an owner account to manage add-ons." : undefined}
-          >
-            <Icon name="plus" /> + Add add-on
-          </button>
+          {isServerOwner && (
+            <button
+              type="button"
+              className="ad-btn primary ad-addon-add-btn"
+              onClick={() => setAddOnModal({ addOn: null })}
+            >
+              <Icon name="plus" /> Add add-on
+            </button>
+          )}
         </div>
 
         {!isServerOwner && (
-          <p className="ad-notice" role="note">Sign in with an owner account to create or manage add-ons.</p>
+          <p className="ad-notice" role="note">Catalog management requires an authenticated Admin account.</p>
         )}
         {addOnsError && <p className="ad-notice error" role="alert">{addOnsError}</p>}
         {addOnsLoading ? (
@@ -387,6 +346,7 @@ export default function ServicesPrices() {
             items={addOns}
             onEdit={isServerOwner ? addOn => setAddOnModal({ addOn }) : undefined}
             onToggle={isServerOwner ? toggleAddOn : undefined}
+            onDelete={isServerOwner ? deleteAddOn : undefined}
           />
         ) : addOnsError ? null : (
           <div style={{ marginTop: 14 }}>
@@ -400,7 +360,6 @@ export default function ServicesPrices() {
         <ServiceModal
           service={modal.service}
           services={services}
-          isServerOwner={isServerOwner}
           onSave={saveServiceRecord}
           onClose={() => setModal(null)}
           onDone={(message) => {
@@ -425,9 +384,13 @@ export default function ServicesPrices() {
       {/* Deactivate confirmation */}
       {confirm && (
         <ConfirmModal
-          title={`Deactivate ${confirm.service.name}?`}
-          text="Customers will not see this service when they browse. Orders that were already placed are not changed."
-          confirmLabel="Deactivate"
+          title={confirm.type === "delete-service"
+            ? `Delete ${confirm.service.name}?`
+            : `Deactivate ${confirm.service.name}?`}
+          text={confirm.type === "delete-service"
+            ? "This service can only be deleted if it has no order history."
+            : "Customers will not see this service when they browse. Orders that were already placed are not changed."}
+          confirmLabel={confirm.type === "delete-service" ? "Delete" : "Deactivate"}
           danger
           onConfirm={handleConfirm}
           onCancel={() => setConfirm(null)}
@@ -590,7 +553,7 @@ function ServicePhoto({ name = "", photo = "" }) {
 }
 
 /* ---------- Add or edit window ---------- */
-function ServiceModal({ service, services, isServerOwner, onSave, onClose, onDone }) {
+function ServiceModal({ service, services, onSave, onClose, onDone }) {
   const isEdit    = !!service;
   const editingId = service ? service.id : undefined;
 
@@ -615,10 +578,8 @@ function ServiceModal({ service, services, isServerOwner, onSave, onClose, onDon
   const [readingPhoto, setReadingPhoto] = useState(false);
 
   const errors = useMemo(
-    () => isServerOwner
-      ? validateOwnerServiceForm(form, services, editingId)
-      : validateServiceForm(form, services, editingId),
-    [form, services, editingId, isServerOwner]
+    () => validateOwnerServiceForm(form, services, editingId),
+    [form, services, editingId]
   );
   const show = (field) =>
     ((touched[field] || submitted) && errors[field]) || serverErrors[field];
@@ -728,7 +689,7 @@ function ServiceModal({ service, services, isServerOwner, onSave, onClose, onDon
               label="Service name"
               placeholder="e.g. Wash, Dry & Fold"
               error={show("name")}
-              maxLength={isServerOwner ? 100 : 40}
+              maxLength={100}
               autoComplete="off"
               value={form.name}
               onChange={set("name")}
@@ -742,41 +703,25 @@ function ServiceModal({ service, services, isServerOwner, onSave, onClose, onDon
             placeholder="e.g. 30"
             inputMode="decimal"
             error={show("pricePerKg")}
-            maxLength={isServerOwner ? 9 : 8}
+            maxLength={9}
             autoComplete="off"
             value={form.pricePerKg}
             onChange={set("pricePerKg")}
             onBlur={blur("pricePerKg")}
           />
 
-          {isServerOwner ? (
-            <Field
-              id="sv-est"
-              type="number"
-              min={1}
-              max={720}
-              step={1}
-              label="Turnaround (hours)"
-              error={show("turnaroundHours")}
-              value={form.turnaroundHours}
-              onChange={set("turnaroundHours")}
-              onBlur={blur("turnaroundHours")}
-            />
-          ) : (
-            <Field
-              id="sv-est"
-              as="select"
-              label="Estimated time"
-              error={show("est")}
-              value={form.est}
-              onChange={set("est")}
-              onBlur={blur("est")}
-            >
-              {EST_OPTIONS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </Field>
-          )}
+          <Field
+            id="sv-est"
+            type="number"
+            min={1}
+            max={720}
+            step={1}
+            label="Turnaround (hours)"
+            error={show("turnaroundHours")}
+            value={form.turnaroundHours}
+            onChange={set("turnaroundHours")}
+            onBlur={blur("turnaroundHours")}
+          />
 
           <div className="full">
             <Field
@@ -786,12 +731,12 @@ function ServiceModal({ service, services, isServerOwner, onSave, onClose, onDon
               label="Description"
               placeholder="Tell customers what is included."
               error={show("description")}
-              maxLength={isServerOwner ? 1000 : 140}
+              maxLength={1000}
               value={form.description}
               onChange={set("description")}
               onBlur={blur("description")}
             />
-            <p className="ad-counter">{form.description.trim().length}/{isServerOwner ? 1000 : 140}</p>
+            <p className="ad-counter">{form.description.trim().length}/1000</p>
           </div>
 
           <div className="full">

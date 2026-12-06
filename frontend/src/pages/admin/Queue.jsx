@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   AdminPage, Icon, ServiceThumb,
-  paymentLabel, useStore,
+  paymentLabel,
 } from "./AdminUI";
 import {
   FLOW, GROUPS, PENDING, REJECTED,
-  currentAccount, fmtDateTime, getOrders, groupOf, nextStatus, peso,
+  fmtDateTime, groupOf, nextStatus, peso,
 } from "../../services/adminService";
 import { getStaffOrders } from "../../services/staffOrderService.js";
+import useLiveRefresh from "../../hooks/useLiveRefresh.js";
 import OrderManage from "./OrderManage.jsx";
 
 /* ╔═══════════════════════════════════════════════════╗
@@ -208,53 +209,23 @@ function ActionBtn({ order }) {
 export default function Queue() {
   const [params, setParams] = useSearchParams();
   const [selectedOrderId, setSelectedOrderId] = useState(null);
-  const localOrders = useStore(getOrders);
-  const isServerOwner = currentAccount()?.role === "owner" && currentAccount()?.serverAuth;
   const [serverOrders, setServerOrders] = useState([]);
-  const [serverLoading, setServerLoading] = useState(Boolean(isServerOwner));
+  const [serverLoading, setServerLoading] = useState(true);
   const [serverError, setServerError] = useState("");
 
-  useEffect(() => {
-    if (!isServerOwner) return undefined;
-    let active = true;
-    let inFlight = false;
-    const refresh = async () => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const result = await getStaffOrders();
-        if (active) {
-          setServerOrders(result);
-          setServerError("");
-          setServerLoading(false);
-        }
-      } catch (error) {
-        if (active) {
-          setServerError(error.message || "Orders could not be loaded from the database.");
-          setServerLoading(false);
-        }
-      } finally {
-        inFlight = false;
-      }
-    };
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-    void refresh();
-    const timer = window.setInterval(refresh, 5000);
-    window.addEventListener("lg-order-updated", refresh);
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener("lg-order-updated", refresh);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
-    };
-  }, [isServerOwner]);
+  const refreshOrders = useCallback(async () => {
+    try {
+      setServerOrders(await getStaffOrders());
+      setServerError("");
+    } catch (error) {
+      setServerError(error.message || "Orders could not be loaded from the database.");
+    } finally {
+      setServerLoading(false);
+    }
+  }, []);
+  useLiveRefresh(refreshOrders);
 
-  const orders = isServerOwner ? serverOrders : localOrders;
+  const orders = serverOrders;
 
   const group   = GROUPS.includes(params.get("group")) ? params.get("group") : "All";
   const [query,   setQuery]   = useState("");

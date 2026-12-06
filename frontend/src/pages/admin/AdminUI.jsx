@@ -14,14 +14,8 @@ import {
   PAYMENT_METHODS,
   PENDING,
   REJECTED,
-  confirmPayment,
-  currentAccount,
-  editPayment,
-  getNotifications,
-  getOrders,
   logout,
   peso,
-  undoPayment,
   validatePaymentForm,
   validateReason,
 } from "../../services/adminService";
@@ -321,11 +315,8 @@ async function signOutAdmin(navigate) {
   }
 }
 
-function SidebarNav() {
+function SidebarNav({ unread }) {
   const navigate = useNavigate();
-  const me = currentAccount();
-  const notes = getNotifications();
-  const unread = notes.filter((n) => !n.read).length;
 
   /* ── dark sidebar colour tokens (staff-portal palette) ── */
   const SB = {
@@ -410,10 +401,8 @@ function SidebarNav() {
   );
 }
 
-function MobileNav() {
+function MobileNav({ unread }) {
   const navigate = useNavigate();
-  const notes = getNotifications();
-  const unread = notes.filter((n) => !n.read).length;
 
   const flat = ADMIN_NAV_GROUPS.flatMap((g) => g.items);
 
@@ -461,21 +450,17 @@ export function AdminPage({
   unreadCount: providedUnreadCount,
   showNotifications = true,
 }) {
-  const account = currentAccount();
-  const notificationFeed = useNotificationFeed(Boolean(account?.serverAuth));
-  const localNotifications = useStore(getNotifications);
-  const unreadCount = providedUnreadCount ?? (account?.serverAuth
-    ? notificationFeed.unreadCount
-    : localNotifications.filter((notification) => !notification.read).length);
+  const notificationFeed = useNotificationFeed();
+  const unreadCount = providedUnreadCount ?? notificationFeed.unreadCount;
 
   return (
     <DeviceFrame mode="business">
       <div className="ad">
         <div className="ad-layout">
-          <SidebarNav />
+          <SidebarNav unread={unreadCount} />
           <div className="ad-content">
             <main className={`ad-page ${className}`.trim()}>
-              {account?.serverAuth && notificationFeed.error && (
+              {notificationFeed.error && (
                 <p className="ad-notice warn" role="alert">{notificationFeed.error}</p>
               )}
               <AdminPageHeader
@@ -488,7 +473,7 @@ export function AdminPage({
               {children}
             </main>
           </div>
-          <MobileNav />
+          <MobileNav unread={unreadCount} />
         </div>
         <LiveUpdateToast />
       </div>
@@ -723,7 +708,7 @@ export function EmptyState({ title, text, action }) {
    ║  PART 5 — PAYMENT WINDOW                          ║
    ╚═══════════════════════════════════════════════════╝ */
 
-export function PaymentModal({ order, mode, onClose, onDone, onConfirm }) {
+export function PaymentModal({ order, mode, onClose, onDone, onConfirm, onUndo, orders = [] }) {
   const isEdit = mode === "edit";
 
   const [form, setForm] = useState({
@@ -739,13 +724,13 @@ export function PaymentModal({ order, mode, onClose, onDone, onConfirm }) {
   const [saving, setSaving] = useState(false);
 
   const errors = useMemo(() => {
-    const e = validatePaymentForm(form, order, getOrders());
+    const e = validatePaymentForm(form, order, orders);
     if (isEdit) {
       const r = validateReason(form.reason, 5);
       if (r) e.reason = r;
     }
     return e;
-  }, [form, order, isEdit]);
+  }, [form, order, isEdit, orders]);
 
   const show = (field) =>
     ((touched[field] || submitted) && errors[field]) || serverErrors[field];
@@ -780,11 +765,8 @@ export function PaymentModal({ order, mode, onClose, onDone, onConfirm }) {
     if (Object.keys(errors).length) return;
     setSaving(true);
     try {
-      const result = onConfirm
-        ? await onConfirm(form)
-        : isEdit
-          ? editPayment(order.id, form)
-          : confirmPayment(order.id, form);
+      if (!onConfirm) throw new Error("A live payment action is required.");
+      const result = await onConfirm(form);
       handleResult(result, isEdit ? "Payment updated." : "Payment confirmed.");
     } catch (error) {
       setNotice(error.message || "Payment could not be confirmed.");
@@ -793,11 +775,22 @@ export function PaymentModal({ order, mode, onClose, onDone, onConfirm }) {
     }
   }
 
-  function undo() {
+  async function undo() {
     setSubmitted(true);
     setNotice("");
     if (validateReason(form.reason, 5)) return;
-    handleResult(undoPayment(order.id, form.reason), "Payment undone.");
+    if (!onUndo) {
+      setNotice("Undoing payments is not available for this order.");
+      return;
+    }
+    setSaving(true);
+    try {
+      handleResult(await onUndo(form.reason), "Payment undone.");
+    } catch (error) {
+      setNotice(error.message || "Payment could not be undone.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -809,7 +802,7 @@ export function PaymentModal({ order, mode, onClose, onDone, onConfirm }) {
           <button type="button" className="ad-btn ghost" onClick={onClose}>
             Cancel
           </button>
-          {isEdit && (
+          {isEdit && onUndo && (
             <button type="button" className="ad-btn danger" onClick={undo}>
               Undo payment
             </button>

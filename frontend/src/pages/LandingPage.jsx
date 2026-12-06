@@ -4,8 +4,10 @@ import { Link } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import { Icon as PictureIcon } from "../components/shared/PortalIcon";
 import LaundryMark from "../components/shared/LaundryMark.jsx";
-import { getServices, peso } from "../services/adminService.js";
-import { getServicePicture, useStore } from "./admin/AdminUI.jsx";
+import { peso } from "../services/adminService.js";
+import useCustomerCatalog from "../hooks/useCustomerCatalog.js";
+import { getServicePicture } from "./admin/AdminUI.jsx";
+import { resolveApiUrl } from "../services/api.js";
 import './LandingPage.css';
 
 const CUSTOMER_FEEDBACK_KEY = 'laundrygo_customer_feedback_v1';
@@ -17,83 +19,6 @@ function readCustomerFeedback() {
   } catch {
     return [];
   }
-}
-
-// ============================================
-// ANIMATED COUNTER
-// ============================================
-
-function AnimatedCounter({
-  target,
-  duration = 2000,
-  suffix = '',
-  prefix = '',
-  decimals = 0
-}) {
-  const [prefersReducedMotion] = useState(() =>
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  );
-
-  const [count, setCount] = useState(prefersReducedMotion ? target : 0);
-  const [isVisible, setIsVisible] = useState(prefersReducedMotion);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node || prefersReducedMotion) return;
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        setIsVisible(true);
-        observer.unobserve(node);
-      }
-    }, { threshold: 0.5 });
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [prefersReducedMotion]);
-
-  useEffect(() => {
-    if (!isVisible || prefersReducedMotion) return;
-
-    let startTime = null;
-    let animationFrame;
-
-    const animate = (timestamp) => {
-      if (startTime === null) startTime = timestamp;
-
-      const progress = Math.min((timestamp - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const nextValue = eased * target;
-
-      setCount(
-        decimals
-          ? Number(nextValue.toFixed(decimals))
-          : Math.floor(nextValue)
-      );
-
-      if (progress < 1) {
-        animationFrame = requestAnimationFrame(animate);
-      }
-    };
-
-    animationFrame = requestAnimationFrame(animate);
-
-    return () => cancelAnimationFrame(animationFrame);
-  }, [isVisible, prefersReducedMotion, target, duration, decimals]);
-
-  return (
-    <span
-      ref={ref}
-      className={`counter-number ${decimals ? 'counter-number-decimal' : ''}`}
-      aria-live="off"
-    >
-      {prefix}
-      {decimals ? count.toFixed(decimals) : count.toLocaleString('en-US')}
-      {suffix}
-    </span>
-  );
 }
 
 // ============================================
@@ -198,7 +123,7 @@ function TestimonialCard({ name, role, photo, rating, text }) {
 // ============================================
 
 export default function LandingPage() {
-  const serviceRecords = useStore(getServices);
+  const { services: serviceRecords, loading: servicesLoading, error: serviceError } = useCustomerCatalog();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [openFAQ, setOpenFAQ] = useState(null);
@@ -386,23 +311,26 @@ export default function LandingPage() {
     }
   ];
 
-  const pricingPlans = serviceRecords
-    .filter((service) => service.active)
-    .map((service) => {
+  const pricingPlans = serviceRecords.map((service) => {
       const name = service.name.toLowerCase();
       const icon = name.includes('heavy') ? 'heavy'
         : name.includes('comforter') || name.includes('curtain') ? 'blanket'
           : name.includes('press') ? 'press' : 'fold';
+      const turnaround = service.turnaroundHours
+        ? `${service.turnaroundHours} hours`
+        : 'Turnaround varies';
       return {
-        id: service.id,
+        id: service.code,
         name: service.name,
         price: service.pricePerKg,
         unit: '/kg',
         description: service.description,
-        turnaround: service.est || 'Turnaround varies',
-        photo: service.photo || getServicePicture(service.name).photo || '',
+        turnaround,
+        photo: service.photoUrl
+          ? resolveApiUrl(service.photoUrl)
+          : getServicePicture(service.name).photo || '',
         features: [
-          `Estimated turnaround: ${service.est || 'Turnaround varies'}`,
+          `Estimated turnaround: ${turnaround}`,
           'Price is set per kilogram',
           'Final total confirmed after weighing'
         ],
@@ -416,39 +344,13 @@ export default function LandingPage() {
     .map((service) => `${service.name}: ${service.turnaround}`)
     .join('; ');
 
-  const demoTestimonials = [
-    {
-      name: 'Elon Musk',
-      role: 'Fictional demo',
-      photo: '/images/testimonial-elon-musk.jpg',
-      rating: 5,
-      text: 'Maayo kaayo ang serbisyo sa LaundryGo! Dali ra ang proseso, limpyo ug humot pa gyud ang akong mga sinina. Convenient kaayo para sa mga busy nga tawo!'
-    },
-    {
-      name: 'René Descartes',
-      role: 'Fictional demo',
-      photo: '/images/testimonial-rene-descartes.webp',
-      rating: 5,
-      text: 'Impressive kaayo ang LaundryGo! Modern ug sayon gamiton ang ilang system. Dili na hasol ang pagpa-laundry kay organized ug paspas ang ilang serbisyo. Highly recommended!'
-    },
-    {
-      name: 'Albert Einstein',
-      role: 'Fictional demo',
-      photo: '/images/testimonial-einstein.jpg',
-      rating: 5,
-      text: 'Brilliant kaayo ang idea sa LaundryGo! Limpyo ang mga sinina, affordable ang presyo, ug buotan kaayo ang staff. Truly a smart solution para sa adlaw-adlaw nga panginahanglan!'
-    }
-  ];
-  const testimonials = [
-    ...demoTestimonials,
-    ...customerTestimonials.map((feedback) => ({
+  const testimonials = customerTestimonials.map((feedback) => ({
       name: feedback.name || 'LaundryGO customer',
       role: 'Customer feedback',
       photo: feedback.photo || '',
       rating: Math.max(1, Math.min(5, Number(feedback.rating) || 5)),
       text: feedback.text.trim(),
-    })),
-  ];
+  }));
 
   const faqs = [
     {
@@ -599,53 +501,6 @@ export default function LandingPage() {
           </div>
         </div>
         <div className="hero-bottom-fade" aria-hidden="true" />
-      </section>
-
-      {/* ANIMATED SOCIAL PROOF STATISTICS */}
-      <section className="social-proof-strip" aria-label="LaundryGO statistics" hidden={isExperienceOpen}>
-        <div className="proof-container">
-
-          <div className="proof-stat">
-            <span className="proof-icon-wrap">
-              <PictureIcon name="bar-chart" size={23} className="proof-icon" />
-            </span>
-            <div className="proof-content">
-              <div className="proof-number">
-                <AnimatedCounter target={1250} duration={2200} suffix="+" />
-              </div>
-              <div className="proof-label">Orders Completed</div>
-            </div>
-          </div>
-
-          <div className="proof-divider" />
-
-          <div className="proof-stat">
-            <span className="proof-icon-wrap">
-              <PictureIcon name="users" size={23} className="proof-icon" />
-            </span>
-            <div className="proof-content">
-              <div className="proof-number">
-                <AnimatedCounter target={850} duration={2400} suffix="+" />
-              </div>
-              <div className="proof-label">Happy Customers</div>
-            </div>
-          </div>
-
-          <div className="proof-divider" />
-
-          <div className="proof-stat">
-            <span className="proof-icon-wrap">
-              <PictureIcon name="star" size={23} className="proof-icon" />
-            </span>
-            <div className="proof-content">
-              <div className="proof-number">
-                <AnimatedCounter target={4.9} duration={2000} decimals={1} suffix="/5" />
-              </div>
-              <div className="proof-label">Average Rating</div>
-            </div>
-          </div>
-
-        </div>
       </section>
 
       {/* SAME-VIEW SECTION CHOOSER */}
@@ -907,7 +762,11 @@ export default function LandingPage() {
                 </article>
               );
             }) : (
-              <p className="pricing-empty">There are no active services available right now.</p>
+              <p className="pricing-empty">
+                {serviceError || (servicesLoading
+                  ? 'Loading services…'
+                  : 'There are no active services available right now.')}
+              </p>
             )}
           </div>
 
@@ -926,9 +785,6 @@ export default function LandingPage() {
             <h2 className="section-heading">
               A better laundry <span className="heading-accent">experience.</span>
             </h2>
-            <p className="section-subheading">
-              Fictional demo testimonials — not real customers or endorsements.
-            </p>
           </div>
 
           <div
@@ -938,38 +794,44 @@ export default function LandingPage() {
             onFocus={() => setIsTestimonialPaused(true)}
             onBlur={() => setIsTestimonialPaused(false)}
           >
-            <button className="carousel-nav prev" type="button" onClick={showPreviousTestimonial} aria-label="Previous testimonial">
-              <PictureIcon name="chevron" size={23} />
-            </button>
+            {testimonials.length ? (
+              <>
+                <button className="carousel-nav prev" type="button" onClick={showPreviousTestimonial} aria-label="Previous testimonial">
+                  <PictureIcon name="chevron" size={23} />
+                </button>
 
-            <div className="testimonials-track" aria-live="polite">
-              {testimonials.map((testimonial, index) => (
-                <div
-                  key={`${testimonial.name}-${index}`}
-                  className={`testimonial-slide ${index === currentTestimonial ? 'active' : ''}`}
-                  aria-hidden={index !== currentTestimonial}
-                >
-                  <TestimonialCard {...testimonial} />
+                <div className="testimonials-track" aria-live="polite">
+                  {testimonials.map((testimonial, index) => (
+                    <div
+                      key={`${testimonial.name}-${index}`}
+                      className={`testimonial-slide ${index === currentTestimonial ? 'active' : ''}`}
+                      aria-hidden={index !== currentTestimonial}
+                    >
+                      <TestimonialCard {...testimonial} />
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
 
-            <button className="carousel-nav next" type="button" onClick={showNextTestimonial} aria-label="Next testimonial">
-              <PictureIcon name="chevron" size={23} />
-            </button>
+                <button className="carousel-nav next" type="button" onClick={showNextTestimonial} aria-label="Next testimonial">
+                  <PictureIcon name="chevron" size={23} />
+                </button>
 
-            <div className="carousel-dots">
-              {testimonials.map((_, index) => (
-                <button
-                  key={index}
-                  type="button"
-                  className={`dot ${index === currentTestimonial ? 'active' : ''}`}
-                  onClick={() => setCurrentTestimonial(index)}
-                  aria-label={`Show testimonial ${index + 1}`}
-                  aria-current={index === currentTestimonial ? 'true' : undefined}
-                />
-              ))}
-            </div>
+                <div className="carousel-dots">
+                  {testimonials.map((_, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      className={`dot ${index === currentTestimonial ? 'active' : ''}`}
+                      onClick={() => setCurrentTestimonial(index)}
+                      aria-label={`Show testimonial ${index + 1}`}
+                      aria-current={index === currentTestimonial ? 'true' : undefined}
+                    />
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="testimonial-empty">No customer reviews yet.</p>
+            )}
           </div>
         </div>
       </section>

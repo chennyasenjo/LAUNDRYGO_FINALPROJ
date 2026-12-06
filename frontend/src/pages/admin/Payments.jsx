@@ -1,34 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import AnimatedIcon from "../../components/AnimatedIcon";
-import { AdminPage, PaymentModal, useStore, useToastState } from "./AdminUI";
+import { AdminPage, PaymentModal, useToastState } from "./AdminUI";
 import {
-  PAYMENT_METHODS, PENDING, REJECTED, currentAccount,
-  getOrders, peso,
+  PAYMENT_METHODS, PENDING, REJECTED, peso,
 } from "../../services/adminService";
 import { getStaffOrders, updateStaffOrder } from "../../services/staffOrderService.js";
+import useLiveRefresh from "../../hooks/useLiveRefresh.js";
+import { addShopDays, shopDayStart } from "../../services/shopTime.js";
 import "../../styles/payments.css";
-
-/* ═══════════════════════════════════════════════════════
-   SAMPLE DATA STRUCTURE
-   ═══════════════════════════════════════════════════════ */
-
-/*
-Payment object structure:
-{
-  id: "pay-001",
-  orderId: "LG-2017",
-  customer: "Pedro Santos",
-  method: "GCash" | "Cash",
-  reference: "GC123757", // For digital payments
-  amount: 135,
-  isEstimate: false, // true if not weighed yet
-  paymentStatus: "paid" | "unpaid" | "pending" | "refunded",
-  weighStatus: "weighed" | "not_weighed",
-  createdAt: "2024-11-28T15:54:00Z",
-  paidAt: "2024-11-28T16:20:00Z" // null if not paid
-}
-*/
 
 /* ═══════════════════════════════════════════════════════
    HELPERS
@@ -95,12 +75,10 @@ function getPaymentStatusConfig(status) {
    ═══════════════════════════════════════════════════════ */
 
 export default function Payments() {
-  const localOrders = useStore(getOrders);
-  const isServerOwner = currentAccount()?.role === "owner" && currentAccount()?.serverAuth;
   const [serverOrders, setServerOrders] = useState([]);
   const [serverError, setServerError] = useState("");
-  const [ordersLoading, setOrdersLoading] = useState(Boolean(isServerOwner));
-  const orders = isServerOwner ? serverOrders : localOrders;
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const orders = serverOrders;
   const [toastEl, toast] = useToastState();
 
   const [tab, setTab] = useState("all");
@@ -110,42 +88,17 @@ export default function Payments() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  useEffect(() => {
-    if (!isServerOwner) return undefined;
-    let active = true;
-    let inFlight = false;
-    const refresh = async () => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const nextOrders = await getStaffOrders();
-        if (active) {
-          setServerOrders(nextOrders);
-          setServerError("");
-        }
-      } catch (error) {
-        if (active) setServerError(error.message || "Payments could not be loaded.");
-      } finally {
-        inFlight = false;
-        if (active) setOrdersLoading(false);
-      }
-    };
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-    void refresh();
-    const timer = window.setInterval(refresh, 5000);
-    window.addEventListener("lg-order-updated", refresh);
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener("lg-order-updated", refresh);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
-    };
-  }, [isServerOwner]);
+  const refreshOrders = useCallback(async () => {
+    try {
+      setServerOrders(await getStaffOrders());
+      setServerError("");
+    } catch (error) {
+      setServerError(error.message || "Payments could not be loaded.");
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, []);
+  useLiveRefresh(refreshOrders);
 
   async function confirmServerPayment(order, form) {
     try {
@@ -181,15 +134,17 @@ export default function Payments() {
 
   // Calculate stats
   const stats = useMemo(() => {
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
+    const startOfToday = shopDayStart(new Date());
+    const startOfTomorrow = addShopDays(startOfToday, 1);
 
     const paid = rows.filter((o) => o.payment.state === "paid");
     const pending = rows.filter((o) => o.payment.state === "pending");
     const unpaid = rows.filter((o) => o.payment.state === "unpaid");
 
     const paidToday = paid.filter(
-      (o) => o.payment.paidAt && new Date(o.payment.paidAt) >= startOfToday
+      (o) => o.payment.paidAt
+        && new Date(o.payment.paidAt) >= startOfToday
+        && new Date(o.payment.paidAt) < startOfTomorrow
     );
 
     return {
@@ -315,7 +270,7 @@ export default function Payments() {
         </div>
       }
     >
-      {isServerOwner && serverError && <p className="ad-notice error" role="alert">{serverError}</p>}
+      {serverError && <p className="ad-notice error" role="alert">{serverError}</p>}
       {/* Summary cards */}
       <div className="pay-summary-grid">
         <button
@@ -673,8 +628,9 @@ export default function Payments() {
       {modal && (
         <PaymentModal
           order={orders.find((o) => o.id === modal.order.id) || modal.order}
+          orders={orders}
           mode={modal.mode}
-          onConfirm={isServerOwner ? (form) => confirmServerPayment(modal.order, form) : undefined}
+          onConfirm={(form) => confirmServerPayment(modal.order, form)}
           onClose={() => setModal(null)}
           onDone={(message) => {
             setModal(null);

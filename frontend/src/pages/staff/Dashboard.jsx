@@ -12,6 +12,9 @@ import {
   YAxis,
 } from 'recharts';
 import Icon from './Icon';
+import {
+  addShopDays, formatShopDate, SHOP_DAY_MS, shopDayStart, shopHour,
+} from '../../services/shopTime.js';
 
 const ACTIVE_STAGES = ['Received', 'Weighed', 'Paid', 'Washing', 'Drying', 'Folding'];
 const SERVICE_COLORS = ['#148b98', '#e3a238', '#4d91d7', '#8667c8'];
@@ -64,7 +67,7 @@ function parseDate(value) {
 }
 
 function startOfDay(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  return shopDayStart(date);
 }
 
 function hourLabel(hour) {
@@ -93,8 +96,7 @@ function OrdersTooltip({ active, payload, label }) {
 export default function Dashboard({ orders = [], setSelected }) {
   const [range, setRange] = useState('7days');
   const todayStart = startOfDay(new Date());
-  const todayEnd = new Date(todayStart);
-  todayEnd.setDate(todayEnd.getDate() + 1);
+  const todayEnd = addShopDays(todayStart, 1);
   const todayOrders = orders.filter(order => {
     const created = parseDate(order.createdAt);
     return created && created >= todayStart && created < todayEnd;
@@ -111,9 +113,7 @@ export default function Dashboard({ orders = [], setSelected }) {
 
   const period = useMemo(() => {
     const now = new Date();
-    const start = startOfDay(now);
-    if (range === '7days') start.setDate(start.getDate() - 6);
-    if (range === '30days') start.setDate(start.getDate() - 29);
+    const start = addShopDays(startOfDay(now), range === '7days' ? -6 : range === '30days' ? -29 : 0);
     const filtered = orders.filter(order => {
       const created = parseDate(order.createdAt);
       return created && created >= start && created <= now;
@@ -141,16 +141,15 @@ export default function Dashboard({ orders = [], setSelected }) {
 
     const bucketCount = range === 'today' ? 14 : range === '7days' ? 7 : 30;
     const data = Array.from({ length: bucketCount }, (_, index) => {
-      const date = new Date(start);
+      let date = addShopDays(start, index);
       const hour = range === 'today' ? index + 7 : null;
-      if (range === 'today') date.setHours(hour, 0, 0, 0);
-      else date.setDate(date.getDate() + index);
+      if (range === 'today') date = new Date(start.getTime() + hour * 60 * 60 * 1000);
       return {
         label: range === 'today'
           ? hourLabel(hour)
-          : date.toLocaleDateString('en', range === '7days'
+          : formatShopDate(date, range === '7days'
             ? { weekday: 'short' }
-            : { month: 'short', day: 'numeric' }),
+            : { month: 'short', day: 'numeric' }, 'en'),
         date,
         ...(range === 'today' ? { hour } : {}),
         ...Object.fromEntries(series.map(item => [item.key, 0])),
@@ -161,8 +160,8 @@ export default function Dashboard({ orders = [], setSelected }) {
       const created = parseDate(order.createdAt);
       if (!created) return;
       const index = range === 'today'
-        ? created.getHours() - 7
-        : Math.floor((startOfDay(created) - startOfDay(start)) / 86400000);
+        ? shopHour(created) - 7
+        : Math.round((startOfDay(created) - startOfDay(start)) / SHOP_DAY_MS);
       if (index < 0 || index >= data.length) return;
       const service = String(order.service || 'Other');
       const key = topServices.includes(service) ? service : 'Other';
@@ -176,7 +175,7 @@ export default function Dashboard({ orders = [], setSelected }) {
     }));
     filtered.forEach(order => {
       const created = parseDate(order.createdAt);
-      const index = created ? created.getHours() - 7 : -1;
+      const index = created ? shopHour(created) - 7 : -1;
       if (index >= 0 && index < hourBuckets.length) hourBuckets[index].count += 1;
     });
 

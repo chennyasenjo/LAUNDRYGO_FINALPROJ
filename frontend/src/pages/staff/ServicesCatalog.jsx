@@ -1,88 +1,117 @@
-import { useEffect, useState } from 'react';
-import { apiRequest, resolveApiUrl } from '../../services/api.js';
-import { peso } from '../../services/adminService.js';
-import { getServicePicture } from '../admin/AdminUI.jsx';
-import Icon from './Icon.jsx';
+import AddOnCards from "../../components/shared/AddOnCards.jsx";
+import useCustomerCatalog from "../../hooks/useCustomerCatalog.js";
+import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
+import { peso } from "../../services/adminService.js";
+import { resolveApiUrl } from "../../services/api.js";
+import { getServicePicture, Icon, Pill } from "../admin/AdminUI.jsx";
 
 export default function ServicesCatalog() {
-  const [services, setServices] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let active = true;
-    const loadServices = async () => {
-      try {
-        const catalog = await apiRequest('/api/services', { cache: 'no-store' });
-        if (active) {
-          setServices(catalog);
-          setError('');
-        }
-      } catch (loadError) {
-        if (active) setError(loadError.message || 'Services could not be loaded.');
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    void loadServices();
-    window.addEventListener('focus', loadServices);
-    window.addEventListener('lg-catalog-updated', loadServices);
-    return () => {
-      active = false;
-      window.removeEventListener('focus', loadServices);
-      window.removeEventListener('lg-catalog-updated', loadServices);
-    };
-  }, []);
+  const { services, addOns, loading, error } = useCustomerCatalog();
+  const {
+    settings,
+    loading: settingsLoading,
+    error: settingsError,
+  } = usePublicShopSettings();
+  const minimumWeightKg = settings?.bookingRules?.minimumOrderKg;
 
   return (
-    <section className="st-page st-services-page">
-      <div className="st-services-heading">
-        <div>
-          <p className="st-eyebrow">CUSTOMER CATALOG</p>
-          <h2>Services &amp; Pricing</h2>
-          <p className="st-muted">These active services are available for customer bookings.</p>
+    <section className="st-page st-services-page" aria-label="Services and pricing">
+      <div className="ad st-services-admin-context">
+        <div className="ad-page admin-services-page">
+          <section aria-labelledby="staff-services-heading">
+            <div className="ad-addon-section-heading">
+              <div>
+                <h2 id="staff-services-heading">Services &amp; Pricing</h2>
+                <p>Active services available for customer bookings.</p>
+              </div>
+            </div>
+
+            {error && <p className="ad-notice error" role="alert">{error}</p>}
+            {settingsError && (
+              <p className="ad-notice error" role="alert">
+                Minimum weight could not be loaded: {settingsError}
+              </p>
+            )}
+            {loading ? (
+              <p className="ad-notice" role="status">Loading services…</p>
+            ) : services.length ? (
+              <div className="ad-services">
+                {services.map(service => {
+                  const servicePresentation = getServicePicture(service.name);
+                  const image = service.photoUrl
+                    ? resolveApiUrl(service.photoUrl)
+                    : servicePresentation.photo;
+                  return (
+                    <article className="ad-card ad-service" key={service.id}>
+                      <div className="ad-service-photo" aria-hidden="true">
+                        <Icon name={servicePresentation.icon || "shirt"} size={32} />
+                        {image && (
+                          <img
+                            src={image}
+                            alt=""
+                            loading="lazy"
+                            onError={event => event.currentTarget.remove()}
+                          />
+                        )}
+                      </div>
+                      <div className="ad-service-body">
+                        <div className="ad-service-top">
+                          <h3>{service.name}</h3>
+                          <div className="ad-service-status">
+                            <Pill tone={service.isActive ? "green" : "gray"}>
+                              {service.isActive ? "Active" : "Inactive"}
+                            </Pill>
+                          </div>
+                        </div>
+                        <p className="ad-service-description">
+                          {service.description || "No description available."}
+                        </p>
+                        <div className="ad-service-price-row">
+                          <div>
+                            <span className="ad-service-price">{peso(service.pricePerKg)}/kg</span>
+                            <span className="ad-service-minimum">
+                              {settingsLoading
+                                ? "Loading minimum weight…"
+                                : minimumWeightKg != null
+                                  ? `Minimum ${Number(minimumWeightKg)} kg`
+                                  : "Minimum weight not configured"}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="ad-service-included">
+                          <h4>Included</h4>
+                          <div>
+                            <Icon name="check" size={15} />
+                            <span>{service.description || "No service details provided."}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : error ? null : (
+              <p className="ad-notice">There are no active services right now.</p>
+            )}
+          </section>
+
+          <section className="ad-addon-section" aria-labelledby="staff-addons-heading">
+            <div className="ad-addon-section-heading">
+              <div>
+                <h2 id="staff-addons-heading">Add-ons</h2>
+                <p>Optional laundry extras and their per-load prices.</p>
+              </div>
+            </div>
+            {loading ? (
+              <p className="ad-notice" role="status">Loading add-ons…</p>
+            ) : addOns.length ? (
+              <AddOnCards items={addOns} />
+            ) : error ? null : (
+              <p className="ad-notice">There are no active add-ons right now.</p>
+            )}
+          </section>
         </div>
-        <span className="st-services-count">{services.length} available</span>
       </div>
-
-      {error && <p className="st-inline-error" role="alert">{error}</p>}
-      {loading ? (
-        <p className="st-card st-empty-message" role="status">Loading services…</p>
-      ) : services.length === 0 && !error ? (
-        <p className="st-card st-empty-message">There are no active services right now.</p>
-      ) : (
-        <div className="st-services-grid">
-          {services.map(service => {
-            const photo = service.photoUrl
-              ? resolveApiUrl(service.photoUrl)
-              : getServicePicture(service.name).photo;
-            return (
-              <article className="st-service-card" key={service.id}>
-                <div className="st-service-photo" aria-hidden="true">
-                  <Icon name="services" size={30} />
-                  {photo && (
-                    <img
-                      src={photo}
-                      alt=""
-                      loading="lazy"
-                      onError={event => event.currentTarget.remove()}
-                    />
-                  )}
-                </div>
-                <div className="st-service-info">
-                  <div className="st-service-title">
-                    <h3>{service.name}</h3>
-                    <strong>{peso(service.pricePerKg)}<small>/kg</small></strong>
-                  </div>
-                  <p>{service.description || 'No description available.'}</p>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-
     </section>
   );
 }

@@ -193,7 +193,11 @@ export default function MyOrdersNew() {
                           navigate(`/orders/${encodeURIComponent(order.id)}`);
                         }}
                       >
-                        {isReady ? <><PictureIcon name="package-check" size={14} /> READY FOR PICKUP</> : order.status === 'Pending Approval' ? 'TRACK BOOKING' : 'TRACK ORDER'}
+                        {isReady
+                          ? <><PictureIcon name="package-check" size={14} /> READY FOR PICKUP</>
+                          : order.status === 'Pending Approval'
+                            ? 'TRACK BOOKING'
+                            : isComplete(order) ? 'VIEW ORDER DETAILS' : 'TRACK ORDER'}
                       </button>
                       {orderIsActive && (
                         <button

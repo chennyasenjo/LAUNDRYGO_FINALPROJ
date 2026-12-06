@@ -1,17 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AreaChart, Area,
   XAxis, YAxis, CartesianGrid, Tooltip as RTooltip,
   ResponsiveContainer,
 } from "recharts";
-import { AdminPage, Icon, Pill, useStore } from "./AdminUI";
+import { AdminPage, Icon, Pill } from "./AdminUI";
 import {
-  currentAccount, getOrders,
   peso, fmtDateTime,
   FLOW, PENDING, REJECTED,
 } from "../../services/adminService";
 import { getStaffOrders } from "../../services/staffOrderService.js";
+import useLiveRefresh from "../../hooks/useLiveRefresh.js";
+import {
+  addShopDays, formatShopDate, shopDateKey, shopDateParts, shopDateStart, shopDayStart,
+} from "../../services/shopTime.js";
 import "../../styles/admin-improved.css";
 import "../../styles/portal.css";
 
@@ -47,19 +50,18 @@ function safeDate(raw) {
 
 /* ── Date helpers ──────────────────────────────────────────────────── */
 function startOfDay(d) {
-  const r = new Date(d); r.setHours(0, 0, 0, 0); return r;
+  return shopDayStart(d);
 }
 function addDays(d, n) {
-  const r = new Date(d); r.setDate(r.getDate() + n); return r;
+  return addShopDays(d, n);
 }
 function isSameDay(a, b) {
-  return a.getFullYear() === b.getFullYear()
-      && a.getMonth()    === b.getMonth()
-      && a.getDate()     === b.getDate();
+  if (!a || !b) return false;
+  const aKey = shopDateKey(a);
+  return aKey !== "" && aKey === shopDateKey(b);
 }
-/* Returns "YYYY-MM-DD" in local time — used as the join key between series */
 function dayKey(d) {
-  return d.toLocaleDateString("en-CA"); // en-CA always gives YYYY-MM-DD
+  return shopDateKey(d);
 }
 
 /* ── Income helpers ─────────────────────────────────────────────────── */
@@ -107,7 +109,7 @@ function dailySeries(orders) {
   const cur = Array.from({ length: 7 }, (_, i) => {
     const d = addDays(today, i - 6);
     const k = dayKey(d);
-    return { slot: i, label: d.toLocaleDateString("en-US", { weekday: "short" }), cur: map[k] || 0, curKey: k };
+    return { slot: i, label: formatShopDate(d, { weekday: "short" }), cur: map[k] || 0, curKey: k };
   });
   /* Previous week: same slots shifted back 7 days */
   const prev = Array.from({ length: 7 }, (_, i) => {
@@ -136,7 +138,7 @@ function weeklySeries(orders) {
     }
     return {
       slot: i,
-      label: "Wk " + (i + 1) + " (" + start.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ")",
+      label: "Wk " + (i + 1) + " (" + formatShopDate(start, { month: "short", day: "numeric" }) + ")",
       cur,
       prev,
     };
@@ -145,15 +147,15 @@ function weeklySeries(orders) {
 
 function monthlySeries(orders) {
   const map = buildIncomeMap(orders);
-  const now = new Date();
+  const now = shopDateParts(new Date());
   return Array.from({ length: 6 }, (_, i) => {
-    const mo  = now.getMonth() - (5 - i);
-    const yr  = now.getFullYear() + Math.floor(mo / 12);
-    const m   = ((mo % 12) + 12) % 12;
-    const start = new Date(yr, m, 1);
-    const end   = new Date(yr, m + 1, 1);
-    const prevStart = new Date(yr - 1, m, 1);
-    const prevEnd   = new Date(yr - 1, m + 1, 1);
+    const monthIndex = now.month - 1 - (5 - i);
+    const year = now.year + Math.floor(monthIndex / 12);
+    const month = ((monthIndex % 12) + 12) % 12;
+    const start = shopDateStart(year, month + 1, 1);
+    const end = shopDateStart(year, month + 2, 1);
+    const prevStart = shopDateStart(year - 1, month + 1, 1);
+    const prevEnd = shopDateStart(year - 1, month + 2, 1);
     let cur = 0, prev = 0;
     for (let d = new Date(start); d < end; d = addDays(d, 1)) {
       cur += map[dayKey(d)] || 0;
@@ -163,7 +165,7 @@ function monthlySeries(orders) {
     }
     return {
       slot: i,
-      label: start.toLocaleDateString("en-US", { month: "short" }),
+      label: formatShopDate(start, { month: "short" }),
       cur,
       prev,
     };
@@ -493,57 +495,28 @@ const SERIES_BUILDERS = {
 };
 
 export default function Dashboard() {
-  const localOrders = useStore(getOrders);
-  const account = currentAccount();
-  const isServerOwner = Boolean(account?.role === "owner" && account?.serverAuth);
-  const [serverOrders, setServerOrders] = useState([]);
-  const [serverLoading, setServerLoading] = useState(Boolean(isServerOwner));
+  const [orders, setOrders] = useState([]);
+  const [serverLoading, setServerLoading] = useState(true);
   const [serverError, setServerError] = useState("");
-  const orders = isServerOwner ? serverOrders : localOrders;
   const [period, setPeriod] = useState("Daily");
 
-  useEffect(() => {
-    if (!isServerOwner) return undefined;
-    let active = true;
-    let inFlight = false;
-    const refresh = async () => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const nextOrders = await getStaffOrders();
-        if (active) {
-          setServerOrders(nextOrders);
-          setServerError("");
-        }
-      } catch (error) {
-        if (active) setServerError(error.message || "The order overview could not be loaded.");
-      } finally {
-        inFlight = false;
-        if (active) setServerLoading(false);
-      }
-    };
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-    void refresh();
-    const timer = window.setInterval(refresh, 5000);
-    window.addEventListener("lg-order-updated", refresh);
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener("lg-order-updated", refresh);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
-    };
-  }, [isServerOwner]);
+  const refreshOrders = useCallback(async () => {
+    try {
+      setOrders(await getStaffOrders());
+      setServerError("");
+    } catch (error) {
+      setServerError(error.message || "The order overview could not be loaded.");
+    } finally {
+      setServerLoading(false);
+    }
+  }, []);
+  useLiveRefresh(refreshOrders);
 
   /* ── Live stats ─────────────────────────────────────────────────── */
   const today = startOfDay(new Date());
-  const todayOrders = orders.filter((o) => isSameDay(new Date(o.createdAt), today));
+  const todayOrders = orders.filter((o) => isSameDay(safeDate(o.createdAt), today));
   const yesterdayOrders = orders.filter((o) =>
-    isSameDay(new Date(o.createdAt), addDays(today, -1))
+    isSameDay(safeDate(o.createdAt), addDays(today, -1))
   );
 
   const pendingCount = orders.filter((o) => o.status === PENDING).length;
@@ -604,9 +577,10 @@ export default function Dashboard() {
 
   /* ── Summary tiles (real sums + real trends) ────────────────────── */
   const now = new Date();
-  const monthStart      = new Date(now.getFullYear(), now.getMonth(), 1);
-  const nextMonthStart  = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const prevMonthStart  = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const shopNow = shopDateParts(now);
+  const monthStart = shopDateStart(shopNow.year, shopNow.month, 1);
+  const nextMonthStart = shopDateStart(shopNow.year, shopNow.month + 1, 1);
+  const prevMonthStart = shopDateStart(shopNow.year, shopNow.month - 1, 1);
 
   const weekIncome      = incomeBetween(orders, addDays(today, -6), addDays(today, 1));
   const prevWeekIncome  = incomeBetween(orders, addDays(today, -13), addDays(today, -6));
@@ -649,8 +623,8 @@ export default function Dashboard() {
       title="Dashboard"
       subtitle="Overview of your laundry shop today."
     >
-      {isServerOwner && serverLoading && <p className="ad-notice" role="status">Loading live order data…</p>}
-      {isServerOwner && serverError && <p className="ad-notice error" role="alert">{serverError}</p>}
+      {serverLoading && <p className="ad-notice" role="status">Loading live order data…</p>}
+      {serverError && <p className="ad-notice error" role="alert">{serverError}</p>}
       {/* Quick Actions bar */}
       <div className="ad-quick-bar" role="navigation" aria-label="Quick actions">
         <Link to="/admin/orders" className="ad-quick-btn primary">

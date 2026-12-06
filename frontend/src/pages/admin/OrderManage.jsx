@@ -13,7 +13,6 @@ import {
   paymentLabel,
   paymentTone,
   statusTone,
-  useStore,
   useToastState,
 } from "./AdminUI";
 import {
@@ -21,22 +20,15 @@ import {
   PENDING,
   REJECTED,
   REJECT_REASONS,
-  acceptOrder,
-  advanceOrder,
   blockReason,
-  currentAccount,
   fmtDateTime,
-  getOrder,
   nextStatus,
   peso,
-  recordWeight,
-  rejectOrder,
-  returnForCorrection,
   validateReject,
-  validateReturn,
   validateWeight,
 } from "../../services/adminService";
 import { getStaffOrder, updateStaffOrder } from "../../services/staffOrderService.js";
+import useLiveRefresh from "../../hooks/useLiveRefresh.js";
 
 /* ╔═══════════════════════════════════════════════════╗
    ║  PART 1 — JSX  (what you see on the screen)       ║
@@ -47,59 +39,30 @@ import { getStaffOrder, updateStaffOrder } from "../../services/staffOrderServic
 export default function OrderManage({ orderId: providedOrderId, isModal = false, onClose }) {
   const { id: routeOrderId } = useParams();
   const id = providedOrderId || routeOrderId;
-  const localOrder = useStore(() => getOrder(id), [id]);
-  const isServerOwner = currentAccount()?.role === "owner" && currentAccount()?.serverAuth;
   const [serverResult, setServerResult] = useState({ id: null, order: null, error: "" });
-  const serverLoading = Boolean(isServerOwner && serverResult.id !== id);
+  const serverLoading = serverResult.id !== id;
   const serverOrder = serverResult.id === id ? serverResult.order : null;
   const serverError = serverResult.id === id ? serverResult.error : "";
   const [accepting, setAccepting] = useState(false);
   const [advancing, setAdvancing] = useState(false);
   const [toastEl, toast] = useToastState();
   const [modal, setModal] = useState(null); // "reject" | "pay" | "editPay"
-  const order = isServerOwner ? serverOrder : localOrder;
+  const order = serverOrder;
 
-  useEffect(() => {
-    if (!isServerOwner) return undefined;
-    let active = true;
-    let inFlight = false;
-    const refresh = async () => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const result = await getStaffOrder(id);
-        if (active) setServerResult({ id, order: result, error: "" });
-      } catch (error) {
-        if (active) setServerResult(current => current.id === id
-          ? { ...current, error: error.message || "Order details could not be refreshed." }
-          : { id, order: null, error: error.message || "Order details could not be loaded from the database." });
-      } finally {
-        inFlight = false;
-      }
-    };
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-    void refresh();
-    const timer = window.setInterval(refresh, 5000);
-    window.addEventListener("lg-order-updated", refresh);
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener("lg-order-updated", refresh);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
-    };
-  }, [id, isServerOwner]);
+  const refreshOrder = async () => {
+    try {
+      const result = await getStaffOrder(id);
+      setServerResult({ id, order: result, error: "" });
+    } catch (error) {
+      setServerResult(current => current.id === id
+        ? { ...current, error: error.message || "Order details could not be refreshed." }
+        : { id, order: null, error: error.message || "Order details could not be loaded from the database." });
+    }
+  };
+  useLiveRefresh(refreshOrder, { enabled: Boolean(id) });
 
   async function acceptBooking() {
     if (accepting) return;
-    if (!isServerOwner) {
-      run(acceptOrder(order.id), "Booking accepted.");
-      return;
-    }
     setAccepting(true);
     try {
       const result = await updateStaffOrder(id, { acceptIt: true });
@@ -114,7 +77,6 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
   }
 
   async function rejectBooking(form) {
-    if (!isServerOwner) return rejectOrder(order.id, form);
     try {
       await updateStaffOrder(id, {
         rejectIt: true,
@@ -129,7 +91,7 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
     }
   }
 
-  if (isServerOwner && serverLoading) {
+  if (serverLoading) {
     return isModal
       ? <AdminOrderDialog title={`Loading order #${id}`} onClose={onClose}>Loading order details…</AdminOrderDialog>
       : <AdminPage title="Loading order" subtitle={`Loading order #${id} from the database…`} />;
@@ -159,8 +121,6 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
   const isRejected = order.status === REJECTED;
   const isReleased = order.status === "Released";
   const inFlow = FLOW.includes(order.status);
-  const canReturn = !isServerOwner && inFlow && !isReleased && order.status !== "Received";
-
   function run(result, message) {
     if (result.ok) toast(message);
     else toast(result.error || "Please check the form.", "error");
@@ -168,7 +128,6 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
   }
 
   async function saveWeight(orderId, weightKg) {
-    if (!isServerOwner) return recordWeight(orderId, weightKg);
     try {
       await updateStaffOrder(orderId, { weightKg: Number(weightKg) });
       const updated = await getStaffOrder(orderId);
@@ -183,10 +142,6 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
     if (advancing) return;
     setAdvancing(true);
     try {
-      if (!isServerOwner) {
-        run(advanceOrder(order.id), "Moved to " + next + ".");
-        return;
-      }
       const result = await updateStaffOrder(id, { advanceIt: true });
       const updated = await getStaffOrder(id);
       setServerResult({ id, order: updated, error: "" });
@@ -220,7 +175,7 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
 
   const orderContent = (
     <>
-      {isServerOwner && serverError && <p className="ad-notice warn" role="alert">{serverError}</p>}
+      {serverError && <p className="ad-notice warn" role="alert">{serverError}</p>}
       <section className="ad-card ad-order-progress">
         {!isModal && (
           <div className="ad-status-row">
@@ -272,7 +227,7 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
                     </Link>
                   ) : (
                     <button type="button" className="ad-btn primary" disabled={!!blocked || advancing} onClick={advanceCurrentOrder}>
-                      {advancing ? "Advancing…" : isServerOwner ? "Advance to Next Stage" : `Move to ${next}`}
+                      {advancing ? "Advancing…" : "Advance to Next Stage"}
                     </button>
                   )}
                 </div>
@@ -327,15 +282,7 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
                 {order.payment.paidAt && <Row label="Paid on" value={fmtDateTime(order.payment.paidAt)} />}
               </dl>
 
-              {order.payment.state === "paid" ? (
-                !isServerOwner && (
-                <div className="ad-btn-row">
-                  <button type="button" className="ad-btn ghost" onClick={() => setModal("editPay")}>
-                    Edit payment
-                  </button>
-                </div>
-                )
-              ) : order.weight > 0 ? (
+              {order.payment.state === "paid" ? null : order.weight > 0 ? (
                 <div className="ad-btn-row">
                   <button type="button" className="ad-btn primary" onClick={() => setModal("pay")}>
                     {isModal && order.payment.state === "pending" && order.payment.method === "GCash" ? "Confirm GCash Payment" : "Confirm payment"}
@@ -349,14 +296,6 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
 
           {isModal && <OrderPickupBreakdown order={order} />}
 
-          {/* Return for correction */}
-          {canReturn && (
-            <section className="ad-card">
-              <h2>Return for correction</h2>
-              <p className="ad-text">Found a mistake? Send the order back to an earlier step. The reason is saved in the history.</p>
-              <ReturnForm key={order.status} order={order} onResult={run} />
-            </section>
-          )}
         </div>
 
         <div className="ad-stack ad-order-summary">
@@ -468,11 +407,12 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
           }}
         />
       )}
-      {(modal === "pay" || modal === "editPay") && (
+      {modal === "pay" && (
         <PaymentModal
           order={order}
-          mode={modal === "pay" ? "confirm" : "edit"}
-          onConfirm={isServerOwner ? confirmServerPayment : undefined}
+          orders={[order]}
+          mode="confirm"
+          onConfirm={confirmServerPayment}
           onClose={() => setModal(null)}
           onDone={(message) => {
             setModal(null);
@@ -651,64 +591,6 @@ function WeightForm({ order, onSave, onResult, isModal = false }) {
   );
 }
 
-/* ---------- Send the order back to an earlier step ---------- */
-function ReturnForm({ order, onResult }) {
-  const options = FLOW.slice(0, FLOW.indexOf(order.status));
-  const [form, setForm] = useState({ toStatus: options[options.length - 1] || "", reason: "" });
-  const [touched, setTouched] = useState({});
-  const [submitted, setSubmitted] = useState(false);
-  const [serverErrors, setServerErrors] = useState({});
-
-  const errors = validateReturn(form, order);
-  const show = (f) => ((touched[f] || submitted) && errors[f]) || serverErrors[f];
-  const set = (f) => (e) => {
-    setForm((x) => ({ ...x, [f]: e.target.value }));
-    setServerErrors({});
-  };
-
-  function submit(e) {
-    e.preventDefault();
-    setSubmitted(true);
-    if (Object.keys(errors).length) return;
-    const result = returnForCorrection(order.id, form);
-    if (!result.ok) {
-      setServerErrors(result.errors || {});
-      onResult(result, "");
-      return;
-    }
-    onResult(result, "Order returned to " + form.toStatus + ".");
-  }
-
-  return (
-    <form onSubmit={submit} noValidate>
-      <Field id="return-to" as="select" label="Return to step" error={show("toStatus")} value={form.toStatus} onChange={set("toStatus")} onBlur={() => setTouched((t) => ({ ...t, toStatus: true }))}>
-        {options.map((s) => (
-          <option key={s} value={s}>
-            {s}
-          </option>
-        ))}
-      </Field>
-      <Field
-        id="return-reason"
-        as="textarea"
-        rows={3}
-        label="Reason"
-        hint="At least 8 characters."
-        error={show("reason")}
-        maxLength={200}
-        value={form.reason}
-        onChange={set("reason")}
-        onBlur={() => setTouched((t) => ({ ...t, reason: true }))}
-      />
-      <div className="ad-btn-row">
-        <button type="submit" className="ad-btn danger">
-          Return order
-        </button>
-      </div>
-    </form>
-  );
-}
-
 /* ---------- Reject a booking ---------- */
 function RejectModal({ order, onClose, onDone, onSubmit }) {
   const [form, setForm] = useState({ reason: "", note: "" });
@@ -729,7 +611,7 @@ function RejectModal({ order, onClose, onDone, onSubmit }) {
     if (Object.keys(errors).length) return;
     setSaving(true);
     try {
-      const result = onSubmit ? await onSubmit(form) : rejectOrder(order.id, form);
+      const result = await onSubmit(form);
       if (!result.ok) {
         setServerError(result.error || "Please check the form.");
         return;

@@ -919,35 +919,6 @@
   margin-left: auto;
 }
 
-.download-btn {
-  margin-top: 12px;
-  width: 100%;
-  padding: 10px 16px;
-  border: 1px solid #D5EEF1;
-  border-radius: 8px;
-  background: #fff;
-  color: #3B5560;
-  font-size: 14px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.download-btn:hover {
-  background: #F0F9FA;
-  border-color: #14B8A6;
-  color: #14B8A6;
-}
-
-.download-btn:focus-visible {
-  outline: 2px solid #14B8A6;
-  outline-offset: 2px;
-}
-
 /* =====================================================================
    HELP CARD (Sidebar)
    ===================================================================== */
@@ -1739,7 +1710,6 @@ a:focus-visible {
 .customer-portal--mobile-frame .order-page .payment-total-label { color: #17314b; font-size: 10px; }
 .customer-portal--mobile-frame .order-page .payment-total-value { color: #1aa5b4; font-size: 15px; }
 .customer-portal--mobile-frame .order-page .payment-status { margin-top: 9px; padding: 8px; border-radius: 10px; font-size: 9px; }
-.customer-portal--mobile-frame .order-page .download-btn,
 .customer-portal--mobile-frame .order-page .contact-btn {
   min-height: 38px;
   margin-top: 8px;
@@ -1753,197 +1723,113 @@ a:focus-visible {
   .customer-portal--mobile-frame .order-detail-table tbody th { flex-basis: 38%; }
 }
 
-.gcash-receipt-state {
+.gcash-payment-confirmation-details {
   display: grid;
   min-width: 0;
-  gap: 12px;
-}
-
-.gcash-paid-banner {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid #B9DFCA;
-  border-radius: 12px;
-  background: #E8F7EF;
-  color: #13784D;
-}
-
-.gcash-paid-banner-copy {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 9px;
-}
-
-.gcash-paid-banner-copy > span {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
-  place-items: center;
-  border-radius: 50%;
-  background: #13784D;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.gcash-paid-banner-copy div {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-
-.gcash-paid-banner-copy strong {
-  font-size: 13px;
-}
-
-.gcash-paid-banner-copy small {
-  color: #4F7964;
-  font-size: 10px;
-}
-
-.gcash-paid-banner .gcash-receipt-download {
-  width: auto;
-  min-width: 0;
-  flex: 0 0 auto;
   margin: 0;
-  padding: 8px 10px;
-  border-color: #B9DFCA;
-  color: #13784D;
-  font-size: 11px;
 }
 
-.gcash-payment-receipt {
+.gcash-payment-confirmation-details > div {
+  display: grid;
   min-width: 0;
-  padding: 16px;
-  border: 1px solid #D5E9E6;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 3px 12px rgba(15, 42, 51, 0.05);
-}
-
-.gcash-payment-receipt h2 {
-  margin: 0 0 12px;
-  color: #173D43;
-  font-size: 15px;
-  font-weight: 750;
-}
-
-.gcash-receipt-badges {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   gap: 8px;
-  flex-wrap: wrap;
-}
-
-.gcash-receipt-badges strong {
-  min-width: 0;
-  color: #13784D;
-  font-size: 11px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.gcash-receipt-badges span {
-  flex: 0 0 auto;
-  padding: 5px 8px;
-  border: 1px solid #A8D9C0;
-  border-radius: 999px;
-  background: #F0FAF4;
-  color: #13784D;
-  font-size: 9px;
-  font-weight: 750;
-}
-
-.gcash-receipt-amount {
-  margin: 16px 0 10px;
-  color: #173D43;
-  font-size: 30px;
-  font-weight: 800;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-}
-
-.gcash-receipt-details {
-  display: grid;
-  min-width: 0;
-}
-
-.gcash-receipt-details > div {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 10px;
-  padding: 10px 0;
+  padding: 9px 0;
   border-bottom: 1px solid #EDF2F1;
 }
 
-.gcash-receipt-details > div:last-child {
+.gcash-payment-confirmation-details > div:last-child {
   border-bottom: 0;
-  padding-bottom: 0;
 }
 
-.gcash-receipt-details dt {
-  min-width: 0;
+.gcash-payment-confirmation-details dt {
   color: #71838A;
-  font-size: 11px;
+  font-size: 12px;
 }
 
-.gcash-receipt-details dd {
+.gcash-payment-confirmation-details dd {
   min-width: 0;
+  margin: 0;
   color: #203A40;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-align: right;
   overflow-wrap: anywhere;
 }
 
-.customer-portal--mobile-frame .order-page .gcash-paid-banner .gcash-receipt-download {
-  margin: 0;
+.gcash-email-receipt-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px;
+  border: 1px solid #B9DFCA;
   border-radius: 10px;
-  font-size: 10px;
+  background: #E8F7EF;
+  color: #13784D;
+  font-size: 12px;
+  font-weight: 600;
 }
 
-/* The customer portal is displayed in a phone frame even on wide screens. */
-.customer-portal--mobile-frame .order-page .gcash-paid-banner {
-  align-items: stretch;
+.pickup-qr-card {
+  display: flex;
+  min-width: 0;
   flex-direction: column;
-  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
 }
 
-.customer-portal--mobile-frame .order-page .gcash-paid-banner .gcash-receipt-download {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 38px;
-  flex: 0 0 auto;
+.pickup-qr-card .card-heading {
+  align-self: stretch;
+  margin-bottom: 0;
+  text-align: left;
+}
+
+.pickup-qr-card svg {
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid #D5EEF1;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.pickup-qr-card p,
+.order-book-again-card p {
   margin: 0;
+  color: #71838A;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
-@media (max-width: 420px) {
-  .gcash-paid-banner {
-    align-items: stretch;
-    flex-direction: column;
-  }
+.order-book-again-card {
+  display: grid;
+  gap: 10px;
+}
 
-  .gcash-paid-banner .gcash-receipt-download,
-  .customer-portal--mobile-frame .order-page .gcash-paid-banner .gcash-receipt-download {
-    width: 100%;
-    min-height: 38px;
-    margin: 0;
-  }
+.order-book-again-card .card-heading {
+  margin-bottom: 0;
+}
 
-  .gcash-payment-receipt {
-    padding: 13px;
-  }
+.order-book-again {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid #183D43;
+  border-radius: 9px;
+  background: #183D43;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
 
-  .gcash-receipt-amount {
-    font-size: 27px;
-  }
+.order-book-again:hover {
+  background: #24545b;
+}
+
+.order-book-again:focus-visible {
+  outline: 2px solid #14B8A6;
+  outline-offset: 2px;
 }
