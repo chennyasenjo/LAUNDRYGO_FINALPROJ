@@ -1204,6 +1204,30 @@ max-width: 393px;
     background: transparent !important;
   }
 
+  .customer-portal--mobile-frame .portal-profile--customer {
+    display: flex;
+    height: calc(100dvh - 132px - env(safe-area-inset-bottom, 0px)) !important;
+    min-height: calc(100dvh - 132px - env(safe-area-inset-bottom, 0px)) !important;
+    flex-direction: column;
+    padding-bottom: 0 !important;
+  }
+
+  .customer-portal--mobile-frame .portal-profile--customer .portal-profile__container {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .customer-portal--mobile-frame .portal-profile--customer .portal-profile__content {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .customer-portal--mobile-frame .portal-profile--customer .portal-profile__side {
+    margin-top: auto;
+  }
+
   .customer-portal--mobile-frame:has(.bk-app) > main {
     padding-bottom: 0 !important;
   }
@@ -4235,6 +4259,30 @@ max-width: 393px;
   }
 }
 
+.customer-portal.customer-portal--mobile-frame {
+  position: relative;
+}
+
+.customer-portal.customer-portal--mobile-frame > .customer-qr-backdrop {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1000 !important;
+  display: grid !important;
+  place-items: center !important;
+  overflow-y: auto !important;
+  padding: 16px !important;
+  box-sizing: border-box !important;
+}
+
+.customer-portal.customer-portal--mobile-frame > .customer-qr-backdrop > .customer-qr-dialog {
+  width: min(400px, 100%) !important;
+  max-width: 100% !important;
+  max-height: calc(100% - 16px) !important;
+  margin: 0 !important;
+  justify-self: center !important;
+  align-self: center !important;
+}
+
 @media (min-width: 600px) and (hover: none) and (pointer: coarse) {
   .customer-portal--mobile-frame {
     width: 100%;
@@ -4463,6 +4511,9 @@ max-width: 393px;
     overflow: hidden auto !important;
     border-radius: 46px 46px 0 0;
   }
+  .customer-portal.customer-portal--mobile-frame:has(.portal-profile--customer) > main {
+    height: 100% !important;
+  }
 
   .customer-portal--mobile-frame .dashboard-page,
   .customer-portal--mobile-frame .services-page,
@@ -4470,6 +4521,25 @@ max-width: 393px;
   .customer-portal--mobile-frame .notif-customer-page,
   .customer-portal--mobile-frame .portal-profile--customer {
     padding-bottom: 20px !important;
+  }
+  .customer-portal--mobile-frame .portal-profile--customer {
+    display: flex;
+    min-height: 100% !important;
+    flex-direction: column;
+    padding-bottom: 0 !important;
+  }
+  .customer-portal--mobile-frame .portal-profile--customer .portal-profile__container {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  .customer-portal--mobile-frame .portal-profile--customer .portal-profile__content {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  .customer-portal--mobile-frame .portal-profile--customer .portal-profile__side {
+    margin-top: auto;
   }
   .customer-portal--mobile-frame .customer-orders-content {
     padding-bottom: 84px !important;
@@ -4550,4 +4620,22 @@ max-width: 393px;
   .customer-device-screen:has(.customer-qr-backdrop) > .customer-device-statusbar {
     z-index: 120 !important;
   }
+}
+
+#root .customer-portal.customer-portal--mobile-frame > .customer-qr-backdrop {
+  position: absolute !important;
+  inset: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  overflow-y: auto !important;
+  padding: 16px !important;
+}
+
+#root .customer-portal.customer-portal--mobile-frame > .customer-qr-backdrop > .customer-qr-dialog {
+  width: min(400px, 100%) !important;
+  max-width: 100% !important;
+  max-height: calc(100% - 32px) !important;
+  margin: auto !important;
+  justify-self: center !important;
+  align-self: center !important;
 }

@@ -9,6 +9,7 @@ export default function AdminPageHeader({
   actions,
   profileName = "Owner",
   profilePhoto = null,
+  showProfile = false,
   showNotifications = true,
 }) {
   return (
@@ -34,14 +35,16 @@ export default function AdminPageHeader({
             )}
           </Link>
         )}
-        <Link
-          to="/admin/profile"
-          className="ad-page-header__profile"
-          aria-label="Open profile"
-          title="My profile"
-        >
-          <ProfileAvatar name={profileName} profilePhoto={profilePhoto} />
-        </Link>
+        {showProfile && (
+          <Link
+            to="/admin/profile"
+            className="ad-page-header__profile"
+            aria-label="Open profile"
+            title="My profile"
+          >
+            <ProfileAvatar name={profileName} profilePhoto={profilePhoto} />
+          </Link>
+        )}
         {actions && <div className="ad-page-header__page-actions">{actions}</div>}
       </div>
     </header>

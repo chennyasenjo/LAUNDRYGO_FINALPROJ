@@ -14,7 +14,9 @@
 
 .customer-portal > main {
   min-width: 0;
+  min-height: 100vh;
   background: transparent !important;
+  overflow-x: hidden;
 }
 
 .customer-portal .portal-sidebar {
@@ -427,7 +429,7 @@
 @media (max-width: 639px) {
   .customer-portal > main {
     padding-right: 0;
-    padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: 76px !important;
     padding-left: 0 !important;
   }
 

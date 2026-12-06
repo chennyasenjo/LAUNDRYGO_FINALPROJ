@@ -1106,6 +1106,56 @@
   }
 }
 
+/* Keep admin dialogs centered inside the business phone preview. */
+@media (max-width: 1023px) {
+  #root .customer-device-showcase--business .ad :is(.ad-overlay, .ad-order-modal-backdrop) {
+    position: absolute !important;
+    z-index: 120 !important;
+    inset: 0 !important;
+    display: grid !important;
+    place-items: center !important;
+    overflow-y: auto;
+    padding: 14px !important;
+  }
+
+  #root .customer-device-showcase--business .ad .ad-modal {
+    width: 100%;
+    max-height: calc(100% - 28px);
+  }
+
+  #root .customer-device-showcase--business .ad .ad-order-modal {
+    width: 100%;
+    max-height: calc(100% - 28px);
+  }
+
+  #root .customer-device-showcase--business .ad .ad-toast {
+    position: absolute;
+    left: 50%;
+    bottom: 74px;
+    max-width: calc(100% - 28px);
+    transform: translateX(-50%);
+    text-align: center;
+  }
+
+  #root .customer-device-showcase--business .ad .lg-live-update-toast {
+    bottom: 150px !important;
+  }
+}
+
+#root .ad .lg-live-update-toast {
+  bottom: 96px !important;
+}
+
+/* Admin success feedback uses the same teal treatment as live updates. */
+#root .ad .ad-toast.success {
+  background: #0f766e;
+}
+
+/* Prefer the live update toast when both report the same successful action. */
+#root .ad:has(.lg-live-update-toast) .ad-toast.success {
+  display: none !important;
+}
+
 @media (max-width: 900px) {
   .ad .ad-page-header {
     align-items: flex-start;

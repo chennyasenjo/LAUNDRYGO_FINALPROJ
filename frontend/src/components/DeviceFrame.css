@@ -420,6 +420,23 @@
     max-width: none;
   }
 
+  .customer-device-showcase--business .lg-live-update-toast {
+    position: absolute !important;
+    right: 12px !important;
+    bottom: 150px !important;
+    left: 12px !important;
+    max-width: none !important;
+    transform: none !important;
+  }
+
+  #root .customer-device-showcase--business .st .st-toast {
+    bottom: 74px !important;
+  }
+
+  #root .customer-device-showcase--business .st .lg-live-update-toast {
+    bottom: 150px !important;
+  }
+
   .customer-device-showcase--business .ad,
   .customer-device-showcase--business .ad-layout {
     position: relative;

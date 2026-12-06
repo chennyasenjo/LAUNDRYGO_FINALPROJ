@@ -281,7 +281,7 @@ export default function ServicesPrices() {
       className="admin-services-page"
       showNotifications={false}
       actions={
-        <button type="button" className="ad-btn primary ad-service-add-btn" onClick={() => setModal({ service: null })}>
+        <button type="button" className="ad-btn primary ad-service-add-btn" onClick={() => { setAddOnModal(null); setConfirm(null); setModal({ service: null }); }}>
           <Icon name="plus" /> Add service
         </button>
       }
@@ -340,11 +340,11 @@ export default function ServicesPrices() {
                   </div>
                 </div>
                 <div className="ad-service-actions">
-                  <button type="button" className="ad-btn ghost small" onClick={() => setModal({ service: s })}>
+                  <button type="button" className="ad-btn ghost small" onClick={() => { setAddOnModal(null); setConfirm(null); setModal({ service: s }); }}>
                     <Icon name="edit" size={14} /> Edit
                   </button>
                   {s.active ? (
-                    <button type="button" className="ad-btn danger small" onClick={() => setConfirm({ type: "deactivate", service: s })}>
+                    <button type="button" className="ad-btn danger small" onClick={() => { setModal(null); setAddOnModal(null); setConfirm({ type: "deactivate", service: s }); }}>
                       Deactivate
                     </button>
                   ) : (
@@ -368,7 +368,7 @@ export default function ServicesPrices() {
           <button
             type="button"
             className="ad-btn primary ad-addon-add-btn"
-            onClick={() => setAddOnModal({ addOn: null })}
+            onClick={() => { setModal(null); setConfirm(null); setAddOnModal({ addOn: null }); }}
             disabled={!isServerOwner}
             title={!isServerOwner ? "Sign in with an owner account to manage add-ons." : undefined}
           >
@@ -385,7 +385,7 @@ export default function ServicesPrices() {
         ) : addOns.length ? (
           <AddOnCards
             items={addOns}
-            onEdit={isServerOwner ? addOn => setAddOnModal({ addOn }) : undefined}
+            onEdit={isServerOwner ? addOn => { setModal(null); setConfirm(null); setAddOnModal({ addOn }); } : undefined}
             onToggle={isServerOwner ? toggleAddOn : undefined}
           />
         ) : addOnsError ? null : (

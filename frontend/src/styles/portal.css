@@ -1929,6 +1929,12 @@
   cursor: wait;
 }
 
+@media (min-width: 768px) {
+  .customer-portal:not(.customer-portal--mobile-frame) .portal-profile--customer {
+    min-height: auto;
+  }
+}
+
 .portal-profile--customer .portal-profile__side {
   display: flex;
   flex-direction: column;
