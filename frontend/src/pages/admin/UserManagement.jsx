@@ -325,9 +325,9 @@ export default function UserManagement() {
               <ProfilePanel
                 account={selected}
                 isMe={isMe(selected)}
-                onRoleChange={(role) => setConfirm({ kind: "role", account: selected, role })}
-                onReset={() => setModal({ reset: selected })}
-                onDeactivate={() => setConfirm({ kind: "off", account: selected })}
+                onRoleChange={(role) => { setDrawerOpen(false); setModal(null); setConfirm({ kind: "role", account: selected, role }); }}
+                onReset={() => { setDrawerOpen(false); setConfirm(null); setModal({ reset: selected }); }}
+                onDeactivate={() => { setDrawerOpen(false); setModal(null); setConfirm({ kind: "off", account: selected }); }}
                 onActivate={() => activate(selected)}
               />
             ) : (

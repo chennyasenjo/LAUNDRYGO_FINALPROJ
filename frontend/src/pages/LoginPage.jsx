@@ -474,26 +474,29 @@ export default function LoginPage({ onLogin }) {
           {!heroFailed && (
             <img
               className="lg-hero-photo"
-              src="/images/login-hero.jpg"
+              src="/images/login-hero-new.jpg"
               alt=""
               onError={() => setHeroFailed(true)}
             />
           )}
 
-          <div className="lg-hero-text">
-            <div className="lg-hero-brand">LAUNDRYGO</div>
+          {/* Hide text overlay since image already has text */}
+          {heroFailed && (
+            <div className="lg-hero-text">
+              <div className="lg-hero-brand">LAUNDRYGO</div>
 
-            <h1 className="lg-hero-title">
-              Fresh Clothes.
-              <br />
-              Easy Tracking.
-            </h1>
+              <h1 className="lg-hero-title">
+                Fresh Clothes.
+                <br />
+                Easy Tracking.
+              </h1>
 
-            <p className="lg-hero-description">
-              Your laundry, made easier. Quality care and convenient tracking
-              every step of the way.
-            </p>
-          </div>
+              <p className="lg-hero-description">
+                Your laundry, made easier. Quality care and convenient tracking
+                every step of the way.
+              </p>
+            </div>
+          )}
 
           <svg
             className="lg-wave"
@@ -1096,7 +1099,7 @@ const AppleIcon = () => (
   </svg>
 );
 
-const LogoIcon = () => <LaundryMark size={54} color="#1b8a9f" />;
+const LogoIcon = () => <LaundryMark size={76} color="#1b4b4b" />;
 
 /* =========================================================
    CSS — FULL SCREEN / COMPACT PROFESSIONAL LAYOUT
@@ -1105,10 +1108,10 @@ const LogoIcon = () => <LaundryMark size={54} color="#1b8a9f" />;
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-:root {
-  --teal: #33b5c9;
-  --teal-dark: #1b8a9f;
-  --teal-text: #168da2;
+.lg-login {
+  --teal: #1b4b4b;
+  --teal-dark: #163f40;
+  --teal-text: #1b4b4b;
   --navy: #0d1b4a;
   --muted: #8295ad;
   --line: #e2edf2;
@@ -1265,8 +1268,8 @@ const css = `
 /* LOGO */
 
 .lg-logo-card {
-  width: 68px;
-  height: 68px;
+  width: 88px;
+  height: 88px;
   flex-shrink: 0;
   margin: 0 auto 10px;
   display: grid;
@@ -2011,15 +2014,15 @@ const css = `
   }
 
   .lg-logo-card {
-    width: 58px;
-    height: 58px;
+    width: 76px;
+    height: 76px;
     margin-bottom: 9px;
     border-radius: 50%;
   }
 
   .lg-logo-card svg {
-    width: 46px;
-    height: 46px;
+    width: 66px;
+    height: 66px;
   }
 
   .lg-title {
@@ -2066,14 +2069,14 @@ const css = `
   }
 
   .lg-logo-card {
-    width: 54px;
-    height: 54px;
+    width: 72px;
+    height: 72px;
     margin-bottom: 5px;
   }
 
   .lg-logo-card svg {
-    width: 44px;
-    height: 44px;
+    width: 62px;
+    height: 62px;
   }
 
   .lg-title {
@@ -2133,6 +2136,54 @@ const css = `
 }
 
 /* ACCESSIBILITY */
+
+/* Keep login accents aligned with LaundryGo's main teal brand. */
+.lg-login .lg-title,
+.lg-login .welcome-name {
+  color: #1b4b4b;
+}
+.lg-login .lg-subtitle,
+.lg-login .welcome-copy {
+  color: #456b6b;
+}
+.lg-login .welcome-kicker { color: #1b4b4b; }
+.lg-login .input-wrap input {
+  border-color: #c7d9d8;
+  background: #f2f7f6;
+}
+.lg-login .input-wrap input:hover {
+  border-color: rgb(27 75 75 / 55%);
+  background: #f8fbfa;
+}
+.lg-login .lg-shell .lg-card:not(.welcome) {
+  border-color: rgb(27 75 75 / 45%) !important;
+  outline-color: rgb(27 75 75 / 8%) !important;
+  box-shadow:
+    0 12px 30px rgb(27 75 75 / 12%),
+    0 4px 12px rgb(27 75 75 / 7%),
+    inset 0 1px 3px #fff !important;
+}
+.lg-login .lg-shell .lg-card:not(.welcome):hover {
+  border-color: #1b4b4b !important;
+  outline-color: rgb(27 75 75 / 15%) !important;
+}
+.lg-login .role-tab.active {
+  border-color: rgb(23 140 160 / 24%);
+  color: #163f40;
+}
+.lg-login .input-wrap input:focus {
+  border-color: #1b4b4b;
+  box-shadow: 0 0 0 3px rgb(27 75 75 / 13%);
+}
+.lg-login .lg-right form > .btn {
+  background: linear-gradient(135deg, #1b4b4b, #163f40) !important;
+  color: #fff !important;
+  box-shadow: 0 9px 22px rgb(27 75 75 / 22%);
+}
+.lg-login .lg-right form > .btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #163f40, #123738) !important;
+  box-shadow: 0 12px 26px rgb(27 75 75 / 25%);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .lg-login *,

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { QrCode, X } from 'lucide-react';
@@ -205,6 +206,7 @@ export default function MyOrdersNew() {
                           className="customer-order-card__qr"
                           onClick={event => {
                             event.stopPropagation();
+                            setDetailOrderId(null);
                             setQrResult({ key: '', image: '', error: '' });
                             setQrOrder(order);
                           }}
@@ -221,7 +223,7 @@ export default function MyOrdersNew() {
             })}
           </div> : <div className="customer-orders-empty"><h2>{activeTab === 'completed' ? 'No completed orders' : activeTab === 'active' ? 'No active orders' : 'No orders yet'}</h2><p>Your bookings will appear here and update automatically.</p><button type="button" onClick={() => navigate('/book')}>Book a service</button></div>}
       </main>
-      {selectedDetailOrder && (
+      {selectedDetailOrder && !selectedQrOrder && (
         <CustomerOrderDetailsModal
           order={selectedDetailOrder}
           customer={customer}
@@ -229,7 +231,7 @@ export default function MyOrdersNew() {
         />
       )}
       {selectedQrOrder && (
-        <div className="customer-qr-backdrop" role="presentation" onClick={() => setQrOrder(null)}>
+        createPortal(<div className="customer-qr-backdrop" role="presentation" onClick={() => setQrOrder(null)}>
           <section
             className="customer-qr-dialog"
             role="dialog"
@@ -274,7 +276,7 @@ export default function MyOrdersNew() {
             </p>
             <button type="button" className="customer-qr-done" onClick={() => setQrOrder(null)}>DONE</button>
           </section>
-        </div>
+        </div>, document.querySelector('.customer-portal--mobile-frame') || document.body)
       )}
     </CustomerLayout>
   );

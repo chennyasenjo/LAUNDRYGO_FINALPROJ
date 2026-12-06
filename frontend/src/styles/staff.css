@@ -1229,6 +1229,10 @@
   box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
 }
 
+.st .st-order-dialog .st-order-change-status {
+  border-radius: 16px !important;
+}
+
 .st-order-dialog .st-form-section h3 {
   margin: 0;
   color: #16383a;
@@ -3334,6 +3338,10 @@
   font-size: 12px;
 }
 
+.st .lg-live-update-toast {
+  bottom: 150px !important;
+}
+
 .st-sr-only {
   position: absolute;
   width: 1px;
@@ -4173,5 +4181,52 @@
     background: linear-gradient(145deg, #f1f5ff 0%, #f9faff 55%, #eef8fb 100%);
     border: 1px solid #e3eaf5;
     border-radius: 24px;
+  }
+}
+
+@media (max-width: 700px) {
+  .st .lg-live-update-toast {
+    bottom: 96px !important;
+  }
+}
+
+/* Keep the staff action notice and live update notice in separate slots. */
+#root .st .st-toast {
+  right: auto !important;
+  left: 50% !important;
+  bottom: 112px !important;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 36px));
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+#root .st .lg-live-update-toast {
+  bottom: 24px !important;
+}
+
+#root .st .st-dialog-backdrop {
+  align-items: center;
+}
+
+@media (max-width: 1023px) {
+  #root .customer-device-showcase--business .st .st-dialog-backdrop {
+    position: absolute;
+    z-index: 120;
+    inset: 0;
+    padding: 14px;
+  }
+
+  #root .customer-device-showcase--business .st .st-toast {
+    right: 12px !important;
+    bottom: 74px !important;
+    left: 12px !important;
+    width: auto;
+    max-width: none;
+    transform: none;
+  }
+
+  #root .customer-device-showcase--business .st .lg-live-update-toast {
+    bottom: 150px !important;
   }
 }

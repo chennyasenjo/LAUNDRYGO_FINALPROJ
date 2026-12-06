@@ -422,7 +422,7 @@ export default function StaffLayout() {
             onNotifications={showHeaderNotifications ? () => go('notifications') : undefined}
             profileName={me.name}
             profilePhoto={me.profilePhoto}
-            onProfile={() => go('profile')}
+            onProfile={section === 'dashboard' ? () => go('profile') : undefined}
             quickScan={section === 'dashboard' ? () => go('scan') : undefined}
             shopStatus={section === 'dashboard' ? 'Live updates' : undefined}
             action={section === 'dashboard' ? 'New Order' : section === 'orders' ? 'New walk-in' : undefined}
@@ -451,7 +451,7 @@ export default function StaffLayout() {
         })}</nav>
       </main>
       {notice && <div className="st-toast" role="status" aria-live="polite">{notice}</div>}
-      <LiveUpdateToast />
+      <LiveUpdateToast suppress={Boolean(notice)} />
     </div>
     <LogoutConfirmModal
       open={logoutConfirmOpen}

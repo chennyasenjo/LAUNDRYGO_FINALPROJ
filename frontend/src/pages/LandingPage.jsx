@@ -1,7 +1,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Star } from 'lucide-react';
+import { ShoppingCart, Star, UsersRound } from 'lucide-react';
 import { Icon as PictureIcon } from "../components/shared/PortalIcon";
 import LaundryMark from "../components/shared/LaundryMark.jsx";
 import { peso } from "../services/adminService.js";
@@ -60,15 +60,89 @@ function useScrollReveal(options = {}) {
   return [ref, isVisible];
 }
 
+function useScrollRevealItems(itemCount) {
+  const itemRefs = useRef([]);
+  const [visibleItems, setVisibleItems] = useState(() => new Set());
+
+  useEffect(() => {
+    const nodes = itemRefs.current.slice(0, itemCount).filter(Boolean);
+    if (!nodes.length) return undefined;
+
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+      setVisibleItems(new Set(nodes.map((node) => Number(node.dataset.revealIndex))));
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      const entering = entries
+        .filter((entry) => entry.isIntersecting)
+        .map((entry) => Number(entry.target.dataset.revealIndex));
+      if (!entering.length) return;
+
+      setVisibleItems((current) => {
+        const next = new Set(current);
+        entering.forEach((index) => next.add(index));
+        return next;
+      });
+      entries.filter((entry) => entry.isIntersecting).forEach((entry) => observer.unobserve(entry.target));
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, [itemCount]);
+
+  const revealRef = (index) => (node) => {
+    if (!node) {
+      itemRefs.current[index] = null;
+      return;
+    }
+    node.dataset.revealIndex = String(index);
+    itemRefs.current[index] = node;
+  };
+
+  return [revealRef, (index) => visibleItems.has(index)];
+}
+
 // ============================================
 // FAQ
 // ============================================
 
-function FAQItem({ question, answer, isOpen, onToggle, id }) {
+function AnimatedMetric({ value, suffix = '', decimals = 0, duration = 1900 }) {
+  const [displayValue, setDisplayValue] = useState(0);
+
+  useEffect(() => {
+    const target = Number(value);
+    if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setDisplayValue(target);
+      return undefined;
+    }
+
+    let frameId;
+    let startTime;
+    const animate = (timestamp) => {
+      if (startTime === undefined) startTime = timestamp;
+      const progress = Math.min((timestamp - startTime) / duration, 1);
+      const easedProgress = 1 - Math.pow(1 - progress, 3);
+      setDisplayValue(target * easedProgress);
+      if (progress < 1) frameId = window.requestAnimationFrame(animate);
+      else setDisplayValue(target);
+    };
+
+    frameId = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [value, duration]);
+
+  const formatted = displayValue.toLocaleString('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+  return <span aria-label={`${formatted}${suffix}`}>{formatted}{suffix}</span>;
+}
+function FAQItem({ question, answer, isOpen, onToggle, id, revealRef, isRevealed }) {
   const answerId = `faq-answer-${id}`;
 
   return (
-    <div className={`faq-accordion-item ${isOpen ? 'open' : ''}`}>
+    <div ref={revealRef} className={`faq-accordion-item ${isRevealed ? 'visible' : ''} ${isOpen ? 'open' : ''}`}>
       <button
         className="faq-question-button"
         type="button"
@@ -98,15 +172,12 @@ function FAQItem({ question, answer, isOpen, onToggle, id }) {
 function TestimonialCard({ name, role, photo, rating, text }) {
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
   return (
-    <div className="testimonial-card">
+    <article className="testimonial-card" aria-label={`${rating} out of 5 stars`}>
       <div className="testimonial-stars" aria-label={`${rating} out of 5 stars`}>
         {Array.from({ length: 5 }, (_, index) => (
-          <Star key={index} className={`testimonial-star-icon ${index < rating ? "is-filled" : ""}`} size={16} aria-hidden="true" />
+          <span key={index} className={`testimonial-star ${index < rating ? 'is-filled' : ''}`} aria-hidden="true">★</span>
         ))}
       </div>
-
-      <p className="testimonial-text">“{text}”</p>
-
       <div className="testimonial-author">
         {photo ? <img src={photo} alt="" className="testimonial-photo" loading="lazy" /> : <span className="testimonial-photo testimonial-initials" aria-hidden="true">{initials || 'LG'}</span>}
         <div className="testimonial-info">
@@ -114,7 +185,9 @@ function TestimonialCard({ name, role, photo, rating, text }) {
           <div className="testimonial-role">{role}</div>
         </div>
       </div>
-    </div>
+      <span className="testimonial-quote-mark" aria-hidden="true">“</span>
+      <p className="testimonial-text">{text}</p>
+    </article>
   );
 }
 
@@ -213,11 +286,20 @@ export default function LandingPage() {
     setIsMenuOpen(false);
   };
   const navigateToLandingSection = (id) => {
-
-    setActiveLandingSection(id);
-    setIsExperienceOpen(true);
     setIsMenuOpen(false);
-    window.setTimeout(() => experienceBackButtonRef.current?.focus(), 0);
+    window.setTimeout(() => {
+      const section = document.getElementById(id);
+      if (!section) return;
+
+      const stickyNavigation = document.querySelector('.navbar-production');
+      const navigationHeight = stickyNavigation?.getBoundingClientRect().height ?? 76;
+      const sectionHeading = section.querySelector('.section-header') ?? section;
+      const headingTop = sectionHeading.getBoundingClientRect().top + window.scrollY;
+      const targetTop = Math.max(0, headingTop - navigationHeight - 18);
+
+      window.history.replaceState(null, '', `#${id}`);
+      window.scrollTo({ top: targetTop, behavior: 'smooth' });
+    }, 0);
   };
 
   const returnToLandingChoices = () => {
@@ -355,7 +437,7 @@ export default function LandingPage() {
   const faqs = [
     {
       question: 'What are your operating hours?',
-      answer: '[ADD YOUR ACTUAL BUSINESS HOURS HERE] Update this answer with your confirmed opening and closing times.'
+      answer: 'We are open daily from 8:00 AM to 5:00 PM.'
     },
     {
       question: 'How do you charge for laundry services?',
@@ -387,9 +469,14 @@ export default function LandingPage() {
     },
     {
       question: 'Where is your shop located?',
-      answer: '[ADD YOUR COMPLETE SHOP ADDRESS HERE] Include the street, barangay, city, and a nearby landmark.'
+      answer: 'Our shop is located in Lamacan, Argao, Cebu.'
     }
   ];
+
+  const [featureCardRef, isFeatureCardVisible] = useScrollRevealItems(features.length);
+  const [processStepRef, isProcessStepVisible] = useScrollRevealItems(howItWorksSteps.length);
+  const [pricingCardRef, isPricingCardVisible] = useScrollRevealItems(pricingPlans.length);
+  const [faqItemRef, isFAQItemVisible] = useScrollRevealItems(faqs.length);
 
   const showPreviousTestimonial = () => {
     setCurrentTestimonial((previous) =>
@@ -415,6 +502,13 @@ export default function LandingPage() {
     return () => window.clearInterval(timer);
   }, [isTestimonialPaused, testimonials.length]);
 
+  const testimonialOffsets = testimonials.length > 2
+    ? [-1, 0, 1]
+    : testimonials.length === 2 ? [0, 1] : testimonials.length === 1 ? [0] : [];
+  const testimonialSlots = testimonialOffsets.map((offset) => ({
+    index: (currentTestimonial + offset + testimonials.length) % testimonials.length,
+    position: offset < 0 ? 'left' : offset > 0 ? 'right' : 'center'
+  }));
   return (
     <div className="landing-production">
 
@@ -440,18 +534,20 @@ export default function LandingPage() {
           </Link>
 
           <ul className={`nav-menu-production ${isMenuOpen ? 'mobile-open' : ''}`} id="mobile-navigation">
-            <li><button onClick={openLandingChoices} className="nav-link-production nav-link-explore"><span className="nav-explore-title">How LaundryGO Works</span><span className="nav-explore-hint">Click to explore <PictureIcon name="arrowright" size={13} /></span></button></li>
+            {[
+              ['features', 'Features'],
+              ['how-it-works', 'How It Works'],
+              ['technology', 'Technology'],
+              ['pricing', 'Pricing'],
+              ['testimonials', 'Testimonials'],
+              ['faq', 'FAQ'],
+            ].map(([id, label]) => (
+              <li key={id}><a href={`#${id}`} className="nav-link-production" onClick={(event) => { event.preventDefault(); navigateToLandingSection(id); }}>{label}</a></li>
+            ))}
             <li className="nav-cta-list-item"><Link to="/login" className="cta-nav-button cta-nav-mobile">Get Started <PictureIcon name="arrowright" size={18} /></Link></li>
           </ul>
 
           <Link to="/login" className="cta-nav-button cta-nav-desktop">Get Started <PictureIcon name="arrowright" size={18} /></Link>
-
-
-                    <button className="nav-mobile-explore" type="button" onClick={openLandingChoices} aria-label="How LaundryGO works, click to explore">
-            <span>Explore</span>
-            <PictureIcon name="arrowright" size={15} />
-          </button>
-
 <button
             className="mobile-menu-toggle"
             type="button"
@@ -492,12 +588,38 @@ export default function LandingPage() {
               order tracking. Drop off your laundry and stay updated
               until it is ready for pickup.
             </p>
-
             <div className="hero-trust-line">
               <span><PictureIcon name="check" size={15} /> Clear service pricing</span>
               <span><PictureIcon name="check" size={15} /> Convenient order updates</span>
               <span><PictureIcon name="check" size={15} /> Walk-ins welcome</span>
             </div>
+            <section className="social-proof-strip" aria-label="LaundryGO statistics">
+              <div className="proof-container">
+                <div className="proof-stat">
+                  <span className="proof-icon-wrap"><ShoppingCart size={27} strokeWidth={2.5} className="proof-icon proof-icon-cart" aria-hidden="true" /></span>
+                  <div className="proof-content">
+                    <div className="proof-number"><AnimatedMetric value={1250} suffix="+" /></div>
+                    <div className="proof-label">Orders Completed</div>
+                  </div>
+                </div>
+                <div className="proof-divider" />
+                <div className="proof-stat">
+                  <span className="proof-icon-wrap"><UsersRound size={29} strokeWidth={2.5} className="proof-icon proof-icon-customers" aria-hidden="true" /></span>
+                  <div className="proof-content">
+                    <div className="proof-number"><AnimatedMetric value={850} suffix="+" /></div>
+                    <div className="proof-label">Happy Customers</div>
+                  </div>
+                </div>
+                <div className="proof-divider" />
+                <div className="proof-stat">
+                  <span className="proof-icon-wrap"><Star size={26} strokeWidth={1.7} className="proof-icon proof-icon-star" aria-hidden="true" /></span>
+                  <div className="proof-content">
+                    <div className="proof-number"><AnimatedMetric value={4.9} decimals={1} suffix="/5" /></div>
+                    <div className="proof-label">Average Rating</div>
+                  </div>
+                </div>
+              </div>
+            </section>
           </div>
         </div>
         <div className="hero-bottom-fade" aria-hidden="true" />
@@ -506,7 +628,7 @@ export default function LandingPage() {
       {/* SAME-VIEW SECTION CHOOSER */}
       <div
         className="landing-experience-overlay"
-        hidden={!isExperienceOpen}
+        hidden={false}
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) closeLandingExperience();
         }}
@@ -515,8 +637,6 @@ export default function LandingPage() {
           className="landing-experience-shell"
           ref={experienceDialogRef}
           tabIndex={-1}
-          role="dialog"
-          aria-modal="true"
           aria-label={activeLandingSection
             ? landingSectionCards.find((card) => card.id === activeLandingSection)?.title || 'LaundryGO information'
             : 'Explore LaundryGO sections'}
@@ -570,7 +690,7 @@ export default function LandingPage() {
         </div>
       </section>
       {/* FEATURES */}
-      <section id="features" className="features-section" ref={featuresRef} hidden={activeLandingSection !== "features"} role="region" aria-label="Why Choose LaundryGO">
+      <section id="features" className="features-section" ref={featuresRef} role="region" aria-label="Why Choose LaundryGO">
         <div className="section-container">
           <div className={`section-header ${featuresVisible ? 'visible' : ''}`}>
             <span className="section-eyebrow">Why Choose LaundryGO</span>
@@ -588,7 +708,8 @@ export default function LandingPage() {
               return (
                 <article
                   key={feature.title}
-                  className={`feature-card ${featuresVisible ? 'visible' : ''}`}
+                  ref={featureCardRef(index)}
+                  className={`feature-card ${isFeatureCardVisible(index) ? 'visible' : ''}`}
                   style={{ transitionDelay: `${index * 0.08}s` }}
                 >
                   <div className="feature-icon-wrapper">
@@ -605,7 +726,7 @@ export default function LandingPage() {
       </section>
 
       {/* HOW IT WORKS */}
-      <section id="how-it-works" className="how-it-works-section" ref={howItWorksRef} hidden={activeLandingSection !== "how-it-works"} role="region" aria-label="Simple Process">
+      <section id="how-it-works" className="how-it-works-section" ref={howItWorksRef} role="region" aria-label="Simple Process">
         <div className="section-container">
           <div className={`section-header ${howItWorksVisible ? 'visible' : ''}`}>
             <span className="section-eyebrow">Simple Process</span>
@@ -621,7 +742,8 @@ export default function LandingPage() {
             {howItWorksSteps.map((step, index) => (
               <div
                 key={step.number}
-                className={`timeline-step ${howItWorksVisible ? 'visible' : ''}`}
+                ref={processStepRef(index)}
+                className={`timeline-step ${isProcessStepVisible(index) ? 'visible' : ''}`}
                 style={{ transitionDelay: `${index * 0.12}s` }}
               >
                 <div className="step-photo">
@@ -644,7 +766,7 @@ export default function LandingPage() {
       </section>
 
       {/* SYSTEM SHOWCASE */}
-      <section id="technology" className="showcase-section" ref={showcaseRef} hidden={activeLandingSection !== "technology"} role="region" aria-label="Our Technology">
+      <section id="technology" className="showcase-section" ref={showcaseRef} role="region" aria-label="Our Technology">
         <div className="section-container">
           <div className={`section-header ${showcaseVisible ? 'visible' : ''}`}>
             <span className="section-eyebrow">Our Technology</span>
@@ -704,7 +826,7 @@ export default function LandingPage() {
       </section>
 
       {/* PRICING */}
-      <section id="pricing" className="pricing-section" ref={pricingRef} hidden={activeLandingSection !== "pricing"} role="region" aria-label="Our Services">
+      <section id="pricing" className="pricing-section" ref={pricingRef} role="region" aria-label="Our Services">
         <div className="section-container">
           <div className={`section-header ${pricingVisible ? 'visible' : ''}`}>
             <span className="section-eyebrow">Our Services</span>
@@ -722,7 +844,8 @@ export default function LandingPage() {
               return (
                 <article
                   key={plan.id}
-                  className={`pricing-card ${plan.highlighted ? 'highlighted' : ''} ${pricingVisible ? 'visible' : ''}`}
+                  ref={pricingCardRef(index)}
+                  className={`pricing-card ${plan.highlighted ? 'highlighted' : ''} ${isPricingCardVisible(index) ? 'visible' : ''}`}
                   style={{ transitionDelay: `${index * 0.08}s` }}
                 >
                   {plan.badge && <div className="pricing-badge">{plan.badge}</div>}
@@ -778,15 +901,8 @@ export default function LandingPage() {
       </section>
 
       {/* TESTIMONIALS */}
-      <section id="testimonials" className="testimonials-section" ref={testimonialsRef} hidden={activeLandingSection !== "testimonials"} role="region" aria-label="Customer Stories">
-        <div className="section-container">
-          <div className={`section-header ${testimonialsVisible ? 'visible' : ''}`}>
-            <span className="section-eyebrow">Customer Stories</span>
-            <h2 className="section-heading">
-              A better laundry <span className="heading-accent">experience.</span>
-            </h2>
-          </div>
-
+      <section id="testimonials" className="testimonials-section" ref={testimonialsRef} role="region" aria-label="Customer Stories">
+        <div className="section-container testimonial-frame">
           <div
             className={`testimonials-carousel ${testimonialsVisible ? 'visible' : ''}`}
             onMouseEnter={() => setIsTestimonialPaused(true)}
@@ -794,50 +910,49 @@ export default function LandingPage() {
             onFocus={() => setIsTestimonialPaused(true)}
             onBlur={() => setIsTestimonialPaused(false)}
           >
+            <div className="testimonial-panel-heading">
+              <button className="carousel-nav prev" type="button" onClick={showPreviousTestimonial} aria-label="Previous testimonial" disabled={testimonials.length < 2}>
+                <PictureIcon name="chevron" size={23} />
+              </button>
+              <h2>What Our Customers Say About Us</h2>
+              <button className="carousel-nav next" type="button" onClick={showNextTestimonial} aria-label="Next testimonial" disabled={testimonials.length < 2}>
+                <PictureIcon name="chevron" size={23} />
+              </button>
+            </div>
+            {!!testimonials.length && (
+              <div className="carousel-dots" aria-label="Choose a testimonial">
+                {testimonials.map((_, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    className={`dot ${index === currentTestimonial ? 'active' : ''}`}
+                    onClick={() => setCurrentTestimonial(index)}
+                    aria-label={`Show testimonial ${index + 1}`}
+                    aria-current={index === currentTestimonial ? 'true' : undefined}
+                  />
+                ))}
+              </div>
+            )}
             {testimonials.length ? (
-              <>
-                <button className="carousel-nav prev" type="button" onClick={showPreviousTestimonial} aria-label="Previous testimonial">
-                  <PictureIcon name="chevron" size={23} />
-                </button>
-
-                <div className="testimonials-track" aria-live="polite">
-                  {testimonials.map((testimonial, index) => (
-                    <div
-                      key={`${testimonial.name}-${index}`}
-                      className={`testimonial-slide ${index === currentTestimonial ? 'active' : ''}`}
-                      aria-hidden={index !== currentTestimonial}
-                    >
-                      <TestimonialCard {...testimonial} />
-                    </div>
-                  ))}
-                </div>
-
-                <button className="carousel-nav next" type="button" onClick={showNextTestimonial} aria-label="Next testimonial">
-                  <PictureIcon name="chevron" size={23} />
-                </button>
-
-                <div className="carousel-dots">
-                  {testimonials.map((_, index) => (
-                    <button
-                      key={index}
-                      type="button"
-                      className={`dot ${index === currentTestimonial ? 'active' : ''}`}
-                      onClick={() => setCurrentTestimonial(index)}
-                      aria-label={`Show testimonial ${index + 1}`}
-                      aria-current={index === currentTestimonial ? 'true' : undefined}
-                    />
-                  ))}
-                </div>
-              </>
+              <div className="testimonials-track testimonial-stage" aria-live="polite">
+                {testimonialSlots.map(({ index, position }) => (
+                  <div
+                    key={`${testimonials[index].name}-${index}-${position}`}
+                    className={`testimonial-slide testimonial-slide-${position} ${position === 'center' ? 'active' : ''}`}
+                    aria-hidden={position !== 'center'}
+                  >
+                    <TestimonialCard {...testimonials[index]} />
+                  </div>
+                ))}
+              </div>
             ) : (
               <p className="testimonial-empty">No customer reviews yet.</p>
             )}
           </div>
         </div>
       </section>
-
       {/* FAQ */}
-      <section id="faq" className="faq-section" ref={faqRef} hidden={activeLandingSection !== "faq"} role="region" aria-label="Got Questions">
+      <section id="faq" className="faq-section" ref={faqRef} role="region" aria-label="Got Questions">
         <div className="section-container">
           <div className={`section-header ${faqVisible ? 'visible' : ''}`}>
             <span className="section-eyebrow">Got Questions?</span>
@@ -856,6 +971,8 @@ export default function LandingPage() {
                 id={index}
                 question={faq.question}
                 answer={faq.answer}
+                revealRef={faqItemRef(index)}
+                isRevealed={isFAQItemVisible(index)}
                 isOpen={openFAQ === index}
                 onToggle={() => setOpenFAQ((current) => current === index ? null : index)}
               />
@@ -868,7 +985,7 @@ export default function LandingPage() {
       </div>
 
       {/* FINAL CTA */}
-      <section className="final-cta-section" hidden={isExperienceOpen}>
+      <section className="final-cta-section">
         <div className="final-cta-content">
           <span className="final-cta-kicker">
             <PictureIcon name="sparkles" size={15} /> A FRESHER WAY TO DO LAUNDRY
@@ -885,7 +1002,12 @@ export default function LandingPage() {
       </section>
 
       {/* FOOTER */}
-      <footer className="footer-production" hidden={isExperienceOpen}>
+      <footer className="footer-production">
+        <svg className="footer-wave-art" viewBox="0 0 1600 520" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path className="footer-wave-back" d="M0 332 C180 378 250 456 438 438 C650 418 768 378 990 398 C1190 416 1402 334 1600 82 L1600 520 L0 520 Z" />
+          <path className="footer-wave-middle" d="M0 388 C178 421 300 482 500 454 C720 423 866 390 1080 404 C1288 418 1446 300 1600 174 L1600 520 L0 520 Z" />
+          <path className="footer-wave-front" d="M0 436 C210 464 335 508 548 475 C762 442 920 402 1122 421 C1320 439 1472 342 1600 270 L1600 520 L0 520 Z" />
+        </svg>
         <div className="footer-container">
           <div className="footer-grid">
             <div className="footer-column brand-column">
@@ -902,11 +1024,11 @@ export default function LandingPage() {
             <div className="footer-column">
               <h4 className="footer-heading">Quick Links</h4>
               <ul className="footer-links">
-                <li><button onClick={() => navigateToLandingSection('features')}>Features</button></li>
-                <li><button onClick={() => navigateToLandingSection('how-it-works')}>How It Works</button></li>
-                <li><button onClick={() => navigateToLandingSection('pricing')}>Pricing</button></li>
-                <li><button onClick={() => navigateToLandingSection('faq')}>FAQs</button></li>
-                <li><Link to="/login">Sign In</Link></li>
+                <li><span className="footer-static-link"><PictureIcon name="shield-check" size={19} /><span>Features</span></span></li>
+                <li><span className="footer-static-link"><PictureIcon name="calendar" size={19} /><span>How It Works</span></span></li>
+                <li><span className="footer-static-link"><PictureIcon name="tag" size={19} /><span>Pricing</span></span></li>
+                <li><span className="footer-static-link"><PictureIcon name="circle-help" size={19} /><span>FAQs</span></span></li>
+                <li><span className="footer-static-link"><PictureIcon name="user" size={19} /><span>Sign In</span></span></li>
               </ul>
             </div>
 
@@ -914,7 +1036,7 @@ export default function LandingPage() {
               <h4 className="footer-heading">Our Services</h4>
               <ul className="footer-links">
                 {pricingPlans.map((service) => (
-                  <li key={service.id}><Link to="/login">{service.name}</Link></li>
+                  <li key={service.id}><span className="footer-static-link"><PictureIcon name={service.icon} size={19} /><span>{service.name}</span></span></li>
                 ))}
               </ul>
             </div>
@@ -922,9 +1044,9 @@ export default function LandingPage() {
             <div className="footer-column">
               <h4 className="footer-heading">Contact Us</h4>
               <ul className="footer-contact">
-                <li><PictureIcon name="map-pin" size={16} /><span>[Add actual shop address]</span></li>
-                <li><PictureIcon name="phone" size={16} /><span>[Add actual contact number]</span></li>
-                <li><PictureIcon name="envelope" size={16} /><span>[Add actual business email]</span></li>
+                <li><PictureIcon name="map-pin" size={16} /><span>Lamacan Argao Cebu</span></li>
+                <li><PictureIcon name="phone" size={16} /><span>09702560282</span></li>
+                <li><PictureIcon name="envelope" size={16} /><span>LaundryGo@gmail.com</span></li>
               </ul>
             </div>
           </div>
@@ -933,9 +1055,7 @@ export default function LandingPage() {
             <p className="footer-copyright">
               © {new Date().getFullYear()} LaundryGO. All rights reserved.
             </p>
-            <div className="footer-social-legal">
-              <span className="footer-made-for">Made for easier laundry days.</span>
-            </div>
+
           </div>
         </div>
       </footer>

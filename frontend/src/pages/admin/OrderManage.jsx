@@ -424,6 +424,33 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
       {toastEl}
     </>
   );
+  if (isModal && modal === "reject") {
+    return (
+      <RejectModal
+        order={order}
+        onSubmit={rejectBooking}
+        onClose={() => setModal(null)}
+        onDone={() => {
+          setModal(null);
+          toast("Booking rejected.");
+        }}
+      />
+    );
+  }
+  if (isModal && (modal === "pay" || modal === "editPay")) {
+    return (
+      <PaymentModal
+        order={order}
+        mode={modal === "pay" ? "confirm" : "edit"}
+        onConfirm={isServerOwner ? confirmServerPayment : undefined}
+        onClose={() => setModal(null)}
+        onDone={(message) => {
+          setModal(null);
+          toast(message);
+        }}
+      />
+    );
+  }
   if (isModal) {
     return (
       <AdminOrderDialog

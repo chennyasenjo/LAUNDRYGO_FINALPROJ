@@ -468,6 +468,9 @@ export function AdminPage({
                 subtitle={subtitle}
                 unreadCount={unreadCount}
                 actions={actions}
+                showProfile={className.split(/\s+/).includes("ad-page--dashboard")}
+                profileName={account?.name || "Owner"}
+                profilePhoto={account?.profilePhoto || null}
                 showNotifications={showNotifications}
               />
               {children}

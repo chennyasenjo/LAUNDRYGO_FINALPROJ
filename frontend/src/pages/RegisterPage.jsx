@@ -494,7 +494,7 @@ const ShieldIcon = () => (
   </svg>
 );
 
-const LogoIcon = () => <LaundryMark size={32} color="#1b8a9f" />;
+const LogoIcon = () => <LaundryMark size={32} color="#1b4b4b" />;
 
 /* ============================================================
    VALIDATION AND HELPERS
@@ -601,9 +601,9 @@ const css = `
 }
 
 .lg-reg {
-  --teal: #24a9bc;
-  --teal-dark: #087f91;
-  --teal-deep: #076c7d;
+  --teal: #1b4b4b;
+  --teal-dark: #163f40;
+  --teal-deep: #123738;
   --navy: #172b45;
   --text: #344d67;
   --muted: #7188a3;
@@ -702,7 +702,7 @@ const css = `
   background: var(--teal-dark);
   border-color: var(--teal-dark);
   transform: translateX(-3px);
-  box-shadow: 0 5px 14px rgba(8, 127, 145, .20);
+  box-shadow: 0 5px 14px rgb(27 75 75 / 20%);
 }
 
 .reg-heading {
@@ -714,25 +714,25 @@ const css = `
   line-height: 1.25;
   font-weight: 800;
   letter-spacing: -1px;
-  color: #142c46;
+  color: #1b4b4b;
 }
 
 .reg-heading > p {
   margin-top: 6px;
   font-size: 13px;
   line-height: 1.45;
-  color: #526d88;
+  color: #1b4b4b;
 }
 
 .reg-admin-note {
   margin-top: 6px;
   font-size: 11px;
   line-height: 1.5;
-  color: #657e96;
+  color: #1b4b4b;
 }
 
 .reg-admin-note span {
-  color: #334f69;
+  color: #163f40;
   font-weight: 700;
   margin-right: 3px;
 }
@@ -745,14 +745,14 @@ const css = `
   margin-inline: auto;
   padding: 22px 28px 20px;
 
-  border: 2px solid #8cdeea;
+  border: 2px solid rgb(27 75 75 / 45%);
   border-radius: 26px !important;
 
   background: rgba(245, 251, 253, .97);
 
   box-shadow:
-    0 12px 30px rgba(23, 119, 137, .12),
-    0 2px 8px rgba(23, 119, 137, .06);
+    0 12px 30px rgb(27 75 75 / 12%),
+    0 2px 8px rgb(27 75 75 / 6%);
 
   transition:
     transform .25s ease,
@@ -764,8 +764,8 @@ const css = `
   transform: translateY(-4px);
   border-color: #69d1e0;
   box-shadow:
-    0 15px 38px rgba(23, 119, 137, .15),
-    0 2px 8px rgba(23, 119, 137, .06);
+    0 15px 38px rgb(27 75 75 / 15%),
+    0 2px 8px rgb(27 75 75 / 6%);
 }
 
 /* CARD HEADER */
@@ -802,7 +802,7 @@ const css = `
   border-radius: 20px;
 
   background: #e9f8fa;
-  color: #167f91;
+  color: #1b4b4b;
 
   font-size: 11px;
   font-weight: 700;
@@ -812,8 +812,8 @@ const css = `
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #20a9bc;
-  box-shadow: 0 0 0 3px rgba(32, 169, 188, .12);
+  background: #1b4b4b;
+  box-shadow: 0 0 0 3px rgb(27 75 75 / 12%);
 }
 
 /* FORM GRID */
@@ -956,7 +956,7 @@ const css = `
 
 .reg-hint svg {
   flex-shrink: 0;
-  color: #269db0;
+  color: #1b4b4b;
 }
 
 .reg-error {
@@ -1060,7 +1060,7 @@ const css = `
 .reg-agree-text {
   font-size: 12px;
   line-height: 1.6;
-  color: #526b84;
+  color: #1b4b4b;
 }
 
 /* LINKS */
@@ -1070,7 +1070,7 @@ const css = `
   border: none;
   background: transparent;
 
-  color: #078fa4;
+  color: #1b4b4b;
   font-size: inherit;
   font-weight: 800;
 
@@ -1080,12 +1080,12 @@ const css = `
 }
 
 .reg-link:hover {
-  color: #075d70;
+  color: #123738;
   text-decoration: underline;
 }
 
 .reg-link:focus-visible {
-  outline: 2px solid #39b7ca;
+  outline: 2px solid #1b4b4b;
   outline-offset: 3px;
   border-radius: 3px;
 }
@@ -1118,8 +1118,8 @@ const css = `
 
   background: linear-gradient(
     110deg,
-    #209caf,
-    #087c8f
+    #1b4b4b,
+    #163f40
   );
 
   color: #ffffff;
@@ -1131,8 +1131,8 @@ const css = `
   cursor: pointer;
 
   box-shadow:
-    0 8px 20px rgba(8, 127, 145, .23),
-    0 2px 5px rgba(8, 127, 145, .12);
+    0 8px 20px rgb(27 75 75 / 23%),
+    0 2px 5px rgb(27 75 75 / 12%);
 
   transition:
     transform .22s ease,
@@ -1149,15 +1149,15 @@ const css = `
 .reg-submit:hover:not(:disabled) {
   background: linear-gradient(
     110deg,
-    #087f91,
-    #056b7d
+    #163f40,
+    #123738
   );
 
   transform: translateY(-3px);
 
   box-shadow:
-    0 13px 25px rgba(8, 127, 145, .30),
-    0 3px 7px rgba(8, 127, 145, .15);
+    0 13px 25px rgb(27 75 75 / 30%),
+    0 3px 7px rgb(27 75 75 / 15%);
 }
 
 .reg-submit:hover:not(:disabled) svg {
@@ -1508,6 +1508,21 @@ const css = `
 }
 
 /* ACCESSIBILITY */
+
+/* Teal themed form controls. */
+.lg-reg .reg-input-wrap input {
+  border-color: #c7d9d8;
+  background: #f2f7f6;
+}
+.lg-reg .reg-input-wrap input:hover {
+  border-color: rgb(27 75 75 / 55%);
+  background: #f8fbfa;
+}
+.lg-reg .reg-input-wrap input:focus {
+  border-color: #1b4b4b;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(27 75 75 / 13%), 0 3px 8px rgb(27 75 75 / 5%);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .lg-reg *,

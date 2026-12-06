@@ -129,35 +129,6 @@ function toPromo(promotion, coverUrl) {
   };
 }
 
-function toShopInfo(settings) {
-  if (!settings) return { name: "", address: "", todayHours: "Hours unavailable", isOpen: false, notice: "" };
-  const shopNow = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Manila" }));
-  const dayName = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][shopNow.getDay()];
-  const today = settings.schedule?.find((day) => day.day === dayName);
-  const formatTime = (value) => {
-    if (!value) return "";
-    const [hour, minute] = value.split(":").map(Number);
-    return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`;
-  };
-  const todayHours = !today
-    ? "Hours unavailable"
-    : today.isClosed ? "Closed today" : `${formatTime(today.opensAt)} - ${formatTime(today.closesAt)}`;
-  const now = shopNow;
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  const opensAt = today?.opensAt?.split(":").map(Number) || [];
-  const closesAt = today?.closesAt?.split(":").map(Number) || [];
-  const isOpen = Boolean(settings.acceptingBookings && today && !today.isClosed
-    && nowMinutes >= opensAt[0] * 60 + opensAt[1]
-    && nowMinutes < closesAt[0] * 60 + closesAt[1]);
-  return {
-    name: settings.businessName || "",
-    address: settings.address || settings.location || "",
-    todayHours,
-    isOpen,
-    notice: settings.shopNotice || "",
-  };
-}
-
 // Select the order to highlight (priority: ready, in-progress, pending)
 function selectFocusOrder(orders) {
   const orderList = Object.values(orders);
@@ -245,7 +216,6 @@ export default function DashboardPage() {
   const activePromos = shopSettings?.activePromotion
     ? [toPromo(shopSettings.activePromotion, shopSettings.coverUrl)]
     : [];
-  const shopInfo = toShopInfo(shopSettings);
 
   return (
     <CustomerLayout>
@@ -293,8 +263,9 @@ export default function DashboardPage() {
             <ServicePhotoStrip
               services={services}
               onViewAll={() => navigate("/services")}
-            />            <PreparationTips />
-            <PickupSteps shop={shopInfo} />
+            />
+            <PreparationTips />
+            <PickupSteps />
           </div>
         </div>
       </div>
@@ -825,7 +796,7 @@ const PICKUP_STEPS = [
   { title: "Claim and go!", text: "Staff will verify and release your laundry." },
 ];
 
-function PickupSteps({ shop }) {
+function PickupSteps() {
   return (
     <section className="pickup-help-section">
       <div className="customer-section-heading">
@@ -842,17 +813,6 @@ function PickupSteps({ shop }) {
           </li>
         ))}
       </ol>
-      <HelpCard shop={shop} />
     </section>
-  );
-}
-
-function HelpCard({ shop }) {
-  const location = shop.address || "Cebu City, Cebu";
-  return (
-    <aside className="dashboard-help-card">
-      <span className="dashboard-help-icon"><PictureIcon name="message-square" size={20} /></span>
-      <div><h2>Need Help?</h2><p>For questions about your laundry, ask the team at the store in {location}.</p></div>
-    </aside>
   );
 }
