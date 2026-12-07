@@ -61,13 +61,15 @@ function stopChildren(code) {
 function handleChildExit(name, code, signal) {
   if (!isShuttingDown) {
     if (name === "API") {
-      console.error("The API stopped; stopping the frontend dev server.");
+      console.error("The API stopped; the frontend will remain available.");
+      return;
     }
     stopChildren(code ?? (signal ? 1 : 0));
   } else {
     finishIfStopped();
   }
 }
+
 
 async function waitForApi() {
   const deadline = Date.now() + startupTimeoutMs;
@@ -119,17 +121,25 @@ async function main() {
       apiSpawnError = error;
     });
     apiProcess.on("exit", (code, signal) => handleChildExit("API", code, signal));
-    await waitForApi();
+    // Vite starts below without waiting for SQL Server/API health.
   }
 
   if (isShuttingDown) return;
+  if (apiProcess && apiProcess.exitCode === null) {
+    void waitForApi()
+      .then(() => console.log("API is healthy at http://127.0.0.1:5148."))
+      .catch((error) => {
+        console.error(error.message); console.error("Frontend remains available at http://localhost:5173/; API-backed features need SQL Server.");
+      });
+  }
+
 
   if (await isFrontendHealthy()) {
     console.log("Using the already-running frontend. Open http://localhost:5173/ (or http://127.0.0.1:5173/).");
     return;
   }
 
-  console.log("API is healthy; starting Vite.");
+  console.log("Starting Vite; API startup is continuing in the background.");
   viteProcess = spawn(process.execPath, [viteCli, "--host", "0.0.0.0"], {
     cwd: frontendDirectory,
     stdio: "inherit",
