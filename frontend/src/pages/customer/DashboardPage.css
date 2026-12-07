@@ -5576,3 +5576,56 @@ a:focus-visible {
   margin: 1px 0 0;
   accent-color: #0a8d8b;
 }
+
+/* Prevent the customer dashboard brand from colliding with header actions on narrow viewports. */
+@media (max-width: 480px) {
+  .dashboard-page.dashboard-page--topnav .dashboard-home-header__top {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    column-gap: 8px !important;
+    width: 100% !important;
+  }
+  .dashboard-page.dashboard-page--topnav .dashboard-home-brand {
+    display: flex !important;
+    min-width: 0 !important;
+    width: auto !important;
+    flex: 1 1 auto !important;
+    align-items: center !important;
+    gap: 7px !important;
+  }
+  .dashboard-page.dashboard-page--topnav .dashboard-home-brand__mark {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
+    flex: 0 0 34px !important;
+  }
+  .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy {
+    display: flex !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy strong,
+  .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span {
+    display: block !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy strong { font-size: 15px !important; line-height: 1.15 !important; }
+  .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span { font-size: 9px !important; line-height: 1.15 !important; }
+  .dashboard-page.dashboard-page--topnav .dashboard-home-header__actions {
+    display: flex !important;
+    min-width: max-content !important;
+    flex: 0 0 auto !important;
+    justify-self: end !important;
+    gap: 7px !important;
+  }
+}
+@media (max-width: 350px) {
+  .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span { display: none !important; }
+}
