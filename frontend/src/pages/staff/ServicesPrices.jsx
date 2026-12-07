@@ -7,7 +7,7 @@ import { getServicePicture, Icon, Pill } from '../admin/AdminUI.jsx';
 
 export default function ServicesPrices({ services: localServices = [], me }) {
   const { services: serverServices, addOns, loading, error } = useCustomerCatalog();
-  const { settings, loading: settingsLoading, error: settingsError } = usePublicShopSettings();
+  const { settings, error: settingsError } = usePublicShopSettings();
   const [query, setQuery] = useState('');
   const search = query.trim().toLocaleLowerCase();
   const activeServices = me?.serverAuth
@@ -72,7 +72,10 @@ export default function ServicesPrices({ services: localServices = [], me }) {
                           </div>
                           <div className="ad-service-price-row">
                             <span className="ad-service-price">{peso(service.pricePerKg)}/kg</span>
-                            <span className="ad-service-minimum">Min {settingsLoading ? '…' : minimumWeightKg ?? 0.5} kg</span>
+                            <span className="ad-service-minimum">Min {Math.max(
+                              Number(service.minimumWeightKg ?? service.minWeight ?? 0.5),
+                              Number(minimumWeightKg ?? 0.5),
+                            )} kg</span>
                           </div>
                           <p className="ad-service-description">{service.description}</p>
                         </div>

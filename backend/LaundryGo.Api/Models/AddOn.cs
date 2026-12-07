@@ -7,5 +7,6 @@ public sealed class AddOn
     public required string Name { get; set; }
     public string? Description { get; set; }
     public decimal PricePerLoad { get; set; }
+    public string Unit { get; set; } = "load";
     public bool IsActive { get; set; } = true;
 }

@@ -204,6 +204,7 @@ public static class OwnerDataEndpoints
                 item.Name,
                 item.Description,
                 item.PricePerKg,
+                item.MinimumWeightKg,
                 item.TurnaroundHours,
                 item.IsActive,
                 item.PhotoVersion,
@@ -216,6 +217,7 @@ public static class OwnerDataEndpoints
             item.Name,
             item.Description,
             item.PricePerKg,
+            item.MinimumWeightKg,
             item.TurnaroundHours,
             item.IsActive,
             item.HasPhoto ? ServicePhotoUrl(item.ServiceId, item.PhotoVersion) : null));
@@ -248,6 +250,7 @@ public static class OwnerDataEndpoints
             Name = name,
             Description = NormalizeDescription(request.Description),
             PricePerKg = request.PricePerKg!.Value,
+            MinimumWeightKg = request.MinimumWeightKg ?? 0.5m,
             TurnaroundHours = request.TurnaroundHours!.Value,
             IsActive = true,
             PhotoData = photoData,
@@ -281,10 +284,11 @@ public static class OwnerDataEndpoints
         if (await db.Services.AnyAsync(item => item.ServiceId != serviceId && item.Name == name, cancellationToken))
             return Results.Conflict(new { error = "A service with that name already exists." });
 
-        var before = new { service.Name, service.Description, service.PricePerKg, service.TurnaroundHours, service.IsActive, HasPhoto = service.PhotoData is { Length: > 0 } };
+        var before = new { service.Name, service.Description, service.PricePerKg, service.MinimumWeightKg, service.TurnaroundHours, service.IsActive, HasPhoto = service.PhotoData is { Length: > 0 } };
         service.Name = name;
         service.Description = NormalizeDescription(request.Description);
         service.PricePerKg = request.PricePerKg!.Value;
+        if (request.MinimumWeightKg.HasValue) service.MinimumWeightKg = request.MinimumWeightKg.Value;
         service.TurnaroundHours = request.TurnaroundHours!.Value;
         if (request.RemovePhoto)
         {
@@ -353,6 +357,8 @@ public static class OwnerDataEndpoints
             errors["description"] = ["Description must be 1000 characters or fewer."];
         if (request.PricePerKg is null or < 0 or > 100000)
             errors["pricePerKg"] = ["Enter a price from 0 to 100000."];
+        if (request.MinimumWeightKg is <= 0 or > 50)
+            errors["minimumWeightKg"] = ["Minimum weight must be greater than 0 and no more than 50 kg."];
         if (request.TurnaroundHours is null or < 1 or > 720)
             errors["turnaroundHours"] = ["Enter a turnaround from 1 to 720 hours."];
         return errors;
@@ -441,7 +447,7 @@ public static class OwnerDataEndpoints
     }
 
     private static ServiceItem ToItem(Service item) =>
-        new(item.ServiceId, item.Code, item.Name, item.Description, item.PricePerKg, item.TurnaroundHours, item.IsActive,
+        new(item.ServiceId, item.Code, item.Name, item.Description, item.PricePerKg, item.MinimumWeightKg, item.TurnaroundHours, item.IsActive,
             item.PhotoData is { Length: > 0 } ? ServicePhotoUrl(item.ServiceId, item.PhotoVersion) : null);
 
     private static void AddServiceAudit(LaundryGoDbContext db, ClaimsPrincipal principal, Service service, string action, string? before, DateTimeOffset now)
@@ -455,7 +461,7 @@ public static class OwnerDataEndpoints
             EntityType = "Service",
             EntityId = service.ServiceId == 0 ? service.Code : service.ServiceId.ToString(CultureInfo.InvariantCulture),
             BeforeJson = before,
-            AfterJson = JsonSerializer.Serialize(new { service.Code, service.Name, service.PricePerKg, service.TurnaroundHours, service.IsActive }),
+            AfterJson = JsonSerializer.Serialize(new { service.Code, service.Name, service.PricePerKg, service.MinimumWeightKg, service.TurnaroundHours, service.IsActive }),
             CreatedAt = now,
         });
     }
@@ -466,7 +472,8 @@ public static class OwnerDataEndpoints
         decimal? PricePerKg,
         int? TurnaroundHours,
         string? PhotoDataUrl = null,
-        bool RemovePhoto = false);
+        bool RemovePhoto = false,
+        decimal? MinimumWeightKg = null);
     private sealed record ServiceActiveRequest(bool IsActive);
-    private sealed record ServiceItem(int Id, string Code, string Name, string? Description, decimal PricePerKg, int TurnaroundHours, bool IsActive, string? PhotoUrl);
+    private sealed record ServiceItem(int Id, string Code, string Name, string? Description, decimal PricePerKg, decimal MinimumWeightKg, int TurnaroundHours, bool IsActive, string? PhotoUrl);
 }

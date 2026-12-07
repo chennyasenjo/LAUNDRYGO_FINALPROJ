@@ -6,6 +6,8 @@ export default function LogoutConfirmModal({
   open,
   pending = false,
   error = "",
+  title = "Log out of LaundryGo?",
+  message = "You'll need to sign back in to access your account.",
   onCancel,
   onConfirm,
 }) {
@@ -74,8 +76,8 @@ export default function LogoutConfirmModal({
             <path d="M10 17l5-5-5-5M15 12H3m9-8h5a4 4 0 014 4v8a4 4 0 01-4 4h-5" />
           </svg>
         </div>
-        <h2 id="logout-confirm-title">Log out of LaundryGo?</h2>
-        <p id="logout-confirm-message">You'll need to sign back in to access your account.</p>
+        <h2 id="logout-confirm-title">{title}</h2>
+        <p id="logout-confirm-message">{message}</p>
         {error && <p className="logout-confirm-error" role="alert">{error}</p>}
         <div className="logout-confirm-actions">
           <button

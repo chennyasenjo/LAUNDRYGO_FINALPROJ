@@ -190,7 +190,6 @@
 }
 
 .portal-profile--customer {
-  min-height: 100vh;
   background: transparent !important;
   color: var(--customer-navy);
 }
@@ -203,7 +202,7 @@
 
 .portal-profile--customer .portal-profile__container {
   max-width: 1360px;
-  padding: 18px clamp(16px, 3vw, 36px) 36px;
+  padding: 18px clamp(16px, 3vw, 36px) 12px;
 }
 
 .portal-profile--customer .portal-profile__surface,

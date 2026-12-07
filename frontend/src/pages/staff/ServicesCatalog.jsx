@@ -9,7 +9,6 @@ export default function ServicesCatalog() {
   const { services, addOns, loading, error } = useCustomerCatalog();
   const {
     settings,
-    loading: settingsLoading,
     error: settingsError,
   } = usePublicShopSettings();
   const minimumWeightKg = settings?.bookingRules?.minimumOrderKg;
@@ -70,11 +69,10 @@ export default function ServicesCatalog() {
                           <div>
                             <span className="ad-service-price">{peso(service.pricePerKg)}/kg</span>
                             <span className="ad-service-minimum">
-                              {settingsLoading
-                                ? "Loading minimum weight…"
-                                : minimumWeightKg != null
-                                  ? `Minimum ${Number(minimumWeightKg)} kg`
-                                  : "Minimum weight not configured"}
+                              Minimum {Math.max(
+                                Number(service.minimumWeightKg ?? 0.5),
+                                Number(minimumWeightKg ?? 0.5),
+                              )} kg
                             </span>
                           </div>
                         </div>

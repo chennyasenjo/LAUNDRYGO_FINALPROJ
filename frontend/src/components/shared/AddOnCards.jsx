@@ -55,7 +55,7 @@ export default function AddOnCards({ items = [], onEdit, onToggle, onDelete }) {
             <div className="laundry-addon-card-footer">
               <div className="laundry-addon-card-price">
                 <strong>{peso(addOn.pricePerLoad)}</strong>
-                <span>/load</span>
+                <span>/{addOn.unit || 'load'}</span>
               </div>
               {canManage && (
                 <div className="laundry-addon-card-actions">

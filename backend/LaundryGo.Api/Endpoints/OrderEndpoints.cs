@@ -62,6 +62,7 @@ public static class OrderEndpoints
                 service.Name,
                 service.Description,
                 service.PricePerKg,
+                service.MinimumWeightKg,
                 service.TurnaroundHours,
                 service.PhotoVersion,
                 HasPhoto = service.PhotoData != null,
@@ -77,7 +78,8 @@ public static class OrderEndpoints
             service.TurnaroundHours,
             service.HasPhoto
                 ? $"/api/services/{service.ServiceId}/photo?v={service.PhotoVersion?.ToString("N") ?? "legacy"}"
-                : null));
+                : null,
+            service.MinimumWeightKg));
         return Results.Ok(services);
     }
 
@@ -109,7 +111,8 @@ public static class OrderEndpoints
                 addOn.Name,
                 addOn.PricePerLoad,
                 addOn.Description,
-                addOn.IsActive))
+                addOn.IsActive,
+                addOn.Unit))
             .ToListAsync(cancellationToken);
 
         return Results.Ok(addOns);
@@ -162,6 +165,14 @@ public static class OrderEndpoints
             return Results.ValidationProblem(new Dictionary<string, string[]>
             {
                 ["serviceCode"] = ["Choose an available laundry service."],
+            });
+        }
+        var serviceMinimumWeightKg = Math.Max(minimumWeightKg, service.MinimumWeightKg);
+        if (request.EstimatedWeightKg < serviceMinimumWeightKg)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["estimatedWeightKg"] = [$"Estimated weight must be between {serviceMinimumWeightKg} and {maximumWeightKg} kg for this service."],
             });
         }
 

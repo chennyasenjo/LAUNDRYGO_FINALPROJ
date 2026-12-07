@@ -5,6 +5,7 @@ import CustomerLayout, { CustomerUnreadCountContext } from "../../components/Cus
 import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
 import CustomerLogo from "../../components/CustomerLogo.jsx";
 import { FeedbackDialog } from "./DashboardPage.jsx";
+import LogoutConfirmModal from "../../components/shared/LogoutConfirmModal.jsx";
 import useCustomerSession from "../../hooks/useCustomerSession.js";
 import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
 import useCustomerOrders from "../../hooks/useCustomerOrders.js";
@@ -234,7 +235,7 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
   const [securitySaving, setSecuritySaving] = useState(false);
   const [securityError, setSecurityError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
-  const [logoutError, setLogoutError] = useState("");
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   const isDirty = JSON.stringify(formData) !== JSON.stringify(savedForm) || draftProfilePhoto !== profilePhoto;
   const errors = useMemo(() => {
@@ -449,17 +450,36 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
   }
 
   async function handleLogout() {
+    if (isDirty) {
+      setLogoutConfirmOpen(true);
+      return;
+    }
+
+    await completeLogout();
+  }
+
+  async function completeLogout() {
     setLoggingOut(true);
-    setLogoutError("");
+    let logoutWarning = "";
 
     try {
       await logout();
-      navigate("/login", { replace: true });
     } catch (error) {
-      setLogoutError(error instanceof Error ? error.message : "Unable to log out. Please try again.");
+      logoutWarning = error instanceof Error
+        ? error.message
+        : "You were signed out on this device, but the server could not confirm logout.";
     } finally {
+      navigate("/login", {
+        replace: true,
+        state: logoutWarning ? { logoutWarning } : undefined,
+      });
       setLoggingOut(false);
     }
+  }
+
+  async function confirmLogout() {
+    setLogoutConfirmOpen(false);
+    await completeLogout();
   }
 
   const memberSince = customer.createdAt
@@ -556,11 +576,6 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
                   disabled={loggingOut}
                   loggingOut={loggingOut}
                 />
-                {logoutError && (
-                  <p className="px-6 py-2 text-sm text-red-600" role="alert">
-                    {logoutError}
-                  </p>
-                )}
               </aside>
           </div>
         </div>
@@ -683,6 +698,14 @@ function ProfileEditor({ customer, customerOrders, ordersLoading, ordersError, s
           </form>
         </div>
       )}
+      <LogoutConfirmModal
+        open={logoutConfirmOpen}
+        pending={loggingOut}
+        title="Discard unsaved changes?"
+        message="Your profile edits have not been saved. Log out and discard them?"
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={confirmLogout}
+      />
       {toast && <div className="profile-toast" role="status">{toast}</div>}
     </CustomerLayout>
   );

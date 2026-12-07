@@ -28,6 +28,7 @@ function toAdminService(service) {
     code: service.code,
     name: service.name,
     pricePerKg: Number(service.pricePerKg),
+    minimumWeightKg: Number(service.minimumWeightKg ?? 0.5),
     description: service.description || "",
     turnaroundHours,
     est: `${turnaroundHours} hours`,
@@ -43,6 +44,7 @@ function toAdminAddOn(addOn) {
     name: addOn.name,
     description: addOn.description || "",
     pricePerLoad: Number(addOn.pricePerLoad),
+    unit: addOn.unit || "load",
     isActive: addOn.isActive !== false,
   };
 }
@@ -105,6 +107,7 @@ export default function ServicesPrices() {
             name: form.name.trim(),
             description: form.description.trim() || null,
             pricePerKg: Number(form.pricePerKg),
+            minimumWeightKg: Number(form.minimumWeightKg),
             turnaroundHours: Number(form.turnaroundHours),
             photoDataUrl: photoFile ? form.photo : undefined,
             removePhoto,
@@ -151,6 +154,7 @@ export default function ServicesPrices() {
             name: form.name.trim(),
             description: form.description.trim() || null,
             pricePerLoad: Number(form.pricePerLoad),
+            unit: form.unit,
             isActive: form.isActive,
           }),
         },
@@ -283,7 +287,7 @@ export default function ServicesPrices() {
                 <div className="ad-service-price-row">
                   <div>
                     <span className="ad-service-price">{peso(s.pricePerKg)}/kg</span>
-                    <span className="ad-service-minimum">Minimum 0.5 kg</span>
+                    <span className="ad-service-minimum">Minimum {s.minimumWeightKg} kg</span>
                   </div>
                 </div>
                 <div className="ad-service-included">
@@ -322,7 +326,7 @@ export default function ServicesPrices() {
         <div className="ad-addon-section-heading">
           <div>
             <h2 id="admin-addons-heading">Add-ons</h2>
-            <p>Optional laundry extras and their per-load prices.</p>
+            <p>Optional laundry extras and their unit-based prices.</p>
           </div>
           {isServerOwner && (
             <button
@@ -409,9 +413,10 @@ function AddOnModal({ addOn, onSave, onClose, onDone }) {
         name: addOn.name,
         description: addOn.description || "",
         pricePerLoad: String(addOn.pricePerLoad),
+        unit: addOn.unit || "load",
         isActive: addOn.isActive,
       }
-    : { name: "", description: "", pricePerLoad: "", isActive: true });
+    : { name: "", description: "", pricePerLoad: "", unit: "load", isActive: true });
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -498,13 +503,24 @@ function AddOnModal({ addOn, onSave, onClose, onDone }) {
           </div>
           <Field
             id="addon-price"
-            label="Price per load (₱)"
+            label="Price per unit (₱)"
             inputMode="decimal"
             maxLength={9}
             value={form.pricePerLoad}
             error={priceError}
             onChange={event => update("pricePerLoad", event.target.value.replace(/[^\d.]/g, ""))}
           />
+          <Field
+            id="addon-unit"
+            as="select"
+            label="Unit"
+            value={form.unit}
+            onChange={event => update("unit", event.target.value)}
+          >
+              <option value="load">Load</option>
+              <option value="set">Set</option>
+              <option value="order">Order</option>
+          </Field>
           <div className="ad-field">
             <span className="ad-field-label">Availability</span>
             <label className="ad-addon-active-field" htmlFor="addon-active">
@@ -562,12 +578,13 @@ function ServiceModal({ service, services, onSave, onClose, onDone }) {
       ? {
           name:        service.name,
           pricePerKg:  String(service.pricePerKg),
+          minimumWeightKg: String(service.minimumWeightKg ?? 0.5),
           est:         service.est,
           turnaroundHours: String(service.turnaroundHours || 24),
           description: service.description,
           photo:       service.photo || "",
         }
-      : { ...EMPTY_FORM, turnaroundHours: "24" }
+      : { ...EMPTY_FORM, minimumWeightKg: "0.5", turnaroundHours: "24" }
   );
   const [touched,      setTouched]      = useState({});
   const [submitted,    setSubmitted]    = useState(false);
@@ -711,6 +728,19 @@ function ServiceModal({ service, services, onSave, onClose, onDone }) {
           />
 
           <Field
+            id="sv-min-weight"
+            type="number"
+            min={0.1}
+            max={50}
+            step={0.1}
+            label="Minimum weight (kg)"
+            error={show("minimumWeightKg")}
+            value={form.minimumWeightKg}
+            onChange={set("minimumWeightKg")}
+            onBlur={blur("minimumWeightKg")}
+          />
+
+          <Field
             id="sv-est"
             type="number"
             min={1}
@@ -802,6 +832,10 @@ function validateOwnerServiceForm(form, services, editingId) {
   if (!Number.isInteger(turnaroundHours) || turnaroundHours < 1 || turnaroundHours > 720) {
     errors.turnaroundHours = "Enter a turnaround from 1 to 720 hours.";
   }
+  const minimumWeightKg = Number(form.minimumWeightKg);
+  if (!Number.isFinite(minimumWeightKg) || minimumWeightKg <= 0 || minimumWeightKg > 50) {
+    errors.minimumWeightKg = "Enter a minimum weight greater than 0 and no more than 50 kg.";
+  }
   return errors;
 }
 
@@ -810,5 +844,5 @@ function validateOwnerServiceForm(form, services, editingId) {
    ╚═══════════════════════════════════════════════════╝ */
 
 const EMPTY_FORM = {
-  name: "", pricePerKg: "", est: EST_OPTIONS[0], description: "", photo: "",
+  name: "", pricePerKg: "", minimumWeightKg: "0.5", est: EST_OPTIONS[0], description: "", photo: "",
 };

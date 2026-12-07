@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   completePasswordReset,
@@ -155,6 +155,8 @@ export default function LoginPage({ onLogin }) {
   });
   const [resetErrors, setResetErrors] = useState({});
   const [verifiedResetToken, setVerifiedResetToken] = useState(null);
+  const [resetCodeDigits, setResetCodeDigits] = useState(Array(6).fill(""));
+  const resetCodeInputs = useRef([]);
 
   const isStaff = role === "staff";
   const isOwner = role === "owner";
@@ -258,6 +260,7 @@ export default function LoginPage({ onLogin }) {
   }
 
   function startPasswordReset() {
+    setResetCodeDigits(Array(6).fill(""));
     setResetForm({
       identifier: form.identifier,
       code: "",
@@ -276,6 +279,64 @@ export default function LoginPage({ onLogin }) {
     setResetErrors((f) => ({ ...f, [field]: "" }));
     setNotice(null);
   };
+
+  useEffect(() => {
+    if (forgotStep === "verify") resetCodeInputs.current[0]?.focus();
+  }, [forgotStep]);
+
+  function updateResetCodeDigits(digits) {
+    const nextDigits = Array.from({ length: 6 }, (_, index) =>
+      String(digits[index] || "").replace(/\D/g, "").slice(0, 1)
+    );
+    setResetCodeDigits(nextDigits);
+    setResetForm((current) => ({ ...current, code: nextDigits.join("") }));
+    setResetErrors((current) => ({ ...current, code: "" }));
+    setNotice(null);
+    return nextDigits;
+  }
+
+  function handleResetCodeChange(index, event) {
+    const incoming = event.target.value.replace(/\D/g, "").slice(0, 6);
+    const startIndex = index;
+    const nextDigits = [...resetCodeDigits];
+
+    incoming.split("").forEach((digit, offset) => {
+      if (startIndex + offset < nextDigits.length) nextDigits[startIndex + offset] = digit;
+    });
+    if (!incoming) nextDigits[index] = "";
+
+    updateResetCodeDigits(nextDigits);
+    if (incoming) {
+      resetCodeInputs.current[Math.min(startIndex + incoming.length, 5)]?.focus();
+    }
+  }
+
+  function handleResetCodePaste(index, event) {
+    const pastedCode = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!pastedCode) return;
+
+    event.preventDefault();
+    const startIndex = pastedCode.length === 6 ? 0 : index;
+    const nextDigits = pastedCode.length === 6 ? Array(6).fill("") : [...resetCodeDigits];
+    pastedCode.split("").forEach((digit, offset) => {
+      if (startIndex + offset < nextDigits.length) nextDigits[startIndex + offset] = digit;
+    });
+    updateResetCodeDigits(nextDigits);
+    resetCodeInputs.current[Math.min(startIndex + pastedCode.length, 5)]?.focus();
+  }
+
+  function handleResetCodeKeyDown(index, event) {
+    if (event.key === "Backspace" && !resetCodeDigits[index] && index > 0) {
+      event.preventDefault();
+      resetCodeInputs.current[index - 1]?.focus();
+    } else if (event.key === "ArrowLeft" && index > 0) {
+      event.preventDefault();
+      resetCodeInputs.current[index - 1]?.focus();
+    } else if (event.key === "ArrowRight" && index < 5) {
+      event.preventDefault();
+      resetCodeInputs.current[index + 1]?.focus();
+    }
+  }
 
   async function sendResetCode(e) {
     e.preventDefault();
@@ -319,6 +380,11 @@ export default function LoginPage({ onLogin }) {
   }
 
   async function resendResetCode() {
+    const emptyDigits = Array(6).fill("");
+    setResetCodeDigits(emptyDigits);
+    setResetForm((current) => ({ ...current, code: "" }));
+    setResetErrors((current) => ({ ...current, code: "" }));
+    resetCodeInputs.current[0]?.focus();
     setLoading(true);
     setNotice(null);
 
@@ -334,7 +400,6 @@ export default function LoginPage({ onLogin }) {
         return;
       }
 
-      setResetForm((current) => ({ ...current, code: "" }));
       setVerifiedResetToken(null);
       setResetErrors({});
       setNotice({ type: "success", text: result.message });
@@ -588,19 +653,40 @@ export default function LoginPage({ onLogin }) {
                         <p className="reset-code-copy">
                           Enter the verification code sent to your email.
                         </p>
-                        <Field
-                          id="reset-code"
-                          icon={<LockIcon />}
-                          label="Verification code"
-                          error={resetErrors.code}
-                          type="text"
-                          inputMode="numeric"
-                          autoComplete="one-time-code"
-                          placeholder="6-digit code"
-                          maxLength={6}
-                          value={resetForm.code}
-                          onChange={setReset("code")}
-                        />
+                        <div className={"field reset-code-field" + (resetErrors.code ? " has-error" : "")}>
+                          <span className="field-label" id="reset-code-label">Verification code</span>
+                          <div
+                            className="otp-input-row"
+                            role="group"
+                            aria-labelledby="reset-code-label"
+                            aria-describedby={resetErrors.code ? "reset-code-err" : undefined}
+                          >
+                            {resetCodeDigits.map((digit, index) => (
+                              <input
+                                key={index}
+                                ref={(element) => { resetCodeInputs.current[index] = element; }}
+                                id={`reset-code-${index + 1}`}
+                                className="otp-digit-input"
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                maxLength={1}
+                                autoComplete={index === 0 ? "one-time-code" : "off"}
+                                aria-label={`Digit ${index + 1} of 6`}
+                                aria-invalid={Boolean(resetErrors.code)}
+                                value={digit}
+                                onChange={(event) => handleResetCodeChange(index, event)}
+                                onKeyDown={(event) => handleResetCodeKeyDown(index, event)}
+                                onPaste={(event) => handleResetCodePaste(index, event)}
+                              />
+                            ))}
+                          </div>
+                          {resetErrors.code && (
+                            <p className="error-text" id="reset-code-err" role="alert">
+                              {resetErrors.code}
+                            </p>
+                          )}
+                        </div>
                         <div className="reset-actions">
                           <button
                             type="button"
@@ -615,6 +701,7 @@ export default function LoginPage({ onLogin }) {
                             className="reset-link"
                             onClick={() => {
                               setForgotStep("request");
+                              setResetCodeDigits(Array(6).fill(""));
                               setResetForm((current) => ({ ...current, code: "" }));
                               setResetErrors({});
                               setNotice(null);
@@ -1796,6 +1883,52 @@ const css = `
   line-height: 1.5;
 }
 
+.otp-input-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(6px, 2vw, 10px);
+  width: 100%;
+  max-width: 100%;
+}
+
+.otp-digit-input {
+  width: 100%;
+  min-width: 0;
+  height: 50px;
+  padding: 0;
+  border: 1.5px solid #c7d9d8;
+  border-radius: 10px;
+  outline: none;
+  background: #f2f7f6;
+  color: #1b4b4b;
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(13, 27, 74, .025);
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.otp-digit-input:hover {
+  border-color: rgb(27 75 75 / 55%);
+  background: #fff;
+}
+
+.otp-digit-input:focus {
+  border-color: #1b4b4b;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(27 75 75 / 16%), 0 4px 12px rgb(27 75 75 / 9%);
+}
+
+.reset-code-field.has-error .otp-digit-input {
+  border-color: var(--danger);
+}
+
+.reset-code-field.has-error .otp-digit-input:focus {
+  border-color: #1b4b4b;
+}
+
 .reset-actions {
   display: flex;
   justify-content: space-between;
@@ -1957,6 +2090,16 @@ const css = `
 @media (max-width: 480px) {
   .reset-modal-backdrop {
     padding: 14px;
+  }
+
+  .otp-input-row {
+    gap: 6px;
+  }
+
+  .otp-digit-input {
+    height: 46px;
+    border-radius: 9px;
+    font-size: 20px;
   }
 
   .reset-modal {

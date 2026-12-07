@@ -104,7 +104,7 @@ export default function ServicesNew() {
   } = useCustomerCatalog();
   const { customer } = useCustomerSession();
   const { settings: shopSettings } = usePublicShopSettings();
-  const minimumWeight = Number(shopSettings?.bookingRules?.minimumOrderKg || 0.5);
+  const minimumOrderWeight = Number(shopSettings?.bookingRules?.minimumOrderKg || 0.5);
   const services = useMemo(() => serviceRecords.map(service => {
     const record = {
       ...service,
@@ -121,10 +121,10 @@ export default function ServicesNew() {
       photo,
       price: service.pricePerKg,
       priceLabel: `${peso(service.pricePerKg)}/kg`,
-      minWeight: minimumWeight,
+      minWeight: Math.max(minimumOrderWeight, Number(service.minimumWeightKg ?? minimumOrderWeight)),
       included: [service.description].filter(Boolean),
     };
-  }), [minimumWeight, serviceRecords]);
+  }), [minimumOrderWeight, serviceRecords]);
 
   return (
     <CustomerLayout>

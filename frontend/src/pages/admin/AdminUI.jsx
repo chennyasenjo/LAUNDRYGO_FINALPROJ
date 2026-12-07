@@ -453,7 +453,7 @@ export function AdminPage({
 }) {
   const notificationFeed = useNotificationFeed();
   const unreadCount = providedUnreadCount ?? notificationFeed.unreadCount;
-  const account = currentAccount();
+  const account = currentAccount() || {};
 
   return (
     <div className="ad">
@@ -691,10 +691,11 @@ export function statusTone(status) {
 export const paymentTone = (state) =>
   state === "paid" ? "green" : state === "pending" ? "amber" : "gray";
 
-export function paymentLabel(order) {
-  if (order.payment.state === "paid") return "Paid";
-  if (order.payment.state === "pending") return "Pending Verification";
-  return order.weight > 0 ? "Unpaid" : "Not weighed yet";
+export function paymentLabel(order = {}) {
+  const paymentState = order?.payment?.state;
+  if (paymentState === "paid") return "Paid";
+  if (paymentState === "pending") return "Pending Verification";
+  return Number(order?.weight) > 0 ? "Unpaid" : "Not weighed yet";
 }
 
 export function EmptyState({ title, text, action }) {
@@ -713,11 +714,19 @@ export function EmptyState({ title, text, action }) {
 
 export function PaymentModal({ order, mode, onClose, onDone, onConfirm, onUndo, orders = [] }) {
   const isEdit = mode === "edit";
+  const safeOrder = useMemo(
+    () => order && typeof order === "object" ? order : {},
+    [order],
+  );
+  const payment = safeOrder.payment && typeof safeOrder.payment === "object"
+    ? safeOrder.payment
+    : {};
+  const safeOrders = useMemo(() => Array.isArray(orders) ? orders : [], [orders]);
 
   const [form, setForm] = useState({
-    method: order.payment.method === "Cash" ? "Cash" : "GCash",
-    amount: String(order.total),
-    reference: order.payment.reference || "",
+    method: payment.method === "Cash" ? "Cash" : "GCash",
+    amount: String(safeOrder.total ?? 0),
+    reference: payment.reference || "",
     reason: "",
   });
   const [touched, setTouched] = useState({});
@@ -727,13 +736,13 @@ export function PaymentModal({ order, mode, onClose, onDone, onConfirm, onUndo, 
   const [saving, setSaving] = useState(false);
 
   const errors = useMemo(() => {
-    const e = validatePaymentForm(form, order, orders);
+    const e = validatePaymentForm(form, safeOrder, safeOrders);
     if (isEdit) {
       const r = validateReason(form.reason, 5);
       if (r) e.reason = r;
     }
     return e;
-  }, [form, order, isEdit, orders]);
+  }, [form, safeOrder, isEdit, safeOrders]);
 
   const show = (field) =>
     ((touched[field] || submitted) && errors[field]) || serverErrors[field];
@@ -817,17 +826,17 @@ export function PaymentModal({ order, mode, onClose, onDone, onConfirm, onUndo, 
       }
     >
       <p className="ad-modal-lead">
-        Order #{order.id} · {order.customer}
+        Order #{safeOrder.id ?? "—"} · {safeOrder.customer || "Customer"}
       </p>
       <div className="ad-total">
         <span>Order total</span>
-        <strong>{peso(order.total)}</strong>
+        <strong>{peso(safeOrder.total ?? 0)}</strong>
       </div>
-      {order.payment.state === "pending" && (
+      {payment.state === "pending" && (
         <div className="ad-notice warn" role="status">
-          Customer-submitted GCash reference: <strong>{order.payment.reference}</strong>
-          {order.payment.senderPhone && <span> · Sender: {order.payment.senderPhone}</span>}
-          {order.payment.note && <p>{order.payment.note}</p>}
+          Customer-submitted GCash reference: <strong>{payment.reference || "Not provided"}</strong>
+          {payment.senderPhone && <span> · Sender: {payment.senderPhone}</span>}
+          {payment.note && <p>{payment.note}</p>}
         </div>
       )}
 

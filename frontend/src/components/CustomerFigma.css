@@ -1139,7 +1139,7 @@
   }
 
   .customer-portal--mobile-frame .customer-orders-content {
-    padding-bottom: 84px !important;
+    padding-bottom: 20px !important;
   }
 }
 
@@ -1181,7 +1181,7 @@
   }
 
   .customer-portal--mobile-frame .customer-orders-content {
-    padding-bottom: 84px !important;
+    padding-bottom: 20px !important;
   }
 
   .customer-portal--mobile-frame .bk-app:not(:has(.bk-summary)) .bk-content {
@@ -1350,11 +1350,22 @@
 .customer-portal--mobile-frame .portal-profile--customer {
   width: 100% !important;
   max-width: 393px !important;
-  min-height: 100vh !important;
+  min-height: 0 !important;
   margin: 0 auto !important;
-  padding: 0 0 calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 0 !important;
   overflow: hidden !important;
   background: #f1f8f9 !important;
+}
+
+@media (max-width: 767px) {
+  .customer-portal--mobile-frame:has(.portal-profile--customer) > main {
+    padding-bottom: 0 !important;
+  }
+
+  .customer-portal--mobile-frame .portal-profile--customer {
+    height: auto !important;
+    padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)) !important;
+  }
 }
 
 .customer-portal--mobile-frame .customer-profile-hero {
@@ -1607,7 +1618,13 @@
   width: 100% !important;
   max-width: 393px !important;
   margin: 0 auto !important;
-  padding: 12px 14px 20px !important;
+  padding: 12px 14px 12px !important;
+}
+
+@media (max-width: 767px) {
+  .customer-portal--mobile-frame .portal-profile--customer .portal-profile__container {
+    padding-bottom: 12px !important;
+  }
 }
 
 .customer-portal--mobile-frame .portal-profile--customer .portal-profile__content {

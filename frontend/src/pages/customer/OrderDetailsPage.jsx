@@ -7,6 +7,7 @@ import CustomerPageHeader from "../../components/CustomerPageHeader.jsx";
 import { FLOW, peso } from "../../services/adminService.js";
 import { getCurrentCustomer } from "../../services/authService.js";
 import {
+  completeSandboxGcashPayment,
   getMyPickupQr,
   submitCustomerGcashReference,
 } from "../../services/customerApiService.js";
@@ -127,7 +128,11 @@ export default function OrderDetailsPage() {
   const [pickupQr, setPickupQr] = useState({ orderId: "", token: "", error: "", loading: false });
   const [pickupQrRetry, setPickupQrRetry] = useState(0);
   const { orders, loading: ordersLoading, error: ordersError } = useCustomerOrders(customer);
-  const { settings: shopSettings, error: shopSettingsError } = usePublicShopSettings();
+  const {
+    settings: shopSettings,
+    loading: shopSettingsLoading,
+    error: shopSettingsError,
+  } = usePublicShopSettings();
   const storedOrder = orders.find((item) => item.id === id);
   const requestedAt = storedOrder?.scheduledAt;
 
@@ -303,9 +308,11 @@ export default function OrderDetailsPage() {
           {order.status === "weighed" && order.paymentMethod === "GCash" && order.paymentStatus !== "paid" && (
             <GcashReferenceForm
               orderCode={order.id}
+              serviceName={order.service}
               // A submitted GCash reference is still pending, so it does not reduce the amount due.
-              amount={order.total}
+              amount={Math.max(order.total - (storedOrder.payment?.amount || 0), 0)}
               settings={shopSettings}
+              settingsLoading={shopSettingsLoading}
               settingsError={shopSettingsError}
               payment={storedOrder.payment}
             />
@@ -497,15 +504,26 @@ function OrderDetailsCard({
 /* =====================================================================
    GCASH REFERENCE SUBMISSION
    ===================================================================== */
-function GcashReferenceForm({ orderCode, amount, settings, settingsError, payment }) {
+function GcashReferenceForm({ orderCode, serviceName, amount, settings, settingsLoading, settingsError, payment }) {
   const [form, setForm] = useState({ referenceNumber: "", senderPhone: "", note: "" });
   const [submitting, setSubmitting] = useState(false);
+  const [sandboxSubmitting, setSandboxSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [qrImageFailed, setQrImageFailed] = useState(false);
+  const sandboxMode = import.meta.env.DEV;
   const qrImageUrl = settings?.gcashQrImageUrl?.trim() || "";
   const amountDue = Number(amount || 0).toFixed(2);
   const hasCustomQr = Boolean(qrImageUrl) && !qrImageFailed;
+  const isSandboxPending = payment?.state === "pending"
+    && payment.note?.trim().toUpperCase().startsWith("SANDBOX DEMO");
+  const hasUnverifiedReference = payment?.state === "pending" && !isSandboxPending;
+  const demoQrValue = [
+    "LAUNDRYGO_GCASH_SANDBOX",
+    orderCode,
+    serviceName || "Laundry service",
+    `PHP ${amountDue}`,
+  ].join("|");
 
   useEffect(() => {
     setQrImageFailed(false);
@@ -520,6 +538,21 @@ function GcashReferenceForm({ orderCode, amount, settings, settingsError, paymen
       });
     }
   }, [payment?.state, payment?.reference, payment?.senderPhone, payment?.note]);
+
+  async function completeSandboxPayment() {
+    if (!sandboxMode || hasUnverifiedReference || sandboxSubmitting) return;
+    setSandboxSubmitting(true);
+    setError("");
+    setSuccess("");
+    try {
+      const result = await completeSandboxGcashPayment(orderCode);
+      setSuccess(result.message || "Sandbox payment completed; order advanced to Washing.");
+    } catch (requestError) {
+      setError(requestError.message || "Unable to complete the sandbox GCash payment.");
+    } finally {
+      setSandboxSubmitting(false);
+    }
+  }
 
   async function submit(event) {
     event.preventDefault();
@@ -543,26 +576,55 @@ function GcashReferenceForm({ orderCode, amount, settings, settingsError, paymen
   return (
     <section className="gcash-payment-card" aria-labelledby="gcash-payment-title">
       <h2 id="gcash-payment-title">Pay with GCash</h2>
+      {sandboxMode && (
+        <div className="gcash-sandbox-flow">
+          <span className="gcash-sandbox-badge">GCash Sandbox / Demo Mode</span>
+          <p className="gcash-sandbox-pay-amount">
+            <span>Pay exactly</span>
+            <strong>₱{amountDue}</strong>
+          </p>
+          <p className="gcash-sandbox-no-funds">No real funds will be charged</p>
+          <div className="gcash-sandbox-qr-box">
+            <QRCodeSVG
+              value={demoQrValue}
+              size={184}
+              level="H"
+              includeMargin
+              title={`Sandbox GCash payment QR for order ${orderCode}`}
+            />
+            <strong>Locked amount: ₱{amountDue}</strong>
+            <span>{serviceName || "Laundry service"} - {orderCode}</span>
+            <small>Demo QR only. It does not initiate a real GCash transfer.</small>
+          </div>
+          <button
+            className="gcash-demo-action"
+            type="button"
+            onClick={completeSandboxPayment}
+            disabled={sandboxSubmitting || hasUnverifiedReference}
+          >
+            {sandboxSubmitting ? "Completing sandbox payment…" : "Simulate / Complete GCash Scan"}
+          </button>
+          {hasUnverifiedReference && (
+            <p className="gcash-payment-pending" role="status">
+              A submitted reference is awaiting shop verification. Sandbox completion is unavailable for that payment.
+            </p>
+          )}
+        </div>
+      )}
       {error && <p className="gcash-payment-error" role="alert">{error}</p>}
       {success && <p className="gcash-payment-success" role="status">{success}</p>}
-      <details className="gcash-manual-payment" defaultOpen={payment?.state === "pending"}>
-        <summary>Submit GCash reference</summary>
-        {settingsError ? (
+      {(!sandboxMode || hasCustomQr) && (
+        settingsLoading ? (
+          <p className="gcash-payment-pending" role="status">Loading shop payment details…</p>
+        ) : settingsError ? (
           <p className="gcash-payment-error" role="alert">{settingsError}</p>
         ) : (
-          <div className="gcash-shop-details">
-            <span>Send exactly <strong>₱{amountDue}</strong> to:</span>
-            <strong>{settings?.gcashAccountName || "Shop GCash account"}</strong>
-            <span>{settings?.gcashNumber || "GCash number not configured"}</span>
-          </div>
-        )}
-        {!settingsError && settings?.gcashNumber && (
           <div className="gcash-qr-payment">
             <div className="gcash-qr-frame">
               {hasCustomQr ? (
                 <img
                   src={qrImageUrl}
-                  alt={`GCash QR code for ${settings.gcashAccountName || "the shop"}`}
+                  alt={`GCash QR code for ${settings?.gcashAccountName || "the shop"}`}
                   onError={() => setQrImageFailed(true)}
                 />
               ) : (
@@ -573,8 +635,22 @@ function GcashReferenceForm({ orderCode, amount, settings, settingsError, paymen
               <span className="gcash-qr-amount-label">Exact amount due</span>
               <strong>₱{amountDue}</strong>
               <p>Scan QR or send to the shop GCash account, then enter your reference number below.</p>
-              {!hasCustomQr && <small>Pay using the shop details above, then submit your reference number.</small>}
+              {!hasCustomQr && <small>Pay using the shop details below, then submit your reference number.</small>}
             </div>
+          </div>
+        )
+      )}
+      <details className="gcash-manual-payment" defaultOpen={!sandboxMode || payment?.state === "pending"}>
+        <summary>{sandboxMode ? "Submit a real GCash reference instead" : "Submit GCash reference"}</summary>
+        {settingsLoading ? (
+          <p className="gcash-payment-pending" role="status">Loading shop payment details…</p>
+        ) : settingsError ? (
+          <p className="gcash-payment-error" role="alert">{settingsError}</p>
+        ) : (
+          <div className="gcash-shop-details">
+            <span>Send exactly <strong>₱{amountDue}</strong> to:</span>
+            <strong>{settings?.gcashAccountName || "Shop GCash account"}</strong>
+            <span>{settings?.gcashNumber || "GCash number not configured"}</span>
           </div>
         )}
         <form onSubmit={submit} className="gcash-reference-form">

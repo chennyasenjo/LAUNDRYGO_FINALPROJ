@@ -7,7 +7,8 @@ public sealed record ServiceCatalogResponse(
     string? Description,
     decimal PricePerKg,
     int TurnaroundHours,
-    string? PhotoUrl = null);
+    string? PhotoUrl = null,
+    decimal MinimumWeightKg = 0.5m);
 
 public sealed record AddOnCatalogResponse(
     int Id,
@@ -15,7 +16,8 @@ public sealed record AddOnCatalogResponse(
     string Name,
     decimal PricePerLoad,
     string? Description = null,
-    bool IsActive = true);
+    bool IsActive = true,
+    string Unit = "load");
 
 public sealed record CreateOrderRequest(
     string? ServiceCode,

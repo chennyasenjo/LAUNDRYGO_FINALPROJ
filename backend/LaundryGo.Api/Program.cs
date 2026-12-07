@@ -179,6 +179,7 @@ if (app.Environment.IsDevelopment())
     await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<LaundryGoDbContext>();
     await db.Database.MigrateAsync();
+    await CatalogSeeder.SeedAsync(db);
 }
 
 if (app.Environment.IsDevelopment())

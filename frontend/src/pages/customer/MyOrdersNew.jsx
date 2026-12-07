@@ -11,8 +11,17 @@ import useCustomerOrders from '../../hooks/useCustomerOrders.js';
 import CustomerPageHeader from '../../components/CustomerPageHeader.jsx';
 import './MyOrdersNew.css';
 
-const isComplete = order => ['Released', 'Rejected'].includes(order.status);
+const isComplete = order => ['Released', 'Completed', 'Rejected'].includes(order.status);
+const orderCreatedAt = order => {
+  const timestamp = Date.parse(String(order.createdAt || ''));
+  return Number.isFinite(timestamp) ? timestamp : 0;
+};
+const compareOrders = (left, right) => {
+  const completionOrder = Number(isComplete(left)) - Number(isComplete(right));
+  return completionOrder || orderCreatedAt(right) - orderCreatedAt(left);
+};
 const statusClass = status => ({
+  Pending: 'pending',
   'Pending Approval': 'pending',
   Received: 'in-progress',
   Weighed: 'in-progress',
@@ -20,8 +29,10 @@ const statusClass = status => ({
   Washing: 'in-progress',
   Drying: 'in-progress',
   Folding: 'in-progress',
+  Ready: 'ready',
   'Ready for Pickup': 'ready',
   Released: 'complete',
+  Completed: 'complete',
   Rejected: 'rejected',
 }[status] || 'in-progress');
 
@@ -52,9 +63,10 @@ export default function MyOrdersNew() {
   }, []);
 
   const { orders, loading: ordersLoading, error: ordersError } = useCustomerOrders(customer);
-  const activeOrders = orders.filter(order => !isComplete(order));
-  const completedOrders = orders.filter(isComplete);
-  const shown = activeTab === 'active' ? activeOrders : activeTab === 'completed' ? completedOrders : orders;
+  const sortedOrders = [...orders].sort(compareOrders);
+  const activeOrders = sortedOrders.filter(order => !isComplete(order));
+  const completedOrders = sortedOrders.filter(isComplete);
+  const shown = activeTab === 'active' ? activeOrders : activeTab === 'completed' ? completedOrders : sortedOrders;
   const selectedQrOrder = qrOrder && orders.find(order => order.id === qrOrder.id);
   const selectedQrOrderId = selectedQrOrder?.id;
   const selectedQrStatus = selectedQrOrder?.status;

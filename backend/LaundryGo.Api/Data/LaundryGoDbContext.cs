@@ -49,6 +49,7 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.ToTable("Services", table =>
             {
                 table.HasCheckConstraint("CK_Services_PricePerKg", "[PricePerKg] >= 0");
+                table.HasCheckConstraint("CK_Services_MinimumWeightKg", "[MinimumWeightKg] > 0");
                 table.HasCheckConstraint("CK_Services_TurnaroundHours", "[TurnaroundHours] > 0");
             });
             entity.HasKey(x => x.ServiceId);
@@ -56,6 +57,7 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.Property(x => x.Name).HasMaxLength(100).IsRequired();
             entity.Property(x => x.Description).HasMaxLength(1000);
             entity.Property(x => x.PricePerKg).HasPrecision(10, 2);
+            entity.Property(x => x.MinimumWeightKg).HasPrecision(8, 3).HasDefaultValue(0.5m);
             entity.Property(x => x.PhotoContentType).HasMaxLength(32);
             entity.Property(x => x.CreatedAt).HasColumnType("datetimeoffset(0)");
             entity.Property(x => x.UpdatedAt).HasColumnType("datetimeoffset(0)");
@@ -75,6 +77,7 @@ public sealed class LaundryGoDbContext(DbContextOptions<LaundryGoDbContext> opti
             entity.Property(x => x.Name).HasMaxLength(100).IsRequired();
             entity.Property(x => x.Description).HasMaxLength(500);
             entity.Property(x => x.PricePerLoad).HasPrecision(10, 2);
+            entity.Property(x => x.Unit).HasMaxLength(16).IsRequired().HasDefaultValue("load");
             entity.HasIndex(x => x.Code).IsUnique();
             entity.HasData(
                 new AddOn { AddOnId = 1, Code = "downy", Name = "Fabric conditioner / Downy", Description = "Softens fabrics and leaves a fresh, lasting scent.", PricePerLoad = 15, IsActive = true },

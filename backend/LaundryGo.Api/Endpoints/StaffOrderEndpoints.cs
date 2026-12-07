@@ -102,6 +102,12 @@ public static class StaffOrderEndpoints
         var service = await db.Services.AsNoTracking().SingleOrDefaultAsync(item => item.Code == serviceCode && item.IsActive, cancellationToken);
         if (service is null)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["serviceCode"] = ["Choose an available laundry service."] });
+        var serviceMinimumWeightKg = Math.Max(minimumWeightKg, service.MinimumWeightKg);
+        if (request.EstimatedWeightKg < serviceMinimumWeightKg)
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["estimatedWeightKg"] = [$"Weight must be between {serviceMinimumWeightKg} and {maximumWeightKg} kg for this service."],
+            });
         var received = await db.OrderStatuses.SingleOrDefaultAsync(item => item.Code == "received", cancellationToken);
         if (received is null) return Results.Problem("Order statuses are not configured.", statusCode: StatusCodes.Status500InternalServerError);
 

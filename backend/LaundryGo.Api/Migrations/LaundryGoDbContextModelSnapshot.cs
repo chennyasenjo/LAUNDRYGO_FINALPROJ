@@ -51,6 +51,13 @@ namespace LaundryGo.Api.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasDefaultValue("load");
+
                     b.HasKey("AddOnId");
 
                     b.HasIndex("Code")
@@ -69,7 +76,8 @@ namespace LaundryGo.Api.Migrations
                             Description = "Softens fabrics and leaves a fresh, lasting scent.",
                             IsActive = true,
                             Name = "Fabric conditioner / Downy",
-                            PricePerLoad = 15m
+                            PricePerLoad = 15m,
+                            Unit = "load"
                         },
                         new
                         {
@@ -78,7 +86,8 @@ namespace LaundryGo.Api.Migrations
                             Description = "A thorough second rinse for sensitive skin or heavy loads.",
                             IsActive = true,
                             Name = "Extra rinse",
-                            PricePerLoad = 10m
+                            PricePerLoad = 10m,
+                            Unit = "load"
                         },
                         new
                         {
@@ -87,7 +96,8 @@ namespace LaundryGo.Api.Migrations
                             Description = "Targeted pre-wash treatment for tough stains.",
                             IsActive = true,
                             Name = "Stain treatment",
-                            PricePerLoad = 20m
+                            PricePerLoad = 20m,
+                            Unit = "load"
                         });
                 });
 
@@ -219,18 +229,6 @@ namespace LaundryGo.Api.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
-                    b.Property<decimal>("PromotionDiscountAmount")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("decimal(12,2)");
-
-                    b.Property<decimal?>("PromotionDiscountPercent")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
-
-                    b.Property<string>("PromotionTitleSnapshot")
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
-
                     b.Property<decimal>("EstimatedWeightKg")
                         .HasPrecision(8, 3)
                         .HasColumnType("decimal(8,3)");
@@ -255,6 +253,18 @@ namespace LaundryGo.Api.Migrations
                     b.Property<decimal>("PricePerKgSnapshot")
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("PromotionDiscountAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal?>("PromotionDiscountPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("PromotionTitleSnapshot")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
 
                     b.Property<DateTimeOffset?>("ReleasedAt")
                         .HasColumnType("datetimeoffset(0)");
@@ -695,6 +705,12 @@ namespace LaundryGo.Api.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<decimal>("MinimumWeightKg")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(8, 3)
+                        .HasColumnType("decimal(8,3)")
+                        .HasDefaultValue(0.5m);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -727,6 +743,8 @@ namespace LaundryGo.Api.Migrations
 
                     b.ToTable("Services", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Services_MinimumWeightKg", "[MinimumWeightKg] > 0");
+
                             t.HasCheckConstraint("CK_Services_PricePerKg", "[PricePerKg] >= 0");
 
                             t.HasCheckConstraint("CK_Services_TurnaroundHours", "[TurnaroundHours] > 0");
@@ -740,6 +758,7 @@ namespace LaundryGo.Api.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Description = "Everyday clothes washed, dried, and neatly folded.",
                             IsActive = true,
+                            MinimumWeightKg = 0.5m,
                             Name = "Wash, Dry & Fold",
                             PricePerKg = 30m,
                             TurnaroundHours = 24,
@@ -752,6 +771,7 @@ namespace LaundryGo.Api.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Description = "Clothes washed, dried, and pressed for a ready-to-wear finish.",
                             IsActive = true,
+                            MinimumWeightKg = 0.5m,
                             Name = "Wash, Dry & Press",
                             PricePerKg = 50m,
                             TurnaroundHours = 48,
@@ -764,6 +784,7 @@ namespace LaundryGo.Api.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Description = "For bedsheets, towels, tablecloths, and other heavier household laundry.",
                             IsActive = true,
+                            MinimumWeightKg = 0.5m,
                             Name = "Heavy Laundry",
                             PricePerKg = 40m,
                             TurnaroundHours = 48,
@@ -776,6 +797,7 @@ namespace LaundryGo.Api.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Description = "Special care for bulky bedding and curtains.",
                             IsActive = true,
+                            MinimumWeightKg = 0.5m,
                             Name = "Comforters & Curtains",
                             PricePerKg = 70m,
                             TurnaroundHours = 72,

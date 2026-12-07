@@ -44,7 +44,8 @@ public static class AddOnEndpoints
                 item.Name,
                 item.PricePerLoad,
                 item.Description,
-                item.IsActive))
+                item.IsActive,
+                item.Unit))
             .ToListAsync(cancellationToken);
         return Results.Ok(addOns);
     }
@@ -63,7 +64,8 @@ public static class AddOnEndpoints
                 item.Name,
                 item.Description,
                 item.PricePerLoad,
-                item.IsActive))
+                item.IsActive,
+                item.Unit))
             .ToListAsync(cancellationToken);
         return Results.Ok(addOns);
     }
@@ -95,6 +97,7 @@ public static class AddOnEndpoints
             Name = name,
             Description = NormalizeDescription(request.Description),
             PricePerLoad = request.PricePerLoad!.Value,
+            Unit = NormalizeUnit(request.Unit),
             IsActive = request.IsActive ?? true,
         };
         db.AddOns.Add(addOn);
@@ -133,11 +136,13 @@ public static class AddOnEndpoints
             addOn.Name,
             addOn.Description,
             addOn.PricePerLoad,
+            addOn.Unit,
             addOn.IsActive,
         });
         addOn.Name = name;
         addOn.Description = NormalizeDescription(request.Description);
         addOn.PricePerLoad = request.PricePerLoad!.Value;
+        if (request.Unit is not null) addOn.Unit = NormalizeUnit(request.Unit);
         if (request.IsActive.HasValue) addOn.IsActive = request.IsActive.Value;
         AddAudit(db, principal, addOn, "addon.updated", before);
         await db.SaveChangesAsync(cancellationToken);
@@ -184,6 +189,7 @@ public static class AddOnEndpoints
             addOn.Name,
             addOn.Description,
             addOn.PricePerLoad,
+            addOn.Unit,
             addOn.IsActive,
         });
         AddAudit(db, principal, addOn, "addon.deleted", before);
@@ -201,11 +207,17 @@ public static class AddOnEndpoints
             errors["description"] = ["Description must be 500 characters or fewer."];
         if (request.PricePerLoad is null or < 0 or > 100000)
             errors["pricePerLoad"] = ["Enter a price from 0 to 100000."];
+        if (request.Unit is not null
+            && request.Unit.Trim().ToLowerInvariant() is not ("load" or "set" or "order"))
+            errors["unit"] = ["Choose a unit of load, set, or order."];
         return errors;
     }
 
     private static string? NormalizeDescription(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string NormalizeUnit(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? "load" : value.Trim().ToLowerInvariant();
 
     private static string MakeCode(string name)
     {
@@ -230,7 +242,7 @@ public static class AddOnEndpoints
     }
 
     private static AddOnManagementResponse ToItem(AddOn item) =>
-        new(item.AddOnId, item.Code, item.Name, item.Description, item.PricePerLoad, item.IsActive);
+        new(item.AddOnId, item.Code, item.Name, item.Description, item.PricePerLoad, item.IsActive, item.Unit);
 
     private static void AddAudit(
         LaundryGoDbContext db,
@@ -254,6 +266,7 @@ public static class AddOnEndpoints
                 addOn.Name,
                 addOn.Description,
                 addOn.PricePerLoad,
+                addOn.Unit,
                 addOn.IsActive,
             }),
             CreatedAt = DateTimeOffset.UtcNow,
@@ -267,7 +280,8 @@ public static class AddOnEndpoints
         string? Name,
         string? Description,
         decimal? PricePerLoad,
-        bool? IsActive);
+        bool? IsActive,
+        string? Unit = null);
 
     private sealed record AddOnActiveRequest(bool IsActive);
 
@@ -277,5 +291,6 @@ public static class AddOnEndpoints
         string Name,
         string? Description,
         decimal PricePerLoad,
-        bool IsActive);
+        bool IsActive,
+        string Unit);
 }

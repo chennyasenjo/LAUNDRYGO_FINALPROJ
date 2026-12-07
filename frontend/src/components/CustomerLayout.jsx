@@ -1,4 +1,4 @@
-import { createContext, useLayoutEffect, useState } from "react";
+import { createContext, useLayoutEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Sidebar } from "./shared";
 import CustomerLogo from "./CustomerLogo.jsx";
@@ -104,7 +104,6 @@ export default function CustomerLayout({
   const notificationFeed = useNotificationFeed();
   const liveUnreadCount = unreadCount ?? notificationFeed.unreadCount;
   const isDashboard = pathname === "/dashboard";
-  const [logoutError, setLogoutError] = useState("");
 
   useLayoutEffect(() => {
     const previousRestoration = window.history.scrollRestoration;
@@ -123,17 +122,19 @@ export default function CustomerLayout({
   }, [pathname]);
 
   const handleLogout = async () => {
-    setLogoutError("");
+    let logoutWarning = "";
 
     try {
       await logoutCustomer();
-      navigate("/login", { replace: true });
     } catch (error) {
-      setLogoutError(
-        error instanceof Error
-          ? error.message
-          : "Unable to sign out. Please try again."
-      );
+      logoutWarning = error instanceof Error
+        ? error.message
+        : "You were signed out on this device, but the server could not confirm logout.";
+    } finally {
+      navigate("/login", {
+        replace: true,
+        state: logoutWarning ? { logoutWarning } : undefined,
+      });
     }
   };
 
@@ -244,12 +245,6 @@ export default function CustomerLayout({
                     <span>Sign out</span>
                   </button>
                 </nav>
-              )}
-
-              {logoutError && (
-                <p className="customer-signout-error" role="alert">
-                  {logoutError}
-                </p>
               )}
 
               <div className="customer-assistant-mount">

@@ -119,6 +119,7 @@ export default function Booking() {
     id: item.code,
     name: item.name,
     price: item.pricePerLoad,
+    unit: item.unit || "load",
   })), [catalogAddOns]);
   const services = useMemo(() => serviceRecords
     .map(service => {
@@ -127,10 +128,11 @@ export default function Booking() {
         name: service.name,
         photo: service.photoUrl || getServicePicture(service.name).photo,
         price: service.pricePerKg,
+        minimumWeightKg: Number(service.minimumWeightKg ?? 0.5),
         desc: service.description,
       };
     }), [serviceRecords]);
-  const minimumWeight = Number(shopSettings?.bookingRules?.minimumOrderKg || 0.5);
+  const minimumOrderWeight = Number(shopSettings?.bookingRules?.minimumOrderKg || 0.5);
   const maximumWeight = Number(shopSettings?.bookingRules?.maximumWeightKg || 50);
 
   const [step, setStep] = useState(0); // 0–4
@@ -148,7 +150,7 @@ export default function Booking() {
     serviceId: state?.serviceId || "",
     date: "",
     time: "",
-    weight: minimumWeight,
+    weight: minimumOrderWeight,
     bags: null,
     notes: "",
     addons: [],
@@ -167,7 +169,18 @@ export default function Booking() {
     return () => { active = false; };
   }, []);
 
-  const update = (field, value) => setForm((f) => ({ ...f, [field]: value }));
+  const update = (field, value) => setForm((f) => {
+    if (field === "serviceId") {
+      const selectedService = services.find((item) => item.id === value);
+      const minimum = Math.max(minimumOrderWeight, selectedService?.minimumWeightKg ?? minimumOrderWeight);
+      return {
+        ...f,
+        serviceId: value,
+        weight: Number(f.weight) < minimum ? minimum : f.weight,
+      };
+    }
+    return { ...f, [field]: value };
+  });
   const toggleAddon = (id) =>
     setForm((f) => ({
       ...f,
@@ -187,8 +200,15 @@ export default function Booking() {
 
   /* ---------- Derived values ---------- */
   const service = services.find((s) => s.id === form.serviceId);
+  const minimumWeight = Math.max(minimumOrderWeight, service?.minimumWeightKg ?? minimumOrderWeight);
   const weightValue = Number(form.weight);
   const weightValid = Number.isFinite(weightValue) && weightValue >= minimumWeight && weightValue <= maximumWeight;
+
+  useEffect(() => {
+    setForm((current) => Number(current.weight) < minimumWeight
+      ? { ...current, weight: minimumWeight }
+      : current);
+  }, [minimumWeight]);
   const dateObj = days.find((d) => d.key === form.date);
   const timeSlots = TIME_SLOTS.map((slot) => {
     if (!form.date || !shopSettings?.acceptingBookings) return { value: slot, available: false };
@@ -441,7 +461,7 @@ export default function Booking() {
                         </span>
                         <span className="bk-svc-desc">{s.desc}</span>
                         <span className="bk-svc-meta">
-                          <span className="bk-svc-minimum">Min. {minimumWeight} kg</span>
+                          <span className="bk-svc-minimum">Min. {Math.max(minimumOrderWeight, s.minimumWeightKg)} kg</span>
                         </span>
                       </span>
                       <span className="bk-svc-choice">
@@ -691,7 +711,7 @@ export default function Booking() {
                           <button type="button" role="checkbox" aria-checked={on} key={a.id} className={`bk-addon${on ? " selected" : ""}`} onClick={() => toggleAddon(a.id)}>
                             <span className="bk-check">{on && <PictureIcon name="check" size={12} />}</span>
                             <span className="bk-addon-name">{a.name}</span>
-                            <span className="bk-addon-price">{peso(a.price)}/load</span>
+                            <span className="bk-addon-price">{peso(a.price)}/{a.unit}</span>
                           </button>
                         );
                       })}
@@ -908,7 +928,7 @@ const css = `
 .bk-app textarea:focus-visible { outline: 2px solid #1c7d90; outline-offset: 2px; }
 
 /* ================= PHONE (default, < 640px) ================= */
-.bk-app { min-height: 100vh; width: 100%; }
+.bk-app { min-height: 0; width: 100%; }
 
 /* Header */
 .bk-header {
@@ -935,7 +955,7 @@ const css = `
 .bk-sub { font-size: 12px; opacity: 0.92; }
 
 /* Content */
-.bk-content { width: 100%; max-width: none; margin: 0; padding: 18px 16px 40px; }
+.bk-content { width: 100%; max-width: none; margin: 0; padding: 18px 16px 12px; }
 
 /* Stepper */
 .bk-stepper { display: flex; margin-bottom: 20px; }
@@ -1155,7 +1175,7 @@ const css = `
 
 /* Booking page refresh */
 .bk-app {
-  min-height: 100vh;
+  min-height: 0;
   width: 100%;
   background: var(--customer-page-background);
   background-attachment: fixed;
@@ -1222,7 +1242,7 @@ const css = `
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 24px;
+  padding: 24px 24px 12px;
 }
 .bk-stepper-card {
   width: 100%;
@@ -2815,8 +2835,8 @@ const css = `
 }
 
 .bk-app {
-  min-height: 100vh;
-  padding-bottom: 24px;
+  min-height: 0;
+  padding-bottom: 12px;
   background:
     radial-gradient(ellipse at 86% 4%, rgba(116, 215, 210, 0.34), transparent 34rem),
     linear-gradient(155deg, #f8ffff 0%, #e5f5f2 48%, #f8fcfb 100%);
@@ -2858,7 +2878,7 @@ const css = `
 
 .bk-content {
   width: min(100%, 1360px);
-  padding: 22px clamp(14px, 2.5vw, 34px) 40px;
+  padding: 22px clamp(14px, 2.5vw, 34px) 12px;
 }
 
 .bk-stepper-card,

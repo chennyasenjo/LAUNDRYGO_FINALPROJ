@@ -16,7 +16,7 @@ export default function WalkInBooking({
 }) {
   const activeServices = services.filter(service => service.active);
   const { settings } = usePublicShopSettings();
-  const minimumWeightKg = Number(settings?.bookingRules?.minimumOrderKg ?? 0.5);
+  const minimumOrderWeightKg = Number(settings?.bookingRules?.minimumOrderKg ?? 0.5);
   const maximumWeightKg = Number(settings?.bookingRules?.maximumWeightKg ?? 50);
   const [form, setForm] = useState({
     name: initialCustomer?.name || '',
@@ -33,6 +33,7 @@ export default function WalkInBooking({
     ? form.serviceId
     : activeServices[0]?.id || '';
   const service = activeServices.find(item => item.id === selectedServiceId);
+  const minimumWeightKg = Math.max(minimumOrderWeightKg, Number(service?.minimumWeightKg ?? minimumOrderWeightKg));
   const errors = {
     name: !form.name.trim() ? 'Enter the customer name.' : !NAME_RE.test(form.name.trim()) ? 'Use letters and spaces only.' : '',
     phone: !PHONE_RE.test(form.phone.trim()) ? 'Enter an 11-digit number starting with 09.' : '',

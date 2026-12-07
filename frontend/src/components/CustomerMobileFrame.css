@@ -415,7 +415,7 @@ max-width: 393px;
 
 .customer-portal--mobile-frame .customer-orders-content {
   max-width: 393px;
-  padding: 16px 14px 84px;
+  padding: 16px 14px 20px;
 }
 
 .customer-portal--mobile-frame .customer-orders-tabs {
@@ -852,8 +852,8 @@ max-width: 393px;
 .customer-portal--mobile-frame .activity-toggle { color: var(--mobile-teal-dark); }
 
 .customer-portal--mobile-frame .portal-profile--customer {
-  min-height: 100vh;
-  padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+  min-height: 0;
+  padding-bottom: 0;
   background: var(--mobile-page) !important;
 }
 
@@ -1205,27 +1205,23 @@ max-width: 393px;
   }
 
   .customer-portal--mobile-frame .portal-profile--customer {
-    display: flex;
-    height: calc(100dvh - 132px - env(safe-area-inset-bottom, 0px)) !important;
-    min-height: calc(100dvh - 132px - env(safe-area-inset-bottom, 0px)) !important;
-    flex-direction: column;
+    height: auto !important;
+    min-height: 0 !important;
     padding-bottom: 0 !important;
   }
 
   .customer-portal--mobile-frame .portal-profile--customer .portal-profile__container {
-    display: flex;
-    flex: 1 0 auto;
-    flex-direction: column;
+    flex: none;
   }
 
   .customer-portal--mobile-frame .portal-profile--customer .portal-profile__content {
     display: flex;
-    flex: 1 0 auto;
+    flex: none;
     flex-direction: column;
   }
 
   .customer-portal--mobile-frame .portal-profile--customer .portal-profile__side {
-    margin-top: auto;
+    margin-top: 0;
   }
 
   .customer-portal--mobile-frame:has(.bk-app) > main {
@@ -2862,7 +2858,7 @@ max-width: 393px;
 }
 
 .customer-portal--mobile-frame .portal-profile--customer {
-  min-height: 100%;
+  min-height: 0;
   padding-bottom: 0;
   background: #edf9fa !important;
 }
@@ -4511,10 +4507,6 @@ max-width: 393px;
     overflow: hidden auto !important;
     border-radius: 46px 46px 0 0;
   }
-  .customer-portal.customer-portal--mobile-frame:has(.portal-profile--customer) > main {
-    height: 100% !important;
-  }
-
   .customer-portal--mobile-frame .dashboard-page,
   .customer-portal--mobile-frame .services-page,
   .customer-portal--mobile-frame .order-page,
@@ -4523,26 +4515,14 @@ max-width: 393px;
     padding-bottom: 20px !important;
   }
   .customer-portal--mobile-frame .portal-profile--customer {
-    display: flex;
-    min-height: 100% !important;
-    flex-direction: column;
+    min-height: 0 !important;
     padding-bottom: 0 !important;
   }
-  .customer-portal--mobile-frame .portal-profile--customer .portal-profile__container {
-    display: flex;
-    flex: 1 0 auto;
-    flex-direction: column;
-  }
   .customer-portal--mobile-frame .portal-profile--customer .portal-profile__content {
-    display: flex;
-    flex: 1 0 auto;
-    flex-direction: column;
-  }
-  .customer-portal--mobile-frame .portal-profile--customer .portal-profile__side {
-    margin-top: auto;
+    flex: none;
   }
   .customer-portal--mobile-frame .customer-orders-content {
-    padding-bottom: 84px !important;
+    padding-bottom: 20px !important;
   }
   .customer-portal--mobile-frame .order-container {
     padding-bottom: 20px !important;

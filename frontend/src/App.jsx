@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
+import PortalErrorBoundary from "./components/PortalErrorBoundary.jsx";
 import "./styles/portal.css";
 
 // ── Shared pages ─────────────────────────────────────
@@ -40,18 +41,28 @@ import "./styles/portal-radii.css";
 
 function StaffRoute() {
   return (
-    <ProtectedRoute allow="staff">
-      <StaffLayout />
-    </ProtectedRoute>
+    <PortalErrorBoundary>
+      <ProtectedRoute allow="staff">
+        <StaffLayout />
+      </ProtectedRoute>
+    </PortalErrorBoundary>
   );
 }
 
 function AdminRoute({ children }) {
-  return <ProtectedRoute allow="owner">{children}</ProtectedRoute>;
+  return (
+    <PortalErrorBoundary>
+      <ProtectedRoute allow="owner">{children}</ProtectedRoute>
+    </PortalErrorBoundary>
+  );
 }
 
 function CustomerRoute({ children }) {
-  return <ProtectedRoute allow="customer">{children}</ProtectedRoute>;
+  return (
+    <PortalErrorBoundary>
+      <ProtectedRoute allow="customer">{children}</ProtectedRoute>
+    </PortalErrorBoundary>
+  );
 }
 
 export default function App() {

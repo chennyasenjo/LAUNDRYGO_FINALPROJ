@@ -48,6 +48,34 @@ function safeDate(raw) {
   return null;
 }
 
+function safeNumber(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+}
+
+function normalizeOrders(value) {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .filter((order) => order && typeof order === "object")
+    .map((order) => {
+      const payment = order.payment && typeof order.payment === "object"
+        ? order.payment
+        : {};
+      return {
+        ...order,
+        id: order.id == null ? "" : String(order.id),
+        customer: typeof order.customer === "string" ? order.customer : "Customer",
+        status: typeof order.status === "string" ? order.status : "",
+        total: safeNumber(order.total),
+        payment: {
+          ...payment,
+          amount: safeNumber(payment.amount),
+        },
+      };
+    });
+}
+
 /* ── Date helpers ──────────────────────────────────────────────────── */
 function startOfDay(d) {
   return shopDayStart(d);
@@ -66,19 +94,19 @@ function dayKey(d) {
 
 /* ── Income helpers ─────────────────────────────────────────────────── */
 function paidOf(orders) {
-  return orders.filter((o) => {
-    if (o.payment.state !== "paid") return false;
-    return safeDate(o.payment.paidAt) !== null;
+  return (Array.isArray(orders) ? orders : []).filter((order) => {
+    if (order?.payment?.state !== "paid") return false;
+    return safeDate(order.payment.paidAt) !== null;
   });
 }
 
 function incomeBetween(orders, from, to) {
   return paidOf(orders)
     .filter((o) => {
-      const t = safeDate(o.payment.paidAt);
+      const t = safeDate(o?.payment?.paidAt);
       return t >= from && t < to;
     })
-    .reduce((s, o) => s + (o.payment.amount || 0), 0);
+    .reduce((sum, order) => sum + safeNumber(order?.payment?.amount), 0);
 }
 
 /* ── Series builders ───────────────────────────────────────────────────
@@ -94,10 +122,10 @@ function incomeBetween(orders, from, to) {
 function buildIncomeMap(orders) {
   const map = {};
   paidOf(orders).forEach((o) => {
-    const d = safeDate(o.payment.paidAt);
+    const d = safeDate(o?.payment?.paidAt);
     if (!d) return;
     const k = dayKey(d);
-    map[k] = (map[k] || 0) + (o.payment.amount || 0);
+    map[k] = (map[k] || 0) + safeNumber(o?.payment?.amount);
   });
   return map;
 }
@@ -181,9 +209,9 @@ function pesoK(v) {
 
 /* ── Recharts custom tooltip ───────────────────────────────────────── */
 function ChartTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
-  const cur  = payload.find((p) => p.dataKey === "cur")?.value  ?? 0;
-  const prev = payload.find((p) => p.dataKey === "prev")?.value ?? 0;
+  if (!active || !Array.isArray(payload) || payload.length === 0) return null;
+  const cur  = safeNumber(payload.find((p) => p?.dataKey === "cur")?.value);
+  const prev = safeNumber(payload.find((p) => p?.dataKey === "prev")?.value);
   const diff = prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null;
   return (
     <div style={{
@@ -234,12 +262,13 @@ function AnimatedNumber({ value, duration = 650, format = (n) => n }) {
 
 /* ── Sparkline (60×24, no axes) ────────────────────────────────────── */
 function Sparkline({ values, color = "#0891B2" }) {
-  if (!values || values.length < 2) return null;
+  const safeValues = Array.isArray(values) ? values.map(safeNumber) : [];
+  if (safeValues.length < 2) return null;
   const h = 24, w = 60;
-  const min = Math.min(...values), max = Math.max(...values);
+  const min = Math.min(...safeValues), max = Math.max(...safeValues);
   const range = max - min || 1;
-  const pts = values.map((v, i) => {
-    const x = (i / (values.length - 1)) * w;
+  const pts = safeValues.map((v, i) => {
+    const x = (i / (safeValues.length - 1)) * w;
     const y = h - ((v - min) / range) * (h - 4) - 2;
     return `${x},${y}`;
   });
@@ -259,8 +288,11 @@ const DONUT_SEGS = [
 ];
 const GAP_DEG = 2.5;
 
-function DonutChart({ counts, activeTotal, releasedCount }) {
+function DonutChart({ counts = {}, activeTotal = 0, releasedCount = 0 }) {
   const [hovered, setHovered] = useState(null);
+  const safeCounts = counts && typeof counts === "object" ? counts : {};
+  const safeActiveTotal = safeNumber(activeTotal);
+  const safeReleasedCount = safeNumber(releasedCount);
 
   const SZ = 160, CX = SZ / 2, CY = SZ / 2, R = 65;
   const circ = 2 * Math.PI * R;
@@ -268,11 +300,11 @@ function DonutChart({ counts, activeTotal, releasedCount }) {
 
   const segs = DONUT_SEGS.map((s) => {
     const rawCount = s.key === "Washing"
-      ? (counts["Washing"] || 0) + (counts["Drying"] || 0) + (counts["Folding"] || 0)
+      ? safeNumber(safeCounts["Washing"]) + safeNumber(safeCounts["Drying"]) + safeNumber(safeCounts["Folding"])
       : s.key === "Ready"
-        ? counts["Ready for Pickup"] || 0
-        : counts[s.key] || 0;
-    return { ...s, count: rawCount, pct: activeTotal > 0 ? rawCount / activeTotal : 0 };
+        ? safeNumber(safeCounts["Ready for Pickup"])
+        : safeNumber(safeCounts[s.key]);
+    return { ...s, count: rawCount, pct: safeActiveTotal > 0 ? rawCount / safeActiveTotal : 0 };
   });
 
   const slices = segs.map((s, i) => {
@@ -285,13 +317,13 @@ function DonutChart({ counts, activeTotal, releasedCount }) {
   });
 
   const hoverSeg = hovered !== null ? slices[hovered] : null;
-  const centerNum = hoverSeg ? Math.round(hoverSeg.pct * 100) + "%" : activeTotal;
+  const centerNum = hoverSeg ? Math.round(hoverSeg.pct * 100) + "%" : safeActiveTotal;
   const centerSub = hoverSeg ? hoverSeg.label : "active";
 
   return (
     <div className="ad-donut-wrap">
       <svg width={SZ} height={SZ} viewBox={`0 0 ${SZ} ${SZ}`}
-           aria-label={`Order status: ${activeTotal} active orders`} role="img">
+           aria-label={`Order status: ${safeActiveTotal} active orders`} role="img">
         <circle cx={CX} cy={CY} r={R} fill="none" stroke="#E6F1F6" strokeWidth="20" />
         {slices.map((s, i) =>
           s.deg > 0.5 ? (
@@ -347,7 +379,7 @@ function DonutChart({ counts, activeTotal, releasedCount }) {
 
       <div className="ad-released-strip">
         <span>Released</span>
-        <span className="ad-released-num">{releasedCount} completed</span>
+        <span className="ad-released-num">{safeReleasedCount} completed</span>
       </div>
     </div>
   );
@@ -360,16 +392,24 @@ function DonutChart({ counts, activeTotal, releasedCount }) {
    - Current period: 2.5px line #0891B2 + 12% area fill
    - Previous period: 1.5px dashed #9FB6C4, only when data exists
    ─────────────────────────────────────────────────────────────────── */
-function LineAreaChart({ data, hasPrev, legendLabels }) {
+function LineAreaChart({
+  data = [],
+  hasPrev = false,
+  legendLabels = ["Current period", "Previous period"],
+}) {
   const noMotion = typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const chartData = Array.isArray(data) ? data : [];
+  const safeLegendLabels = Array.isArray(legendLabels)
+    ? legendLabels
+    : ["Current period", "Previous period"];
 
   const axisSx = { fontSize: 12, fill: "#5B7589" };
 
   return (
     <div className="ad-line-chart-wrap">
       <ResponsiveContainer width="100%" height={240}>
-        <AreaChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+        <AreaChart data={chartData} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="curFill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%"  stopColor="#0891B2" stopOpacity={0.18} />
@@ -415,7 +455,7 @@ function LineAreaChart({ data, hasPrev, legendLabels }) {
               activeDot={false}
               isAnimationActive={!noMotion}
               animationDuration={500}
-              name={legendLabels[1]}
+              name={safeLegendLabels[1] || "Previous period"}
             />
           )}
 
@@ -429,7 +469,7 @@ function LineAreaChart({ data, hasPrev, legendLabels }) {
             activeDot={{ r: 5, fill: "#fff", stroke: "#0891B2", strokeWidth: 2.5 }}
             isAnimationActive={!noMotion}
             animationDuration={500}
-            name={legendLabels[0]}
+            name={safeLegendLabels[0] || "Current period"}
           />
         </AreaChart>
       </ResponsiveContainer>
@@ -438,11 +478,11 @@ function LineAreaChart({ data, hasPrev, legendLabels }) {
         <div className="ad-line-legend">
           <span className="ad-line-legend-item">
             <span className="ad-line-swatch solid" aria-hidden="true" />
-            {legendLabels[0]}
+            {safeLegendLabels[0] || "Current period"}
           </span>
           <span className="ad-line-legend-item">
             <span className="ad-line-swatch dashed" aria-hidden="true" />
-            {legendLabels[1]}
+            {safeLegendLabels[1] || "Previous period"}
           </span>
         </div>
       )}
@@ -502,10 +542,16 @@ export default function Dashboard() {
 
   const refreshOrders = useCallback(async () => {
     try {
-      setOrders(await getStaffOrders());
+      const result = await getStaffOrders();
+      if (!Array.isArray(result)) {
+        throw new Error("The order overview response was invalid.");
+      }
+      setOrders(normalizeOrders(result));
       setServerError("");
     } catch (error) {
-      setServerError(error.message || "The order overview could not be loaded.");
+      setServerError(error instanceof Error && error.message
+        ? error.message
+        : "The order overview could not be loaded.");
     } finally {
       setServerLoading(false);
     }
@@ -561,9 +607,9 @@ export default function Dashboard() {
   const releasedCount = stageCounts["Released"] || 0;
 
   /* ── Chart series (real paid income, joined by slot) ─────────────── */
-  const builder = SERIES_BUILDERS[period];
+  const builder = SERIES_BUILDERS[period] || SERIES_BUILDERS.Daily;
   const chartData = builder.build(orders);  // [{ slot, label, cur, prev }]
-  const hasPrevData = chartData.some((p) => p.prev > 0);
+  const hasPrevData = chartData.some((point) => safeNumber(point?.prev) > 0);
 
   /* Diagnostic: log first/last item so the date field name is visible */
   if (import.meta.env.DEV && chartData.length > 0) {
@@ -602,14 +648,16 @@ export default function Dashboard() {
   /* ── Recent orders ──────────────────────────────────────────────── */
   const recent = [...orders]
     .filter((o) => o.status !== REJECTED)
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .sort((a, b) =>
+      (safeDate(b.createdAt)?.getTime() ?? 0) - (safeDate(a.createdAt)?.getTime() ?? 0)
+    )
     .slice(0, 5);
 
   // Compact date format: "Nov 28, 3:54 PM"
   function fmtCompactDateTime(iso) {
     if (!iso) return "";
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return "";
+    const d = safeDate(iso);
+    if (!d) return "";
 
     const dateStr = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
     const timeStr = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });

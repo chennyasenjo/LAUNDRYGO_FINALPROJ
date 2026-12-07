@@ -592,6 +592,9 @@
 }
 
 .gcash-payment-card {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   margin-top: 16px;
   padding: 18px;
   border: 1px solid #BFE7E9;
@@ -620,7 +623,8 @@
 
 .gcash-qr-payment {
   display: grid;
-  grid-template-columns: 196px minmax(0, 1fr);
+  min-width: 0;
+  grid-template-columns: minmax(0, 196px) minmax(0, 1fr);
   align-items: center;
   gap: 16px;
   margin: 0 0 16px;
@@ -628,11 +632,14 @@
   border: 1px solid #D7ECEC;
   border-radius: 12px;
   background: #fff;
+  box-sizing: border-box;
 }
 
 .gcash-qr-frame {
   position: relative;
   display: grid;
+  width: 100%;
+  max-width: 196px;
   min-width: 0;
   min-height: 196px;
   place-items: center;
@@ -672,24 +679,31 @@
 
 .gcash-qr-instructions {
   display: grid;
+  width: 100%;
+  min-width: 0;
   gap: 6px;
   color: #3B5560;
   font-size: 13px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .gcash-qr-instructions strong {
+  max-width: 100%;
   color: #0F766E;
-  font-size: 22px;
+  font-size: clamp(18px, 6vw, 22px);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .gcash-qr-amount-label {
+  min-width: 0;
   color: #607B82;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: .06em;
+  letter-spacing: .03em;
+  overflow-wrap: anywhere;
 }
 
 .gcash-qr-instructions p,
@@ -704,6 +718,8 @@
 
 .gcash-sandbox-flow {
   display: grid;
+  width: 100%;
+  min-width: 0;
   justify-items: center;
   gap: 0;
   margin-bottom: 16px;
@@ -724,16 +740,24 @@
 }
 
 .gcash-sandbox-pay-amount {
+  display: flex;
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
   margin: 0 0 3px;
   color: #0F2A33;
   font-size: 15px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .gcash-sandbox-pay-amount strong {
   color: #0F766E;
-  font-size: 23px;
+  font-size: clamp(18px, 6vw, 23px);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .gcash-sandbox-no-funds {
@@ -747,6 +771,8 @@
   justify-items: center;
   gap: 10px;
   width: min(100%, 300px);
+  min-width: 0;
+  box-sizing: border-box;
   margin-bottom: 14px;
   padding: 14px;
   border: 1px solid #BFE7E0;
@@ -762,21 +788,29 @@
 }
 
 .gcash-sandbox-qr-box strong {
+  max-width: 100%;
   color: #0F766E;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .gcash-sandbox-qr-box span {
+  max-width: 100%;
   overflow-wrap: anywhere;
   font-size: 12px;
   font-weight: 600;
+  text-align: center;
 }
 
 .gcash-sandbox-qr-box small {
+  max-width: 100%;
   color: #607B82;
   font-size: 10px;
   line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .gcash-demo-action {
@@ -900,7 +934,7 @@
 
 @media (max-width: 560px) {
   .gcash-qr-payment {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .gcash-demo-action {
@@ -908,9 +942,18 @@
   }
 
   .gcash-qr-frame {
-    width: 196px;
+    width: min(196px, 100%);
     justify-self: center;
   }
+}
+
+.customer-portal--mobile-frame .order-page .gcash-qr-payment {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.customer-portal--mobile-frame .order-page .gcash-qr-frame {
+  width: min(196px, 100%);
+  justify-self: center;
 }
 
 .payment-status-amount {

@@ -7,6 +7,7 @@ public sealed class Service
     public required string Name { get; set; }
     public string? Description { get; set; }
     public decimal PricePerKg { get; set; }
+    public decimal MinimumWeightKg { get; set; } = 0.5m;
     public int TurnaroundHours { get; set; }
     public bool IsActive { get; set; } = true;
     public byte[]? PhotoData { get; set; }
