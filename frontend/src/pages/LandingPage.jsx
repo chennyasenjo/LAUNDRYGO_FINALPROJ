@@ -12,6 +12,30 @@ import './LandingPage.css';
 
 const CUSTOMER_FEEDBACK_KEY = 'laundrygo_customer_feedback_v1';
 
+const DEFAULT_TESTIMONIALS = [
+  {
+    name: 'Maria Santos',
+    role: 'Regular customer',
+    photo: '',
+    rating: 5,
+    text: 'LaundryGo makes laundry day so easy. My clothes are clean, neatly folded, and ready exactly when promised.',
+  },
+  {
+    name: 'John Cruz',
+    role: 'Wash & Fold customer',
+    photo: '',
+    rating: 5,
+    text: 'The pickup and delivery service is convenient and reliable. I especially appreciate the clear updates about my order.',
+  },
+  {
+    name: 'Angela Reyes',
+    role: 'LaundryGo customer',
+    photo: '',
+    rating: 5,
+    text: 'My comforter came back fresh and perfectly handled. The staff was friendly and the service was worth every peso.',
+  },
+];
+
 function readCustomerFeedback() {
   try {
     const entries = JSON.parse(window.localStorage.getItem(CUSTOMER_FEEDBACK_KEY) || '[]');
@@ -429,13 +453,17 @@ export default function LandingPage() {
     .map((service) => `${service.name}: ${service.turnaround}`)
     .join('; ');
 
-  const testimonials = customerTestimonials.map((feedback) => ({
+  const submittedTestimonials = customerTestimonials.map((feedback) => ({
       name: feedback.name || 'LaundryGO customer',
       role: 'Customer feedback',
       photo: feedback.photo || '',
       rating: Math.max(1, Math.min(5, Number(feedback.rating) || 5)),
       text: feedback.text.trim(),
   }));
+  const testimonials = [
+    ...DEFAULT_TESTIMONIALS,
+    ...submittedTestimonials,
+  ];
 
   const faqs = [
     {
