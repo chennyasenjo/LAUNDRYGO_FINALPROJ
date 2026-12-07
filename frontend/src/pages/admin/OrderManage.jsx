@@ -27,6 +27,7 @@ import {
   validateReject,
   validateWeight,
 } from "../../services/adminService";
+import { currentAccount } from "../../services/adminService";
 import { getStaffOrder, updateStaffOrder } from "../../services/staffOrderService.js";
 import useLiveRefresh from "../../hooks/useLiveRefresh.js";
 
@@ -39,6 +40,7 @@ import useLiveRefresh from "../../hooks/useLiveRefresh.js";
 export default function OrderManage({ orderId: providedOrderId, isModal = false, onClose }) {
   const { id: routeOrderId } = useParams();
   const id = providedOrderId || routeOrderId;
+  const isServerOwner = Boolean(currentAccount()?.role === "owner" && currentAccount()?.serverAuth);
   const [serverResult, setServerResult] = useState({ id: null, order: null, error: "" });
   const serverLoading = serverResult.id !== id;
   const serverOrder = serverResult.id === id ? serverResult.order : null;

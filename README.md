@@ -13,7 +13,7 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
    dotnet user-secrets set "ConnectionStrings:LaundryGo" "Server=<server>;Database=<database>;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True"
    ```
 
-   The checked-in development settings currently target the project author's local SQL Express instance. Override that value on each machine; do not commit credentials or production connection strings.
+   The checked-in development settings target the local `SQLEXPRESS` instance (`localhost\\SQLEXPRESS`). Override that value on each machine as needed; do not commit credentials or production connection strings.
 
    The Vite development server proxies `/api` to the local API, so local browser requests are same-origin. For a cross-origin deployment, set `Frontend:Origins` to the exact frontend origins (for example with `Frontend__Origins__0`) and set the frontend's `VITE_API_BASE_URL` to the API URL. Credentialed CORS is enabled only for the configured origins; do not use `*`.
 
@@ -26,6 +26,12 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
    ```
 
    Apply migrations as an explicit deployment step outside Development. The integrated frontend development command starts the API, waits for `/api/health`, and then launches Vite. Swagger is enabled in Development.
+
+   A runnable, idempotent SQL Server script is available at `database/LGo_db.sql`. Open it in SSMS while connected to the intended SQL Server instance and execute it; it creates `LGo_db` if needed, selects it, and applies the schema and migration-defined catalog/status rows. It does not create customer accounts or orders. Regenerate it after migration changes with:
+
+   ```powershell
+   dotnet ef migrations script --idempotent --project backend/LaundryGo.Api/LaundryGo.Api.csproj --output database/LGo_db.sql
+   ```
 
 3. To enable password-reset delivery, configure secrets locally (do not commit them). Email example:
 

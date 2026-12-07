@@ -39,17 +39,13 @@ const stats = [
 
 /* Odometer: every digit is a reel that spins and lands on its number */
 function Odometer({ value, duration = 1800 }) {
-  const [go, setGo] = useState(false);
-
   const reduceMotion =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [go, setGo] = useState(reduceMotion);
 
   useEffect(() => {
-    if (reduceMotion) {
-      setGo(true);
-      return undefined;
-    }
+    if (reduceMotion) return undefined;
     const id = setTimeout(() => setGo(true), 250);
     return () => clearTimeout(id);
   }, [reduceMotion]);

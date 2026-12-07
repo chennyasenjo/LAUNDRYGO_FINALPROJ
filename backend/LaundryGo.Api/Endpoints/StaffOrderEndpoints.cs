@@ -132,7 +132,9 @@ public static class StaffOrderEndpoints
             UpdatedAt = now,
         };
         var staffIds = await db.Users.AsNoTracking()
-            .Where(user => user.IsActive && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
+            .Where(user => user.IsActive
+                && user.UserId != actorId
+                && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
             .Select(user => user.UserId).ToListAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.Orders.Add(order);
@@ -818,7 +820,9 @@ public static class StaffOrderEndpoints
             .Select(user => user.FullName)
             .SingleOrDefaultAsync(cancellationToken) ?? "LaundryGo staff";
         var staffAndOwnerIds = await db.Users.AsNoTracking()
-            .Where(user => user.IsActive && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
+            .Where(user => user.IsActive
+                && user.UserId != actorId
+                && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
             .Select(user => user.UserId)
             .ToListAsync(cancellationToken);
         var title = payment?.Method == "GCash" ? "GCash Payment Confirmed" : to.Code switch

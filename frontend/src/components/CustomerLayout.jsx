@@ -175,10 +175,12 @@ export default function CustomerLayout({
 
               {/* Mobile Bottom Navigation */}
               <nav
-                className="customer-mobile-nav lg:hidden fixed bottom-0 left-0 right-0 bg-white z-30"
+                className="customer-mobile-nav lg:hidden fixed bottom-0 left-0 right-0 bg-white"
                 style={{
                   borderTop: "1px solid #DCE6E8",
                   boxShadow: "0 -1px 2px rgba(0, 0, 0, 0.04)",
+                  zIndex: 999,
+                  pointerEvents: "auto",
                 }}
               >
                 {!isDashboard && !mobileFrame && (

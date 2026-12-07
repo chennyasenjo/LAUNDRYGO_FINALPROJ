@@ -108,14 +108,16 @@ function useScrollRevealItems(itemCount) {
 // ============================================
 
 function AnimatedMetric({ value, suffix = '', decimals = 0, duration = 1900 }) {
-  const [displayValue, setDisplayValue] = useState(0);
+  const reduceMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const target = Number(value);
+  const [displayValue, setDisplayValue] = useState(() =>
+    reduceMotion ? target : 0
+  );
 
   useEffect(() => {
-    const target = Number(value);
-    if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      setDisplayValue(target);
-      return undefined;
-    }
+    if (typeof window === 'undefined' || reduceMotion) return undefined;
 
     let frameId;
     let startTime;
@@ -130,9 +132,10 @@ function AnimatedMetric({ value, suffix = '', decimals = 0, duration = 1900 }) {
 
     frameId = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(frameId);
-  }, [value, duration]);
+  }, [target, duration, reduceMotion]);
 
-  const formatted = displayValue.toLocaleString('en-US', {
+  const renderedValue = reduceMotion ? target : displayValue;
+  const formatted = renderedValue.toLocaleString('en-US', {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
@@ -232,6 +235,15 @@ export default function LandingPage() {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [])
+  const focusLandingNavigation = () => {
+    window.setTimeout(() => {
+      const returnTarget = window.innerWidth <= 1024
+        ? document.querySelector('.mobile-menu-toggle')
+        : document.querySelector('.nav-link-production');
+      returnTarget?.focus();
+    }, 0);
+  };
+
   useEffect(() => {
     if (!isExperienceOpen) return undefined;
 
@@ -271,15 +283,6 @@ export default function LandingPage() {
     };
   }, [isExperienceOpen]);
 
-
-  const focusLandingNavigation = () => {
-    window.setTimeout(() => {
-      const returnTarget = window.innerWidth <= 1024
-        ? document.querySelector('.mobile-menu-toggle')
-        : document.querySelector('.nav-link-production');
-      returnTarget?.focus();
-    }, 0);
-  };
   const openLandingChoices = () => {
     setActiveLandingSection(null);
     setIsExperienceOpen(true);

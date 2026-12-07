@@ -24,8 +24,9 @@ These are project-specific working drafts derived from the current code. The tea
 | Secrets exposed in frontend or repository | Medium / High | Never use `VITE_` for server secrets, use user-secrets/secret manager, review commits and rotate any exposed values. |
 | Staff cannot serve customers without smartphones | Medium / Medium | Keep staff-assisted counter booking and manual customer lookup/receipt process; document fallback when network/QR is unavailable. |
 | Notification delivery is delayed | Medium / Low | Keep order status authoritative in the API; notifications are an alert channel, not proof of completion. |
+| AI assistant gives harmful, inaccurate, or privacy-sensitive output | Medium / Medium | Clearly label it as AI, send only minimum service-catalog context, prohibit final decisions and secret collection, keep staff escalation available, and return a graceful fallback on provider failure. |
 
-No AI feature is active in this project; therefore AI-specific risks do not currently apply. If the team adds AI, update this register and disclose data handling and human review.
+The project also includes the WashMate Gemini-based customer assistant. It is active only when the API key and model are configured; it uses current active service catalog facts, does not access customer profile or order records, and must not make final decisions or replace staff support. The AI risks below remain relevant: provider outage, incorrect or fabricated output, prompt injection, overcollection of personal data, unavailable external service, and misleading users about AI identity.
 
 ## Ethical questions
 

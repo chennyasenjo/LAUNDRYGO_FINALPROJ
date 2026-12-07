@@ -34,9 +34,9 @@ import StaffServices from './ServicesCatalog.jsx';
 import Icon from './Icon.jsx';
 import StaffAreaHeader from './StaffAreaHeader.jsx';
 import LiveUpdateToast from '../../components/LiveUpdateToast.jsx';
-import DeviceFrame from '../../components/DeviceFrame.jsx';
 import '../../styles/staff.css';
 import '../../styles/staff-design-system.css';
+import '../../styles/staff-responsive.css';
 
 const PAGES = {
   dashboard: Dashboard,
@@ -389,7 +389,6 @@ export default function StaffLayout() {
   const showHeaderNotifications = section === 'dashboard' || section === 'notifications';
 
   return (
-    <DeviceFrame mode="business">
     <div className={`st${section === 'dashboard' ? ' st--dashboard' : ''}`}>
       <aside className="st-sidebar" aria-label="Staff navigation">
         <div className="st-brand"><LaundryMark size={32} className="st-brand-mark" /><span><b>LaundryGo</b><small>Staff Portal</small></span></div>
@@ -440,26 +439,49 @@ export default function StaffLayout() {
           </div>
         </div>
 
-        <nav className="st-bottom-nav" aria-label="Staff menu">{NAV.map(([key, label, icon]) => {
+        <nav className="st-bottom-nav" aria-label="Staff mobile menu">
+        {NAV.slice(0, 5).map(([key, label, icon]) => {
           const isActive = section === key || (key === 'profile' && section === 'more');
           return (
-          <button type="button" className={isActive ? 'is-active' : ''} aria-current={isActive ? 'page' : undefined} aria-label={label} key={key} onClick={() => go(key)}>
-            <PortalIcon name={icon} size={20} scale={1} /><span>{label}</span>
-            {key === 'notifications' && unreadCount > 0 && <i>{unreadCount}</i>}
-          </button>
+            <button type="button" className={isActive ? 'is-active' : ''} aria-current={isActive ? 'page' : undefined} aria-label={label} key={key} onClick={() => go(key)}>
+              <PortalIcon name={icon} size={20} scale={1} />
+              <span className="st-nav-label-text">{label}</span>
+              {key === 'notifications' && unreadCount > 0 && <span className="st-nav-badge">{unreadCount}</span>}
+              {key === 'orders' && pendingCount > 0 && <span className="st-nav-badge">{pendingCount}</span>}
+            </button>
           );
-        })}</nav>
+        })}
+        {/* More menu for mobile */}
+        <div className="st-nav-more-container">
+          <button 
+            type="button" 
+            className={`st-nav-more ${section === 'notifications' || section === 'profile' || section === 'more' ? 'is-active' : ''}`} 
+            aria-label="More menu"
+            onClick={() => {
+              if (section === 'notifications' || section === 'profile') {
+                return;
+              }
+              go('profile');
+            }}
+          >
+            <PortalIcon name="more-horizontal" size={20} scale={1} />
+            <span className="st-nav-label-text">More</span>
+          </button>
+          {unreadCount > 0 && (section !== 'notifications') && (
+            <span className="st-nav-badge st-nav-badge-more">{unreadCount}</span>
+          )}
+        </div>
+      </nav>
       </main>
       {notice && <div className="st-toast" role="status" aria-live="polite">{notice}</div>}
       <LiveUpdateToast suppress={Boolean(notice)} />
+      <LogoutConfirmModal
+        open={logoutConfirmOpen}
+        pending={logoutPending}
+        error={logoutError}
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={confirmSignOut}
+      />
     </div>
-    <LogoutConfirmModal
-      open={logoutConfirmOpen}
-      pending={logoutPending}
-      error={logoutError}
-      onCancel={() => setLogoutConfirmOpen(false)}
-      onConfirm={confirmSignOut}
-    />
-    </DeviceFrame>
   );
 }

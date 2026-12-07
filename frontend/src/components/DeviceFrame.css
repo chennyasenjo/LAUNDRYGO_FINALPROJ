@@ -477,7 +477,15 @@
   }
 }
 
+/* Staff portal frame is hidden on desktop - full viewport used */
 @media (min-width: 1024px) {
+  .customer-device-showcase--business {
+    display: block;
+    min-height: 100vh;
+    background: transparent;
+  }
+
+  .customer-device-showcase--business .customer-device-backdrop,
   .customer-device-showcase--business .customer-device-chassis,
   .customer-device-showcase--business .customer-device-bezel,
   .customer-device-showcase--business .customer-device-screen,
@@ -490,13 +498,31 @@
   .customer-device-showcase--business .customer-device-side-button {
     display: none !important;
   }
+
+  .customer-device-showcase--business .st {
+    min-height: 100vh;
+  }
 }
 
 @media (max-width: 767px) {
+  .customer-device-showcase--customer .customer-device-chassis,
+  .customer-device-showcase--customer .customer-device-bezel,
+  .customer-device-showcase--customer .customer-device-screen,
+  .customer-device-showcase--customer .customer-device-viewport,
   .customer-device-showcase--customer .customer-device-statusbar,
   .customer-device-showcase--customer .customer-device-home-indicator,
   .customer-device-showcase--customer .customer-device-side-button {
+    display: contents !important;
+  }
+  
+  .customer-device-showcase--customer .customer-device-backdrop {
     display: none !important;
+  }
+  
+  .customer-device-showcase--customer {
+    display: block;
+    min-height: 100vh;
+    background: transparent;
   }
 }
 

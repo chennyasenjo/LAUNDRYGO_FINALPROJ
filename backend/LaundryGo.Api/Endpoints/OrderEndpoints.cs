@@ -497,15 +497,6 @@ public static class OrderEndpoints
             }
         }
 
-        db.Notifications.Add(new Notification
-        {
-            UserId = customerId,
-            OrderId = order.OrderId,
-            TriggeredByUserId = customerId,
-            Title = "GCash Reference Submitted",
-            Message = "GCash reference submitted and awaiting verification.",
-            CreatedAt = now,
-        });
         db.AuditLogs.Add(new AuditLog
         {
             ActorUserId = customerId,
