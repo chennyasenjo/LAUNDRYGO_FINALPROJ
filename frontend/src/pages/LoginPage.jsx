@@ -175,9 +175,7 @@ export default function LoginPage({ onLogin }) {
       .then((acct) => {
         if (active && !authStateChanged && acct) setUser(acct);
       })
-      .catch((error) => {
-        if (active) setNotice({ type: "error", text: error.message || "Unable to verify the server session." });
-      });
+      .catch(() => {});
 
     return () => {
       active = false;
