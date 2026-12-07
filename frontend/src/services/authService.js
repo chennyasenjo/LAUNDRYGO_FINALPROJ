@@ -66,8 +66,13 @@ export async function registerCustomer({ name, email, phone, password, address }
 export async function loginCustomer(identifier, password, rememberMe = false) {
   const account = await apiRequest("/api/auth/login", {
     method: "POST",
-    body: JSON.stringify({ identifier, password, rememberMe }),
+    body: { identifier, password, rememberMe, expectedRole: "customer" },
   });
+  if (account.role !== "customer") {
+    await logout();
+    const portal = account.role === "owner" ? "Admin" : "Staff";
+    throw new ApiError(`This account belongs to the ${portal} portal. Sign in through the matching portal.`, 403);
+  }
   const mapped = mapAccount(account);
   rememberAccount(mapped, true);
   updateAuthState(mapped);

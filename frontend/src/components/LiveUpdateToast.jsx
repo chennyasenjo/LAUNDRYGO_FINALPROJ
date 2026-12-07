@@ -4,10 +4,7 @@ export default function LiveUpdateToast({ suppress = false }) {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    if (suppress) {
-      setMessage("");
-      return undefined;
-    }
+    if (suppress) return undefined;
     let timer;
     const showUpdate = event => {
       const notification = event.detail;

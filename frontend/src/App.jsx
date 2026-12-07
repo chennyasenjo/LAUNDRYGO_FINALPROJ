@@ -75,7 +75,7 @@ export default function App() {
       <Route path="/profile"    element={<CustomerRoute><Profile /></CustomerRoute>} />
       <Route path="/payment-history" element={<CustomerRoute><PaymentHistoryPage /></CustomerRoute>} />
 
-      {/* ── Staff (role-guarded, role: staff or owner) ── */}
+      {/* ── Staff (role-guarded, role: staff) ── */}
       <Route path="/staff" element={<Navigate to="/staff/dashboard" replace />} />
       <Route path="/staff/orders/:id" element={<StaffRoute />} />
       <Route path="/staff/:section" element={<StaffRoute />} />

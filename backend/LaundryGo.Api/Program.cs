@@ -200,7 +200,16 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }))
+app.MapGet("/api/health", async (LaundryGoDbContext db, CancellationToken cancellationToken) =>
+{
+    var canConnect = await db.Database.CanConnectAsync(cancellationToken);
+    return canConnect
+        ? Results.Ok(new { status = "ok", database = "ok" })
+        : Results.Problem(
+            title: "Database unavailable",
+            detail: "The SQL Server database is not reachable.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+})
     .WithName("HealthCheck")
     .WithOpenApi();
 

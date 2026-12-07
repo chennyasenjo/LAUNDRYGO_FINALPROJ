@@ -5,10 +5,10 @@ import "../../styles/admin-improved.css";
 import "../../styles/animated-icons.css";
 import "../../styles/portal.css";
 import "../../styles/admin-design-system.css";
+import "../../styles/admin-responsive.css";
 import AdminPageHeader from "../../components/AdminPageHeader.jsx";
 import useNotificationFeed from "../../hooks/useNotificationFeed.js";
 import LiveUpdateToast from "../../components/LiveUpdateToast.jsx";
-import DeviceFrame from "../../components/DeviceFrame.jsx";
 import LaundryMark from "../../components/shared/LaundryMark.jsx";
 import {
   PAYMENT_METHODS,
@@ -18,6 +18,7 @@ import {
   peso,
   validatePaymentForm,
   validateReason,
+  currentAccount,
 } from "../../services/adminService";
 import { ADMIN_NAV_GROUPS } from "./adminNavigation.js";
 import {
@@ -452,35 +453,34 @@ export function AdminPage({
 }) {
   const notificationFeed = useNotificationFeed();
   const unreadCount = providedUnreadCount ?? notificationFeed.unreadCount;
+  const account = currentAccount();
 
   return (
-    <DeviceFrame mode="business">
-      <div className="ad">
-        <div className="ad-layout">
-          <SidebarNav unread={unreadCount} />
-          <div className="ad-content">
-            <main className={`ad-page ${className}`.trim()}>
-              {notificationFeed.error && (
-                <p className="ad-notice warn" role="alert">{notificationFeed.error}</p>
-              )}
-              <AdminPageHeader
-                title={title}
-                subtitle={subtitle}
-                unreadCount={unreadCount}
-                actions={actions}
-                showProfile={className.split(/\s+/).includes("ad-page--dashboard")}
-                profileName={account?.name || "Owner"}
-                profilePhoto={account?.profilePhoto || null}
-                showNotifications={showNotifications}
-              />
-              {children}
-            </main>
-          </div>
-          <MobileNav unread={unreadCount} />
+    <div className="ad">
+      <div className="ad-layout">
+        <SidebarNav unread={unreadCount} />
+        <div className="ad-content">
+          <main className={`ad-page ${className}`.trim()}>
+            {notificationFeed.error && (
+              <p className="ad-notice warn" role="alert">{notificationFeed.error}</p>
+            )}
+            <AdminPageHeader
+              title={title}
+              subtitle={subtitle}
+              unreadCount={unreadCount}
+              actions={actions}
+              showProfile={className.split(/\s+/).includes("ad-page--dashboard")}
+              profileName={account?.name || "Owner"}
+              profilePhoto={account?.profilePhoto || null}
+              showNotifications={showNotifications}
+            />
+            {children}
+          </main>
         </div>
-        <LiveUpdateToast />
+        <MobileNav unread={unreadCount} />
       </div>
-    </DeviceFrame>
+      <LiveUpdateToast />
+    </div>
   );
 }
 

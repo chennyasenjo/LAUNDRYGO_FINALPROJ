@@ -501,6 +501,7 @@ const LogoIcon = () => <LaundryMark size={32} color="#1b4b4b" />;
    ============================================================ */
 
 const PHONE_RE = /^\+?\d{7,16}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function normalizeEmail(value) {
   return value.trim().toLowerCase();
@@ -535,6 +536,8 @@ function validate(f) {
     e.email = "Enter an email address or phone number.";
   } else if (email.length > 254) {
     e.email = "Email address must be 254 characters or fewer.";
+  } else if (email && !EMAIL_RE.test(email)) {
+    e.email = "Enter a valid email address.";
   }
 
   if (!f.password) {

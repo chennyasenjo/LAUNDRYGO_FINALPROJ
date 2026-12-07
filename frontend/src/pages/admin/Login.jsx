@@ -38,7 +38,7 @@ export default function AdminLogin() {
 
     setLoading(true);
     try {
-      const result = await loginAdmin(form.identifier, form.password, form.remember);
+      const result = await loginAdmin(form.identifier, form.password, form.remember, "owner");
       if (!result.ok) {
         setServerError(result.error || "Login failed. Please try again.");
       } else {
@@ -71,7 +71,7 @@ export default function AdminLogin() {
         {/* Login card */}
         <div className="ad-login-card" aria-labelledby="login-title">
           <h2 id="login-title" className="ad-login-title">Welcome back</h2>
-          <p className="ad-login-sub">Sign in with your owner or staff account.</p>
+          <p className="ad-login-sub">Sign in with your owner account.</p>
 
           {serverError && (
             <div className="ad-notice error" role="alert" style={{ marginBottom: 12 }}>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Icon as PictureIcon } from "../shared/PortalIcon.jsx";
 import { updateProfilePhoto, validateProfilePhotoFile } from "../../services/profilePhotoService.js";
 import ProfileAvatar from "./ProfileAvatar.jsx";
@@ -16,10 +16,6 @@ export default function ProfilePhotoControl({
   const [message, setMessage] = useState("");
   const [messageIsError, setMessageIsError] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    setPhoto(profilePhoto || null);
-  }, [profilePhoto]);
 
   async function savePhoto(file) {
     setMessage("");

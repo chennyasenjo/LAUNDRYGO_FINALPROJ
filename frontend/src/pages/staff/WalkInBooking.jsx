@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import { peso } from '../../services/adminService.js';
+import usePublicShopSettings from "../../hooks/usePublicShopSettings.js";
 
 const NAME_RE = /^\p{L}+(?:\s+\p{L}+)*$/u;
 const PHONE_RE = /^09\d{9}$/;
@@ -14,6 +15,9 @@ export default function WalkInBooking({
   servicesError = '',
 }) {
   const activeServices = services.filter(service => service.active);
+  const { settings } = usePublicShopSettings();
+  const minimumWeightKg = Number(settings?.bookingRules?.minimumOrderKg ?? 0.5);
+  const maximumWeightKg = Number(settings?.bookingRules?.maximumWeightKg ?? 50);
   const [form, setForm] = useState({
     name: initialCustomer?.name || '',
     phone: initialCustomer?.phone || '',
@@ -33,7 +37,7 @@ export default function WalkInBooking({
     name: !form.name.trim() ? 'Enter the customer name.' : !NAME_RE.test(form.name.trim()) ? 'Use letters and spaces only.' : '',
     phone: !PHONE_RE.test(form.phone.trim()) ? 'Enter an 11-digit number starting with 09.' : '',
     serviceId: service ? '' : 'Choose an active service.',
-    weight: !form.weight ? 'Enter the weight.' : !Number.isFinite(Number(form.weight)) || Number(form.weight) < 0.5 || Number(form.weight) > 50 ? 'Weight must be from 0.5 to 50 kg.' : '',
+    weight: !form.weight ? 'Enter the weight.' : !Number.isFinite(Number(form.weight)) || Number(form.weight) < minimumWeightKg || Number(form.weight) > maximumWeightKg ? `Weight must be from ${minimumWeightKg} to ${maximumWeightKg} kg.` : '',
   };
   const total = Math.round((Number(form.weight) || 0) * (service?.pricePerKg || 0) * 100) / 100;
   const change = key => event => setForm(current => ({ ...current, [key]: event.target.value }));
@@ -81,7 +85,7 @@ export default function WalkInBooking({
             <input readOnly value={service ? `${peso(service.pricePerKg)} / kg` : ''} />
           </label>
           <label className="st-field">Weight (kg)
-            <input type="number" min="0.5" max="50" step="0.1" inputMode="decimal" value={form.weight} onChange={change('weight')} onBlur={() => setTouched(state => ({ ...state, weight: true }))} />
+            <input type="number" min={minimumWeightKg} max={maximumWeightKg} step="0.1" inputMode="decimal" value={form.weight} onChange={change('weight')} onBlur={() => setTouched(state => ({ ...state, weight: true }))} />
             {errorFor('weight') && <small className="st-error">{errorFor('weight')}</small>}
           </label>
           <label className="st-field">Preferred payment

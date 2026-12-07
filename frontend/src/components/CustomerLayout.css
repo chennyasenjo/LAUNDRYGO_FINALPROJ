@@ -788,7 +788,7 @@
 
 .customer-signout-nav {
   position: fixed;
-  z-index: 61;
+  z-index: 998;
   bottom: 20px;
   left: var(--customer-rail-left);
   width: var(--customer-rail-width);
@@ -797,6 +797,7 @@
   border-radius: 26px;
   background: linear-gradient(180deg, #eff9fa 0%, #a6cfd6 54%, #679eab 100%);
   box-shadow: 0 24px 54px rgba(14, 68, 87, .38);
+  pointer-events: auto;
 }
 
 @media (min-width: 768px) {
@@ -876,6 +877,8 @@
   }
 
   .customer-signout-nav {
+    position: fixed;
+    z-index: 997;
     right: 0;
     bottom: 0;
     left: 0;
@@ -890,6 +893,7 @@
     border-radius: 0;
     background: #fff;
     box-shadow: 0 -7px 20px rgba(18, 68, 78, .08);
+    pointer-events: auto;
   }
 
   .customer-signout-nav button {
@@ -926,6 +930,8 @@
   }
 
   .customer-portal .customer-mobile-nav {
+    position: fixed !important;
+    z-index: 999 !important;
     top: auto !important;
     right: 0 !important;
     bottom: calc(48px + env(safe-area-inset-bottom, 0px)) !important;
@@ -940,6 +946,7 @@
     background: rgba(255, 255, 255, .98) !important;
     box-shadow: 0 -8px 22px rgba(18, 68, 78, .09) !important;
     transform: none !important;
+    pointer-events: auto !important;
   }
 
   .customer-portal .customer-mobile-nav > div {

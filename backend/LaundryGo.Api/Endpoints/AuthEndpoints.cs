@@ -424,11 +424,21 @@ public static partial class AuthEndpoints
         IPasswordHasher<User> passwordHasher,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.Identifier) || string.IsNullOrEmpty(request.Password))
+        var expectedRole = request.ExpectedRole?.Trim().ToLowerInvariant();
+        if (expectedRole is not ("customer" or "staff" or "owner"))
         {
             return Results.ValidationProblem(new Dictionary<string, string[]>
             {
-                ["credentials"] = ["Enter your email or phone number and password."],
+                ["expectedRole"] = ["Choose the Customer, Staff, or Admin portal."],
+            });
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Identifier) || request.Identifier.Length > 254
+            || string.IsNullOrEmpty(request.Password) || request.Password.Length > 128)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["credentials"] = ["Enter a valid email or phone number and a password of no more than 128 characters."],
             });
         }
 
@@ -448,6 +458,20 @@ public static partial class AuthEndpoints
         if (!user.IsActive || passwordResult == PasswordVerificationResult.Failed)
         {
             return InvalidCredentials();
+        }
+
+        var actualRole = RoleIds.ToCode(user.RoleId);
+        if (!string.Equals(actualRole, expectedRole, StringComparison.Ordinal))
+        {
+            var portal = actualRole switch
+            {
+                "owner" => "Admin",
+                "staff" => "Staff",
+                _ => "Customer",
+            };
+            return Results.Json(
+                new { error = $"This account belongs to the {portal} portal. Sign in through the matching portal." },
+                statusCode: StatusCodes.Status403Forbidden);
         }
 
         // A verified legacy PBKDF2 hash is upgraded to BCrypt during this login.

@@ -70,6 +70,14 @@ public static class StaffOrderEndpoints
         LaundryGoDbContext db,
         CancellationToken cancellationToken)
     {
+        var shopSettings = await ShopSettingsEndpoints.ReadSettingsAsync(db, cancellationToken);
+        var defaultBookingRules = ShopSettingsDefaults.Create().BookingRules;
+        var minimumWeightKg = shopSettings.BookingRules.MinimumOrderKg
+            ?? defaultBookingRules.MinimumOrderKg
+            ?? 0.5m;
+        var maximumWeightKg = shopSettings.BookingRules.MaximumWeightKg
+            ?? defaultBookingRules.MaximumWeightKg
+            ?? 50m;
         var name = request.CustomerName?.Trim();
         var phone = NormalizeWalkInPhone(request.CustomerPhone);
         var serviceCode = request.ServiceCode?.Trim().ToLowerInvariant();
@@ -82,8 +90,8 @@ public static class StaffOrderEndpoints
         if (phone is { Length: > 32 } || (phone is not null && !System.Text.RegularExpressions.Regex.IsMatch(phone, @"^[+]?\d{7,16}$")))
             errors["customerPhone"] = ["Enter a valid phone number."];
         if (string.IsNullOrWhiteSpace(serviceCode)) errors["serviceCode"] = ["Choose a service."];
-        if (request.EstimatedWeightKg <= 0 || request.EstimatedWeightKg > 50)
-            errors["estimatedWeightKg"] = ["Weight must be more than 0 and no more than 50 kg."];
+        if (request.EstimatedWeightKg < minimumWeightKg || request.EstimatedWeightKg > maximumWeightKg)
+            errors["estimatedWeightKg"] = [$"Weight must be between {minimumWeightKg} and {maximumWeightKg} kg."];
         if (method is not ("Cash" or "GCash"))
             errors["preferredPaymentMethod"] = ["Choose Cash or GCash."];
         if (request.Notes?.Length > 2000) errors["notes"] = ["Notes must be 2000 characters or fewer."];
@@ -124,7 +132,9 @@ public static class StaffOrderEndpoints
             UpdatedAt = now,
         };
         var staffIds = await db.Users.AsNoTracking()
-            .Where(user => user.IsActive && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
+            .Where(user => user.IsActive
+                && user.UserId != actorId
+                && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
             .Select(user => user.UserId).ToListAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.Orders.Add(order);
@@ -351,8 +361,14 @@ public static class StaffOrderEndpoints
         LaundryGoDbContext db,
         CancellationToken cancellationToken)
     {
-        if (request.WeightKg <= 0 || request.WeightKg > 50)
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["weightKg"] = ["Final weight must be greater than 0 and no more than 50 kg."] });
+        var shopSettings = await ShopSettingsEndpoints.ReadSettingsAsync(db, cancellationToken);
+        var defaultMaximumWeightKg = ShopSettingsDefaults.Create().BookingRules.MaximumWeightKg ?? 50m;
+        var maximumWeightKg = shopSettings.BookingRules.MaximumWeightKg ?? defaultMaximumWeightKg;
+        if (request.WeightKg < 0.5m || request.WeightKg > maximumWeightKg)
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["weightKg"] = [$"Final weight must be between 0.5 and {maximumWeightKg} kg."],
+            });
 
         var order = await GetTrackedOrderAsync(db, orderCode, cancellationToken, includeAddOns: true);
         if (order is null) return Results.NotFound(new { error = "Order not found." });
@@ -804,7 +820,9 @@ public static class StaffOrderEndpoints
             .Select(user => user.FullName)
             .SingleOrDefaultAsync(cancellationToken) ?? "LaundryGo staff";
         var staffAndOwnerIds = await db.Users.AsNoTracking()
-            .Where(user => user.IsActive && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
+            .Where(user => user.IsActive
+                && user.UserId != actorId
+                && (user.RoleId == RoleIds.Staff || user.RoleId == RoleIds.Owner))
             .Select(user => user.UserId)
             .ToListAsync(cancellationToken);
         var title = payment?.Method == "GCash" ? "GCash Payment Confirmed" : to.Code switch

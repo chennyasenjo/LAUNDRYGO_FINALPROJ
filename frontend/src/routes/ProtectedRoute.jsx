@@ -6,7 +6,7 @@ import { getCurrentCustomer } from "../services/authService.js";
 /**
  * ProtectedRoute — guards routes by role.
  *
- *   <ProtectedRoute allow="staff">   → any admin-side role ("staff" or "owner")
+ *   <ProtectedRoute allow="staff">   → staff accounts only
  *   <ProtectedRoute allow="owner">   → owners only
  *   <ProtectedRoute allow="customer">→ logged-in customers only
  *
@@ -30,7 +30,7 @@ export default function ProtectedRoute({ allow, children }) {
         } else {
           const account = await getAuthenticatedAccount();
           if (account) {
-            if (allow === "staff") ok = account.role === "staff" || account.role === "owner";
+            if (allow === "staff") ok = account.role === "staff";
             else if (allow === "owner") ok = account.role === "owner";
           }
         }
