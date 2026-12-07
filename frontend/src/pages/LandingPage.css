@@ -8185,3 +8185,17 @@ border-color: rgba(80, 190, 205, 0.35);
   color: #78d9dc;
   stroke-width: 1.8;
 }
+
+/* Mask the embedded Dreamina mark at the upper-left of the supplied hero clip. */
+.landing-production > .hero-laundromat .hero-watermark-cover {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  display: block;
+  width: clamp(148px, 13vw, 190px);
+  height: clamp(34px, 3vw, 44px);
+  border-bottom-right-radius: 9px;
+  background: linear-gradient(110deg, #092d35 0%, rgba(9, 45, 53, .98) 75%, rgba(9, 45, 53, .9) 100%);
+  pointer-events: none;
+}

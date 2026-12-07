@@ -568,7 +568,8 @@ export default function LandingPage() {
       {/* HERO */}
       <section className="hero-laundromat">
         <video className="hero-bg-video" autoPlay muted loop playsInline preload="metadata">
-          <source src="/videos/Laundrygo-Hero.mp4" type="video/mp4" />
+          <source src="/videos/Laundrygo-Hero-UserClip.mp4" type="video/mp4" />
+        <span className="hero-watermark-cover" aria-hidden="true" />
         </video>
 
         <div className="hero-centered-content">

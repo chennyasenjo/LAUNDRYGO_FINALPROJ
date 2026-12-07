@@ -125,7 +125,7 @@ async function main() {
   if (isShuttingDown) return;
 
   if (await isFrontendHealthy()) {
-    console.log("Using the already-running frontend at http://127.0.0.1:5173.");
+    console.log("Using the already-running frontend. Open http://localhost:5173/ (or http://127.0.0.1:5173/).");
     return;
   }
 
