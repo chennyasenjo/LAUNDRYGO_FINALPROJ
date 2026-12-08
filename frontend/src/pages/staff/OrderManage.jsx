@@ -107,7 +107,7 @@ export default function OrderManage({ order, onClose, onUpdate, flash, canApprov
     if (order.source !== 'walk_in' || order.status !== 'Ready for Pickup') return;
     const token = localStorage.getItem('laundrygo_token');
     try {
-      const response = await fetch(`/api/staff/orders/${order.orderCode}/release`, {
+      const response = await fetch(`/api/staff/orders/${encodeURIComponent(order.id)}/release`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,

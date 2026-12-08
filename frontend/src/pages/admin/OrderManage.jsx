@@ -240,8 +240,8 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
                         onClick={async () => {
                           if (advancing) return;
                           setAdvancing(true);
+                          const token = localStorage.getItem('laundrygo_token');
                           try {
-                            const token = localStorage.getItem('laundrygo_token');
                             const response = await fetch(`/api/staff/orders/${encodeURIComponent(order.id)}/release`, {
                               method: 'POST',
                               headers: {
@@ -251,8 +251,8 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
                             });
                             const data = await response.json();
                             if (response.ok) {
-                              const updated = await getStaffOrder(id);
-                              setServerResult({ id, order: updated, error: "" });
+                              const updated = await getStaffOrder(order.id);
+                              setServerResult({ id: order.id, order: updated, error: "" });
                               toast(data.message || 'Walk-in order released successfully.');
                             } else {
                               toast(data.error || 'Failed to release order.', 'error');
