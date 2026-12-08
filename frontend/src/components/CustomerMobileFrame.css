@@ -4347,6 +4347,16 @@ max-width: 393px;
   white-space: nowrap !important;
 }
 
+/* Keep live update messages above the fixed customer navigation. */
+@media (max-width: 767px) {
+  .customer-portal .lg-live-update-toast {
+    bottom: calc(128px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: min(320px, calc(100vw - 32px)) !important;
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+  }
+}
+
 .customer-portal.customer-portal--mobile-frame :is(
   .customer-mobile-nav__item svg,
   .quick-action svg,

@@ -5828,3 +5828,50 @@ a:focus-visible {
   margin-top: 9px !important;
   font-size: 10px !important;
 }
+
+@media (max-width: 480px) {
+  .customer-feedback-backdrop {
+    padding: 12px !important;
+  }
+  .customer-feedback-dialog {
+    width: min(100%, 420px) !important;
+    max-height: 80dvh !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    padding: 20px 16px !important;
+    border-radius: 16px !important;
+  }
+  .customer-feedback-dialog h2 {
+    margin-top: 6px !important;
+    font-size: 20px !important;
+  }
+  .customer-feedback-dialog > p {
+    margin-bottom: 14px !important;
+    font-size: 13px !important;
+  }
+  .customer-feedback-rating {
+    margin-bottom: 12px !important;
+  }
+  .customer-feedback-rating button {
+    width: 32px !important;
+    height: 32px !important;
+  }
+  .customer-feedback-rating button svg {
+    width: 22px;
+    height: 22px;
+  }
+  .customer-feedback-dialog textarea {
+    min-height: 88px !important;
+    padding: 10px 12px !important;
+  }
+  .customer-feedback-public-consent {
+    margin-top: 10px !important;
+    font-size: 11px !important;
+  }
+  .customer-feedback-form-footer {
+    margin-top: 10px !important;
+  }
+  .customer-feedback-submit {
+    min-height: 38px !important;
+  }
+}
