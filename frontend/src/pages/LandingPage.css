@@ -8199,3 +8199,69 @@ border-color: rgba(80, 190, 205, 0.35);
   background: linear-gradient(110deg, #092d35 0%, rgba(9, 45, 53, .98) 75%, rgba(9, 45, 53, .9) 100%);
   pointer-events: none;
 }
+
+/* Match the landing navigation controls to the customer portal forest-teal palette. */
+.landing-production .navbar-production .nav-link-production {
+  border-color: #115e59;
+  background: #e6f2ef;
+  color: #115e59;
+}
+
+.landing-production .navbar-production .navbar-brand-copy strong,
+.landing-production .navbar-production .navbar-brand-copy strong span {
+  color: #115e59 !important;
+}
+
+.landing-production .hero-main-heading .hero-heading-highlight {
+  color: #fff !important;
+  text-shadow: 0 3px 24px rgba(0, 0, 0, .52) !important;
+}
+
+.landing-production > .footer-production .footer-bottom {
+  background: #fff !important;
+  background-image: none !important;
+  border-top: 1px solid #dce8e5;
+}
+
+.landing-production > .footer-production .footer-bottom .footer-copyright {
+  color: #133434 !important;
+}
+
+.landing-production .heading-accent,
+.landing-production .landing-experience-shell .heading-accent {
+  color: #fff !important;
+}
+
+.landing-production > .features-section:not([hidden]) .heading-accent,
+.landing-production > .how-it-works-section:not([hidden]) .heading-accent,
+.landing-production > .showcase-section:not([hidden]) .heading-accent,
+.landing-production > .pricing-section:not([hidden]) .heading-accent,
+.landing-production > .testimonials-section:not([hidden]) .heading-accent,
+.landing-production > .faq-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .features-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .how-it-works-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .showcase-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .pricing-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .testimonials-section:not([hidden]) .heading-accent,
+.landing-experience-shell > .faq-section:not([hidden]) .heading-accent {
+  color: #fff !important;
+}
+
+.landing-production .navbar-production .nav-link-production:hover,
+.landing-production .navbar-production .nav-link-production:focus-visible {
+  border-color: #0f766e;
+  background: #d7ebe6;
+  color: #115e59;
+}
+
+.landing-production .navbar-production .cta-nav-button {
+  border: 1px solid #0f766e !important;
+  background: linear-gradient(115deg, #0f766e 0%, #115e59 100%) !important;
+  color: #fff !important;
+}
+
+.landing-production .navbar-production .cta-nav-button:hover,
+.landing-production .navbar-production .cta-nav-button:focus-visible {
+  border-color: #14b8a6 !important;
+  background: #14b8a6 !important;
+}

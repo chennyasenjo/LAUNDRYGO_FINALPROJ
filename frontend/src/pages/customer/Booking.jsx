@@ -69,6 +69,19 @@ const shopDateKey = () => {
   const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
   return `${values.year}-${values.month}-${values.day}`;
 };
+const getPromotionEligibility = (promotion, serviceCode, bags, today) => {
+  const inDateRange = today >= promotion.startsOn && today <= promotion.endsOn;
+  const meetsMinimumBags = !promotion.minimumBags
+    || Number(bags || 0) >= Number(promotion.minimumBags);
+  const matchesService = !promotion.serviceCode
+    || String(serviceCode || "").toLowerCase() === promotion.serviceCode.toLowerCase();
+  return {
+    inDateRange,
+    meetsMinimumBags,
+    matchesService,
+    eligible: inDateRange && meetsMinimumBags && matchesService,
+  };
+};
 const currentShopMinutes = () => {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Manila",
@@ -101,11 +114,6 @@ export default function Booking() {
   const days = useMemo(() => buildDays(), []);
   const { settings: shopSettings, error: settingsError } = usePublicShopSettings();
   const requestedPromo = new URLSearchParams(search).get("promo");
-  const selectedPromotion = getCustomerPromotions(shopSettings).find((promo) => promo.code === requestedPromo) || null;
-  const todayForPromos = shopDateKey();
-  const promotionInDateRange = Boolean(selectedPromotion
-    && todayForPromos >= selectedPromotion.startsOn
-    && todayForPromos <= selectedPromotion.endsOn);
   const {
     services: serviceRecords,
     addOns: catalogAddOns,
@@ -200,6 +208,19 @@ export default function Booking() {
 
   /* ---------- Derived values ---------- */
   const service = services.find((s) => s.id === form.serviceId);
+  const todayForPromos = shopDateKey();
+  const availablePromotions = getCustomerPromotions(shopSettings);
+  const requestedPromotion = requestedPromo
+    ? availablePromotions.find((promo) => promo.code === requestedPromo) || null
+    : null;
+  const selectedPromotion = requestedPromo
+    ? requestedPromotion
+    : availablePromotions.find((promo) =>
+      getPromotionEligibility(promo, service?.id, form.bags, todayForPromos).eligible) || null;
+  const promotionEligibility = selectedPromotion
+    ? getPromotionEligibility(selectedPromotion, service?.id, form.bags, todayForPromos)
+    : null;
+  const promotionInDateRange = Boolean(promotionEligibility?.inDateRange);
   const minimumWeight = Math.max(minimumOrderWeight, service?.minimumWeightKg ?? minimumOrderWeight);
   const weightValue = Number(form.weight);
   const weightValid = Number.isFinite(weightValue) && weightValue >= minimumWeight && weightValue <= maximumWeight;
@@ -281,11 +302,14 @@ export default function Booking() {
     form.notes.trim() ? `Booking instructions: ${form.notes.trim()}` : "",
   ].filter(Boolean).join("\n\n");
   const chosenAddons = addons.filter((a) => form.addons.includes(a.id));
-  const promotionRequirement = selectedPromotion?.minimumBags
-    ? Number(form.bags || 0) >= Number(selectedPromotion.minimumBags)
-    : selectedPromotion?.serviceCode
-      ? service?.id === selectedPromotion.serviceCode
-      : true;
+  const meetsPromotionBagRequirement = promotionEligibility?.meetsMinimumBags ?? true;
+  const matchesPromotionService = promotionEligibility?.matchesService ?? true;
+  const promotionRequirement = meetsPromotionBagRequirement && matchesPromotionService;
+  const promotionRequirementMessage = [
+    !meetsPromotionBagRequirement && `${selectedPromotion.minimumBags}+ bags/items required`,
+    !matchesPromotionService
+      && `Choose ${services.find((item) => item.id.toLowerCase() === selectedPromotion.serviceCode.toLowerCase())?.name || selectedPromotion.serviceCode}`,
+  ].filter(Boolean).join(" and ");
   const promotionEligible = Boolean(selectedPromotion && promotionInDateRange && promotionRequirement);
   const promotionPercent = promotionEligible ? Number(selectedPromotion.discountPercent || 0) : 0;
   const paymentIcons = {
@@ -372,8 +396,10 @@ export default function Booking() {
       setBookingError(`${selectedPromotion.title} needs at least ${selectedPromotion.minimumBags} bags/items.`);
       return;
     }
-    if (selectedPromotion?.serviceCode && service.id !== selectedPromotion.serviceCode) {
-      setBookingError(`${selectedPromotion.title} applies to Heavy Laundry service only.`);
+    if (selectedPromotion?.serviceCode
+      && service.id.toLowerCase() !== selectedPromotion.serviceCode.toLowerCase()) {
+      const requiredService = services.find((item) => item.id.toLowerCase() === selectedPromotion.serviceCode.toLowerCase());
+      setBookingError(`${selectedPromotion.title} applies to ${requiredService?.name || selectedPromotion.serviceCode} service.`);
       return;
     }
     if (orderNotes.length > 2000) {
@@ -723,6 +749,12 @@ export default function Booking() {
                       <span>Base ({weightValid ? weightValue : "—"} kg × {peso(service?.price ?? 0)}/kg)</span>
                       <b>{peso(base)}</b>
                     </div>
+                    {selectedPromotion && (
+                      <div className="bk-line">
+                        <span>{promotionEligible ? `Promotion discount (${promotionPercent}%)` : "Promotion"}</span>
+                        <b>{promotionEligible ? `−${peso(discountAmount)}` : promotionRequirementMessage || "Not currently available"}</b>
+                      </div>
+                    )}
                     <div className="bk-line">
                       <span>Add-ons</span>
                       <b>+{peso(addonsTotal)}</b>
@@ -818,16 +850,17 @@ export default function Booking() {
                     <Row k="Bags / items" v={form.bags ?? "Not specified"} />
                     <Row k="Add-ons" v={chosenAddons.length ? chosenAddons.map((a) => a.name).join(", ") : "None"} />
                     <Row k="Preferred payment" v={payment?.label ?? "—"} accent />
+                    <Row k="Laundry subtotal" v={peso(base)} />
                     <Row k="Add-ons total" v={peso(addonsTotal)} />
                     {selectedPromotion && <Row
-                      k={promotionEligible ? `Promotion applied: ${selectedPromotion.title}` : `Promotion requirements: ${selectedPromotion.title}`}
+                      k={promotionEligible
+                        ? `Promotion discount: ${selectedPromotion.title} (${promotionPercent}%)`
+                        : `Promotion requirements: ${selectedPromotion.title}`}
                       v={promotionEligible
-                        ? `${promotionPercent}% off (${peso(discountAmount)})`
+                        ? `−${peso(discountAmount)}`
                         : !promotionInDateRange
                           ? `Available ${new Date(`${selectedPromotion.startsOn}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}–${new Date(`${selectedPromotion.endsOn}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
-                          : selectedPromotion.minimumBags
-                          ? `${selectedPromotion.minimumBags}+ bags/items required`
-                          : `${selectedPromotion.serviceCode === "heavy-laundry" ? "Heavy Laundry only" : "Offer not active today"}`}
+                          : promotionRequirementMessage || "Offer not available"}
                       accent
                     />}
                     <Row k="Estimated total" v={peso(total)} total />

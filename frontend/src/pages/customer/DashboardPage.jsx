@@ -2,9 +2,12 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon as PictureIcon } from "../../components/shared/PortalIcon";
 import CustomerLayout, { CustomerUnreadCountContext } from "../../components/CustomerLayout.jsx";
+import LaundryMark from "../../components/shared/LaundryMark.jsx";
+import ProfileAvatar from "../../components/profile/ProfileAvatar.jsx";
 
 import { FLOW, peso } from "../../services/adminService.js";
 import { getCustomerOrders } from "../../services/customerPortalData.js";
+import { getCustomerPromotions } from "../../services/customerPromotions.js";
 import useCustomerSession from "../../hooks/useCustomerSession.js";
 import useCustomerOrders from "../../hooks/useCustomerOrders.js";
 import useCustomerCatalog from "../../hooks/useCustomerCatalog.js";
@@ -113,19 +116,20 @@ export function FeedbackDialog({ customerId = "", customerName, customerPhoto = 
   );
 }
 
-function toPromo(promotion, coverUrl) {
+function toPromo(promotion, coverUrl, index) {
   const discount = Number(promotion.discountPercent);
-  const discountLabel = Number.isFinite(discount) ? `${discount}% OFF` : "CURRENT OFFER";
+  const description = [
+    promotion.description,
+    promotion.minimumBags ? `Bring ${promotion.minimumBags}+ laundry bags.` : "",
+  ].filter(Boolean).join(" ");
   return {
-    id: "shop-promotion",
-    headline: promotion.title.toUpperCase(),
-    description: promotion.description || (Number.isFinite(discount) ? `${discount}% off` : "See our current laundry offer."),
+    id: promotion.code,
+    headline: Number.isFinite(discount) ? `${discount}% OFF` : "SPECIAL OFFER",
+    description: description || "See our current laundry offer.",
     validFrom: promotion.startsOn,
     validUntil: promotion.endsOn,
-    coverImage: coverUrl || "/images/hero-commercial-laundry.jpg",
-    accent: "#25A9BA",
-    badge: promotion.title.toUpperCase(),
-    sticker: { text: discountLabel },
+    coverImage: coverUrl || PROMO_IMAGES[index % PROMO_IMAGES.length],
+    accent: "#0f766e",
   };
 }
 
@@ -205,17 +209,18 @@ export default function DashboardPage() {
   const { orders: storedOrders } = useCustomerOrders(customer);
   const { settings: shopSettings } = usePublicShopSettings();
   const user = {
+    id: customer?.id,
     name: customer?.name || "",
     address: customer?.address || "",
+    profilePhoto: customer?.profilePhoto || null,
   };
   const ownedOrders = getCustomerOrders(storedOrders, customer);
   const customerOrders = ownedOrders
     .filter(order => order.status !== "Rejected")
     .map(toCustomerOrder);
   const focusOrder = selectFocusOrder(customerOrders);
-  const activePromos = shopSettings?.activePromotion
-    ? [toPromo(shopSettings.activePromotion, shopSettings.coverUrl)]
-    : [];
+  const activePromos = getCustomerPromotions(shopSettings)
+    .map((promotion, index) => toPromo(promotion, shopSettings?.coverUrl, index));
 
   return (
     <CustomerLayout>
@@ -243,7 +248,7 @@ export default function DashboardPage() {
           {/* Featured offer */}
           <PromoCarousel 
             promos={activePromos}
-            onBook={(promoId) => navigate(`/book?promo=${promoId}`)}
+            onBook={(promoId) => navigate(`/book?promo=${encodeURIComponent(promoId)}`)}
           />
 
           <div className="dashboard-content-grid">
@@ -280,12 +285,20 @@ function DashboardHeader({ user, unreadCount, onNotificationClick, onProfileClic
   const nameParts = user.name.trim().split(/\s+/).filter(Boolean);
   const firstName = nameParts[0] ? nameParts[0].charAt(0).toUpperCase() + nameParts[0].slice(1) : "There";
   const initials = nameParts.slice(0, 2).map(part => part[0].toUpperCase()).join("") || "MS";
+  let profilePhoto = user.profilePhoto || null;
+  if (!profilePhoto && user.id != null) {
+    try {
+      profilePhoto = window.localStorage.getItem(`laundrygo_customer_profile_photo_v1_${user.id}`) || null;
+    } catch {
+      profilePhoto = null;
+    }
+  }
 
   return (
     <header className="dashboard-home-header">
       <div className="dashboard-home-header__top">
         <div className="dashboard-home-brand">
-          <img className="dashboard-home-brand__mark laundrygo-logo-image" src="/images/laundrygo-logo-reference.jpg" alt="" aria-hidden="true" />
+          <LaundryMark size={38} className="dashboard-home-brand__mark" />
           <div className="dashboard-home-brand__copy">
             <strong>LaundryGo</strong>
             <span>Fresh Clothes. Easy Tracking.</span>
@@ -297,7 +310,7 @@ function DashboardHeader({ user, unreadCount, onNotificationClick, onProfileClic
             {unreadCount > 0 && <span className="customer-header-unread" />}
           </button>
           <button type="button" className="customer-header-avatar" onClick={onProfileClick} aria-label="Open profile">
-            {initials}
+            <ProfileAvatar name={user.name || initials} profilePhoto={profilePhoto} />
           </button>
         </div>
       </div>
@@ -346,14 +359,10 @@ function PromoCarousel({ promos, onBook }) {
   const prefersReducedMotion = typeof window !== "undefined"
     && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   
-  const displayPromos = promos.flatMap((promo) => {
-    const coverImages = [...new Set([promo.coverImage, ...PROMO_IMAGES].filter(Boolean))].slice(0, 4);
-    return coverImages.map((coverImage, index) => ({
-      ...promo,
-      coverImage,
-      slideId: promo.id + "-" + (index + 1),
-    }));
-  });
+  const displayPromos = promos.map((promo, index) => ({
+    ...promo,
+    slideId: promo.id || `promotion-${index + 1}`,
+  }));
   const hasMultiple = displayPromos.length > 1;
   const activeIndex = displayPromos.length ? currentIndex % displayPromos.length : 0;
   
@@ -453,11 +462,8 @@ function PromoCarousel({ promos, onBook }) {
             <div className="promo-banner-overlay" aria-hidden="true"></div>
 
             <div className="promo-banner-content">
-              <h2 className="promo-banner-headline">
-                {promo.headline} <PictureIcon name="wash-machine" size={16} aria-hidden="true" />
-              </h2>
+              <h2 className="promo-banner-headline">{promo.headline}</h2>
               <p className="promo-banner-description">{promo.description}</p>
-              <strong className="promo-banner-value">{promo.sticker?.text}</strong>
               {promo.validFrom && promo.validUntil && (
                 <p className="promo-banner-validity">
                   {new Date(promo.validFrom).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} – {new Date(promo.validUntil).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
@@ -476,9 +482,11 @@ function PromoCarousel({ promos, onBook }) {
           </div>
         ))}
 
-        <span className="promo-banner-count" aria-live="polite">
-          {activeIndex + 1}/{displayPromos.length}
-        </span>
+        {hasMultiple && (
+          <span className="promo-banner-count" aria-live="polite">
+            {activeIndex + 1}/{displayPromos.length}
+          </span>
+        )}
 
         {hasMultiple && (
           <>
@@ -503,18 +511,20 @@ function PromoCarousel({ promos, onBook }) {
         )}
       </div>
 
-      <div className="promo-banner-dots" aria-label="Promotion slides">
-        {displayPromos.map((_, index) => (
-          <button
-            key={index}
-            type="button"
-            className={`promo-banner-dot ${index === activeIndex ? "active" : ""}`}
-            onClick={() => goToSlide(index)}
-            aria-label={`Go to promo ${index + 1}`}
-            aria-current={index === activeIndex ? "true" : "false"}
-          />
-        ))}
-      </div>
+      {hasMultiple && (
+        <div className="promo-banner-dots" aria-label="Promotion slides">
+          {displayPromos.map((_, index) => (
+            <button
+              key={index}
+              type="button"
+              className={`promo-banner-dot ${index === activeIndex ? "active" : ""}`}
+              onClick={() => goToSlide(index)}
+              aria-label={`Go to promo ${index + 1}`}
+              aria-current={index === activeIndex ? "true" : "false"}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -60,12 +60,10 @@ public static class SeasonalPromotionCatalog
 {
     private static readonly PromotionOfferResponse[] Offers =
     [
-        new("christmas-sale-2026", "Christmas Sale",
-            "10% off your laundry when you bring 3 or more bags/items.", 10m,
-            new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31), MinimumBags: 3),
-        new("heavy-laundry-2026", "Heavy Laundry",
-            "Get 10% off Heavy Laundry service only.", 10m,
-            new DateOnly(2026, 12, 5), new DateOnly(2026, 12, 15), ServiceCode: "heavy-laundry"),
+        new("december-wash-fold-2026", "3+ Bags Wash, Dry & Fold Special",
+            "Wash, Dry & Fold only.", 10m,
+            new DateOnly(2026, 12, 5), new DateOnly(2026, 12, 15),
+            ServiceCode: "wash-dry-fold", MinimumBags: 3),
     ];
 
     public static IReadOnlyList<PromotionOfferResponse> GetVisible(DateOnly today) =>

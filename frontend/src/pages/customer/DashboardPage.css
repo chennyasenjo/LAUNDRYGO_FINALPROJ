@@ -5558,6 +5558,47 @@ a:focus-visible {
 @media (max-width:480px){.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__top{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;column-gap:7px!important;row-gap:0!important;align-items:center!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand{min-width:0!important;width:auto!important;gap:6px!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy strong,.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__actions{gap:5px!important;justify-self:end!important}}
 @media (max-width:380px){.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__top{grid-template-columns:minmax(0,1fr) auto!important}.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span{display:none!important}}
 
+/* Show saved profile photos cleanly and keep narrow header content from overlapping. */
+.dashboard-home-header__actions .customer-header-avatar .profile-avatar-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0 !important;
+  object-fit: cover;
+}
+
+.dashboard-page.dashboard-page--topnav .dashboard-home-header__actions .customer-header-avatar {
+  overflow: hidden !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+}
+
+@media (max-width: 480px) {
+  .dashboard-page.dashboard-page--topnav .dashboard-home-header__top {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    column-gap: 8px !important;
+    width: 100% !important;
+  }
+  .dashboard-page.dashboard-page--topnav .dashboard-home-brand,
+  .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy {
+    min-width: 0 !important;
+  }
+  .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span,
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span {
+    display: none !important;
+  }
+  .dashboard-page.dashboard-page--topnav .dashboard-home-header__actions {
+    justify-self: end !important;
+    gap: 5px !important;
+  }
+  .dashboard-page.dashboard-page--topnav .dashboard-home-header__actions .customer-header-icon {
+    translate: 4px 0;
+  }
+}
+
 .customer-feedback-public-consent {
   display: flex;
   align-items: flex-start;
@@ -5628,4 +5669,162 @@ a:focus-visible {
 }
 @media (max-width: 350px) {
   .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span { display: none !important; }
+}
+
+/* Reserve a fixed column for dashboard controls so the brand never runs beneath them. */
+.dashboard-page.dashboard-page--topnav .dashboard-home-header__top {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  column-gap: 12px !important;
+  width: 100% !important;
+}
+.dashboard-page.dashboard-page--topnav .dashboard-home-brand,
+.dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy {
+  min-width: 0 !important;
+}
+.dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy {
+  overflow: hidden !important;
+}
+.dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy strong,
+.dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span {
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.dashboard-page.dashboard-page--topnav .dashboard-home-header__actions {
+  min-width: max-content !important;
+  justify-self: end !important;
+}
+@media (max-width: 480px) {
+  .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span,
+  .customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-brand__copy span {
+    display: none !important;
+  }
+}
+
+/* Give seasonal promos a clear offer hierarchy and stronger contrast. */
+.dashboard-page.dashboard-page--topnav .promo-banner {
+  height: 220px !important;
+  min-height: 220px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(204, 251, 241, .34) !important;
+  border-radius: 22px !important;
+  background: #0f5f58 !important;
+  box-shadow: 0 12px 28px rgba(10, 67, 62, .23) !important;
+}
+.dashboard-page.dashboard-page--topnav .promo-banner-image,
+.dashboard-page.dashboard-page--topnav .promo-banner-fallback {
+  left: 44% !important;
+  width: 56% !important;
+}
+.dashboard-page.dashboard-page--topnav .promo-banner-image {
+  object-position: center !important;
+  filter: saturate(1.12) contrast(1.06);
+}
+.dashboard-page.dashboard-page--topnav .promo-banner-overlay {
+  background: linear-gradient(90deg, #0b514d 0%, #0f766e 43%, rgba(15, 118, 110, .82) 58%, rgba(15, 72, 68, .14) 100%) !important;
+}
+.dashboard-page.dashboard-page--topnav .promo-banner-content {
+  width: 72% !important;
+  padding: 20px 16px !important;
+}
+.dashboard-page.dashboard-page--topnav .promo-banner-headline {
+  margin: 0 0 6px !important;
+  color: #fff !important;
+  font-size: clamp(24px, 7vw, 28px) !important;
+  font-weight: 900 !important;
+  line-height: .98 !important;
+  letter-spacing: -.045em;
+  white-space: nowrap !important;
+  text-shadow: 0 3px 15px rgba(0, 0, 0, .38);
+}
+.dashboard-page.dashboard-page--topnav .promo-banner-headline svg {
+  display: none !important;
+}
+.dashboard-page.dashboard-page--topnav .promo-banner-description {
+  max-width: 220px !important;
+  margin: 0 !important;
+  color: rgba(255, 255, 255, .96) !important;
+  font-size: 12px !important;
+  font-weight: 750;
+  line-height: 1.3 !important;
+}
+.dashboard-page.dashboard-page--topnav .promo-banner-validity {
+  display: inline-flex;
+  margin: 9px 0 0 !important;
+  color: #e4fff7 !important;
+  font-size: 9px !important;
+  font-weight: 750;
+  line-height: 1.2 !important;
+}
+.dashboard-page.dashboard-page--topnav .promo-banner-cta {
+  min-height: 36px !important;
+  margin-top: 9px !important;
+  padding: 0 18px !important;
+  border: 1px solid #c6f6df !important;
+  border-radius: 999px !important;
+  background: #d1fae5 !important;
+  color: #07594f !important;
+  font-size: 10px !important;
+  font-weight: 900 !important;
+  letter-spacing: .04em;
+  box-shadow: 0 5px 15px rgba(2, 42, 38, .2);
+}
+.dashboard-page.dashboard-page--topnav .promo-banner-cta:hover {
+  background: #fff !important;
+  transform: translateY(-1px);
+}
+.dashboard-page.dashboard-page--topnav .promo-banner-count {
+  top: 12px !important;
+  right: 12px !important;
+  padding: 5px 9px !important;
+  border: 1px solid rgba(255, 255, 255, .4);
+  border-radius: 999px;
+  background: rgba(4, 31, 30, .62) !important;
+  color: #fff !important;
+  font-size: 10px !important;
+  font-weight: 800;
+}
+
+/* Match the mobile-frame overrides too, so the discount stays prominent in the phone preview. */
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner {
+  height: 220px !important;
+  min-height: 220px !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-content {
+  width: 72% !important;
+  padding: 20px 16px !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-headline {
+  display: block !important;
+  margin: 0 0 9px !important;
+  color: #fff !important;
+  font-size: clamp(24px, 7vw, 28px) !important;
+  font-weight: 900 !important;
+  line-height: .98 !important;
+  letter-spacing: -.045em !important;
+  white-space: nowrap !important;
+  text-shadow: 0 3px 15px rgba(0, 0, 0, .38) !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-headline svg {
+  display: none !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-description {
+  max-width: 220px !important;
+  color: #fff !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  line-height: 1.3 !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-validity {
+  margin-top: 9px !important;
+  font-size: 9px !important;
+  font-weight: 750 !important;
+}
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .promo-banner-cta {
+  min-height: 36px !important;
+  margin-top: 9px !important;
+  font-size: 10px !important;
 }

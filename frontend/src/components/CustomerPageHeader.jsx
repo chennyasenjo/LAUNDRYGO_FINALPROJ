@@ -10,18 +10,11 @@ export default function CustomerPageHeader({
   subtitle,
   actions = null,
   showBookNow = true,
-  userName = "",
   unreadCount,
 }) {
   const navigate = useNavigate();
   const contextUnreadCount = useContext(CustomerUnreadCountContext);
   const visibleUnreadCount = unreadCount ?? contextUnreadCount;
-  const initials = userName.trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("") || "?";
-
   return (
     <header className="customer-page-header">
       <div className="customer-page-header__inner">
@@ -44,14 +37,6 @@ export default function CustomerPageHeader({
                 >
                   <PortalIcon name="bell" size={19} />
                   {visibleUnreadCount > 0 && <span className="customer-page-header__unread" />}
-                </button>
-                <button
-                  type="button"
-                  className="customer-page-header__avatar"
-                  onClick={() => navigate("/profile")}
-                  aria-label="Open profile"
-                >
-                  {initials}
                 </button>
               </>
             )}

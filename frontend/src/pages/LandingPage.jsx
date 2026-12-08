@@ -620,11 +620,6 @@ export default function LandingPage() {
               order tracking. Drop off your laundry and stay updated
               until it is ready for pickup.
             </p>
-            <div className="hero-trust-line">
-              <span><PictureIcon name="check" size={15} /> Clear service pricing</span>
-              <span><PictureIcon name="check" size={15} /> Convenient order updates</span>
-              <span><PictureIcon name="check" size={15} /> Walk-ins welcome</span>
-            </div>
             <section className="social-proof-strip" aria-label="LaundryGO statistics">
               <div className="proof-container">
                 <div className="proof-stat">
