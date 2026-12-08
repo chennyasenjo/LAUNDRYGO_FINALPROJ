@@ -311,9 +311,6 @@ export default function ServicesPrices() {
                         Activate
                       </button>
                     )}
-                    <button type="button" className="ad-btn danger small" onClick={() => setConfirm({ type: "delete-service", service: s })}>
-                      Delete
-                    </button>
                   </div>
                 )}
               </div>
@@ -350,7 +347,7 @@ export default function ServicesPrices() {
             items={addOns}
             onEdit={isServerOwner ? addOn => setAddOnModal({ addOn }) : undefined}
             onToggle={isServerOwner ? toggleAddOn : undefined}
-            onDelete={isServerOwner ? deleteAddOn : undefined}
+            onDelete={undefined}
           />
         ) : addOnsError ? null : (
           <div style={{ marginTop: 14 }}>

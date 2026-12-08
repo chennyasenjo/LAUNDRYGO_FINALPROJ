@@ -69,13 +69,6 @@ export default function AddOnCards({ items = [], onEdit, onToggle, onDelete }) {
                   >
                     {isActive ? 'Deactivate' : 'Activate'}
                   </button>
-                  <button
-                    type="button"
-                    className="laundry-addon-action is-danger"
-                    onClick={() => onDelete(addOn)}
-                  >
-                    Delete
-                  </button>
                 </div>
               )}
             </div>

@@ -268,10 +268,14 @@ export function Icon({ name, size = 18, scale = 1.15, className = "", strokeWidt
 
 /* ── Service icon helpers ───────────────────────────────── */
 const SERVICE_RULES = [
-  { re: /press|iron/i, icon: "shirt", photo: "/images/service-wash-press.jpg" },
-  { re: /heavy/i, icon: "waves", photo: "/images/service-heavy-laundry.jpg" },
-  { re: /comforter|curtain|blanket/i, icon: "package", photo: "/images/service-comforters-curtains.jpg" },
-  { re: /fold|wash/i, icon: "shirt", photo: "/images/service-wash-fold.jpg" },
+  // Most specific patterns first
+  { re: /delicate|gentle|silk|wool/i, icon: "sparkles", photo: "/images/s7.jpg" },
+  { re: /(?:press|iron)(?:\s*\/\s*ironing)?\s+only/i, icon: "iron", photo: "/images/s5.jpg" },
+  { re: /wash.*(?:press|pr\b)/i, icon: "shirt", photo: "/images/S2.JPG" },
+  { re: /heavy/i, icon: "waves", photo: "/images/s3.jpg" },
+  { re: /comforter|curtain|blanket/i, icon: "package", photo: "/images/s4.jpg" },
+  // Most generic pattern last (matches "fold" anywhere)
+  { re: /fold/i, icon: "shirt", photo: "/images/S1.jpg" },
 ];
 
 /** Returns the matching local photo and vector fallback for a service. */

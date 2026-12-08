@@ -57,8 +57,8 @@ export default function ServicesCatalog() {
                         <div className="ad-service-top">
                           <h3>{service.name}</h3>
                           <div className="ad-service-status">
-                            <Pill tone={service.isActive ? "green" : "gray"}>
-                              {service.isActive ? "Active" : "Inactive"}
+                            <Pill tone="green">
+                              Active
                             </Pill>
                           </div>
                         </div>
