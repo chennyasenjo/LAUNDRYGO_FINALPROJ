@@ -2720,3 +2720,46 @@
   border-bottom-color: #22aebd !important;
   color: #158b9b !important;
 }
+
+@media (max-width: 1023px) {
+  #root .customer-portal.customer-portal--mobile-frame:has(.portal-profile--customer) > main {
+    min-height: 0 !important;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  #root .customer-portal.customer-portal--mobile-frame:has(.bk-summary) > main {
+    min-height: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  #root .customer-portal.customer-portal--mobile-frame:has(.bk-summary) .bk-summary {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+  }
+
+  #root .customer-portal.customer-portal--mobile-frame:has(.bk-summary) .bk-content {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+@media (max-width: 599px) {
+  #root .customer-portal.customer-portal--mobile-frame:has(.customer-orders-content) > main {
+    min-height: 0 !important;
+  }
+
+  #root .customer-portal.customer-portal--mobile-frame:has(.customer-orders-content) .customer-orders-content {
+    padding-bottom: 8px !important;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1023px) {
+  #root .customer-portal.customer-portal--mobile-frame:has(.customer-orders-content) > main {
+    min-height: 0 !important;
+    padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  #root .customer-portal.customer-portal--mobile-frame:has(.customer-orders-content) .customer-orders-content {
+    padding-bottom: 8px !important;
+  }
+}

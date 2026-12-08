@@ -56,14 +56,17 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
   const [code, setCode] = useState('');
   const [candidate, setCandidate] = useState(null);
   const [result, setResult] = useState(null);
-  const [cameraOn, setCameraOn] = useState(false);
-  const [cameraStarting, setCameraStarting] = useState(false);
+  const [cameraOn, setCameraOn] = useState(true);
+  const [cameraStarting, setCameraStarting] = useState(true);
   const [cameraError, setCameraError] = useState('');
+  const [imageError, setImageError] = useState('');
+  const [cameraPaused, setCameraPaused] = useState(false);
   const [imageDecoding, setImageDecoding] = useState(false);
   const [busyOrderId, setBusyOrderId] = useState('');
   const [showAllRecentReleases, setShowAllRecentReleases] = useState(false);
   const scannerRef = useRef(null);
   const scannerCleanupRef = useRef(Promise.resolve());
+  const decodedRef = useRef(false);
   const cameraContainerId = `staff-pickup-qr-${useId().replace(/:/g, '')}`;
   const imageScannerId = `${cameraContainerId}-image`;
 
@@ -111,7 +114,7 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
     setResult(null);
     if (!token || token.length > 256 || /^https?:\/\//i.test(token)) {
       setResult({ ok: false, result: 'invalid', message: 'Scan the customer’s active pickup QR or enter its raw token payload.' });
-      return;
+      return false;
     }
     if (!onVerify) {
       setCode(token);
@@ -120,13 +123,14 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
         result: 'unavailable',
         message: 'Token captured. QR verification requires a server-backed staff account.',
       });
-      return;
+      return false;
     }
     setBusyOrderId('verify');
     try {
       const order = await onVerify(token);
       setCandidate(order);
       setResult({ ok: true, result: 'verified', order, message: 'Paid order verified. Confirm the handoff to release it.' });
+      return Boolean(order);
     } catch (error) {
       setCandidate(null);
       setResult({
@@ -135,19 +139,57 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
         order: error.name === 'PickupTokenUsedError' ? error.order : undefined,
         message: error.message || 'This pickup QR could not be verified.',
       });
+      return false;
     } finally {
       setBusyOrderId('');
     }
   }, [onVerify]);
 
-  const handleDecodedCode = useCallback(rawCode => {
+  const resumeCamera = useCallback(() => {
+    const scanner = scannerRef.current?.scanner;
+    decodedRef.current = false;
+    if (!scanner) {
+      setCameraPaused(false);
+      return;
+    }
+
+    try {
+      if (scanner.getState() === Html5QrcodeScannerState.PAUSED) scanner.resume();
+      setCameraPaused(false);
+    } catch (error) {
+      console.error('Could not resume the pickup QR camera.', error);
+      setCameraError('Camera scanning is paused. Reload this page, upload a saved QR image, or enter the raw token.');
+      setCameraPaused(true);
+    }
+  }, []);
+
+  const pauseCamera = useCallback(() => {
+    decodedRef.current = true;
+    const scanner = scannerRef.current?.scanner;
+    if (!scanner) return;
+
+    try {
+      const state = scanner.getState();
+      if (state === Html5QrcodeScannerState.SCANNING) scanner.pause(true);
+      if (state === Html5QrcodeScannerState.SCANNING || state === Html5QrcodeScannerState.PAUSED) {
+        setCameraPaused(true);
+      }
+    } catch (error) {
+      console.error('Could not pause the pickup QR camera.', error);
+    }
+  }, []);
+
+  const handleDecodedCode = useCallback(async rawCode => {
     const token = String(rawCode || '').trim();
     setCode(token);
     setCandidate(null);
     setResult(null);
-    setCameraError('');
-    void verify(token);
-  }, [verify]);
+    setImageError('');
+    pauseCamera();
+    const verified = await verify(token);
+    if (!verified) resumeCamera();
+    return verified;
+  }, [pauseCamera, resumeCamera, verify]);
 
   async function decodeQrImage(event) {
     const file = event.target.files?.[0];
@@ -157,21 +199,21 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
     setCode('');
     setCandidate(null);
     setResult(null);
-    setCameraError('');
+    setImageError('');
     setImageDecoding(true);
     let decoder;
     try {
       decoder = new Html5Qrcode(imageScannerId, { verbose: false });
       const decodedCode = await decoder.scanFile(file, false);
-      handleDecodedCode(decodedCode);
+      await handleDecodedCode(decodedCode);
     } catch {
-      setCameraError('No QR code could be read from that image. Choose a clear image of the customer’s active pickup QR or paste its raw token.');
+      setImageError('No QR code could be read from that image. Upload a clear image of the customer’s active pickup QR or paste its raw token.');
     } finally {
       if (decoder) {
         try {
           decoder.clear();
         } catch {
-          setCameraError('The QR image decoder could not be reset. Please try another image.');
+          setImageError('The QR image decoder could not be reset. Please try another image.');
         }
       }
       setImageDecoding(false);
@@ -181,22 +223,25 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
   const release = useCallback(async order => {
     if (!order || busyOrderId) return;
     setBusyOrderId(order.id);
+    let completed = false;
     try {
       const response = await onScan(order.token);
       setResult(response);
       setCandidate(null);
       if (response.ok) setCode('');
+      completed = true;
     } catch (error) {
       setResult({ ok: false, result: 'invalid', message: error.message || 'Pickup release failed.' });
     } finally {
       setBusyOrderId('');
+      if (completed) resumeCamera();
     }
-  }, [busyOrderId, onScan]);
+  }, [busyOrderId, onScan, resumeCamera]);
 
   useEffect(() => {
     if (!cameraOn) return undefined;
     let cancelled = false;
-    let decoded = false;
+    decodedRef.current = false;
     let scanner = null;
     let scannerElement = null;
     let startPromise = null;
@@ -255,7 +300,7 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
 
         let cameras = [];
         try {
-          cameras = await Html5Qrcode.getCameras();
+          cameras = await waitForCameraStart(Html5Qrcode.getCameras());
         } catch {
           cameras = [];
         }
@@ -291,11 +336,13 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
               cameraSource,
               scanConfig,
               scannedCode => {
-                if (cancelled || decoded) return;
-                decoded = true;
+                if (cancelled || decodedRef.current) return;
+                decodedRef.current = true;
                 setCameraStarting(false);
-                setCameraOn(false);
-                handleDecodedCode(scannedCode);
+                void handleDecodedCode(scannedCode).catch(error => {
+                  console.error('Could not process the scanned pickup QR.', error);
+                  resumeCamera();
+                });
               },
               () => {},
             );
@@ -307,6 +354,9 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
             if (cancelled) {
               await disposeScanner();
               return;
+            }
+            if (decodedRef.current && scanner.getState() === Html5QrcodeScannerState.SCANNING) {
+              pauseCamera();
             }
             setCameraStarting(false);
             return;
@@ -329,22 +379,23 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
       } catch (error) {
         const name = error?.name || '';
         const message = !window.isSecureContext
-          ? 'Camera access requires a secure HTTPS connection or localhost. You can still decode an image or paste the raw token.'
+          ? 'Camera access requires HTTPS or localhost. Upload a saved QR image or enter the raw token instead.'
           : name === 'NotAllowedError' || name === 'SecurityError' || /permission|denied/i.test(error?.message || '')
-          ? 'Camera permission was blocked. Allow camera access for this site, then try again.'
+          ? 'Camera permission was blocked. Allow access in your browser settings, then reload this page or upload a saved QR image.'
           : name === 'NotFoundError'
-            ? 'No camera was found on this device. Decode a QR image or paste the raw token instead.'
+            ? 'No camera was found on this device. Upload a saved QR image or paste the raw token instead.'
             : name === 'NotReadableError'
-              ? 'The camera is being used by another app. Close it there and try again.'
+              ? 'The camera is being used by another app. Close it there, then reload this page or upload a saved QR image.'
               : name === 'CameraStartTimeoutError'
-                ? 'Camera startup took too long. The camera stream was stopped; try again or decode an image QR.'
+                ? 'Camera startup took too long. The camera stream was stopped; reload this page or upload a saved QR image.'
               : !navigator.mediaDevices?.getUserMedia
-                ? 'Camera access is unavailable in this browser. Decode a QR image or paste the raw token instead.'
-                : 'Could not start the camera. Check browser permission and camera availability, then try again.';
+                ? 'Camera access is unavailable in this browser. Upload a saved QR image or paste the raw token instead.'
+                : 'Could not start the camera. Check browser permission and camera availability, then reload this page or upload a saved QR image.';
         if (!cancelled) {
           setCameraError(message);
           setCameraStarting(false);
           setCameraOn(false);
+          setCameraPaused(false);
         }
       }
     }
@@ -358,14 +409,24 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
         console.error('Could not cleanly stop the pickup QR camera.', error);
       });
     };
-  }, [cameraOn, cameraContainerId, handleDecodedCode]);
+  }, [cameraOn, cameraContainerId, handleDecodedCode, pauseCamera, resumeCamera]);
 
   function submitCode(event) {
     event.preventDefault();
-    verify(code);
+    void handleDecodedCode(code);
   }
 
-  const cameraActive = cameraOn && !cameraStarting;
+  const cameraActive = cameraOn && !cameraStarting && !cameraPaused;
+  const cameraUnavailable = !cameraOn && Boolean(cameraError);
+  const cameraStatus = cameraStarting
+    ? 'Starting camera…'
+    : cameraActive
+      ? 'Camera is on'
+      : cameraUnavailable
+        ? 'Camera unavailable'
+        : cameraPaused
+          ? 'Camera paused'
+          : 'Camera is off';
 
   return (
     <section className={`st-page st-scan-page${embedded ? ' st-scan-page--embedded' : ''}`}>
@@ -384,53 +445,45 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
 
           <div className={`st-camera-box${cameraActive ? ' is-live' : ''}`}>
             <div id={cameraContainerId} className="st-camera-view" aria-label="Camera QR scanner" />
-            <span className={`st-camera-status${cameraActive ? ' is-live' : ''}`} aria-live="polite">
+            <span
+              className={`st-camera-status${cameraActive ? ' is-live' : ''}${cameraUnavailable ? ' is-error' : ''}`}
+              aria-live="polite"
+            >
               <i aria-hidden="true" />
-              {cameraStarting ? 'Starting camera…' : cameraOn ? 'Camera is on' : 'Camera is off'}
+              {cameraStatus}
             </span>
             <div className="st-camera-reticle" aria-hidden="true">
               <i /><i /><i /><i />
             </div>
-            {!cameraOn && (
+            {!cameraActive && !cameraStarting && (
               <p className="st-camera-helper">
-                Use the camera, decode a QR image, or enter the raw token from the customer’s active pickup QR.
+                {cameraUnavailable
+                  ? 'Upload a saved QR image or enter the raw token while camera access is unavailable.'
+                  : cameraPaused
+                    ? 'QR captured. Confirm or cancel this pickup to continue scanning.'
+                    : 'Point the customer’s active pickup QR at the camera, upload a saved QR image, or enter the raw token.'}
               </p>
             )}
           </div>
-          {cameraError && <p className="st-error" role="alert">{cameraError}</p>}
 
           <div className="st-scan-camera-actions">
             <button
               type="button"
-              className="st-button st-button--primary st-scan-camera-button"
-              disabled={imageDecoding}
-              onClick={() => {
-                if (cameraOn) {
-                  setCameraStarting(false);
-                  setCameraOn(false);
-                } else {
-                  setCameraError('');
-                  setCameraOn(true);
-                }
-              }}
-            >
-              {cameraOn ? cameraStarting ? 'Cancel camera' : 'Stop camera' : 'Use camera'}
-            </button>
-            <button
-              type="button"
-              className="st-button st-scan-image-button"
-              disabled={cameraOn || imageDecoding || Boolean(busyOrderId)}
+              className="st-button st-button--primary st-scan-image-button"
+              disabled={imageDecoding || Boolean(busyOrderId)}
               onClick={() => document.getElementById(`${imageScannerId}-input`)?.click()}
             >
-              {imageDecoding ? 'Decoding image…' : 'Decode QR image'}
+              {imageDecoding ? 'Uploading QR…' : 'Upload QR'}
             </button>
           </div>
+          {cameraError && <p className="st-error" role="alert">{cameraError}</p>}
+          {imageError && <p className="st-error" role="alert">{imageError}</p>}
           <input
             id={`${imageScannerId}-input`}
             className="st-qr-image-input"
             type="file"
             accept="image/*"
-            aria-label="Choose a customer pickup QR image"
+            aria-label="Upload a customer pickup QR image"
             onChange={decodeQrImage}
           />
           <div id={imageScannerId} className="st-qr-image-decoder" aria-hidden="true" />
@@ -450,7 +503,7 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
               Verify token
             </button>
           </form>
-          <p className="st-scan-hint">Scanning the customer’s active pickup QR fills and verifies this token automatically. You can also paste its raw payload or decode a saved QR image.</p>
+          <p className="st-scan-hint">Scanning the customer’s active pickup QR fills and verifies this token automatically. You can also paste its raw payload or upload a saved QR image.</p>
 
           {candidateReady && (
             <div className="st-scan-result is-success" role="status">
@@ -460,7 +513,7 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
                 <button type="button" className="st-button st-button--primary" disabled={Boolean(busyOrderId)} onClick={() => release(candidate)}>
                   Release order
                 </button>
-                <button type="button" className="st-button" onClick={() => { setCandidate(null); setResult(null); }}>
+                <button type="button" className="st-button" onClick={() => { setCandidate(null); setResult(null); resumeCamera(); }}>
                   Cancel
                 </button>
               </div>
@@ -496,9 +549,18 @@ export default function Pickup({ onScan, onVerify, orders = [], embedded = false
                 <button
                   type="button"
                   className="st-button"
-                  onClick={() => { setCode(''); setCandidate(null); setResult(null); }}
+                  onClick={() => { setCode(''); setCandidate(null); setResult(null); resumeCamera(); }}
                 >
                   Clear token
+                </button>
+              )}
+              {cameraPaused && currentResult.result !== 'used' && (
+                <button
+                  type="button"
+                  className="st-button"
+                  onClick={() => { setCode(''); setCandidate(null); setResult(null); resumeCamera(); }}
+                >
+                  Continue scanning
                 </button>
               )}
             </div>

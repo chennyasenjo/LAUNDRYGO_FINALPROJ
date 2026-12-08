@@ -21,13 +21,16 @@ export default function OrderManage({ order, onClose, onUpdate, flash, canApprov
   const [submitted, setSubmitted] = useState(false);
   const [serverErrors, setServerErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [savedWeightOrderId, setSavedWeightOrderId] = useState(null);
   const savingRef = useRef(false);
 
   const currentIndex = FLOW.indexOf(order.status);
   const next = currentIndex >= 0 ? FLOW[currentIndex + 1] : null;
+  const hasFinalWeight = Number(order.weight) > 0 || savedWeightOrderId === order.id;
   const canAdvance = Boolean(next)
     && next !== 'Released'
     && !['Pending Approval', 'Received', 'Weighed', 'Ready for Pickup'].includes(order.status);
+  const canAdvanceActive = canAdvance && hasFinalWeight && order.payment?.state === 'paid';
   const weightError = validateWeight(weight, maximumWeightKg);
   const paymentErrors = validatePaymentForm({ method, amount, reference }, order, []);
   const rejectErrors = validateReject({ reason, note });
@@ -68,7 +71,10 @@ export default function OrderManage({ order, onClose, onUpdate, flash, canApprov
     event.preventDefault();
     setSubmitted(true);
     if (weightError) return;
-    if ((await run({ weightKg: Number(weight) }, 'Final weight saved.')).ok) setSubmitted(false);
+    if ((await run({ weightKg: Number(weight) }, 'Final weight saved.')).ok) {
+      setSubmitted(false);
+      setSavedWeightOrderId(order.id);
+    }
   }
 
   async function savePayment(event) {
@@ -157,7 +163,12 @@ export default function OrderManage({ order, onClose, onUpdate, flash, canApprov
                 <p className="st-order-workflow-note">Review this booking before it can enter the order workflow.</p>
               )}
               {canAdvance && (
-                <button type="button" className="st-button st-button--primary" disabled={saving} onClick={updateStage}>
+                <button
+                  type="button"
+                  className={`st-button ${canAdvanceActive ? 'st-button--primary' : 'st-button--workflow-muted'}`}
+                  disabled={saving}
+                  onClick={updateStage}
+                >
                   {saving ? 'Advancing…' : 'Advance to Next Stage'}
                 </button>
               )}
@@ -198,7 +209,13 @@ export default function OrderManage({ order, onClose, onUpdate, flash, canApprov
                     </span>
                     {showError('weight', weightError) && <small className="st-error">{showError('weight', weightError)}</small>}
                   </label>
-                  <button type="submit" className="st-button st-button--primary">Save weight</button>
+                  <button
+                    type="submit"
+                    className={`st-button ${hasFinalWeight ? 'st-button--workflow-muted' : 'st-button--primary'}`}
+                    disabled={saving}
+                  >
+                    Save weight
+                  </button>
                 </form>
               ) : (
                 <div className="st-order-recorded-weight">

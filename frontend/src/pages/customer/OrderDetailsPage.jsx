@@ -8,7 +8,6 @@ import { FLOW, peso } from "../../services/adminService.js";
 import { getCurrentCustomer } from "../../services/authService.js";
 import {
   completeSandboxGcashPayment,
-  getMyPickupQr,
   submitCustomerGcashReference,
 } from "../../services/customerApiService.js";
 import useCustomerOrders from "../../hooks/useCustomerOrders.js";
@@ -125,8 +124,6 @@ export default function OrderDetailsPage() {
   const [customer, setCustomer] = useState(null);
   const [customerError, setCustomerError] = useState("");
   const [showAllActivity, setShowAllActivity] = useState(false);
-  const [pickupQr, setPickupQr] = useState({ orderId: "", token: "", error: "", loading: false });
-  const [pickupQrRetry, setPickupQrRetry] = useState(0);
   const { orders, loading: ordersLoading, error: ordersError } = useCustomerOrders(customer);
   const {
     settings: shopSettings,
@@ -169,29 +166,6 @@ export default function OrderDetailsPage() {
     addOns: storedOrder.addOns || [],
     specialInstructions: storedOrder.notes || "",
   } : null;
-  const pickupQrOrderCode = order?.status === "ready" ? order.id : "";
-  useEffect(() => {
-    if (!pickupQrOrderCode) return undefined;
-
-    let active = true;
-    const orderCode = pickupQrOrderCode;
-    getMyPickupQr(orderCode)
-      .then(({ token }) => {
-        if (active) setPickupQr({ orderId: orderCode, token, error: "", loading: false });
-      })
-      .catch(error => {
-        if (active) {
-          setPickupQr({
-            orderId: orderCode,
-            token: "",
-            error: error.message || "The pickup QR could not be loaded.",
-            loading: false,
-          });
-        }
-      });
-
-    return () => { active = false; };
-  }, [pickupQrOrderCode, pickupQrRetry]);
 
   const statusInfo = storedOrder?.status === "Pending Approval"
     ? { title: "Booking awaiting approval", message: "The shop will review your booking shortly." }
@@ -277,17 +251,6 @@ export default function OrderDetailsPage() {
               paymentMethod={order.paymentMethod}
               paymentDate={order.paymentDate}
               paymentReference={order.payment?.reference}
-            />
-          )}
-
-          {order.status === "ready" && (
-            <PickupQrCard
-              orderCode={order.id}
-              pickupQr={pickupQr.orderId === order.id ? pickupQr : { loading: true }}
-              onRetry={() => {
-                setPickupQr({ orderId: order.id, token: "", error: "", loading: true });
-                setPickupQrRetry(retry => retry + 1);
-              }}
             />
           )}
 
@@ -713,33 +676,6 @@ function GcashPaymentConfirmationCard({ paidAmount, paymentReference }) {
         <PictureIcon name="mail" size={16} />
         Receipt sent to your Gmail.
       </p>
-    </section>
-  );
-}
-
-function PickupQrCard({ orderCode, pickupQr, onRetry }) {
-  return (
-    <section className="payment-card pickup-qr-card" aria-labelledby="pickup-qr-title">
-      <h2 id="pickup-qr-title" className="card-heading">Active Pickup QR</h2>
-      {pickupQr.loading ? (
-        <p role="status">Loading your pickup QR…</p>
-      ) : pickupQr.error ? (
-        <>
-          <p role="alert">{pickupQr.error}</p>
-          <button type="button" className="order-book-again" onClick={onRetry}>Try again</button>
-        </>
-      ) : (
-        <>
-          <QRCodeSVG
-            value={pickupQr.token}
-            size={176}
-            level="M"
-            includeMargin
-            title={`Active pickup QR code for order ${orderCode}`}
-          />
-          <p>Show this active QR to staff when you pick up your laundry.</p>
-        </>
-      )}
     </section>
   );
 }

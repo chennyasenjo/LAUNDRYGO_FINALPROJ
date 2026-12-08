@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using LaundryGo.Api.Contracts;
 using LaundryGo.Api.Data;
 using LaundryGo.Api.Models;
+using LaundryGo.Api.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -34,6 +35,10 @@ public static class OrderEndpoints
             .AllowAnonymous()
             .WithTags("Catalog");
 
+        endpoints.MapGet("/api/receipts/gcash/download", DownloadGcashReceiptAsync)
+            .AllowAnonymous()
+            .WithTags("Receipts");
+
         var customerOrders = endpoints.MapGroup("/api/orders")
             .WithTags("Customer Orders")
             .RequireAuthorization(policy => policy.RequireRole("customer"));
@@ -44,6 +49,36 @@ public static class OrderEndpoints
         customerOrders.MapPost("/{orderCode}/payments/gcash-sandbox", StaffOrderEndpoints.CompleteSandboxGcashPaymentAsync);
         customerOrders.MapPost("/{orderCode}/pickup-qr", GetOrIssuePickupQrAsync);
         return endpoints;
+    }
+
+    private static async Task<IResult> DownloadGcashReceiptAsync(
+        string token,
+        GcashReceiptDownloadTokenService receiptTokens,
+        LaundryGoDbContext db,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        if (!receiptTokens.TryRead(token, out var claims))
+            return Results.NotFound();
+
+        var payment = await db.Payments.AsNoTracking()
+            .Include(item => item.Order)
+            .SingleOrDefaultAsync(item =>
+                item.PaymentId == claims.PaymentId
+                && item.OrderId == claims.OrderId
+                && item.Status == "confirmed"
+                && item.Method == "GCash",
+                cancellationToken);
+        if (payment is null) return Results.NotFound();
+
+        var html = GcashReceiptTemplate.RenderDownload(payment.Order, payment);
+        var safeOrderNumber = string.Concat(payment.Order.OrderCode.Select(character =>
+            char.IsLetterOrDigit(character) || character is '-' or '_' ? character : '_'));
+        httpContext.Response.Headers.CacheControl = "private, no-store";
+        return Results.File(
+            Encoding.UTF8.GetBytes(html),
+            "text/html; charset=utf-8",
+            $"LaundryGo-Receipt-{safeOrderNumber}.html");
     }
 
     private static async Task<IResult> GetServicesAsync(
@@ -536,6 +571,7 @@ public static class OrderEndpoints
         ClaimsPrincipal principal,
         LaundryGoDbContext db,
         IDataProtectionProvider dataProtection,
+        ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
         if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
@@ -548,28 +584,79 @@ public static class OrderEndpoints
         if (order.Status.Code != "ready_for_pickup")
             return Results.Conflict(new { error = "Pickup QR is available only when the order is ready for pickup." });
 
+        var logger = loggerFactory.CreateLogger(nameof(OrderEndpoints));
         var now = DateTimeOffset.UtcNow;
         var active = await db.PickupTokens.AsNoTracking()
             .Where(token => token.OrderId == order.OrderId && token.UsedAt == null && token.RevokedAt == null && token.ExpiresAt > now)
             .OrderByDescending(token => token.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
         var protector = dataProtection.CreateProtector("LaundryGo.PickupToken.v1");
-        if (active is not null)
+
+        string? TryUnprotect(PickupToken token)
         {
             try
             {
-                return Results.Ok(new PickupQrResponse(order.OrderCode, protector.Unprotect(active.ProtectedToken), active.ExpiresAt));
+                var rawToken = protector.Unprotect(token.ProtectedToken);
+                if (!string.IsNullOrWhiteSpace(rawToken)) return rawToken;
+
+                logger.LogWarning(
+                    "Pickup token {PickupTokenId} for order {OrderCode} was empty after decryption; it will be reissued.",
+                    token.PickupTokenId,
+                    order.OrderCode);
             }
-            catch (CryptographicException)
+            catch (CryptographicException exception)
             {
-                return Results.Problem("Pickup QR could not be read. Ask staff to reissue it.", statusCode: StatusCodes.Status500InternalServerError);
+                logger.LogWarning(
+                    exception,
+                    "Pickup token {PickupTokenId} for order {OrderCode} could not be decrypted; it will be reissued.",
+                    token.PickupTokenId,
+                    order.OrderCode);
             }
+
+            return null;
         }
 
+        var activeTokenValue = active is null ? null : TryUnprotect(active);
+        if (active is not null && activeTokenValue is not null)
+            return Results.Ok(new PickupQrResponse(order.OrderCode, activeTokenValue, active.ExpiresAt));
+
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (active is not null)
+        {
+            await db.PickupTokens
+                .Where(token => token.PickupTokenId == active.PickupTokenId
+                    && token.OrderId == order.OrderId
+                    && token.UsedAt == null
+                    && token.RevokedAt == null)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedAt, now), cancellationToken);
+        }
+
         await db.PickupTokens
             .Where(token => token.OrderId == order.OrderId && token.UsedAt == null && token.RevokedAt == null && token.ExpiresAt <= now)
             .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedAt, now), cancellationToken);
+
+        var concurrentlyIssued = await db.PickupTokens.AsNoTracking()
+            .Where(token => token.OrderId == order.OrderId
+                && token.UsedAt == null
+                && token.RevokedAt == null
+                && token.ExpiresAt > now)
+            .OrderByDescending(token => token.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (concurrentlyIssued is not null)
+        {
+            var concurrentTokenValue = TryUnprotect(concurrentlyIssued);
+            if (concurrentTokenValue is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return Results.Ok(new PickupQrResponse(order.OrderCode, concurrentTokenValue, concurrentlyIssued.ExpiresAt));
+            }
+
+            await db.PickupTokens
+                .Where(token => token.PickupTokenId == concurrentlyIssued.PickupTokenId
+                    && token.UsedAt == null
+                    && token.RevokedAt == null)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedAt, now), cancellationToken);
+        }
 
         var rawToken = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var expiresAt = now.AddDays(7);
@@ -597,6 +684,18 @@ public static class OrderEndpoints
         }
         catch (DbUpdateException exception) when (exception.GetBaseException() is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
         {
+            await transaction.RollbackAsync(cancellationToken);
+            var winner = await db.PickupTokens.AsNoTracking()
+                .Where(token => token.OrderId == order.OrderId
+                    && token.UsedAt == null
+                    && token.RevokedAt == null
+                    && token.ExpiresAt > now)
+                .OrderByDescending(token => token.CreatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
+            var winnerTokenValue = winner is null ? null : TryUnprotect(winner);
+            if (winner is not null && winnerTokenValue is not null)
+                return Results.Ok(new PickupQrResponse(order.OrderCode, winnerTokenValue, winner.ExpiresAt));
+
             return Results.Conflict(new { error = "A pickup QR was issued at the same time. Refresh your orders and try again." });
         }
 

@@ -45,6 +45,7 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
   const serverLoading = serverResult.id !== id;
   const serverOrder = serverResult.id === id ? serverResult.order : null;
   const serverError = serverResult.id === id ? serverResult.error : "";
+  const [savedWeightOrderId, setSavedWeightOrderId] = useState(null);
   const [accepting, setAccepting] = useState(false);
   const [advancing, setAdvancing] = useState(false);
   const [toastEl, toast] = useToastState();
@@ -123,6 +124,7 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
   const isRejected = order.status === REJECTED;
   const isReleased = order.status === "Released";
   const inFlow = FLOW.includes(order.status);
+  const hasFinalWeight = Number(order.weight) > 0 || savedWeightOrderId === id;
   function run(result, message) {
     if (result.ok) toast(message);
     else toast(result.error || "Please check the form.", "error");
@@ -132,6 +134,7 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
   async function saveWeight(orderId, weightKg) {
     try {
       await updateStaffOrder(orderId, { weightKg: Number(weightKg) });
+      setSavedWeightOrderId(orderId);
       const updated = await getStaffOrder(orderId);
       setServerResult({ id: orderId, order: updated, error: "" });
       return { ok: true };
@@ -228,7 +231,12 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
                       Verify pickup QR
                     </Link>
                   ) : (
-                    <button type="button" className="ad-btn primary" disabled={!!blocked || advancing} onClick={advanceCurrentOrder}>
+                    <button
+                      type="button"
+                      className={`ad-btn ${hasFinalWeight && !blocked ? "primary" : "workflow-muted"}`}
+                      disabled={!!blocked || advancing}
+                      onClick={advanceCurrentOrder}
+                    >
                       {advancing ? "Advancing…" : "Advance to Next Stage"}
                     </button>
                   )}
@@ -241,7 +249,14 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
           {inFlow && !isReleased && (
             <section className="ad-card">
               <h2>Final weight</h2>
-              <WeightForm key={order.id + ":" + order.weight} order={order} onSave={saveWeight} onResult={run} isModal={isModal} />
+              <WeightForm
+                key={order.id + ":" + order.weight}
+                order={order}
+                onSave={saveWeight}
+                onResult={run}
+                isModal={isModal}
+                hasSavedWeight={hasFinalWeight}
+              />
             </section>
           )}
 
@@ -561,7 +576,7 @@ function Steps({ status, showInactiveFlow = false }) {
 }
 
 /* ---------- Record the final weight ---------- */
-function WeightForm({ order, onSave, onResult, isModal = false }) {
+function WeightForm({ order, onSave, onResult, isModal = false, hasSavedWeight = false }) {
   const [value, setValue] = useState(order.weight ? String(order.weight) : "");
   const [touched, setTouched] = useState(false);
   const [serverError, setServerError] = useState("");
@@ -612,7 +627,11 @@ function WeightForm({ order, onSave, onResult, isModal = false }) {
       />
       {locked && <p className="ad-hint">The payment is already confirmed. To change the weight, undo the payment first.</p>}
       <div className="ad-btn-row">
-        <button type="submit" className="ad-btn ghost" disabled={locked || saving}>
+        <button
+          type="submit"
+          className={`ad-btn ${hasSavedWeight ? "workflow-muted" : "primary"}`}
+          disabled={locked || saving}
+        >
           {saving ? "Saving…" : "Save weight"}
         </button>
       </div>

@@ -6,6 +6,8 @@ LaundryGo is a QR-assisted laundry booking and shop workflow application. The re
 
 Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separate development database).
 
+`backend/.env.example` is a placeholder-only configuration reference. ASP.NET Core does not load `.env` files automatically; use .NET user-secrets locally and configure environment variables in the deployment host.
+
 1. Configure the API connection string using .NET user secrets from `backend/LaundryGo.Api`:
 
    ```powershell
@@ -17,6 +19,8 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
 
    The Vite development server proxies `/api` to the local API, so local browser requests are same-origin. For a cross-origin deployment, set `Frontend:Origins` to the exact frontend origins (for example with `Frontend__Origins__0`) and set the frontend's `VITE_API_BASE_URL` to the API URL. Credentialed CORS is enabled only for the configured origins; do not use `*`.
 
+   GCash receipt download links use `Backend:BaseUrl` when configured. If the API and frontend share an origin or the frontend proxies `/api`, the frontend base URL/origin is used; set `Backend:BaseUrl` (for example `Backend__BaseUrl`) to the public API origin when they are hosted separately.
+
 2. The API automatically applies pending EF Core migrations when started in Development. To apply or verify migrations manually:
 
    ```powershell
@@ -27,10 +31,10 @@ Prerequisites: .NET 8 SDK, Node.js/npm, and SQL Server (or LocalDB for a separat
 
    Apply migrations as an explicit deployment step outside Development. The integrated frontend development command starts the API, waits for `/api/health`, and then launches Vite. Swagger is enabled in Development.
 
-   A runnable, idempotent SQL Server script is available at `database/LGo_db.sql`. Open it in SSMS while connected to the intended SQL Server instance and execute it; it creates `LGo_db` if needed, selects it, and applies the schema and migration-defined catalog/status rows. It does not create customer accounts or orders. Regenerate it after migration changes with:
+   The idempotent SQL Server migration script is `backend/LaundryGo.Api/Migrations/DeployLaundryGoSchema.sql`. Create or select the target database in SSMS, then execute the script against it; it applies the schema and migration-defined catalog/status rows but does not create a database, customer accounts, or orders. Regenerate it after migration changes with:
 
    ```powershell
-   dotnet ef migrations script --idempotent --project backend/LaundryGo.Api/LaundryGo.Api.csproj --output database/LGo_db.sql
+   dotnet ef migrations script --idempotent --project backend/LaundryGo.Api/LaundryGo.Api.csproj --output backend/LaundryGo.Api/Migrations/DeployLaundryGoSchema.sql
    ```
 
 3. To enable password-reset delivery, configure secrets locally (do not commit them). Email example:

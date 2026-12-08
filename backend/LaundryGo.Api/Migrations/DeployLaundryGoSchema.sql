@@ -1142,9 +1142,16 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20261204152605_AddUserProfilePhoto'
 )
 BEGIN
-    ALTER TABLE [Users]
-        ADD [ProfilePhoto] varbinary(max) NULL,
-            [ProfilePhotoContentType] nvarchar(32) NULL;
+    ALTER TABLE [Users] ADD [ProfilePhoto] varbinary(max) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204152605_AddUserProfilePhoto'
+)
+BEGIN
+    ALTER TABLE [Users] ADD [ProfilePhotoContentType] nvarchar(32) NULL;
 END;
 GO
 
@@ -1161,9 +1168,166 @@ GO
 COMMIT;
 GO
 
-IF DATABASE_PRINCIPAL_ID(N'laundrygo_api') IS NOT NULL
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204190000_AddOrderPromotionSnapshots'
+)
 BEGIN
-    GRANT SELECT, INSERT, UPDATE ON OBJECT::[dbo].[ShopSettings] TO [laundrygo_api];
+    ALTER TABLE [Orders] ADD [PromotionTitleSnapshot] nvarchar(120) NULL;
 END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204190000_AddOrderPromotionSnapshots'
+)
+BEGIN
+    ALTER TABLE [Orders] ADD [PromotionDiscountPercent] decimal(5,2) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204190000_AddOrderPromotionSnapshots'
+)
+BEGIN
+    ALTER TABLE [Orders] ADD [PromotionDiscountAmount] decimal(12,2) NOT NULL DEFAULT 0.0;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204190000_AddOrderPromotionSnapshots'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261204190000_AddOrderPromotionSnapshots', N'8.0.34');
+END;
+GO
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234942_CatalogUnitsAndServiceMinimumWeights'
+)
+BEGIN
+    ALTER TABLE [Services] ADD [MinimumWeightKg] decimal(8,3) NOT NULL DEFAULT 0.5;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234942_CatalogUnitsAndServiceMinimumWeights'
+)
+BEGIN
+    ALTER TABLE [AddOns] ADD [Unit] nvarchar(16) NOT NULL DEFAULT N'load';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234942_CatalogUnitsAndServiceMinimumWeights'
+)
+BEGIN
+    EXEC(N'UPDATE [AddOns] SET [Unit] = N''load''
+    WHERE [AddOnId] = 1;
+    SELECT @@ROWCOUNT');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234942_CatalogUnitsAndServiceMinimumWeights'
+)
+BEGIN
+    EXEC(N'UPDATE [AddOns] SET [Unit] = N''load''
+    WHERE [AddOnId] = 2;
+    SELECT @@ROWCOUNT');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234942_CatalogUnitsAndServiceMinimumWeights'
+)
+BEGIN
+    EXEC(N'UPDATE [AddOns] SET [Unit] = N''load''
+    WHERE [AddOnId] = 3;
+    SELECT @@ROWCOUNT');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234942_CatalogUnitsAndServiceMinimumWeights'
+)
+BEGIN
+    EXEC(N'UPDATE [Services] SET [MinimumWeightKg] = 0.5
+    WHERE [ServiceId] = 1;
+    SELECT @@ROWCOUNT');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234942_CatalogUnitsAndServiceMinimumWeights'
+)
+BEGIN
+    EXEC(N'UPDATE [Services] SET [MinimumWeightKg] = 0.5
+    WHERE [ServiceId] = 2;
+    SELECT @@ROWCOUNT');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234942_CatalogUnitsAndServiceMinimumWeights'
+)
+BEGIN
+    EXEC(N'UPDATE [Services] SET [MinimumWeightKg] = 0.5
+    WHERE [ServiceId] = 3;
+    SELECT @@ROWCOUNT');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234942_CatalogUnitsAndServiceMinimumWeights'
+)
+BEGIN
+    EXEC(N'UPDATE [Services] SET [MinimumWeightKg] = 0.5
+    WHERE [ServiceId] = 4;
+    SELECT @@ROWCOUNT');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234942_CatalogUnitsAndServiceMinimumWeights'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [Services] ADD CONSTRAINT [CK_Services_MinimumWeightKg] CHECK ([MinimumWeightKg] > 0)');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206234942_CatalogUnitsAndServiceMinimumWeights'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206234942_CatalogUnitsAndServiceMinimumWeights', N'8.0.34');
+END;
+GO
+
+COMMIT;
 GO
 

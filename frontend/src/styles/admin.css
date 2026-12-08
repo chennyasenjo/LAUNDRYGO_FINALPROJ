@@ -528,6 +528,16 @@
   border-color: var(--primary);
   transform: translateY(-1px);
 }
+.ad-btn.workflow-muted {
+  border-color: #c8d8d8;
+  background: #e9f1f1;
+  color: #38595b;
+  box-shadow: none;
+}
+.ad-btn.workflow-muted:hover:not(:disabled) {
+  border-color: #abc4c3;
+  background: #dfeaea;
+}
 .ad-btn.danger {
   border-color: var(--danger-bg);
   background: var(--surface);
@@ -553,6 +563,7 @@
 }
 
 .ad-btn-row { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; }
+.ad-order-actions .ad-btn:disabled { opacity: .7; }
 .ad-btns    { display: flex; gap: 8px; flex-wrap: wrap; }
 .ad-icon-btn {
   width: 34px;

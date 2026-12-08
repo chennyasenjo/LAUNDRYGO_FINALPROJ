@@ -618,11 +618,15 @@ export default function LoginPage({ onLogin }) {
             </div>
           ) : (
             <>
-              <h2 className="lg-title">
-                {forgotStep ? "Reset your password" : "Welcome to LaundryGo"}
-              </h2>
+              {forgotStep !== "password" && (
+                <>
+                  <h2 className="lg-title">
+                    {forgotStep ? "Reset your password" : "Welcome to LaundryGo"}
+                  </h2>
 
-              <p className="lg-subtitle">{subtitleText}</p>
+                  <p className="lg-subtitle">{subtitleText}</p>
+                </>
+              )}
 
               {forgotStep === "request" || forgotStep === "verify" ? (
                 <form
@@ -740,9 +744,68 @@ export default function LoginPage({ onLogin }) {
                   </p>
                 </form>
               ) : forgotStep === "password" ? (
-                <div className="lg-card reset-verified-card">
-                  <p>Your verification code is confirmed. Choose a new password to continue.</p>
-                </div>
+                <section
+                  className="reset-password-panel"
+                  aria-labelledby="reset-password-title"
+                >
+                  <div className="reset-password-heading">
+                    <span className="reset-password-mark"><LockIcon /></span>
+                    <div>
+                      <p className="reset-password-eyebrow">CODE VERIFIED</p>
+                      <h2 id="reset-password-title">Set new password</h2>
+                    </div>
+                  </div>
+                  <p className="reset-password-copy">
+                    Choose a secure password for your LaundryGo account.
+                  </p>
+                  <form onSubmit={doReset} noValidate>
+                    {notice && (
+                      <div className={"notice " + notice.type} role="alert">
+                        {notice.text}
+                      </div>
+                    )}
+                    <Field
+                      id="reset-pw"
+                      icon={<LockIcon />}
+                      label="New password"
+                      error={resetErrors.password}
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="New password"
+                      maxLength={64}
+                      value={resetForm.password}
+                      onChange={setReset("password")}
+                    />
+                    <Field
+                      id="reset-confirm"
+                      icon={<LockIcon />}
+                      label="Confirm new password"
+                      error={resetErrors.confirm}
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="Confirm new password"
+                      maxLength={64}
+                      value={resetForm.confirm}
+                      onChange={setReset("confirm")}
+                    />
+                    <button className="btn reset-password-submit" type="submit" disabled={loading}>
+                      {loading ? "Resetting password…" : "Reset password"}
+                    </button>
+                    <button
+                      type="button"
+                      className="reset-link reset-password-back"
+                      onClick={() => {
+                        setVerifiedResetToken(null);
+                        setForgotStep("verify");
+                        setResetErrors({});
+                        setNotice(null);
+                      }}
+                      disabled={loading}
+                    >
+                      Back to code verification
+                    </button>
+                  </form>
+                </section>
               ) : (
                 <form onSubmit={handleSubmit} noValidate>
                   <div className="lg-card">
@@ -969,74 +1032,6 @@ export default function LoginPage({ onLogin }) {
                 </form>
               )}
 
-              {forgotStep === "password" && (
-                <div className="reset-modal-backdrop" role="presentation">
-                  <section
-                    className="reset-modal"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="reset-modal-title"
-                  >
-                    <div className="reset-modal-heading">
-                      <span className="reset-modal-mark"><LockIcon /></span>
-                      <div>
-                        <p className="reset-modal-eyebrow">CODE VERIFIED</p>
-                        <h3 id="reset-modal-title">Set new password</h3>
-                      </div>
-                    </div>
-                    <p className="reset-modal-copy">
-                      Choose a secure password for your LaundryGo account.
-                    </p>
-                    <form onSubmit={doReset} noValidate>
-                      {notice && (
-                        <div className={"notice " + notice.type} role="alert">
-                          {notice.text}
-                        </div>
-                      )}
-                      <Field
-                        id="reset-pw"
-                        icon={<LockIcon />}
-                        label="New password"
-                        error={resetErrors.password}
-                        type="password"
-                        autoComplete="new-password"
-                        placeholder="New password"
-                        maxLength={64}
-                        value={resetForm.password}
-                        onChange={setReset("password")}
-                      />
-                      <Field
-                        id="reset-confirm"
-                        icon={<LockIcon />}
-                        label="Confirm new password"
-                        error={resetErrors.confirm}
-                        type="password"
-                        autoComplete="new-password"
-                        placeholder="Confirm new password"
-                        maxLength={64}
-                        value={resetForm.confirm}
-                        onChange={setReset("confirm")}
-                      />
-                      <button className="btn reset-modal-submit" type="submit" disabled={loading}>
-                        {loading ? "Resetting password…" : "Reset password"}
-                      </button>
-                      <button
-                        type="button"
-                        className="reset-link reset-modal-back"
-                        onClick={() => {
-                          setVerifiedResetToken(null);
-                          setForgotStep("verify");
-                          setResetErrors({});
-                          setNotice(null);
-                        }}
-                        disabled={loading}
-                      >
-                        Back to code verification
-                      </button>
-                    </form>
-                  </section>
-                </div>
-              )}
             </>
           )}
         </div>
@@ -1921,6 +1916,11 @@ const css = `
   box-shadow: 0 0 0 3px rgb(27 75 75 / 16%), 0 4px 12px rgb(27 75 75 / 9%);
 }
 
+.lg-login .otp-digit-input:focus {
+  border-color: #163f40 !important;
+  box-shadow: 0 0 0 3px rgb(22 63 64 / 20%) !important;
+}
+
 .reset-code-field.has-error .otp-digit-input {
   border-color: var(--danger);
 }
@@ -1957,41 +1957,23 @@ const css = `
   cursor: not-allowed;
 }
 
-.reset-verified-card p {
-  margin: 0;
-  color: #456773;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.reset-modal-backdrop {
-  position: fixed;
-  z-index: 1000;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgba(15, 42, 49, .56);
-  backdrop-filter: blur(7px);
-}
-
-.reset-modal {
-  width: min(100%, 460px);
+.reset-password-panel {
+  width: min(100%, 520px);
+  margin: 0 auto;
   padding: 28px;
   border: 1px solid #d5eaec;
   border-radius: 22px;
   background: #fff;
-  box-shadow: 0 24px 70px rgba(13, 54, 62, .28);
-  animation: reset-modal-in .2s ease-out both;
+  box-shadow: 0 16px 38px rgba(13, 54, 62, .12);
 }
 
-.reset-modal-heading {
+.reset-password-heading {
   display: flex;
   align-items: center;
   gap: 13px;
 }
 
-.reset-modal-mark {
+.reset-password-mark {
   width: 44px;
   height: 44px;
   display: grid;
@@ -2001,12 +1983,12 @@ const css = `
   color: #168a98;
 }
 
-.reset-modal-mark svg {
+.reset-password-mark svg {
   width: 21px;
   height: 21px;
 }
 
-.reset-modal-eyebrow {
+.reset-password-eyebrow {
   margin: 0 0 3px;
   color: #168a98;
   font-size: 9px;
@@ -2014,44 +1996,37 @@ const css = `
   letter-spacing: .12em;
 }
 
-.reset-modal-heading h3 {
+.reset-password-heading h2 {
   margin: 0;
   color: #173c43;
   font-size: 20px;
   font-weight: 800;
 }
 
-.reset-modal-copy {
+.reset-password-copy {
   margin: 17px 0 19px;
   color: #687f86;
   font-size: 12px;
   line-height: 1.55;
 }
 
-.reset-modal .field + .field {
+.reset-password-panel form {
+  width: 100%;
+}
+
+.reset-password-panel .field + .field {
   margin-top: 14px;
 }
 
-.lg-login .lg-right .reset-modal form > .reset-modal-submit {
+.lg-login .lg-right .reset-password-panel form > .reset-password-submit {
   width: 100% !important;
   max-width: none !important;
   margin: 20px auto 0 !important;
 }
 
-.reset-modal-back {
+.reset-password-back {
   display: block;
   margin: 13px auto 0;
-}
-
-@keyframes reset-modal-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 /* TABLET */
@@ -2088,10 +2063,6 @@ const css = `
 }
 
 @media (max-width: 480px) {
-  .reset-modal-backdrop {
-    padding: 14px;
-  }
-
   .otp-input-row {
     gap: 6px;
   }
@@ -2102,7 +2073,7 @@ const css = `
     font-size: 20px;
   }
 
-  .reset-modal {
+  .reset-password-panel {
     padding: 22px 18px;
     border-radius: 18px;
   }

@@ -32,7 +32,8 @@ function safeDate(raw) {
   if (raw == null) return null;
   // Firestore Timestamp object
   if (typeof raw === "object" && typeof raw.seconds === "number") {
-    return new Date(raw.seconds * 1000);
+    const date = new Date(raw.seconds * 1000);
+    return Number.isNaN(date.getTime()) ? null : date;
   }
   // Numeric: treat values < 1e10 as seconds, otherwise ms
   if (typeof raw === "number") {

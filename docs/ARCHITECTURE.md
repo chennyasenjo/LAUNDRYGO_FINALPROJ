@@ -48,4 +48,4 @@ The current single API and relational database are appropriate for a class proje
 
 ## Repository source of truth
 
-The intended backend is `backend/LaundryGo.Api` (.NET 8 / EF Core / SQL Server). Git also contains a legacy path named `backend/LaundryGo.API`, differing only by capitalization. This is unsafe on case-insensitive Windows filesystems and ambiguous on Linux. The checked-in root README now documents the intended lowercase-casing path; a repository-level case-only rename/removal still needs careful staging and review because Windows may merge both paths.
+The backend project, source files, and migrations use the single path `backend/LaundryGo.Api` (.NET 8 / EF Core / SQL Server). Keep future files under this exact path; a casing-only duplicate can produce different source trees on Windows and Linux.

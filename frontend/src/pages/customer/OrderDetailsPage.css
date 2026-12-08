@@ -1814,30 +1814,6 @@ a:focus-visible {
   font-weight: 600;
 }
 
-.pickup-qr-card {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  text-align: center;
-}
-
-.pickup-qr-card .card-heading {
-  align-self: stretch;
-  margin-bottom: 0;
-  text-align: left;
-}
-
-.pickup-qr-card svg {
-  max-width: 100%;
-  padding: 8px;
-  border: 1px solid #D5EEF1;
-  border-radius: 12px;
-  background: #fff;
-}
-
-.pickup-qr-card p,
 .order-book-again-card p {
   margin: 0;
   color: #71838A;

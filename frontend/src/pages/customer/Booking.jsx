@@ -3209,7 +3209,19 @@ const css = `
 }
 
 .customer-portal--mobile-frame:has(.bk-app) .bk-app:has(.bk-summary) .bk-content {
-  padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: 20px !important;
+}
+
+@media (min-width: 600px) {
+  #root .customer-portal.customer-portal--mobile-frame:has(.bk-summary) .bk-content {
+    padding-bottom: 20px !important;
+  }
+}
+
+@media (max-width: 599px) {
+  #root .customer-portal.customer-portal--mobile-frame:has(.bk-summary) .bk-content {
+    padding-bottom: calc(102px + env(safe-area-inset-bottom, 0px)) !important;
+  }
 }
 
 .customer-portal--mobile-frame .bk-page-content,

@@ -84,8 +84,11 @@ export default function MyOrdersNew() {
     const key = selectedQrKey;
     const makeQr = async () => {
       const qrValue = selectedQrStatus === 'Ready for Pickup'
-        ? (await getMyPickupQr(orderId)).token
+        ? (await getMyPickupQr(orderId))?.token
         : `${window.location.origin}/orders/${encodeURIComponent(orderId)}`;
+      if (typeof qrValue !== 'string' || !qrValue.trim()) {
+        throw new Error('The server did not return a pickup QR token.');
+      }
       const image = await QRCode.toDataURL(qrValue, {
         errorCorrectionLevel: 'M',
         margin: 2,

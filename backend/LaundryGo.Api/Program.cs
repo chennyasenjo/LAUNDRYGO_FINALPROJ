@@ -92,6 +92,7 @@ builder.Services.PostConfigure<EmailSettings>(settings =>
         settings.Port = legacyPort;
 });
 builder.Services.AddScoped<IPasswordResetDelivery, PasswordResetDelivery>();
+builder.Services.AddSingleton<GcashReceiptDownloadTokenService>();
 builder.Services.AddScoped<IEmailReceiptService, GmailReceiptService>();
 builder.Services.AddScoped<ICustomerAlertService, CustomerAlertService>();
 builder.Services.AddRateLimiter(options =>

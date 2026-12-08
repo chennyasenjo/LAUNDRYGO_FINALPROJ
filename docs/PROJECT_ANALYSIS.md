@@ -44,7 +44,7 @@ The project also includes the WashMate Gemini-based customer assistant. It is ac
 - Restrict customer data to the account owner and authorized shop roles; do not expose staff customer-directory APIs broadly.
 - Use HTTPS, server-side role checks, secure cookies, password hashing, secret storage, SQL least privilege, and tested backups.
 - Use generated/synthetic data for screenshots, demos, and shared test accounts; avoid real personal data in repositories or presentation media.
-- Record who can export reports and audit those exports once reporting endpoints are implemented.
+- Record who can export reports and persist export audit events on the server. Current report export events are only recorded through the frontend audit helper.
 
 ## Digitization versus digital transformation
 

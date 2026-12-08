@@ -529,12 +529,12 @@
   }
 
   .st-scan-camera-actions {
-    flex-direction: column;
+    flex-direction: row;
     gap: 8px;
   }
 
   .st-scan-camera-actions .st-button {
-    width: 100%;
+    width: auto;
   }
 
   .st-scan-form {

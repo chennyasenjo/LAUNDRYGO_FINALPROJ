@@ -907,6 +907,17 @@
   border-color: var(--st-teal-dark);
 }
 
+.st-button--workflow-muted {
+  color: #355f62;
+  background: #e9f1f1;
+  border-color: #c8d8d8;
+}
+
+.st-button--workflow-muted:hover:not(:disabled) {
+  background: #dfeaea;
+  border-color: #abc4c3;
+}
+
 .st-button--danger {
   color: var(--st-danger);
   background: #fff;
@@ -1286,6 +1297,10 @@
   border-radius: 12px;
   background: #16797e;
   font-weight: 700;
+}
+
+.st-order-dialog .st-button:disabled {
+  opacity: .7;
 }
 
 .st-order-dialog .st-button--primary:hover:not(:disabled) {
@@ -2667,6 +2682,16 @@
   box-shadow: 0 0 0 4px rgb(74 222 128 / 15%);
 }
 
+.st-camera-status.is-error {
+  border-color: rgb(251 113 133 / 35%);
+  color: #fecdd3;
+}
+
+.st-camera-status.is-error i {
+  background: #fb7185;
+  box-shadow: 0 0 0 4px rgb(251 113 133 / 15%);
+}
+
 .st-camera-reticle {
   position: absolute;
   z-index: 2;
@@ -2735,8 +2760,9 @@
 
 .st-scan-camera-actions {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
+  margin: 12px 0 16px;
 }
 
 .st-qr-image-input {

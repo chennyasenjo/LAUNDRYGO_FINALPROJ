@@ -188,7 +188,7 @@ export default function CustomerAssistant({ visible = true }) {
       setMessages((current) => [...current, { role: "assistant", content: response.reply }]);
     } catch (requestError) {
       if (conversationVersion !== conversationVersionRef.current) return;
-      if (requestError.status === 503 || requestError.status === 0) {
+      if ([0, 429, 502, 503, 504].includes(requestError.status)) {
         setMessages((current) => [...current, { role: "assistant", content: getLocalHelpReply(content) }]);
       } else {
         setError(requestError.status === 401 || requestError.status === 403
