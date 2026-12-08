@@ -103,6 +103,30 @@ export default function OrderManage({ order, onClose, onUpdate, flash, canApprov
     await run({ advanceIt: true }, `Order moved to ${next}.`);
   }
 
+  async function releaseWalkInOrder() {
+    if (order.source !== 'walk_in' || order.status !== 'Ready for Pickup') return;
+    const token = localStorage.getItem('laundrygo_token');
+    try {
+      const response = await fetch(`/api/staff/orders/${order.orderCode}/release`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      const data = await response.json();
+      if (response.ok) {
+        flash(data.message || 'Walk-in order released successfully.');
+        onClose();
+        window.location.reload(); // Refresh to show updated status
+      } else {
+        flash(data.error || 'Failed to release order.');
+      }
+    } catch (error) {
+      flash('Failed to release order. Please try again.');
+    }
+  }
+
   const paymentStatus = order.payment?.state === 'paid'
     ? 'Paid'
     : order.payment?.state === 'pending' ? 'Pending Verification' : order.weight ? 'Unpaid' : 'Not weighed yet';
@@ -151,7 +175,17 @@ export default function OrderManage({ order, onClose, onUpdate, flash, canApprov
                 </div>
               </div>
               {order.status === 'Ready for Pickup' && (
-                <p className="st-callout">Payment must be confirmed before release. Use Scan to verify the customer QR code.</p>
+                <>
+                  {order.source === 'walk_in' ? (
+                    <p className="st-callout">
+                      This is a walk-in order. Use the Release Order button below to manually release the order.
+                    </p>
+                  ) : (
+                    <p className="st-callout">
+                      Payment must be confirmed before release. Use Scan to verify the customer QR code.
+                    </p>
+                  )}
+                </>
               )}
               {order.status === 'Received' && (
                 <p className="st-order-workflow-note">Record the final weight first, then confirm payment before advancing the order.</p>
@@ -170,6 +204,16 @@ export default function OrderManage({ order, onClose, onUpdate, flash, canApprov
                   onClick={updateStage}
                 >
                   {saving ? 'Advancing…' : 'Advance to Next Stage'}
+                </button>
+              )}
+              {order.status === 'Ready for Pickup' && order.source === 'walk_in' && order.payment?.state === 'paid' && (
+                <button
+                  type="button"
+                  className="st-button st-button--primary"
+                  disabled={saving}
+                  onClick={releaseWalkInOrder}
+                >
+                  {saving ? 'Releasing…' : 'Release Order'}
                 </button>
               )}
             </section>

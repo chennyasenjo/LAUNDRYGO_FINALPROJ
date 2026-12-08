@@ -40,6 +40,7 @@ public static class StaffOrderEndpoints
         staff.MapPost("/orders/{orderCode}/weight", RecordWeightAsync);
         staff.MapPost("/orders/{orderCode}/confirm-payment", ConfirmPaymentAsync);
         staff.MapPost("/orders/{orderCode}/advance", AdvanceOrderAsync);
+        staff.MapPost("/orders/{orderCode}/release", ManualReleaseOrderAsync);
         staff.MapPost("/pickup/verify", VerifyPickupAsync);
         staff.MapPost("/pickup/redeem", RedeemPickupAsync);
         return endpoints;
@@ -647,6 +648,61 @@ public static class StaffOrderEndpoints
             return Results.Conflict(new { error = "The order changed while you were processing it. Refresh and try again." });
 
         return Results.Ok(ActionResponse(order, qrIssued ? "Order is ready; a one-time pickup QR was issued." : "Order status advanced.", PickupQrIssued: qrIssued));
+    }
+
+    private static async Task<IResult> ManualReleaseOrderAsync(
+        string orderCode,
+        ClaimsPrincipal principal,
+        LaundryGoDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var order = await GetTrackedOrderAsync(db, orderCode, cancellationToken, includePayments: true);
+        if (order is null) return Results.NotFound(new { error = "Order not found." });
+        
+        // Only allow manual release for walk-in customers
+        if (order.Source != "walk_in")
+            return Results.Conflict(new { error = "Manual release is only available for walk-in orders. Use QR code scanning for online bookings." });
+        
+        if (order.Status.Code != "ready_for_pickup")
+            return Results.Conflict(new { error = "Order must be in 'Ready for Pickup' status before release." });
+        
+        // Check payment confirmation
+        var confirmedPayment = order.Payments
+            .Where(payment => payment.Status == "confirmed")
+            .OrderByDescending(payment => payment.CreatedAt)
+            .FirstOrDefault();
+        if (confirmedPayment is null)
+            return Results.Conflict(new { error = "Payment must be confirmed before release." });
+
+        var released = await db.OrderStatuses.SingleOrDefaultAsync(status => status.Code == "released", cancellationToken);
+        if (released is null)
+            return Results.Problem("Released order status is not configured.", statusCode: StatusCodes.Status500InternalServerError);
+
+        var actorId = GetActorId(principal);
+        var now = DateTimeOffset.UtcNow;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        
+        var previousStatus = order.Status;
+        order.Status = released;
+        order.OrderStatusId = released.OrderStatusId;
+        order.ReleasedAt = now;
+        order.UpdatedAt = now;
+        db.OrderStatusHistories.Add(new OrderStatusHistory
+        {
+            OrderId = order.OrderId,
+            FromStatusId = previousStatus.OrderStatusId,
+            ToStatusId = released.OrderStatusId,
+            ChangedByUserId = actorId,
+            Reason = "Walk-in order manually released by staff.",
+            ChangedAt = now,
+        });
+        await AddTransitionNotificationsAsync(db, order, previousStatus, released, actorId, now, cancellationToken);
+        AddAudit(db, actorId, order, "pickup.manual_release", new { order.OrderCode, source = order.Source });
+
+        if (!await SaveAndCommitAsync(db, transaction, cancellationToken))
+            return Results.Conflict(new { error = "The order changed while you were processing it. Refresh and try again." });
+        
+        return Results.Ok(ActionResponse(order, "Walk-in order released successfully."));
     }
 
     private static async Task<IResult> VerifyPickupAsync(
