@@ -220,6 +220,11 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
                 <p className="ad-text">
                   Current step: <strong>{order.status}</strong>. Next step: <strong>{next}</strong>.
                 </p>
+                {next === "Released" && order.source === "walk_in" && (
+                  <div className="ad-notice" role="alert">
+                    This is a walk-in order. Use the Release Order button below to manually release the order.
+                  </div>
+                )}
                 {blocked && (
                   <div className="ad-notice warn" role="alert">
                     {blocked}
@@ -227,9 +232,45 @@ export default function OrderManage({ orderId: providedOrderId, isModal = false,
                 )}
                 <div className="ad-btn-row">
                   {next === "Released" ? (
-                    <Link to="/admin/pickup" className="ad-btn primary">
-                      Verify pickup QR
-                    </Link>
+                    order.source === "walk_in" ? (
+                      <button
+                        type="button"
+                        className="ad-btn primary"
+                        disabled={advancing}
+                        onClick={async () => {
+                          if (advancing) return;
+                          setAdvancing(true);
+                          try {
+                            const token = localStorage.getItem('laundrygo_token');
+                            const response = await fetch(`/api/staff/orders/${encodeURIComponent(order.id)}/release`, {
+                              method: 'POST',
+                              headers: {
+                                'Authorization': `Bearer ${token}`,
+                                'Content-Type': 'application/json',
+                              },
+                            });
+                            const data = await response.json();
+                            if (response.ok) {
+                              const updated = await getStaffOrder(id);
+                              setServerResult({ id, order: updated, error: "" });
+                              toast(data.message || 'Walk-in order released successfully.');
+                            } else {
+                              toast(data.error || 'Failed to release order.', 'error');
+                            }
+                          } catch (error) {
+                            toast('Failed to release order. Please try again.', 'error');
+                          } finally {
+                            setAdvancing(false);
+                          }
+                        }}
+                      >
+                        {advancing ? "Releasing…" : "Release Order"}
+                      </button>
+                    ) : (
+                      <Link to="/admin/pickup" className="ad-btn primary">
+                        Verify pickup QR
+                      </Link>
+                    )
                   ) : (
                     <button
                       type="button"

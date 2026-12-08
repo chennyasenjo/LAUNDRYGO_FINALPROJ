@@ -185,6 +185,16 @@ function ActionBtn({ order }) {
   }
   // Ready for pickup
   if (st === "Ready for Pickup") {
+    // Walk-in orders: show Release button instead of Scan QR
+    if (order.source === "walk_in") {
+      return (
+        <Link to={"/admin/orders/" + id} className="oq-action-btn oq-action-primary"
+              aria-label={"Release walk-in order #" + id}>
+          Release order
+        </Link>
+      );
+    }
+    // Online orders: show Scan QR button
     return (
       <Link to="/admin/pickup" className="oq-action-btn oq-action-primary"
             aria-label={"Scan pickup QR to release order #" + id}>

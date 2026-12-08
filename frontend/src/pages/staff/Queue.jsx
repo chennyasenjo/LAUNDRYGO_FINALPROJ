@@ -39,7 +39,9 @@ function QueueCard({ order, onOpen, onAdvance, onScan }) {
         : STAGE_STATUSES.has(order.status) && next
           ? { label: `${next} →`, run: () => onAdvance(order, next) }
           : order.status === 'Ready for Pickup'
-            ? { label: 'Scan to release', run: onScan, style: 'primary' }
+            ? order.source === 'walk_in'
+              ? { label: 'Release order', run: () => onOpen(order), style: 'primary' }
+              : { label: 'Scan to release', run: onScan, style: 'primary' }
             : { label: 'View order', run: () => onOpen(order) };
 
   return (
