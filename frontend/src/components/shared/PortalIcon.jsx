@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  Archive,
   ArrowLeft,
   ArrowRight,
   Banknote,
@@ -83,6 +84,7 @@ const ICONS = {
   dashboard: LayoutDashboard,
   home: House,
   bell: Bell,
+  archive: Archive,
   notifications: Bell,
   alerts: Bell,
   notification: Bell,

@@ -360,32 +360,38 @@ export default function LandingPage() {
     {
       icon: 'bell',
       title: 'SMS & Email Notifications',
-      description: 'Receive updates throughout the order process, from order confirmation to pickup readiness.'
+      description: 'Receive updates throughout the order process, from order confirmation to pickup readiness.',
+      footer: { type: 'status', text: 'Ready for pickup', dot: true }
     },
     {
-      icon: 'package',
+      icon: 'archive',
       title: 'Real-Time Order Tracking',
-      description: 'Check your laundry order status through the web portal and stay informed at every stage.'
+      description: 'Check your laundry order status through the web portal and stay informed at every stage.',
+      footer: { type: 'status', text: 'Washing → Drying → Ready', arrow: true }
     },
     {
-      icon: 'peso',
+      icon: 'banknote',
       title: 'Flexible Payment Options',
-      description: 'Choose from the payment methods supported by the laundry service for a convenient checkout.'
+      description: 'Choose from the payment methods supported by the laundry service for a convenient checkout.',
+      footer: { type: 'chips', items: ['Cash', 'GCash'] }
     },
     {
-      icon: 'clock',
+      icon: 'hourglass',
       title: 'Digital Weighing & Receipts',
-      description: 'Get clear order details with recorded weight, selected service, and total cost.'
+      description: 'Get clear order details with recorded weight, selected service, and total cost.',
+      footer: { type: 'text', text: 'Digital Slip' }
     },
     {
       icon: 'shield-check',
       title: 'Walk-in or Registered',
-      description: 'Visit the shop as a walk-in customer or create an account to access online order tracking.'
+      description: 'Visit the shop as a walk-in customer or create an account to access online order tracking.',
+      footer: { type: 'chips', items: ['Web Account'] }
     },
     {
-      icon: 'crown',
+      icon: 'tag',
       title: 'Promos & Discounts',
-      description: 'Keep track of available promotions and applicable discounts when placing your order.'
+      description: 'Keep track of available promotions and applicable discounts when placing your order.',
+      footer: { type: 'code', code: 'CODE: FIRST10', offer: '10% OFF' }
     }
   ];
 
@@ -395,27 +401,31 @@ export default function LandingPage() {
       icon: 'calendar-check',
       photo: '/images/how-booking.jpg',
       title: 'Book or Drop Off',
+      footer: 'Walk-ins welcome',
       description: 'Book a drop-off time online or bring your laundry directly to the shop. Walk-ins are welcome.'
     },
     {
       number: '02',
       icon: 'scale',
-      photo: '/images/how-dropoff.jpg',
+      photo: '/images/how-weigh-confirm.png',
       title: 'Weigh & Confirm',
+      footer: 'Digital receipt issued',
       description: 'Your laundry is weighed, your service is confirmed, and your order details are recorded.'
     },
     {
       number: '03',
       icon: 'wash-machine',
-      photo: '/images/laundry.jpg',
+      photo: '/images/how-wash-finish.png',
       title: 'Wash, Dry & Finish',
+      footer: 'Separate load care',
       description: 'Your laundry is processed according to your selected service, whether folding or pressing.'
     },
     {
       number: '04',
       icon: 'package-check',
-      photo: '/images/how-collection.jpg',
+      photo: '/images/how-pickup-laundry.png',
       title: 'Pick Up Your Laundry',
+      footer: 'SMS pickup alert',
       description: 'Check your order status and collect your clean laundry when it is ready for pickup.'
     }
   ];
@@ -446,6 +456,13 @@ export default function LandingPage() {
         icon
       };
     });
+  const fallbackPricingPlans = [
+    { id: 'wash-dry-fold', name: 'Wash, Dry & Fold', price: 30, unit: '/kg', photo: '/images/service-wash-fold.jpg', description: 'Everyday clothes washed, dried, and neatly folded.', turnaround: '24 hours', icon: 'fold', features: ['Estimated turnaround: 24 hours', 'Price is set per kilogram', 'Final total confirmed after weighing'] },
+    { id: 'wash-dry-press', name: 'Wash, Dry & Press', price: 50, unit: '/kg', photo: '/images/service-wash-press.jpg', description: 'Clothes washed, dried, and pressed for a ready-to-wear finish.', turnaround: '24–48 hours', icon: 'press', features: ['Estimated turnaround: 24–48 hours', 'Price is set per kilogram', 'Final total confirmed after weighing'] },
+    { id: 'heavy-laundry', name: 'Heavy Laundry', price: 40, unit: '/kg', photo: '/images/service-heavy-laundry.jpg', description: 'For bedsheets, towels, tablecloths, and other heavier household laundry.', turnaround: '24–48 hours', icon: 'heavy', features: ['Estimated turnaround: 24–48 hours', 'Price is set per kilogram', 'Final total confirmed after weighing'] },
+    { id: 'comforters-curtains', name: 'Comforters & Curtains', price: 70, unit: '/kg', photo: '/images/service-comforters-curtains.jpg', description: 'Special care for bulky bedding and curtains.', turnaround: '48–72 hours', icon: 'blanket', features: ['Estimated turnaround: 48–72 hours', 'Price is set per kilogram', 'Final total confirmed after weighing'] }
+  ];
+  const displayedPricingPlans = pricingPlans.length ? pricingPlans : (serviceError ? fallbackPricingPlans : []);
   const servicePriceSummary = pricingPlans
     .map((service) => `${service.name}: ${peso(service.price)}/kg`)
     .join('; ');
@@ -506,7 +523,7 @@ export default function LandingPage() {
 
   const [featureCardRef, isFeatureCardVisible] = useScrollRevealItems(features.length);
   const [processStepRef, isProcessStepVisible] = useScrollRevealItems(howItWorksSteps.length);
-  const [pricingCardRef, isPricingCardVisible] = useScrollRevealItems(pricingPlans.length);
+  const [pricingCardRef, isPricingCardVisible] = useScrollRevealItems(displayedPricingPlans.length);
   const [faqItemRef, isFAQItemVisible] = useScrollRevealItems(faqs.length);
 
   const showPreviousTestimonial = () => {
@@ -605,14 +622,21 @@ export default function LandingPage() {
 
         <div className="hero-centered-content">
           <div className="hero-content-inner">
-            <div className="hero-eyebrow slide-up-stagger">
-              <span className="hero-eyebrow-icon"><PictureIcon name="crown" size={15} /></span>
-              LAUNDRY CARE, MADE SIMPLE
+            <div className="hero-eyebrow-row">
+              <div className="hero-eyebrow slide-up-stagger">
+                <span className="hero-eyebrow-icon"><PictureIcon name="crown" size={15} /></span>
+                LAUNDRY CARE, MADE SIMPLE
+              </div>
+              <div className="hero-eyebrow hero-location-eyebrow slide-up-stagger delay-1">
+                <span className="hero-eyebrow-icon"><PictureIcon name="map-pin" size={15} /></span>
+                LAMACAN, ARGAO, CEBU <span aria-hidden="true">•</span> OPEN DAILY
+              </div>
             </div>
 
             <h1 className="hero-main-heading slide-up-stagger delay-1">
-              Timeless care for
-              <span className="hero-heading-highlight"> every thread.</span>
+              Timeless care
+              <br className="hero-heading-break" />
+              <span className="hero-heading-highlight"> for every thread.</span>
             </h1>
 
             <p className="hero-sub-text slide-up-stagger delay-2">
@@ -647,6 +671,11 @@ export default function LandingPage() {
                 </div>
               </div>
             </section>
+            <div className="hero-trust-line" aria-label="LaundryGO benefits">
+              <span><PictureIcon name="check" size={18} /> Clear service pricing</span>
+              <span><PictureIcon name="check" size={18} /> Convenient order updates</span>
+              <span><PictureIcon name="check" size={18} /> Walk-ins welcome</span>
+            </div>
           </div>
         </div>
         <div className="hero-bottom-fade" aria-hidden="true" />
@@ -744,7 +773,17 @@ export default function LandingPage() {
                   </div>
                   <h3 className="feature-title">{feature.title}</h3>
                   <p className="feature-description">{feature.description}</p>
-                  <span className="feature-card-accent" aria-hidden="true" />
+                                    {feature.footer && (
+                    <div className={`feature-card-footer footer-${feature.footer.type}`}>
+                      {feature.footer.type === 'chips' ? (
+                        feature.footer.items.map((item) => <span className="feature-footer-chip" key={item}>{item}</span>)
+                      ) : feature.footer.type === 'code' ? (
+                        <><span className="feature-footer-code">{feature.footer.code}</span><span className="feature-footer-offer">{feature.footer.offer}</span></>
+                      ) : (
+                        <><span>{feature.footer.text}</span>{feature.footer.arrow && <PictureIcon name="arrowright" size={15} />}{feature.footer.dot && <i className="feature-footer-dot" aria-hidden="true" />}</>
+                      )}
+                    </div>
+                  )}
                 </article>
               );
             })}
@@ -773,19 +812,20 @@ export default function LandingPage() {
                 className={`timeline-step ${isProcessStepVisible(index) ? 'visible' : ''}`}
                 style={{ transitionDelay: `${index * 0.12}s` }}
               >
-                <div className="step-photo">
+                <div className="step-photo" style={{ '--step-photo-url': `url("${step.photo}")` }}>
                   <img src={step.photo} alt="" loading="lazy" onError={(event) => event.currentTarget.remove()} />
                 </div>
                 <div className="step-number-badge">{step.number}</div>
                 <div className="step-content">
                   <h3 className="step-title"><PictureIcon name={step.icon} size={18} /> {step.title}</h3>
                   <p className="step-description">{step.description}</p>
-                </div>
-                {index < howItWorksSteps.length - 1 && (
-                  <div className="timeline-connector" aria-hidden="true">
-                    <PictureIcon name="arrowright" size={17} />
+                  <div className="step-footer">
+                    <span className="step-footer-label">{step.footer}</span>
+                    <span className={`timeline-connector ${index === howItWorksSteps.length - 1 ? 'is-complete' : ''}`} aria-hidden="true">
+                      <PictureIcon name={index === howItWorksSteps.length - 1 ? 'check' : 'arrowright'} size={16} />
+                    </span>
                   </div>
-                )}
+                </div>
               </div>
             ))}
           </div>
@@ -866,8 +906,9 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="pricing-grid">
-            {pricingPlans.length ? pricingPlans.map((plan, index) => {
+          {serviceError && !pricingPlans.length && <p className="pricing-offline-note" role="status">Showing standard LaundryGO prices while the live catalog is unavailable.</p>}`r`n          <div className="pricing-grid">
+            {displayedPricingPlans.length ? displayedPricingPlans.map((plan, index) => {
+              const cardBadge = plan.badge || (index === 0 ? 'Popular' : (plan.turnaround || '').replace(/\s+hours?/i, ' HRS'));
               return (
                 <article
                   key={plan.id}
@@ -875,7 +916,7 @@ export default function LandingPage() {
                   className={`pricing-card ${plan.highlighted ? 'highlighted' : ''} ${isPricingCardVisible(index) ? 'visible' : ''}`}
                   style={{ transitionDelay: `${index * 0.08}s` }}
                 >
-                  {plan.badge && <div className="pricing-badge">{plan.badge}</div>}
+                  <div className={`pricing-badge ${index === 0 ? "is-popular" : "is-turnaround"}`}>{cardBadge}</div>
                   <div className={`pricing-icon${plan.photo ? ' has-photo' : ''}`}>
                     <PictureIcon name={plan.icon} size={27} />
                     {plan.photo && (
@@ -1022,7 +1063,9 @@ export default function LandingPage() {
             Get started with LaundryGO and enjoy a simpler way
             to manage your laundry orders.
           </p>
-          
+          <Link to="/login" className="final-cta-button">
+            Get Started Now <PictureIcon name="arrowright" size={18} />
+          </Link>
         </div>
         <div className="final-cta-decoration final-cta-decoration-one" />
         <div className="final-cta-decoration final-cta-decoration-two" />
@@ -1042,7 +1085,7 @@ export default function LandingPage() {
                 <span className="navbar-brand-mark" aria-hidden="true">
                   <LaundryMark size={38} />
                 </span>
-                <span className="logo-text-production">LaundryGO</span>
+                <span className="logo-text-production">LaundryGo</span>
               </div>
               <p className="footer-description">Easy drop-off laundry care, made simple.</p>
               <div className="footer-brand-tagline">Fresh clothes. Easy tracking.</div>
@@ -1062,7 +1105,7 @@ export default function LandingPage() {
             <div className="footer-column">
               <h4 className="footer-heading">Our Services</h4>
               <ul className="footer-links">
-                {pricingPlans.map((service) => (
+                {displayedPricingPlans.map((service) => (
                   <li key={service.id}><span className="footer-static-link"><PictureIcon name={service.icon} size={19} /><span>{service.name}</span></span></li>
                 ))}
               </ul>
