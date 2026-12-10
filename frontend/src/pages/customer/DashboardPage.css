@@ -5563,7 +5563,7 @@ a:focus-visible {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 0 !important;
+  border-radius: 50% !important;
   object-fit: cover;
 }
 
@@ -5571,7 +5571,7 @@ a:focus-visible {
   overflow: hidden !important;
   padding: 0 !important;
   border: 0 !important;
-  border-radius: 12px !important;
+  border-radius: 50% !important;
   background: transparent !important;
 }
 
