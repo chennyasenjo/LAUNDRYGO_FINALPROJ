@@ -7633,6 +7633,22 @@ border-color: rgba(80, 190, 205, 0.35);
   display: none !important;
 }
 
+/* Keep the landing links in one row without individual pill containers. */
+.landing-production .navbar-production .nav-menu-production .nav-link-production,
+.landing-production .navbar-production .nav-menu-production .nav-link-production:hover,
+.landing-production .navbar-production .nav-menu-production .nav-link-production:focus-visible {
+  padding: 9px 8px;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.landing-production .navbar-production .nav-menu-production .nav-link-production:hover,
+.landing-production .navbar-production .nav-menu-production .nav-link-production:focus-visible {
+  color: #078b91 !important;
+}
+
 .landing-production .nav-menu-production .nav-link-production {
   text-decoration: none;
 }

@@ -627,10 +627,6 @@ export default function LandingPage() {
                 <span className="hero-eyebrow-icon"><PictureIcon name="crown" size={15} /></span>
                 LAUNDRY CARE, MADE SIMPLE
               </div>
-              <div className="hero-eyebrow hero-location-eyebrow slide-up-stagger delay-1">
-                <span className="hero-eyebrow-icon"><PictureIcon name="map-pin" size={15} /></span>
-                LAMACAN, ARGAO, CEBU <span aria-hidden="true">•</span> OPEN DAILY
-              </div>
             </div>
 
             <h1 className="hero-main-heading slide-up-stagger delay-1">
@@ -671,11 +667,6 @@ export default function LandingPage() {
                 </div>
               </div>
             </section>
-            <div className="hero-trust-line" aria-label="LaundryGO benefits">
-              <span><PictureIcon name="check" size={18} /> Clear service pricing</span>
-              <span><PictureIcon name="check" size={18} /> Convenient order updates</span>
-              <span><PictureIcon name="check" size={18} /> Walk-ins welcome</span>
-            </div>
           </div>
         </div>
         <div className="hero-bottom-fade" aria-hidden="true" />
