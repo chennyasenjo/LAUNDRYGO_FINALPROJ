@@ -186,7 +186,7 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          {notice && (
+          {notice && !(done && notice.type === "success") && (
             <div
               className={"reg-notice " + notice.type}
               role="alert"
