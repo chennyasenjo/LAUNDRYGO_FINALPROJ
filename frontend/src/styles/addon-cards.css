@@ -156,6 +156,18 @@
   border-top: 1px solid #e4eeee;
 }
 
+/* Keep admin and staff add-on cards compact on wide screens. */
+.ad-addon-section .laundry-addon-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 320px));
+  justify-content: start;
+  gap: 14px;
+}
+
+.ad-addon-section .laundry-addon-card {
+  gap: 12px;
+  padding: 14px;
+}
+
 .ad-addon-section-heading {
   display: flex;
   align-items: center;

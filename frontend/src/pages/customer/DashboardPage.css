@@ -5573,6 +5573,13 @@ a:focus-visible {
   border: 0 !important;
   border-radius: 50% !important;
   background: transparent !important;
+  box-shadow: none !important;
+}
+
+.customer-portal--mobile-frame .dashboard-page.dashboard-page--topnav .dashboard-home-header__actions .customer-header-avatar {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 @media (max-width: 480px) {
