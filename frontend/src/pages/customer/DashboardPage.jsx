@@ -790,7 +790,7 @@ function PreparationTips() {
       <div className="preparation-grid">
         {PREPARATION_TIPS.map(tip => (
           <article className="preparation-card" key={tip.title}>
-            <span className={`preparation-icon ${tip.tone}`}><PictureIcon name={tip.icon} size={24} /></span>
+            <span className={`preparation-icon ${tip.tone}`}><PictureIcon name={tip.icon} size={18} /></span>
             <h3>{tip.title}</h3>
             <p>{tip.text}</p>
           </article>
